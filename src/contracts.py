@@ -23,6 +23,19 @@ class OODReason(str, Enum):
     TEMP_OUT_OF_RANGE = "temp_out_of_training"
     WS_OUT_OF_RANGE   = "ws_out_of_training"
     MULTIVARIATE      = "multivariate_outlier"
+    PHYSICALLY_INCONSISTENT = "physically_inconsistent"  # input cannot occur physically
+
+
+# Tiering of OOD reasons (consumed by Part B's abstention logic).
+# SOFT: outside training coverage; the prediction may be fine but its error is unvalidated.
+SOFT_OOD_REASONS: frozenset = frozenset({
+    OODReason.GT_ABOVE_RANGE, OODReason.TEMP_OUT_OF_RANGE, OODReason.WS_OUT_OF_RANGE,
+    OODReason.MULTIVARIATE,
+})
+# HARD: the input is outside the validity domain or cannot occur; reject.
+HARD_OOD_REASONS: frozenset = frozenset({
+    OODReason.GT_BELOW_DOMAIN, OODReason.PHYSICALLY_INCONSISTENT,
+})
 
 
 @dataclass(frozen=True)
@@ -50,11 +63,18 @@ class PredictionResult:
     # reliability fields — Part B's confidence layer reads these
     in_domain: bool
     ood_reasons: list                     # list[OODReason]
-    expected_mae: float                   # validation MAE for this condition regime
-    prediction_interval: Optional[tuple] = None   # (low, high) if available
+    expected_mae: Optional[float]         # validation MAE for this regime; None when in_domain is False
+    prediction_interval: Optional[tuple] = None   # (low, high); None when in_domain is False
     regime: Optional[str] = None          # "low_irradiance" | "mid" | "high_irradiance"
     feature_contributions: Optional[dict] = None  # SHAP, populated later in Part B
-    notes: list = field(default_factory=list)
+    notes: list = field(default_factory=list)     # human-readable prose ONLY; never decision input
+
+    # decision signals (structured; Part B acts on these, never on notes)
+    used_fallback: bool = False                   # True => trained model NOT applied (persistence returned)
+    fallback_reason: Optional[str] = None         # e.g. "insufficient_history" when used_fallback
+    in_sample: Optional[bool] = None              # HISTORICAL: True if the day was used for training
+    measured_actual_available: Optional[bool] = None  # HISTORICAL: False => no measurement exists
+    observed_pmax: Optional[float] = None         # HISTORICAL: the measured Pmax when available
 
 
 @dataclass

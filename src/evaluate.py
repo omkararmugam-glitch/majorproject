@@ -270,19 +270,119 @@ def conditional_section_md(summary: dict, top_n: int = 3) -> str:
     return "\n".join(lines)
 
 
+# --------------------------------------------------------------------------- censoring
+def censoring_diagnostic(df: pd.DataFrame, horizon_minutes: int) -> dict:
+    """Target-side censoring check for one forecast horizon.
+
+    Candidates are origins t whose full lag window is valid (same filter as the
+    forecast set). They are split by whether the target timestamp t+h EXISTS in
+    the file. Because the file is pre-filtered at Gt >= 100 W/m^2, an absent
+    target may be a sub-threshold dip; if absent-target origins show stronger
+    falling irradiance over the preceding 20 min, the censoring is informative.
+
+    Returns:
+        Per-group n, mean/median dGt and dPmax over [t-20, t], share falling, and a
+        one-sided Mann-Whitney p-value (absent < exists) for dGt.
+    """
+    from scipy.stats import mannwhitneyu
+    from src.features import forecast_features
+
+    X, valid = forecast_features(df, horizon_minutes)
+    t = df[CFG.TIME_COL]
+    tgt = t + pd.Timedelta(minutes=horizon_minutes)
+    exists = tgt.isin(set(t))
+    last_obs = t.groupby(t.dt.normalize()).transform("max")
+    dgt = X["gt_lag0"] - X["gt_lag20"]
+    dp = X["pmax_lag0"] - X["pmax_lag20"]
+    groups = {"target_exists": exists, "target_absent": ~exists,
+              "absent_within_day": ~exists & (tgt <= last_obs),
+              "absent_after_last_obs_of_day": ~exists & (tgt > last_obs)}
+    out: dict = {"horizon_minutes": horizon_minutes, "n_candidates": int(valid.sum()),
+                 "window": "dGt = Gt(t) - Gt(t-20 min); dPmax = Pmax(t) - Pmax(t-20 min)", "groups": {}}
+    for name, g in groups.items():
+        m = valid & g
+        out["groups"][name] = {
+            "n": int(m.sum()),
+            "dgt_mean": float(dgt[m].mean()) if m.any() else None,
+            "dgt_median": float(dgt[m].median()) if m.any() else None,
+            "dpmax_mean": float(dp[m].mean()) if m.any() else None,
+            "dpmax_median": float(dp[m].median()) if m.any() else None,
+            "share_gt_falling": float((dgt[m] < 0).mean()) if m.any() else None,
+        }
+    a, e = dgt[valid & ~exists], dgt[valid & exists]
+    out["mannwhitney_p_absent_falls_more"] = (
+        float(mannwhitneyu(a, e, alternative="less").pvalue) if len(a) and len(e) else None)
+    ge, ga = out["groups"]["target_exists"], out["groups"]["target_absent"]
+    out["absent_group_falls_faster"] = bool(ga["n"] and ga["dgt_mean"] < ge["dgt_mean"])
+    return out
+
+
+# --------------------------------------------------------------------------- forecast report
+REF_BASELINES = ("smart_persistence", "persistence")
+ALL_BASELINES = ("mean", "persistence", "smart_persistence", "climatology")
+
+
 def persistence_verdict_md(summary: dict) -> str:
-    """Per-model verdict against the persistence baseline for one horizon."""
-    vp = summary["vs_persistence"]
-    p = next(r for r in summary["runs"] if r["name"] == "persistence")
-    lines = [f"Persistence baseline `Pmax(t+{summary['horizon_minutes']}) = Pmax(t)`: "
-             f"test MAE **{p['result']['mae']:.2f} W**, CV MAE {p['cv_mae']:.2f} W.", "",
-             "| Model | Test MAE | Skill vs persistence (test) | Beats persistence on test? | "
-             "CV MAE | Skill (CV) | Folds beaten |",
+    """Per-model skill against smart persistence (headline) and plain persistence (reference)."""
+    vb = summary["vs_baselines"]
+    runs = {r["name"]: r for r in summary["runs"]}
+    h = summary["horizon_minutes"]
+    sp, pp = runs["smart_persistence"], runs["persistence"]
+    lines = [f"Smart persistence `P(t)·C(tod(t+{h}),m)/C(tod(t),m)`: test MAE **{sp['result']['mae']:.2f} W** "
+             f"(CV {sp['cv_mae']:.2f}). Plain persistence `P(t)`: test MAE {pp['result']['mae']:.2f} W "
+             f"(CV {pp['cv_mae']:.2f}). Skill = 1 − MAE_model / MAE_baseline.", "",
+             "| Model | Test MAE | **Skill vs smart persistence (test)** | Beats smart? | Skill vs smart (CV) | "
+             "Folds beaten (smart) | Skill vs plain persistence (test, reference) |",
              "|---|---:|---:|:---:|---:|---:|---:|"]
-    for name, v in sorted(vp.items(), key=lambda kv: kv[1]["test_mae"]):
-        lines.append(f"| {name} | {v['test_mae']:.2f} | {100 * v['test_skill_vs_persistence']:+.1f}% | "
-                     f"{'YES' if v['beats_on_test'] else 'NO'} | {v['cv_mae']:.2f} | "
-                     f"{100 * v['cv_skill_vs_persistence']:+.1f}% | {v['folds_beaten']}/{v['n_folds']} |")
+    for name, v in sorted(vb.items(), key=lambda kv: kv[1]["test_mae"]):
+        if name in REF_BASELINES:
+            continue
+        s, p = v["vs_smart_persistence"], v["vs_persistence"]
+        tag = " *(baseline)*" if v["is_baseline"] else ""
+        lines.append(f"| {name}{tag} | {v['test_mae']:.2f} | **{100 * s['test_skill']:+.1f}%** | "
+                     f"{'YES' if s['beats_on_test'] else 'NO'} | {100 * s['cv_skill']:+.1f}% | "
+                     f"{s['folds_beaten']}/{s['n_folds']} | {100 * p['test_skill']:+.1f}% |")
+    return "\n".join(lines)
+
+
+def baseline_diagnostics_md(summary: dict) -> str:
+    """Per-fold climatology provenance and the smart-persistence denominator fallback count."""
+    d = summary["baseline_diagnostics"]["smart_persistence"]
+    lines = ["Climatology C(tod, month) = median Pmax per (10-min time-of-day, month) cell, re-fitted inside "
+             "every CV fold from that fold's training months only, and on all dev days for the test score. "
+             "A CV validation month is never among its training months, so its cells come from the "
+             "nearest training month (circular distance).", "",
+             f"| Fold training months | rows | denominator < {CFG.CLIM_MIN_DENOMINATOR_W:g} W → plain persistence | "
+             "numerator cells: exact / nearest-month / pooled / missing |", "|---|---:|---:|---|"]
+    folds = d["cv_diagnostics"] + [{**d["test_diagnostics"], "train_months": "all dev days (test score)"}]
+    for f in folds:
+        c = f["lookup_numerator"]
+        tm = f["train_months"]
+        tm = tm if isinstance(tm, str) else f"{tm[0]}–{tm[-1]}"
+        lines.append(f"| {tm} | {f['n']} | {f['denominator_fallback_to_persistence']} | "
+                     f"{c['exact_cell']} / {c['nearest_month']} / {c['pooled_tod']} / {c['missing']} |")
+    tot_cv = sum(f["denominator_fallback_to_persistence"] for f in d["cv_diagnostics"])
+    n_cv = sum(f["n"] for f in d["cv_diagnostics"])
+    lines += ["", f"Denominator fallbacks to plain persistence: {tot_cv} of {n_cv} CV predictions, "
+                  f"{d['test_diagnostics']['denominator_fallback_to_persistence']} of "
+                  f"{d['test_diagnostics']['n']} test predictions."]
+    return "\n".join(lines)
+
+
+def censoring_md(c: dict) -> str:
+    """Table of the target-side censoring diagnostic for one horizon."""
+    lines = [f"| h = {c['horizon_minutes']} min | n | mean dGt (W/m²) | median dGt | share Gt falling | "
+             "mean dPmax (W) | median dPmax |", "|---|---:|---:|---:|---:|---:|---:|"]
+    for name, g in c["groups"].items():
+        if not g["n"]:
+            lines.append(f"| {name} | 0 | - | - | - | - | - |")
+            continue
+        lines.append(f"| {name} | {g['n']} | {g['dgt_mean']:+.1f} | {g['dgt_median']:+.1f} | "
+                     f"{100 * g['share_gt_falling']:.0f}% | {g['dpmax_mean']:+.1f} | {g['dpmax_median']:+.1f} |")
+    p = c["mannwhitney_p_absent_falls_more"]
+    lines.append("")
+    lines.append(f"One-sided Mann–Whitney test (absent-target dGt < existing-target dGt): p = {p:.2g}."
+                 if p is not None else "Mann–Whitney test not computable.")
     return "\n".join(lines)
 
 
@@ -290,11 +390,12 @@ def forecast_section_md(summary: dict, top_n: int = 3) -> str:
     """Render one Task B (forecast, single horizon) summary as markdown."""
     h = summary["horizon_minutes"]
     runs = summary["runs"]
-    rows = [{"name": r["name"], "cv_mae": r["cv_mae"], "cv_std": r["cv_std"], "mae": r["result"]["mae"],
+    rows = [{"name": r["name"] + (" *(baseline)*" if r["name"] in ALL_BASELINES else ""),
+             "cv_mae": r["cv_mae"], "cv_std": r["cv_std"], "mae": r["result"]["mae"],
              "rmse": r["result"]["rmse"], "r2": r["result"]["r2"], "mape": r["result"]["mape"],
              "secs": r["result"]["train_seconds"]} for r in runs]
-    by_test = sorted([r for r in runs if r["name"] != "persistence"], key=lambda r: r["result"]["mae"])
-    shown = by_test[:top_n] + [next(r for r in runs if r["name"] == "persistence")]
+    fitted = sorted([r for r in runs if r["name"] not in ALL_BASELINES], key=lambda r: r["result"]["mae"])
+    shown = fitted[:top_n] + [next(r for r in runs if r["name"] == b) for b in REF_BASELINES]
     top = [result_from_dict(r["result"]) for r in shown]
     folds = ", ".join(f"m{f['val_month']}(n={f['n_val']})" for f in summary["folds"])
     c = summary["conformal"]
@@ -306,11 +407,13 @@ def forecast_section_md(summary: dict, top_n: int = 3) -> str:
         f"{summary['n_test_days']} held-out days).  ",
         f"Features ({len(summary['features'])}): `{', '.join(summary['features'])}`  ",
         f"CV validation months: {folds}.  ",
-        f"Selected for persistence to disk (rule: {summary['selection_rule']}): "
-        f"**`{summary['selected_model']}`**. Lowest test MAE: `{summary['best_on_test']}`.",
-        "", comparison_table_md(rows), "", "### Against the persistence baseline", "",
-        persistence_verdict_md(summary), "",
-        f"### Stratified test MAE (W) — top {top_n} + persistence",
+        f"Selected for persistence to disk (rule: {summary['selection_rule']}; pool: "
+        f"{summary['selection_pool']}): **`{summary['selected_model']}`**. "
+        f"Lowest test MAE among fitted models: `{fitted[0]['name']}`.",
+        "", comparison_table_md(rows), "", "### Skill against the baselines", "",
+        persistence_verdict_md(summary), "", "### Smart-persistence baseline provenance", "",
+        baseline_diagnostics_md(summary), "",
+        f"### Stratified test MAE (W) — top {top_n} fitted models + both persistence baselines",
         "Gt regime, temperature and ramp are measured at the forecast origin t (known when the forecast "
         "is issued); month and time of day refer to the target time t+h.", "",
         stratified_table_md(top, "mae"), "",
@@ -318,6 +421,70 @@ def forecast_section_md(summary: dict, top_n: int = 3) -> str:
         f"Split-conformal α = {CFG.CONFORMAL_ALPHA}, Mondrian by origin Gt regime: {widths}. "
         f"Test coverage {c['coverage']:.3f} (target {c['target']:.2f}), mean width {c['mean_width']:.2f} W.",
     ])
+
+
+def forecast_summary_md(forecasts: list[dict]) -> str:
+    """Headline table: skill vs smart persistence, with the plain-persistence figure it replaces."""
+    lines = ["## Task B summary — skill against smart persistence (headline)", "",
+             "Plain persistence ignores the diurnal cycle, which any model with target-time features learns for "
+             "free; at 30–60 min much of its error is the sun moving, not the weather. Skill against plain "
+             "persistence therefore overstates forecasting skill and is kept for reference only. "
+             "**Quote the smart-persistence column.**", "",
+             "| Horizon | Plain persist. MAE | Smart persist. MAE | Climatology MAE | Persisted model | Model MAE | "
+             "**Skill vs smart** | Skill vs plain (previously quoted) | Change | Best fitted on test | "
+             "its skill vs smart |",
+             "|---:|---:|---:|---:|---|---:|---:|---:|---:|---|---:|"]
+    for s in forecasts:
+        vb = s["vs_baselines"]
+        mae = {n: v["test_mae"] for n, v in vb.items()}
+        sel = vb[s["selected_model"]]
+        sk, pk = sel["vs_smart_persistence"]["test_skill"], sel["vs_persistence"]["test_skill"]
+        best = min((n for n, v in vb.items() if not v["is_baseline"]), key=lambda n: vb[n]["test_mae"])
+        lines.append(f"| {s['horizon_minutes']} min | {mae['persistence']:.2f} | {mae['smart_persistence']:.2f} | "
+                     f"{mae['climatology']:.2f} | {s['selected_model']} | {sel['test_mae']:.2f} | "
+                     f"**{100 * sk:+.1f}%** | {100 * pk:+.1f}% | {100 * (sk - pk):+.1f} pp | {best} | "
+                     f"{100 * vb[best]['vs_smart_persistence']['test_skill']:+.1f}% |")
+    return "\n".join(lines)
+
+
+def limitations_md(forecasts: list[dict]) -> str:
+    """Censoring limitation paragraph, driven by the computed diagnostic."""
+    informative = any(s["censoring"]["absent_group_falls_faster"] for s in forecasts)
+    sents = []
+    for s in forecasts:
+        c = s["censoring"]
+        e, a = c["groups"]["target_exists"], c["groups"]["target_absent"]
+        sents.append(f"at {c['horizon_minutes']} min, {a['n']} of {c['n_candidates']} valid origins have no "
+                     f"target row (mean dGt over the previous 20 min {a['dgt_mean']:+.1f} W/m² versus "
+                     f"{e['dgt_mean']:+.1f} W/m² when the target exists; Gt falling in "
+                     f"{100 * a['share_gt_falling']:.0f}% versus {100 * e['share_gt_falling']:.0f}% of cases; "
+                     f"mean dPmax {a['dpmax_mean']:+.1f} versus {e['dpmax_mean']:+.1f} W)")
+    body = ("The source file only contains samples with Gt ≥ 100 W/m², so a forecast origin whose target "
+            "time t+h is missing cannot be scored. In this data, " + "; ".join(sents) + ". ")
+    if informative:
+        split = "; ".join(
+            f"{s['horizon_minutes']} min: {s['censoring']['groups']['absent_after_last_obs_of_day']['n']} after the "
+            f"day's last observation (Gt falling in "
+            f"{100 * s['censoring']['groups']['absent_after_last_obs_of_day']['share_gt_falling']:.0f}%), "
+            f"{s['censoring']['groups']['absent_within_day']['n']} inside the day (Gt falling in "
+            f"{100 * s['censoring']['groups']['absent_within_day']['share_gt_falling']:.0f}%)"
+            for s in forecasts)
+        body += ("Irradiance was falling faster before absent targets, so the censoring is **not random**. "
+                 f"Splitting the absent targets ({split}) shows that the effect is concentrated at the **end of "
+                 "the day**: the target falls after the last sample of the day, i.e. into the late-afternoon "
+                 "decline below 100 W/m². Absent targets inside the day show no excess of falling irradiance, so "
+                 "they look like ordinary gaps rather than cloud-driven dips. The excluded cases are therefore "
+                 "disproportionately end-of-day ramp-downs. ")
+    else:
+        body += "No systematic difference in the preceding ramps was found. "
+    body += ("Absolute forecast MAE/RMSE are therefore **optimistic** relative to real operation, which would "
+             "also have to forecast those ramp-downs. The **comparison against the baselines remains fair**: "
+             "plain persistence, smart persistence and climatology are scored on exactly the same censored set "
+             "as every fitted model.")
+    parts = ["## Limitation — target-side censoring makes absolute forecast metrics optimistic", "", body]
+    for s in forecasts:
+        parts += ["", censoring_md(s["censoring"])]
+    return "\n".join(parts)
 
 
 def search_space_md(space: dict) -> str:
@@ -344,20 +511,12 @@ def write_model_comparison(results_dir: Path) -> Path:
     fc_files = sorted(Path(results_dir).glob("forecast_h*.json"), key=lambda p: int(p.stem.split("_h")[1]))
     forecasts = [load_json(p) for p in fc_files]
     if forecasts:
-        lines = ["## Task B summary — does anything beat persistence?", "",
-                 "| Horizon | Persistence test MAE | Best model (test) | Best test MAE | Skill | "
-                 "Models beating persistence on test |", "|---:|---:|---|---:|---:|---|"]
-        for s in forecasts:
-            vp = s["vs_persistence"]
-            p_mae = next(r for r in s["runs"] if r["name"] == "persistence")["result"]["mae"]
-            bname, b = min(vp.items(), key=lambda kv: kv[1]["test_mae"])
-            beats = [n for n, v in vp.items() if v["beats_on_test"]]
-            lines.append(f"| {s['horizon_minutes']} min | {p_mae:.2f} | {bname} | {b['test_mae']:.2f} | "
-                         f"{100 * b['test_skill_vs_persistence']:+.1f}% | {', '.join(beats) or 'none'} |")
-        sections.append("\n".join(lines))
+        sections.append(forecast_summary_md(forecasts))
+        sections.append(limitations_md(forecasts))
         sections += [forecast_section_md(s) for s in forecasts]
     if summaries or forecasts:
         sections.append(search_space_md((summaries or forecasts)[0]["search_space"]))
         if forecasts:
-            sections[-1] += "\n| persistence | none (no parameters; forecast only) |"
+            sections[-1] += ("\n| persistence, smart_persistence, climatology | none — baselines, forecast only, "
+                             "never eligible for selection |")
     return write_comparison_table(sections)

@@ -106,6 +106,102 @@ class PersistenceRegressor(BaseEstimator, RegressorMixin):
         return np.asarray(X[self.column], float)
 
 
+class _ClimatologyTable(BaseEstimator, RegressorMixin):
+    """Median-Pmax profile C(tod, month) learned ONLY from the rows passed to ``fit``.
+
+    Because ``fit`` is called once per CV fold on that fold's training rows (and
+    once on all dev rows for the final model), C is never computed globally.
+    Cells are the 10-minute time-of-day grid x calendar month of the TARGET time.
+
+    Lookup order for a (month, tod) cell: exact cell -> same tod in the nearest
+    month present in training (circular month distance; needed because a CV
+    validation month is by construction absent from its training months) ->
+    same tod pooled over all training months -> missing. Counts are kept in
+    ``diagnostics_`` after every ``predict``.
+    """
+
+    def __init__(self, horizon_minutes: int = 0):
+        self.horizon_minutes = horizon_minutes
+
+    def fit(self, X, y):
+        from src.features import decode_target_calendar
+        tod, month = decode_target_calendar(X)
+        d = pd.DataFrame({"tod": tod, "month": month, "y": np.asarray(y, float)})
+        self.cell_ = d.groupby(["month", "tod"])["y"].median().to_dict()
+        self.pooled_ = d.groupby("tod")["y"].median().to_dict()
+        self.months_ = np.array(sorted(d["month"].unique()))
+        self.global_median_ = float(d["y"].median())
+        return self
+
+    def _nearest_months(self, m: int) -> list[int]:
+        dist = np.minimum(np.abs(self.months_ - m), 12 - np.abs(self.months_ - m))
+        return [int(x) for x in self.months_[np.argsort(dist, kind="stable")]]
+
+    def lookup(self, month: np.ndarray, tod: np.ndarray, counts: dict) -> np.ndarray:
+        out = np.full(len(month), np.nan)
+        for i, (m, t) in enumerate(zip(month, tod)):
+            if (m, t) in self.cell_:
+                out[i] = self.cell_[(m, t)]
+                counts["exact_cell"] += 1
+                continue
+            for mm in self._nearest_months(m):
+                if (mm, t) in self.cell_:
+                    out[i] = self.cell_[(mm, t)]
+                    counts["nearest_month"] += 1
+                    break
+            else:
+                if t in self.pooled_:
+                    out[i] = self.pooled_[t]
+                    counts["pooled_tod"] += 1
+                else:
+                    counts["missing"] += 1
+        return out
+
+    @staticmethod
+    def _new_counts() -> dict:
+        return {"exact_cell": 0, "nearest_month": 0, "pooled_tod": 0, "missing": 0}
+
+
+class ClimatologyBaseline(_ClimatologyTable):
+    """``P_hat(t+h) = C(tod(t+h), month)`` — ignores current conditions entirely."""
+
+    def predict(self, X):
+        from src.features import decode_target_calendar
+        tod, month = decode_target_calendar(X)
+        counts = self._new_counts()
+        pred = self.lookup(month, tod, counts)
+        miss = np.isnan(pred)
+        pred[miss] = self.global_median_
+        self.diagnostics_ = {"n": len(pred), "lookup": counts, "global_median_fallback": int(miss.sum())}
+        return pred
+
+
+class SmartPersistence(_ClimatologyTable):
+    """``P_hat(t+h) = P(t) * C(tod(t+h), month) / C(tod(t), month)``.
+
+    Climatology substitutes for a clear-sky model (the dataset has none). When the
+    denominator is missing or below ``CFG.CLIM_MIN_DENOMINATOR_W`` the row falls
+    back to plain persistence; the count is in ``diagnostics_``.
+    """
+
+    def predict(self, X):
+        from src.features import decode_target_calendar
+        tod_t, month = decode_target_calendar(X)
+        tod_o = (tod_t - self.horizon_minutes) % CFG.MINUTES_PER_DAY
+        c_num, c_den = self._new_counts(), self._new_counts()
+        num = self.lookup(month, tod_t, c_num)
+        den = self.lookup(month, tod_o, c_den)
+        p0 = np.asarray(X["pmax_lag0"], float)
+        bad = ~np.isfinite(num) | ~np.isfinite(den) | (den < CFG.CLIM_MIN_DENOMINATOR_W)
+        pred = np.where(bad, p0, p0 * np.divide(num, den, out=np.ones_like(num), where=~bad))
+        self.diagnostics_ = {"n": len(pred), "denominator_fallback_to_persistence": int(bad.sum()),
+                             "lookup_numerator": c_num, "lookup_denominator": c_den}
+        return pred
+
+
+BASELINE_MODELS = ("mean", "persistence", "smart_persistence", "climatology")
+
+
 # --------------------------------------------------------------------------- registry
 def _optional(module: str) -> Any | None:
     try:
@@ -115,9 +211,11 @@ def _optional(module: str) -> Any | None:
         return None
 
 
-def model_registry(task: str = "conditional") -> dict[str, tuple[Callable[[], Any], dict]]:
-    """Return ``{name: (factory, param_grid)}``. Same zoo for both tasks (persistence is
-    handled separately because it is not a fitted model).
+def model_registry(task: str = "conditional", horizon_minutes: int = 0
+                   ) -> dict[str, tuple[Callable[[], Any], dict]]:
+    """Return ``{name: (factory, param_grid)}``. Same fitted zoo for both tasks; the
+    forecast task adds three baselines (plain persistence, smart persistence,
+    climatology). Baselines are scored on identical folds but never selected.
 
     Grids are deliberately small (light search, Section 12.2).
     """
@@ -127,6 +225,8 @@ def model_registry(task: str = "conditional") -> dict[str, tuple[Callable[[], An
     }
     if task == "forecast":
         reg["persistence"] = (lambda: PersistenceRegressor(), {})
+        reg["smart_persistence"] = (lambda: SmartPersistence(horizon_minutes), {})
+        reg["climatology"] = (lambda: ClimatologyBaseline(horizon_minutes), {})
     reg |= {
         "linear": (lambda: LinearRegression(), {}),
         "ridge": (lambda: make_pipeline(StandardScaler(), Ridge()),
@@ -157,9 +257,9 @@ def model_registry(task: str = "conditional") -> dict[str, tuple[Callable[[], An
 
 
 def search_space(task: str = "conditional") -> dict[str, dict]:
-    """The grid searched for every model (for the report)."""
+    """The grid searched for every fitted model (for the report)."""
     return {k: {p: [str(v) for v in vals] for p, vals in g.items()}
-            for k, (_, g) in model_registry(task).items()}
+            for k, (_, g) in model_registry(task).items() if k not in BASELINE_MODELS}
 
 
 # --------------------------------------------------------------------------- CV
@@ -192,31 +292,38 @@ def _fit(est: Any, X: pd.DataFrame, y: pd.Series) -> Any:
 
 def grid_search_cv(factory: Callable[[], Any], grid: dict, X: pd.DataFrame, y: pd.Series,
                    folds: list[tuple[np.ndarray, np.ndarray]]
-                   ) -> tuple[dict, list[float], np.ndarray]:
+                   ) -> tuple[dict, list[float], np.ndarray, list]:
     """Evaluate every grid point on identical month-blocked folds; pick lowest mean MAE.
 
+    A fresh estimator is cloned and fitted per fold, so anything learned in ``fit``
+    (including the baselines' climatology table) comes from that fold's training rows only.
+
     Returns:
-        ``(best_params, fold_maes_of_best, oof_predictions_of_best)``.
+        ``(best_params, fold_maes_of_best, oof_predictions_of_best, fold_diagnostics_of_best)``.
     """
-    best: tuple[float, dict, list, np.ndarray] | None = None
+    best: tuple[float, dict, list, np.ndarray, list] | None = None
     for params in ParameterGrid(grid) if grid else [{}]:
         oof = np.full(len(X), np.nan)
-        maes = []
+        maes, diags = [], []
         for tr, va in folds:
             est = _fit(clone(factory()).set_params(**params), X.iloc[tr], y.iloc[tr])
             oof[va] = est.predict(X.iloc[va])
             maes.append(float(np.abs(oof[va] - y.iloc[va].to_numpy()).mean()))
+            if hasattr(est, "diagnostics_"):
+                diags.append({"train_months": [int(m) for m in getattr(est, "months_", [])],
+                              **est.diagnostics_})
         score = float(np.mean(maes))
         log.info("    %s -> CV MAE %.3f", params or "(no params)", score)
         if best is None or score < best[0]:
-            best = (score, params, maes, oof)
+            best = (score, params, maes, oof, diags)
     assert best is not None
-    return best[1], best[2], best[3]
+    return best[1], best[2], best[3], best[4]
 
 
 def compare_models(X_dev: pd.DataFrame, y_dev: pd.Series, X_test: pd.DataFrame, y_test: pd.Series,
                    folds: list[tuple[np.ndarray, np.ndarray]], ctx_test: pd.DataFrame,
-                   task: str = "conditional", temp_edges: list[float] | None = None) -> list[ModelRun]:
+                   task: str = "conditional", temp_edges: list[float] | None = None,
+                   horizon_minutes: int = 0) -> list[ModelRun]:
     """Grid-search every model inside CV, refit on all dev rows, score the held-out test days.
 
     Returns:
@@ -227,9 +334,9 @@ def compare_models(X_dev: pd.DataFrame, y_dev: pd.Series, X_test: pd.DataFrame, 
     if list(X_dev.columns) != list(X_test.columns):
         raise ValueError("dev/test feature columns differ")
     runs: list[ModelRun] = []
-    for name, (factory, grid) in model_registry(task).items():
+    for name, (factory, grid) in model_registry(task, horizon_minutes).items():
         log.info("[%s] model %s", task, name)
-        params, fold_maes, oof = grid_search_cv(factory, grid, X_dev, y_dev, folds)
+        params, fold_maes, oof, cv_diags = grid_search_cv(factory, grid, X_dev, y_dev, folds)
         t0 = time.perf_counter()
         est = _fit(clone(factory()).set_params(**params), X_dev, y_dev)
         secs = time.perf_counter() - t0
@@ -238,7 +345,8 @@ def compare_models(X_dev: pd.DataFrame, y_dev: pd.Series, X_test: pd.DataFrame, 
                        train_seconds=secs, temp_edges=temp_edges)
         log.info("[%s] %s: CV MAE %.3f ± %.3f | test MAE %.3f R2 %.4f", task, name,
                  np.mean(fold_maes), np.std(fold_maes), res.mae, res.r2)
-        runs.append(ModelRun(name, params, fold_maes, oof, pred, est, secs, res))
+        extras = {"cv_diagnostics": cv_diags, "test_diagnostics": getattr(est, "diagnostics_", None)}             if cv_diags else {}
+        runs.append(ModelRun(name, params, fold_maes, oof, pred, est, secs, res, extras))
     return runs
 
 
@@ -417,8 +525,8 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
     log.info("%s: %d features, dev=%d test=%d, %d folds", tag, len(names),
              len(dev), len(test), len(folds))
 
-    runs = compare_models(X_dev, y_dev, X_test, y_test, folds, ctx_test, task, temp_edges)
-    best = min(runs, key=lambda r: r.cv_mae)
+    runs = compare_models(X_dev, y_dev, X_test, y_test, folds, ctx_test, task, temp_edges, horizon_minutes)
+    best = min((r for r in runs if r.name not in BASELINE_MODELS), key=lambda r: r.cv_mae)
     gt_dev = ctx_dev["Gt"].to_numpy()
     qs = conformal_quantiles(y_dev.to_numpy(), best.oof_pred, gt_dev)
     cov = interval_coverage(y_test.to_numpy(), best.test_pred, ctx_test["Gt"].to_numpy(), qs)
@@ -437,27 +545,33 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
                                                "max_lookback_minutes": MAX_LOOKBACK_MIN if task == "forecast" else 0})
     save_model(best.estimator, meta, tag)
 
-    persistence = None
+    vs_baselines, baseline_diag, censoring = None, None, None
     if task == "forecast":
-        p = next(r for r in runs if r.name == "persistence")
-        persistence = {r.name: {"test_mae": r.result.mae, "cv_mae": r.cv_mae,
-                                "test_skill_vs_persistence": 1 - r.result.mae / p.result.mae,
-                                "cv_skill_vs_persistence": 1 - r.cv_mae / p.cv_mae,
-                                "beats_on_test": r.result.mae < p.result.mae,
-                                "beats_on_cv": r.cv_mae < p.cv_mae,
-                                "folds_beaten": int(sum(a < b for a, b in zip(r.cv_fold_mae, p.cv_fold_mae))),
-                                "n_folds": len(p.cv_fold_mae)}
-                       for r in runs if r.name != "persistence"}
+        from src.evaluate import censoring_diagnostic
+        refs = {b: next(r for r in runs if r.name == b) for b in ("persistence", "smart_persistence")}
+
+        def skill(r: ModelRun, ref: ModelRun) -> dict:
+            return {"test_skill": 1 - r.result.mae / ref.result.mae, "cv_skill": 1 - r.cv_mae / ref.cv_mae,
+                    "beats_on_test": r.result.mae < ref.result.mae, "beats_on_cv": r.cv_mae < ref.cv_mae,
+                    "folds_beaten": int(sum(a < b for a, b in zip(r.cv_fold_mae, ref.cv_fold_mae))),
+                    "n_folds": len(ref.cv_fold_mae)}
+
+        vs_baselines = {r.name: {"test_mae": r.result.mae, "cv_mae": r.cv_mae, "is_baseline": r.name in BASELINE_MODELS,
+                                 **{f"vs_{b}": skill(r, ref) for b, ref in refs.items() if r.name != b}}
+                        for r in runs}
+        baseline_diag = {r.name: r.extras for r in runs if r.name in ("smart_persistence", "climatology")}
+        censoring = censoring_diagnostic(df, horizon_minutes)
 
     summary = {
         "task": task, "feature_set": feature_set, "horizon_minutes": horizon_minutes, "features": names,
         "n_dev": len(dev), "n_test": len(test), "n_origins_total": len(df),
         "n_test_days": int(ctx_test[CFG.TIME_COL].dt.normalize().nunique()),
         "test_note": "test = held-out whole days (stratified by month), trainable (unflagged) rows only",
-        "vs_persistence": persistence,
+        "vs_baselines": vs_baselines, "baseline_diagnostics": baseline_diag, "censoring": censoring,
+        "selection_pool": "fitted models only (baselines excluded)",
         "folds": fold_info, "temp_quartile_edges": temp_edges, "search_space": search_space(task),
         "selected_model": best.name, "selection_rule": "lowest mean CV MAE",
-        "best_on_test": min(runs, key=lambda r: r.result.mae).name,
+        "best_on_test": min((r for r in runs if r.name not in BASELINE_MODELS), key=lambda r: r.result.mae).name,
         "simple_model": _simple_model_statement(runs), "conformal": {"half_width_by_regime": qs, **cov},
         "importance": imp,
         "runs": [{"name": r.name, "best_params": {k: str(v) for k, v in r.best_params.items()},

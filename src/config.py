@@ -114,6 +114,12 @@ class Settings:
     TOD_EDGES_HOURS: tuple[int, int] = (10, 14)   # morning < 10 <= midday < 14 <= afternoon
     # PredictionResult.regime: low_irradiance < 300 <= mid < 600 <= high_irradiance (W/m^2)
     RESULT_REGIME_EDGES: tuple[float, float] = (300.0, 600.0)
+    # Physical consistency (hard OOD): a sunlit module cannot be colder than the air.
+    # In the clean data no trainable row has Temp_Mid_avg < Tamb at Gt >= 400 W/m^2.
+    PHYS_INVERSION_MIN_GT: float = 400.0
+
+    # ---- forecast baselines (Task B) ---------------------------------------
+    CLIM_MIN_DENOMINATOR_W: float = 5.0  # smart persistence falls back to plain below this C(tod(t))
     RAMP_THRESHOLD_WM2: float = 100.0    # |dGt over RAMP_WINDOW_MINUTES| above this = ramping
 
     RANDOM_SEED: int = 42

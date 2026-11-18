@@ -3,7 +3,8 @@ import dataclasses
 
 import pytest
 
-from src.contracts import FeatureVector, OODReason, PredictionMode, PredictionResult
+from src.contracts import (HARD_OOD_REASONS, SOFT_OOD_REASONS, FeatureVector, OODReason, PredictionMode,
+                           PredictionResult)
 
 
 def test_prediction_result_is_frozen_with_agreed_fields():
@@ -16,4 +17,11 @@ def test_prediction_result_is_frozen_with_agreed_fields():
     names = {f.name for f in dataclasses.fields(PredictionResult)}
     assert names == {"predicted_pmax", "mode", "horizon_minutes", "inputs", "model_name",
                      "model_version", "in_domain", "ood_reasons", "expected_mae",
-                     "prediction_interval", "regime", "feature_contributions", "notes"}
+                     "prediction_interval", "regime", "feature_contributions", "notes",
+                     "used_fallback", "fallback_reason", "in_sample", "measured_actual_available",
+                     "observed_pmax"}
+
+
+def test_ood_tiering_is_a_partition_of_real_reasons():
+    assert not SOFT_OOD_REASONS & HARD_OOD_REASONS
+    assert SOFT_OOD_REASONS | HARD_OOD_REASONS == set(OODReason) - {OODReason.NONE}

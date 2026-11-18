@@ -5,6 +5,7 @@ Usage:
     python scripts/run_pipeline.py eda
     python scripts/run_pipeline.py train-a [--feature-set env_time env]
     python scripts/run_pipeline.py train-b [--horizons 10 30 60]
+    python scripts/run_pipeline.py reconstruct   # 171 null-target rows -> data/processed/reconstructed_pmax.csv
     python scripts/run_pipeline.py all
     python scripts/run_pipeline.py predict {conditional,forecast,historical} ...  (see predict -h)
 """
@@ -106,7 +107,7 @@ def main() -> None:
         predict_cli(sys.argv[2:])
         return
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("stage", choices=["clean", "eda", "train-a", "train-b", "all"])
+    p.add_argument("stage", choices=["clean", "eda", "train-a", "train-b", "reconstruct", "all"])
     p.add_argument("--no-cache", action="store_true", help="re-read the Excel file")
     p.add_argument("--feature-set", nargs="+", default=["env_time", "env"])
     p.add_argument("--horizons", nargs="+", type=int, default=list(CFG.FORECAST_HORIZONS))
@@ -119,6 +120,9 @@ def main() -> None:
         stage_train_a(args.feature_set)
     if args.stage in ("train-b", "all"):
         stage_train_b(args.horizons)
+    if args.stage in ("reconstruct", "all"):
+        from src.predict import reconstruct_null_targets
+        reconstruct_null_targets()
 
 
 if __name__ == "__main__":

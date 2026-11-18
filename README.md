@@ -59,16 +59,49 @@ r = predict_historical(datetime(2010, 4, 12, 12, 0))
 ```
 
 Each returns a frozen `PredictionResult` (`src/contracts.py`). Out-of-domain input never
-raises: `in_domain=False` plus `ood_reasons` (`gt_below_100`, `gt_above_training`,
-`temp_out_of_training`, `ws_out_of_training`, `multivariate_outlier`); in-domain results carry
-`[none]`. `expected_mae` is the cross-validated MAE for the input's irradiance regime and
-`prediction_interval` a 90% split-conformal interval. Predictions are clipped to [0, 300] W.
-With a timestamp the time-aware model is used; without one, the environment-only model.
-If a forecast's 50-min history window is incomplete, the persistence value is returned with
-`in_domain=False` and a note starting `INSUFFICIENT_HISTORY`. Only API misuse raises (an
-untrained horizon, an empty history, a timestamp not in the dataset).
+raises; it returns `in_domain=False` plus `ood_reasons`. In-domain results carry `[none]`,
+`expected_mae` (the cross-validated MAE for the input's irradiance regime) and a 90%
+split-conformal `prediction_interval`. **When `in_domain` is False both are `None`**: no error
+estimate is borrowed from another regime. Predictions are clipped to [0, 300] W. With a
+timestamp the time-aware model is used; without one, the environment-only model.
+
+**Decision signals are structured fields; `notes` is prose for humans only.**
+
+| Field | Meaning |
+|---|---|
+| `in_domain`, `ood_reasons` | domain verdict and reason codes (tiered below) |
+| `used_fallback`, `fallback_reason` | `True`, `"insufficient_history"` when a forecast's 50-min lag window is incomplete and plain persistence was returned instead of the model |
+| `in_sample` | historical mode: `True` if that day was used for training (reconstruction is optimistic) |
+| `measured_actual_available`, `observed_pmax` | historical mode: whether a measurement exists, and its value; `False` ⇒ the output is a reconstruction, never a measurement |
+
+### OOD reason tiers (`contracts.SOFT_OOD_REASONS` / `HARD_OOD_REASONS`)
+
+| Tier | Reasons | Meaning |
+|---|---|---|
+| **Soft** | `gt_above_training`, `temp_out_of_training`, `ws_out_of_training`, `multivariate_outlier` | Outside training coverage. The prediction may be fine, but its error is unvalidated. A module at 75 °C is physically ordinary and is flagged only because training never reached it. `multivariate_outlier` = unusual but physically possible combination. |
+| **Hard** | `gt_below_100`, `physically_inconsistent` | Reject. Below the validity domain, or an input that cannot occur: a value outside the cleaning plausibility bounds (Gt > 1400 W/m², module temperature outside −10–90 °C, ambient outside −10–60 °C, wind outside 0–40 m/s), or a sunlit module colder than the air at Gt ≥ 400 W/m² (no trainable row shows this). When the multivariate check fires on such an input it reports `physically_inconsistent`, not `multivariate_outlier`. |
+
+Only API misuse raises (an untrained horizon, an empty history, a timestamp not in the dataset).
 
 Terminal check: `python scripts/run_pipeline.py predict conditional --gt 50 --temp 25 --tamb 20 --ws 1`
+
+## Gap-fill: reconstructed Pmax (model output, NOT measurements)
+
+`python scripts/run_pipeline.py reconstruct` writes `data/processed/reconstructed_pmax.csv`. It
+has one row for each of the 171 null-target rows (I-V tracer outage) with: the input features,
+`reconstructed_pmax`, the interval, `expected_mae`, the domain verdict, and
+`source = "model_reconstruction"`. **These are model reconstructions, not measurements.** They are
+deliberately not merged into `clean_dataset.parquet`, which keeps those targets missing.
+
+## Scope decisions
+
+- **No sequence models (LSTM / GRU / TCN).** This is deliberate. They would cost substantial
+  development and tuning time for a likely small gain at 10–60 min horizons, where tree ensembles on
+  explicit lag/ramp features already beat smart persistence. The 13k-origin dataset is also small for
+  deep sequence models.
+- **No solar-elevation feature.** The site's coordinates are not in the data
+  (`CFG.SITE_LATITUDE_DEG` enables it).
+- **No degradation analysis.** There is one module and one year.
 
 ## Running
 
@@ -88,6 +121,7 @@ python -m pytest -q
 | 10 EDA, 11 features (conditional) + splits, 12 Task A | done — Checkpoint 2 |
 | 11.3 forecast lags, 12 Task B | done — Checkpoint 3 |
 | 13 predict | done — Checkpoint 4 |
+| Close-out: forecast baselines, censoring diagnostic, structured signals, OOD tiers, gap-fill | done |
 
 ```bash
 python scripts/run_pipeline.py eda        # artifacts/figures/*.png + eda_findings.md
@@ -96,7 +130,19 @@ python scripts/run_checkpoint.py 2
 python scripts/run_pipeline.py train-b    # ~5 min; artifacts/models/forecast_h{10,30,60}
 python scripts/run_checkpoint.py 3
 python scripts/run_checkpoint.py 4        # prediction interface demo incl. out-of-domain calls
+python scripts/run_pipeline.py reconstruct  # data/processed/reconstructed_pmax.csv (171 rows)
 ```
+
+Forecast baselines are scored on the same folds as every model but are never selected:
+plain persistence `P(t)`, **smart persistence** `P(t)·C(tod(t+h),m)/C(tod(t),m)` and
+climatology `C(tod(t+h),m)`. `C` is the median Pmax per (10-min time-of-day, month) cell,
+re-fitted inside each CV fold from that fold's training rows only. A validation month absent
+from training uses the nearest training month. **Headline forecast skill is quoted against
+smart persistence.** Plain persistence ignores the diurnal cycle and overstates skill.
+
+Forecast metrics are computed on a censored set: origins whose target t+h is absent cannot be
+scored, and those are mostly end-of-day ramp-downs (see `artifacts/model_comparison.md`).
+Absolute forecast errors are optimistic; comparisons against the baselines stay fair.
 
 Forecast lags are exact-timestamp lookups over [t-50 min, t]; an origin is used only if every sample in
 that window and the target t+h exists, is on the same day and is unflagged. Gt(t+h) is never a feature.

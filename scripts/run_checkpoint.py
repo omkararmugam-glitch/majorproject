@@ -136,54 +136,57 @@ def checkpoint_2() -> None:
 
 
 def checkpoint_3() -> None:
-    """Section 14 CHECKPOINT 3: Task B comparison per horizon with the persistence verdict.
+    """Section 14 CHECKPOINT 3: Task B per horizon with three baselines, skill vs smart persistence,
+    per-fold climatology provenance and the censoring diagnostic.
 
     Reads cached results written by ``run_pipeline.py train-b`` (does not retrain).
     """
     from src.config import LEAKAGE_COLUMNS
-    from src.evaluate import comparison_table_md, persistence_verdict_md, result_from_dict, stratified_table_md
+    from src.evaluate import (baseline_diagnostics_md, censoring_md, comparison_table_md, forecast_summary_md,
+                              persistence_verdict_md, result_from_dict, stratified_table_md, ALL_BASELINES,
+                              REF_BASELINES)
     from src.features import assert_no_leakage
     from src.models import RESULTS_DIR, load_model
 
     bar = "=" * 72
-    verdicts = []
+    summaries = []
     for h in CFG.FORECAST_HORIZONS:
         path = RESULTS_DIR / f"forecast_h{h}.json"
         if not path.exists():
             print(f"[missing] {path} — run: python scripts/run_pipeline.py train-b")
             continue
         s = load_json(path)
+        summaries.append(s)
         print(f"\n{bar}\nCHECKPOINT 3 - TASK B (forecast), horizon {h} min\n{bar}")
         print(f"origins: dev {s['n_dev']}, test {s['n_test']} on {s['n_test_days']} held-out days "
               f"(of {s['n_origins_total']} rows; rest fail the gap/day/flag mask)")
-        rows = [{"name": r["name"], "cv_mae": r["cv_mae"], "cv_std": r["cv_std"], "mae": r["result"]["mae"],
+        rows = [{"name": r["name"] + (" (baseline)" if r["name"] in ALL_BASELINES else ""),
+                 "cv_mae": r["cv_mae"], "cv_std": r["cv_std"], "mae": r["result"]["mae"],
                  "rmse": r["result"]["rmse"], "r2": r["result"]["r2"], "mape": r["result"]["mape"],
                  "secs": r["result"]["train_seconds"]} for r in s["runs"]]
         print("\n" + comparison_table_md(rows) + "\n")
-        print(persistence_verdict_md(s))
+        print(persistence_verdict_md(s) + "\n")
+        print(baseline_diagnostics_md(s))
         runs = s["runs"]
-        top = sorted([r for r in runs if r["name"] != "persistence"], key=lambda r: r["result"]["mae"])[:3]
-        top.append(next(r for r in runs if r["name"] == "persistence"))
-        print(f"\nStratified test MAE (W), top 3 + persistence:\n")
-        print(stratified_table_md([result_from_dict(r["result"]) for r in top], "mae"))
-        c = s["conformal"]
-        print(f"\npersisted (rule: {s['selection_rule']}): {s['selected_model']} | 90% conformal test "
-              f"coverage {c['coverage']:.3f}, mean width {c['mean_width']:.2f} W")
-        vp = s["vs_persistence"]
-        beat_test = sorted(n for n, v in vp.items() if v["beats_on_test"])
-        beat_cv = sorted(n for n, v in vp.items() if v["beats_on_cv"])
-        verdicts.append((h, beat_test, beat_cv, vp, s["selected_model"]))
+        fitted = sorted([r for r in runs if r["name"] not in ALL_BASELINES], key=lambda r: r["result"]["mae"])[:3]
+        shown = fitted + [next(r for r in runs if r["name"] == b) for b in REF_BASELINES]
+        print("\nStratified test MAE (W), gt and ramp strata, top 3 fitted + both persistence baselines:\n")
+        print("\n".join(line for line in stratified_table_md([result_from_dict(r["result"]) for r in shown],
+                                                             "mae").splitlines()
+                        if not line.startswith(("| month", "| temp:", "| tod:"))))
+        print(f"\npersisted ({s['selection_rule']}; {s['selection_pool']}): {s['selected_model']}")
+        print("\nCensoring diagnostic:\n" + censoring_md(s["censoring"]))
 
-    print(f"\n{bar}\nVERDICT - DOES EACH MODEL BEAT PERSISTENCE?\n{bar}")
-    for h, beat_test, beat_cv, vp, sel in verdicts:
-        print(f"h={h:>2} min | beats persistence on test: {', '.join(beat_test) or 'NONE'}")
-        print(f"         | beats persistence on CV  : {', '.join(beat_cv) or 'NONE'}")
-        lose = sorted(n for n, v in vp.items() if not v["beats_on_test"])
-        print(f"         | does NOT beat on test    : {', '.join(lose) or 'none'}")
-        v = vp[sel]
-        print(f"         | persisted model {sel}: skill {100 * v['test_skill_vs_persistence']:+.1f}% test, "
-              f"{100 * v['cv_skill_vs_persistence']:+.1f}% CV, beats persistence in "
-              f"{v['folds_beaten']}/{v['n_folds']} CV folds")
+    print(f"\n{bar}\nHEADLINE - SKILL VS SMART PERSISTENCE (plain-persistence figure shown for reference)\n{bar}")
+    print(forecast_summary_md(summaries))
+    print("\nPer-model verdict vs SMART persistence on test:")
+    for s in summaries:
+        vb = s["vs_baselines"]
+        beat = sorted(n for n, v in vb.items() if n not in REF_BASELINES and v["vs_smart_persistence"]["beats_on_test"])
+        lose = sorted(n for n, v in vb.items() if n not in REF_BASELINES
+                      and not v["vs_smart_persistence"]["beats_on_test"])
+        print(f"  h={s['horizon_minutes']:>2} min | beats smart persistence: {', '.join(beat) or 'NONE'}")
+        print(f"           | does NOT beat:           {', '.join(lose) or 'none'}")
 
     print(f"\n{bar}\nLEAKAGE CHECK\n{bar}")
     for h in CFG.FORECAST_HORIZONS:
@@ -194,19 +197,22 @@ def checkpoint_3() -> None:
         assert_no_leakage(meta["features"])
         bad = set(meta["features"]) & (LEAKAGE_COLUMNS | {CFG.TARGET, "Gt"})
         assert not bad
-        print(f"[PASS] forecast_h{h}: no leakage column, no raw Pmax, no Gt(t+h) among "
-              f"{len(meta['features'])} features (Gt enters only as gt_lag0..30 / windows ending at t)")
+        print(f"[PASS] forecast_h{h} ({meta['model_name']}): no leakage column, no raw Pmax, no Gt(t+h) among "
+              f"{len(meta['features'])} features")
 
 
 def show_result(title: str, r) -> None:
-    """Pretty-print a PredictionResult."""
+    """Pretty-print a PredictionResult, structured decision fields first."""
     print(f"\n--- {title}")
-    lo, hi = r.prediction_interval if r.prediction_interval else (float("nan"), float("nan"))
-    print(f"  type={type(r).__name__} mode={r.mode.value} horizon={r.horizon_minutes} "
-          f"model={r.model_name} v{r.model_version}")
-    print(f"  predicted_pmax = {r.predicted_pmax:.2f} W   interval = [{lo:.2f}, {hi:.2f}]   "
-          f"expected_mae = {r.expected_mae:.2f} W   regime = {r.regime}")
+    iv = (f"[{r.prediction_interval[0]:.2f}, {r.prediction_interval[1]:.2f}]"
+          if r.prediction_interval else "None")
+    mae = f"{r.expected_mae:.2f} W" if r.expected_mae is not None else "None"
+    print(f"  mode={r.mode.value} horizon={r.horizon_minutes} model={r.model_name} v{r.model_version}")
+    print(f"  predicted_pmax = {r.predicted_pmax:.2f} W   interval = {iv}   expected_mae = {mae}   "
+          f"regime = {r.regime}")
     print(f"  in_domain = {r.in_domain}   ood_reasons = {[x.value for x in r.ood_reasons]}")
+    print(f"  used_fallback = {r.used_fallback}   fallback_reason = {r.fallback_reason}   in_sample = {r.in_sample}"
+          f"   measured_actual_available = {r.measured_actual_available}   observed_pmax = {r.observed_pmax}")
     for n in r.notes:
         print(f"    · {n}")
 
@@ -218,7 +224,7 @@ def checkpoint_4() -> None:
 
     import pandas as pd
 
-    from src.contracts import OODReason, PredictionResult
+    from src.contracts import HARD_OOD_REASONS, OODReason, PredictionResult, SOFT_OOD_REASONS
     from src.predict import _clean_frame, _test_days, predict_conditional, predict_forecast, predict_historical
 
     bar = "=" * 72
@@ -237,15 +243,20 @@ def checkpoint_4() -> None:
 
     print(f"\n{bar}\nCHECKPOINT 4 - predict_conditional\n{bar}")
     ts = datetime(2010, 6, 15, 12, 0)
-    run("in-domain, with timestamp (Gt=800, Tmod=50, Tamb=35, WS=2, 2010-06-15 12:00)",
-        predict_conditional, 800, 50, 35, 2, timestamp=ts)
+    r_ok = run("in-domain, with timestamp (Gt=800, Tmod=50, Tamb=35, WS=2, 2010-06-15 12:00)",
+               predict_conditional, 800, 50, 35, 2, timestamp=ts)
     run("in-domain, no timestamp (same values)", predict_conditional, 800, 50, 35, 2)
-    r_low = run("OUT OF DOMAIN: Gt = 50", predict_conditional, 50, 25, 20, 1, timestamp=ts)
+    r_low = run("OUT OF DOMAIN (hard): Gt = 50", predict_conditional, 50, 25, 20, 1, timestamp=ts)
     r_high = run("OUT OF DOMAIN: Gt = 1500", predict_conditional, 1500, 60, 40, 2, timestamp=ts)
-    run("OUT OF DOMAIN: Gt = 50, no timestamp (linear env model)", predict_conditional, 50, 25, 20, 1)
-    run("OUT OF RANGE: Tmod = 95 C, WS = 15 m/s", predict_conditional, 700, 95, 40, 15, timestamp=ts)
-    run("UNUSUAL COMBINATION: Gt = 1000 with module 5 C colder than 40 C air",
-        predict_conditional, 1000, 35, 40, 1, timestamp=ts)
+    run("OUT OF DOMAIN (hard): Gt = 50, no timestamp (linear env model)", predict_conditional, 50, 25, 20, 1)
+    r_soft = run("SOFT: Tmod = 75 C, WS = 15 m/s (physically ordinary, never seen in training)",
+                 predict_conditional, 700, 75, 40, 15, timestamp=ts)
+    run("HARD: Tmod = 95 C (outside cleaning plausibility bound 90 C)",
+        predict_conditional, 700, 95, 40, 2, timestamp=ts)
+    r_cold = run("HARD: Gt = 1000 with module 5 C colder than 40 C air",
+                 predict_conditional, 1000, 35, 40, 1, timestamp=ts)
+    r_multi = run("CHECK: Gt = 900, Tamb = 5 C, Tmod = 20 C (cold clear day: possible)",
+                  predict_conditional, 900, 20, 5, 1, timestamp=ts)
 
     print(f"\n{bar}\nCHECKPOINT 4 - predict_forecast (held-out day, history up to origin)\n{bar}")
     df = _clean_frame()
@@ -259,8 +270,8 @@ def checkpoint_4() -> None:
                            CFG.TARGET]
         if r is not None and len(tgt):
             print(f"    -> observed Pmax(t+h) = {tgt.iloc[0]:.0f} W, error {r.predicted_pmax - tgt.iloc[0]:+.2f} W; "
-                  f"persistence would have said {hist[CFG.TARGET].iloc[-1]:.0f} W")
-    run("INSUFFICIENT HISTORY: origin = first sample of the day", predict_forecast, day_rows.iloc[:1], 30)
+                  f"plain persistence would have said {hist[CFG.TARGET].iloc[-1]:.0f} W")
+    r_fb = run("INSUFFICIENT HISTORY: origin = first sample of the day", predict_forecast, day_rows.iloc[:1], 30)
     print("\n--- API misuse (allowed to raise): untrained horizon h=20")
     try:
         predict_forecast(hist, 20)
@@ -270,12 +281,12 @@ def checkpoint_4() -> None:
 
     print(f"\n{bar}\nCHECKPOINT 4 - predict_historical\n{bar}")
     test_ts = day_rows.loc[day_rows[CFG.TIME_COL].dt.hour == 12, CFG.TIME_COL].iloc[0]
-    run(f"held-out day {test_ts}", predict_historical, test_ts.to_pydatetime())
+    r_held = run(f"held-out day {test_ts}", predict_historical, test_ts.to_pydatetime())
     train_ts = df.loc[~df[CFG.TIME_COL].dt.normalize().isin(_test_days()) & df["is_trainable"]
                       & (df[CFG.TIME_COL].dt.hour == 12), CFG.TIME_COL].iloc[100]
-    run(f"training day {train_ts}", predict_historical, train_ts.to_pydatetime())
+    r_train = run(f"training day {train_ts}", predict_historical, train_ts.to_pydatetime())
     null_ts = df.loc[df[CFG.TARGET].isna(), CFG.TIME_COL].iloc[0]
-    run(f"null-target (outage) row {null_ts}", predict_historical, null_ts.to_pydatetime())
+    r_null = run(f"null-target (outage) row {null_ts}", predict_historical, null_ts.to_pydatetime())
 
     print(f"\n{bar}\nASSERTIONS\n{bar}")
     raised = [t for t, r in results if isinstance(r, Exception)]
@@ -286,9 +297,25 @@ def checkpoint_4() -> None:
     print(f"[PASS] Gt=50   -> in_domain=False, reasons={[x.value for x in r_low.ood_reasons]}")
     assert r_high.in_domain is False and OODReason.GT_ABOVE_RANGE in r_high.ood_reasons
     print(f"[PASS] Gt=1500 -> in_domain=False, reasons={[x.value for x in r_high.ood_reasons]}")
+    assert OODReason.PHYSICALLY_INCONSISTENT in r_cold.ood_reasons and OODReason.MULTIVARIATE not in r_cold.ood_reasons
+    print(f"[PASS] cold module at 1000 W/m² -> {[x.value for x in r_cold.ood_reasons]} (hard)")
+    assert set(r_soft.ood_reasons) <= SOFT_OOD_REASONS and not set(r_soft.ood_reasons) & HARD_OOD_REASONS
+    print(f"[PASS] 75 °C / 15 m/s -> soft only: {[x.value for x in r_soft.ood_reasons]}")
+    print(f"[INFO] Gt=900, Tamb=5, Tmod=20 -> {[x.value for x in r_multi.ood_reasons]}")
+    ood = [(t, r) for t, r in results if not r.in_domain]
+    assert all(r.expected_mae is None and r.prediction_interval is None for _, r in ood)
+    print(f"[PASS] expected_mae is None (and interval None) for all {len(ood)} out-of-domain calls")
+    assert r_ok.expected_mae is not None and r_ok.prediction_interval is not None
+    print("[PASS] in-domain calls carry expected_mae and interval")
+    assert r_fb.used_fallback is True and r_fb.fallback_reason == "insufficient_history"
+    assert all(r.used_fallback is False for t, r in results if r is not r_fb)
+    print("[PASS] fallback signalled by used_fallback/fallback_reason, not by a missing interval")
+    assert r_held.in_sample is False and r_train.in_sample is True and r_null.measured_actual_available is False
+    assert r_held.measured_actual_available is True and r_held.observed_pmax is not None and r_null.observed_pmax is None
+    print("[PASS] historical: in_sample False/True on held-out/training day; measured_actual_available False "
+          "on the outage row")
     lo, hi = CFG.PMAX_BOUNDS
-    finite = [r for _, r in results if math.isfinite(r.predicted_pmax)]
-    assert all(lo <= r.predicted_pmax <= hi for r in finite) and len(finite) == len(results)
+    assert all(math.isfinite(r.predicted_pmax) and lo <= r.predicted_pmax <= hi for _, r in results)
     print(f"[PASS] every prediction finite and within PMAX_BOUNDS {CFG.PMAX_BOUNDS}")
 
 

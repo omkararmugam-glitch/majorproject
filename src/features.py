@@ -211,6 +211,25 @@ def forecast_features(df: pd.DataFrame, horizon_minutes: int,
     return X, valid
 
 
+_MONTH_START_DOY = np.cumsum([1, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30])  # non-leap year
+
+
+def decode_target_calendar(X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Invert the target-time cyclical encoding of a forecast matrix.
+
+    Returns:
+        ``(minutes_since_midnight, month)`` of the TARGET time t+h, snapped to the
+        10-minute grid. Month uses a non-leap calendar (exact for the 2010 data).
+    """
+    tod = np.arctan2(X["target_tod_sin"], X["target_tod_cos"]) % (2 * np.pi)
+    minutes = np.round(tod * CFG.MINUTES_PER_DAY / (2 * np.pi) / CFG.SAMPLING_MINUTES) * CFG.SAMPLING_MINUTES
+    doy_ang = np.arctan2(X["target_doy_sin"], X["target_doy_cos"]) % (2 * np.pi)
+    doy = np.round(doy_ang * CFG.DAYS_PER_YEAR / (2 * np.pi)).astype(int)
+    doy = np.where(doy < 1, 365, doy)
+    month = np.searchsorted(_MONTH_START_DOY, doy, side="right")
+    return (minutes % CFG.MINUTES_PER_DAY).astype(int), month.astype(int)
+
+
 def forecast_target(df: pd.DataFrame, horizon_minutes: int) -> tuple[pd.Series, pd.Series]:
     """``Pmax(t+h)`` by exact timestamp lookup, plus a mask that the target row exists,
     is on the same day as t and is trainable."""
