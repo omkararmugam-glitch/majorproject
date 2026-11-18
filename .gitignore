@@ -1,0 +1,13 @@
+# data and generated artifacts are reproducible from scripts/run_pipeline.py
+data/
+artifacts/
+*.parquet
+*.pkl
+*.joblib
+
+# python / tooling
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/

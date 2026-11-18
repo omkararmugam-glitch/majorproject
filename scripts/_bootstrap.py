@@ -1,0 +1,14 @@
+"""Put the project root on sys.path so scripts run from anywhere."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+# Windows consoles default to cp1252; checkpoint output uses ±, ², ∅.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass

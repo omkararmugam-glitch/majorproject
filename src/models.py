@@ -1,0 +1,467 @@
+"""Section 12 — model zoo, grid search inside month-blocked CV, persistence.
+
+Generic over task: ``compare_models`` takes design matrices + CV folds and is
+reused by Task A (conditional) and Task B (forecast).
+"""
+from __future__ import annotations
+
+import copy
+import importlib
+import json
+import platform
+import time
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+import joblib
+import numpy as np
+import pandas as pd
+from sklearn.base import BaseEstimator, RegressorMixin, clone
+from sklearn.dummy import DummyRegressor
+from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
+from sklearn.linear_model import Lasso, LinearRegression, Ridge
+from sklearn.model_selection import ParameterGrid
+from sklearn.neural_network import MLPRegressor
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+from src.config import CFG
+from src.contracts import EvaluationResult
+from src.evaluate import evaluate, gt_regime_label, regression_metrics
+from src.features import assert_no_leakage
+from src.utils.logging_setup import get_logger
+
+log = get_logger(__name__)
+
+TREE_MODELS = ("random_forest", "gradient_boosting", "xgboost", "lightgbm")
+SIMPLE_MODELS = ("mean", "linear", "ridge", "lasso")
+
+
+# --------------------------------------------------------------------------- MLP
+class ChronoEarlyStoppingMLP(BaseEstimator, RegressorMixin):
+    """MLP with early stopping on the chronologically LAST ``val_frac`` of the training rows.
+
+    sklearn's built-in ``early_stopping`` holds out a *random* subset, which
+    violates RULE 4 on a time series; this wrapper never shuffles the split.
+    Inputs and target are standardised inside the estimator.
+    """
+
+    def __init__(self, hidden_layer_sizes: tuple = (64, 32), alpha: float = 1e-4,
+                 learning_rate_init: float = 1e-3, batch_size: int = 256, max_epochs: int = 150,
+                 patience: int = 15, val_frac: float = 0.1, random_state: int = CFG.RANDOM_SEED):
+        self.hidden_layer_sizes = hidden_layer_sizes
+        self.alpha = alpha
+        self.learning_rate_init = learning_rate_init
+        self.batch_size = batch_size
+        self.max_epochs = max_epochs
+        self.patience = patience
+        self.val_frac = val_frac
+        self.random_state = random_state
+
+    def fit(self, X, y):
+        X, y = np.asarray(X, float), np.asarray(y, float)
+        n_val = max(1, int(len(X) * self.val_frac))
+        Xtr, ytr, Xva, yva = X[:-n_val], y[:-n_val], X[-n_val:], y[-n_val:]
+        self.x_scaler_ = StandardScaler().fit(Xtr)
+        self.y_mean_, self.y_std_ = float(ytr.mean()), float(ytr.std() or 1.0)
+        Xtr_s, Xva_s = self.x_scaler_.transform(Xtr), self.x_scaler_.transform(Xva)
+        ytr_s = (ytr - self.y_mean_) / self.y_std_
+        net = MLPRegressor(hidden_layer_sizes=self.hidden_layer_sizes, alpha=self.alpha,
+                           learning_rate_init=self.learning_rate_init, batch_size=self.batch_size,
+                           random_state=self.random_state)
+        best, best_mae, wait = None, np.inf, 0
+        for epoch in range(self.max_epochs):
+            net.partial_fit(Xtr_s, ytr_s)
+            mae = float(np.abs(net.predict(Xva_s) * self.y_std_ + self.y_mean_ - yva).mean())
+            if mae < best_mae - 1e-4:
+                best, best_mae, wait, self.best_epoch_ = copy.deepcopy(net), mae, 0, epoch + 1
+            else:
+                wait += 1
+                if wait >= self.patience:
+                    break
+        self.net_ = best
+        self.val_mae_ = best_mae
+        return self
+
+    def predict(self, X):
+        return self.net_.predict(self.x_scaler_.transform(np.asarray(X, float))) * self.y_std_ + self.y_mean_
+
+
+# --------------------------------------------------------------------------- persistence
+class PersistenceRegressor(BaseEstimator, RegressorMixin):
+    """Forecast baseline ``Pmax(t+h) = Pmax(t)``. Fitting learns nothing."""
+
+    def __init__(self, column: str = "pmax_lag0"):
+        self.column = column
+
+    def fit(self, X, y=None):
+        if self.column not in X.columns:
+            raise ValueError(f"persistence needs column {self.column!r}")
+        self.fitted_ = True
+        return self
+
+    def predict(self, X):
+        return np.asarray(X[self.column], float)
+
+
+# --------------------------------------------------------------------------- registry
+def _optional(module: str) -> Any | None:
+    try:
+        return importlib.import_module(module)
+    except Exception as exc:  # pragma: no cover - environment dependent
+        log.warning("Optional library %s unavailable (%s) — model skipped", module, exc)
+        return None
+
+
+def model_registry(task: str = "conditional") -> dict[str, tuple[Callable[[], Any], dict]]:
+    """Return ``{name: (factory, param_grid)}``. Same zoo for both tasks (persistence is
+    handled separately because it is not a fitted model).
+
+    Grids are deliberately small (light search, Section 12.2).
+    """
+    seed = CFG.RANDOM_SEED
+    reg: dict[str, tuple[Callable[[], Any], dict]] = {
+        "mean": (lambda: DummyRegressor(strategy="mean"), {}),
+    }
+    if task == "forecast":
+        reg["persistence"] = (lambda: PersistenceRegressor(), {})
+    reg |= {
+        "linear": (lambda: LinearRegression(), {}),
+        "ridge": (lambda: make_pipeline(StandardScaler(), Ridge()),
+                  {"ridge__alpha": [0.1, 1.0, 10.0, 100.0]}),
+        "lasso": (lambda: make_pipeline(StandardScaler(), Lasso(max_iter=50_000)),
+                  {"lasso__alpha": [0.01, 0.1, 1.0]}),
+        "random_forest": (lambda: RandomForestRegressor(n_estimators=200, n_jobs=-1, random_state=seed),
+                          {"max_depth": [None, 14], "min_samples_leaf": [2, 8]}),
+        "gradient_boosting": (lambda: GradientBoostingRegressor(n_estimators=300, learning_rate=0.05,
+                                                                subsample=0.8, random_state=seed),
+                              {"max_depth": [3, 5]}),
+    }
+    xgb = _optional("xgboost")
+    if xgb is not None:
+        reg["xgboost"] = (lambda: xgb.XGBRegressor(n_estimators=500, learning_rate=0.05, subsample=0.8,
+                                                   colsample_bytree=0.8, tree_method="hist",
+                                                   n_jobs=-1, random_state=seed),
+                          {"max_depth": [4, 6]})
+    lgb = _optional("lightgbm")
+    if lgb is not None:
+        reg["lightgbm"] = (lambda: lgb.LGBMRegressor(n_estimators=500, learning_rate=0.05, subsample=0.8,
+                                                     subsample_freq=1, colsample_bytree=0.8,
+                                                     random_state=seed, n_jobs=-1, verbose=-1),
+                           {"num_leaves": [15, 31]})
+    reg["mlp"] = (lambda: ChronoEarlyStoppingMLP(random_state=seed),
+                  {"hidden_layer_sizes": [(64, 32), (128, 64)], "alpha": [1e-4, 1e-3]})
+    return reg
+
+
+def search_space(task: str = "conditional") -> dict[str, dict]:
+    """The grid searched for every model (for the report)."""
+    return {k: {p: [str(v) for v in vals] for p, vals in g.items()}
+            for k, (_, g) in model_registry(task).items()}
+
+
+# --------------------------------------------------------------------------- CV
+@dataclass
+class ModelRun:
+    """Everything produced for one model on one task."""
+    name: str
+    best_params: dict
+    cv_fold_mae: list
+    oof_pred: np.ndarray            # dev-length, NaN where the row was never validated
+    test_pred: np.ndarray
+    estimator: Any
+    fit_seconds: float
+    result: EvaluationResult | None = None
+    extras: dict = field(default_factory=dict)
+
+    @property
+    def cv_mae(self) -> float:
+        return float(np.mean(self.cv_fold_mae))
+
+    @property
+    def cv_std(self) -> float:
+        return float(np.std(self.cv_fold_mae))
+
+
+def _fit(est: Any, X: pd.DataFrame, y: pd.Series) -> Any:
+    assert_no_leakage(X.columns)          # training-path guard (raises, not assert)
+    return est.fit(X, y)
+
+
+def grid_search_cv(factory: Callable[[], Any], grid: dict, X: pd.DataFrame, y: pd.Series,
+                   folds: list[tuple[np.ndarray, np.ndarray]]
+                   ) -> tuple[dict, list[float], np.ndarray]:
+    """Evaluate every grid point on identical month-blocked folds; pick lowest mean MAE.
+
+    Returns:
+        ``(best_params, fold_maes_of_best, oof_predictions_of_best)``.
+    """
+    best: tuple[float, dict, list, np.ndarray] | None = None
+    for params in ParameterGrid(grid) if grid else [{}]:
+        oof = np.full(len(X), np.nan)
+        maes = []
+        for tr, va in folds:
+            est = _fit(clone(factory()).set_params(**params), X.iloc[tr], y.iloc[tr])
+            oof[va] = est.predict(X.iloc[va])
+            maes.append(float(np.abs(oof[va] - y.iloc[va].to_numpy()).mean()))
+        score = float(np.mean(maes))
+        log.info("    %s -> CV MAE %.3f", params or "(no params)", score)
+        if best is None or score < best[0]:
+            best = (score, params, maes, oof)
+    assert best is not None
+    return best[1], best[2], best[3]
+
+
+def compare_models(X_dev: pd.DataFrame, y_dev: pd.Series, X_test: pd.DataFrame, y_test: pd.Series,
+                   folds: list[tuple[np.ndarray, np.ndarray]], ctx_test: pd.DataFrame,
+                   task: str = "conditional", temp_edges: list[float] | None = None) -> list[ModelRun]:
+    """Grid-search every model inside CV, refit on all dev rows, score the held-out test days.
+
+    Returns:
+        One ``ModelRun`` per model, each with its test ``EvaluationResult``.
+    """
+    assert_no_leakage(X_dev.columns)
+    assert_no_leakage(X_test.columns)
+    if list(X_dev.columns) != list(X_test.columns):
+        raise ValueError("dev/test feature columns differ")
+    runs: list[ModelRun] = []
+    for name, (factory, grid) in model_registry(task).items():
+        log.info("[%s] model %s", task, name)
+        params, fold_maes, oof = grid_search_cv(factory, grid, X_dev, y_dev, folds)
+        t0 = time.perf_counter()
+        est = _fit(clone(factory()).set_params(**params), X_dev, y_dev)
+        secs = time.perf_counter() - t0
+        pred = np.asarray(est.predict(X_test), float)
+        res = evaluate(name, y_test.to_numpy(), pred, ctx_test, fold_scores=fold_maes,
+                       train_seconds=secs, temp_edges=temp_edges)
+        log.info("[%s] %s: CV MAE %.3f ± %.3f | test MAE %.3f R2 %.4f", task, name,
+                 np.mean(fold_maes), np.std(fold_maes), res.mae, res.r2)
+        runs.append(ModelRun(name, params, fold_maes, oof, pred, est, secs, res))
+    return runs
+
+
+# --------------------------------------------------------------------------- reliability
+def regime_mae(y: np.ndarray, pred: np.ndarray, gt: np.ndarray) -> dict[str, float]:
+    """Validation MAE per irradiance regime plus ``"global"`` (rows with NaN pred ignored)."""
+    m = ~np.isnan(pred)
+    y, pred, gt = np.asarray(y)[m], np.asarray(pred)[m], np.asarray(gt)[m]
+    lab = gt_regime_label(gt).to_numpy()
+    out = {"global": regression_metrics(y, pred)["mae"]}
+    for r in np.unique(lab):
+        out[r] = regression_metrics(y[lab == r], pred[lab == r])["mae"]
+    return out
+
+
+def conformal_quantiles(y: np.ndarray, pred: np.ndarray, gt: np.ndarray,
+                        alpha: float = CFG.CONFORMAL_ALPHA) -> dict[str, float]:
+    """Split-conformal |residual| quantiles from validation (out-of-fold) predictions.
+
+    Mondrian by irradiance regime (error grows with Gt) plus a ``"global"`` fallback.
+    Uses the finite-sample level ``ceil((n+1)(1-alpha))/n``.
+    """
+    m = ~np.isnan(pred)
+    res = np.abs(np.asarray(pred)[m] - np.asarray(y)[m])
+    lab = gt_regime_label(np.asarray(gt)[m]).to_numpy()
+
+    def q(r: np.ndarray) -> float:
+        n = len(r)
+        return float(np.quantile(r, min(1.0, np.ceil((n + 1) * (1 - alpha)) / n)))
+
+    out = {"global": q(res)}
+    for r in np.unique(lab):
+        out[r] = q(res[lab == r])
+    return out
+
+
+def interval_coverage(y: np.ndarray, pred: np.ndarray, gt: np.ndarray, qs: dict[str, float]) -> dict:
+    """Empirical coverage and mean width of the regime-wise conformal interval."""
+    half = np.array([qs.get(r, qs["global"]) for r in gt_regime_label(gt)])
+    inside = np.abs(np.asarray(y) - np.asarray(pred)) <= half
+    return {"coverage": float(inside.mean()), "mean_width": float(2 * half.mean()),
+            "target": 1 - CFG.CONFORMAL_ALPHA}
+
+
+def mahalanobis_reference(X: pd.DataFrame, cols: tuple[str, ...] = CFG.FEATURE_POOL) -> dict:
+    """Mean / inverse covariance of the base environmental features + distance threshold."""
+    A = X[list(cols)].to_numpy(float)
+    mu = A.mean(axis=0)
+    inv = np.linalg.pinv(np.cov(A, rowvar=False))
+    d = np.sqrt(np.einsum("ij,jk,ik->i", A - mu, inv, A - mu))
+    return {"features": list(cols), "mean": mu.tolist(), "cov_inv": inv.tolist(),
+            "threshold": float(np.quantile(d, CFG.MAHALANOBIS_QUANTILE)),
+            "quantile": CFG.MAHALANOBIS_QUANTILE}
+
+
+# --------------------------------------------------------------------------- persistence
+def library_versions() -> dict[str, str]:
+    """Versions of every library that touches the model."""
+    out = {"python": platform.python_version()}
+    for m in ("numpy", "pandas", "sklearn", "xgboost", "lightgbm", "joblib"):
+        try:
+            out[m] = importlib.import_module(m).__version__
+        except Exception:
+            out[m] = "unavailable"
+    return out
+
+
+def save_model(model: Any, metadata: dict, name: str) -> Path:
+    """Persist ``model`` (joblib) and ``metadata`` (sidecar JSON). Returns the model path."""
+    CFG.MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    path = CFG.MODELS_DIR / f"{name}.joblib"
+    joblib.dump(model, path)
+    from src.utils.io import save_json
+    save_json(metadata, CFG.MODELS_DIR / f"{name}.json")
+    log.info("Saved model %s (+ sidecar JSON)", path)
+    return path
+
+
+def load_model(name: str) -> tuple[Any, dict]:
+    """Load a persisted model and its sidecar metadata."""
+    model = joblib.load(CFG.MODELS_DIR / f"{name}.joblib")
+    meta = json.loads((CFG.MODELS_DIR / f"{name}.json").read_text(encoding="utf-8"))
+    return model, meta
+
+
+def build_metadata(run: ModelRun, *, task: str, feature_set: str, horizon: int,
+                   features: list[str], X_train: pd.DataFrame, y_dev: pd.Series, gt_dev: np.ndarray,
+                   conformal: dict, coverage: dict, extra: dict | None = None) -> dict:
+    """Assemble the sidecar JSON required by Section 12.3."""
+    return {
+        "model_name": run.name, "model_version": CFG.MODEL_VERSION,
+        "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "task_family": task, "feature_set": feature_set, "horizon_minutes": horizon,
+        "target": CFG.TARGET, "features": features, "best_params": {k: str(v) for k, v in run.best_params.items()},
+        "gt_domain_min": CFG.GT_DOMAIN_MIN,
+        "feature_ranges": {c: {"min": float(X_train[c].min()), "max": float(X_train[c].max())}
+                           for c in X_train.columns},
+        "validation_mae_by_regime": regime_mae(y_dev.to_numpy(), run.oof_pred, gt_dev),
+        "cv_fold_mae": run.cv_fold_mae, "cv_mae_mean": run.cv_mae, "cv_mae_std": run.cv_std,
+        "conformal": {"alpha": CFG.CONFORMAL_ALPHA, "method": "split conformal on out-of-fold CV residuals, Mondrian by Gt regime",
+                      "half_width_by_regime": conformal, "test_coverage": coverage},
+        "test_metrics": {"mae": run.result.mae, "rmse": run.result.rmse, "r2": run.result.r2,
+                         "mape": run.result.mape, "n": run.result.n_test} if run.result else None,
+        "library_versions": library_versions(),
+        "random_seed": CFG.RANDOM_SEED,
+        **(extra or {}),
+    }
+
+
+# --------------------------------------------------------------------------- Task A orchestration
+RESULTS_DIR = CFG.MODELS_DIR.parent / "results"
+
+
+def _simple_model_statement(runs: list[ModelRun]) -> dict:
+    """Quantify how close the best simple (linear-family) model is to the best model on test MAE."""
+    best = min(runs, key=lambda r: r.result.mae)
+    simple = [r for r in runs if r.name in SIMPLE_MODELS and r.name != "mean"]
+    s = min(simple, key=lambda r: r.result.mae)
+    gap = 100 * (s.result.mae / best.result.mae - 1)
+    return {"best_model": best.name, "best_simple_model": s.name, "gap_pct": gap,
+            "within_threshold": gap <= CFG.SIMPLE_MODEL_GAP_PCT, "threshold_pct": CFG.SIMPLE_MODEL_GAP_PCT}
+
+
+def _importance(run: ModelRun, X_test: pd.DataFrame, y_test: pd.Series) -> dict:
+    """Permutation importance on held-out days plus normalised built-in importance."""
+    from sklearn.inspection import permutation_importance
+    pi = permutation_importance(run.estimator, X_test, y_test, scoring="neg_mean_absolute_error",
+                                n_repeats=5, random_state=CFG.RANDOM_SEED, n_jobs=1)
+    imp = getattr(run.estimator, "feature_importances_", None)
+    if imp is not None:
+        imp = np.asarray(imp, float) / np.sum(imp)
+    return {"model": run.name, "features": list(X_test.columns),
+            "permutation_mean": pi.importances_mean.tolist(), "permutation_std": pi.importances_std.tolist(),
+            "impurity": None if imp is None else imp.tolist()}
+
+
+def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: str = "env_time",
+                      horizon_minutes: int = 0) -> dict:
+    """Train/compare the whole zoo on identical splits; persist the CV-selected best.
+
+    ``task="conditional"`` uses ``feature_set``; ``task="forecast"`` uses
+    ``horizon_minutes`` (one model per horizon). Selection rule: lowest mean CV
+    MAE (the test set is never used to choose).
+
+    Returns:
+        A JSON-serialisable summary (also written to ``artifacts/results/``).
+    """
+    from src import evaluate as E
+    from src.features import (MAX_LOOKBACK_MIN, build_conditional_matrix, build_forecast_matrix,
+                              evaluation_context, forecast_context)
+    from src.splits import (assert_disjoint, assert_no_lag_overlap, holdout_days,
+                            month_blocked_rolling_origin)
+    from src.utils.io import save_json
+
+    dev_idx, test_idx = holdout_days(df)          # identical whole-day hold-out for both tasks
+    if task == "conditional":
+        X, y, names = build_conditional_matrix(df, feature_set)
+        ctx = evaluation_context(df)
+        tag, maha_cols = f"{task}_{feature_set}", CFG.FEATURE_POOL
+    elif task == "forecast":
+        feature_set = "lags"
+        X, y, names = build_forecast_matrix(df, horizon_minutes)
+        ctx = forecast_context(df, horizon_minutes)
+        tag, maha_cols = f"{task}_h{horizon_minutes}", ("gt_lag0", "Temp_Mid_avg", "Tamb", "WS")
+    else:
+        raise ValueError(f"unknown task {task!r}")
+    dev, test = X.index.intersection(dev_idx), X.index.intersection(test_idx)
+    assert_disjoint(dev, test)
+    assert_no_lag_overlap(df, dev, test, MAX_LOOKBACK_MIN + horizon_minutes)
+    X_dev, y_dev, X_test, y_test = X.loc[dev], y.loc[dev], X.loc[test], y.loc[test]
+    ctx_dev, ctx_test = ctx.loc[dev], ctx.loc[test]
+    temp_edges = list(np.quantile(ctx_dev["Temp_Mid_avg"], [0.25, 0.5, 0.75]))
+    folds = list(month_blocked_rolling_origin(ctx_dev))
+    fold_info = [{"val_month": int(ctx_dev[CFG.TIME_COL].dt.month.iloc[va[0]]), "n_train": len(tr),
+                  "n_val": len(va)} for tr, va in folds]
+    log.info("%s: %d features, dev=%d test=%d, %d folds", tag, len(names),
+             len(dev), len(test), len(folds))
+
+    runs = compare_models(X_dev, y_dev, X_test, y_test, folds, ctx_test, task, temp_edges)
+    best = min(runs, key=lambda r: r.cv_mae)
+    gt_dev = ctx_dev["Gt"].to_numpy()
+    qs = conformal_quantiles(y_dev.to_numpy(), best.oof_pred, gt_dev)
+    cov = interval_coverage(y_test.to_numpy(), best.test_pred, ctx_test["Gt"].to_numpy(), qs)
+    E.plot_diagnostics(tag, y_test.to_numpy(), best.test_pred, X_test, ctx_test[CFG.TIME_COL])
+    trees = [r for r in runs if r.name in TREE_MODELS]
+    best_tree = min(trees, key=lambda r: r.cv_mae)
+    imp = _importance(best_tree, X_test, y_test)
+    E.plot_importance(f"{tag}_{best_tree.name}", imp["features"],
+                      None if imp["impurity"] is None else np.array(imp["impurity"]),
+                      np.array(imp["permutation_mean"]), np.array(imp["permutation_std"]))
+
+    meta = build_metadata(best, task=task, feature_set=feature_set, horizon=horizon_minutes,
+                          features=names, X_train=X_dev, y_dev=y_dev, gt_dev=gt_dev, conformal=qs,
+                          coverage=cov, extra={"mahalanobis": mahalanobis_reference(X_dev, tuple(maha_cols)),
+                                               "selection_rule": "lowest mean CV MAE",
+                                               "max_lookback_minutes": MAX_LOOKBACK_MIN if task == "forecast" else 0})
+    save_model(best.estimator, meta, tag)
+
+    persistence = None
+    if task == "forecast":
+        p = next(r for r in runs if r.name == "persistence")
+        persistence = {r.name: {"test_mae": r.result.mae, "cv_mae": r.cv_mae,
+                                "test_skill_vs_persistence": 1 - r.result.mae / p.result.mae,
+                                "cv_skill_vs_persistence": 1 - r.cv_mae / p.cv_mae,
+                                "beats_on_test": r.result.mae < p.result.mae,
+                                "beats_on_cv": r.cv_mae < p.cv_mae,
+                                "folds_beaten": int(sum(a < b for a, b in zip(r.cv_fold_mae, p.cv_fold_mae))),
+                                "n_folds": len(p.cv_fold_mae)}
+                       for r in runs if r.name != "persistence"}
+
+    summary = {
+        "task": task, "feature_set": feature_set, "horizon_minutes": horizon_minutes, "features": names,
+        "n_dev": len(dev), "n_test": len(test), "n_origins_total": len(df),
+        "n_test_days": int(ctx_test[CFG.TIME_COL].dt.normalize().nunique()),
+        "test_note": "test = held-out whole days (stratified by month), trainable (unflagged) rows only",
+        "vs_persistence": persistence,
+        "folds": fold_info, "temp_quartile_edges": temp_edges, "search_space": search_space(task),
+        "selected_model": best.name, "selection_rule": "lowest mean CV MAE",
+        "best_on_test": min(runs, key=lambda r: r.result.mae).name,
+        "simple_model": _simple_model_statement(runs), "conformal": {"half_width_by_regime": qs, **cov},
+        "importance": imp,
+        "runs": [{"name": r.name, "best_params": {k: str(v) for k, v in r.best_params.items()},
+                  "cv_mae": r.cv_mae, "cv_std": r.cv_std, "result": r.result} for r in runs],
+    }
+    save_json(summary, RESULTS_DIR / f"{tag}.json")
+    return summary

@@ -1,0 +1,125 @@
+"""Pipeline CLI: raw -> clean -> eda -> train (Task A) -> evaluate.
+
+Usage:
+    python scripts/run_pipeline.py clean [--no-cache]
+    python scripts/run_pipeline.py eda
+    python scripts/run_pipeline.py train-a [--feature-set env_time env]
+    python scripts/run_pipeline.py train-b [--horizons 10 30 60]
+    python scripts/run_pipeline.py all
+    python scripts/run_pipeline.py predict {conditional,forecast,historical} ...  (see predict -h)
+"""
+from __future__ import annotations
+
+import argparse
+
+import _bootstrap  # noqa: F401
+
+from src.clean import clean, load_clean, save_clean
+from src.config import CFG
+from src.ingest import load_raw
+from src.utils.io import load_json
+from src.utils.logging_setup import get_logger
+from src.validate import validate
+
+log = get_logger("scripts.run_pipeline")
+
+
+def stage_clean(use_cache: bool = True) -> None:
+    """Ingest, validate and clean; persist clean parquet and report JSON."""
+    raw = load_raw(use_cache=use_cache)
+    validate(raw)
+    df, report = clean(raw)
+    save_clean(df, report)
+
+
+def stage_eda() -> None:
+    """Produce every EDA figure and eda_findings.md from the cached clean data."""
+    from src.contracts import CleaningReport
+    from src.eda import run_eda
+    report = CleaningReport(**load_json(CFG.CLEANING_REPORT_JSON))
+    for p in run_eda(load_clean(), report):
+        log.info("figure: %s", p)
+
+
+def stage_train_a(feature_sets: list[str]) -> None:
+    """Task A: train/compare all models per feature set, persist best, write comparison md."""
+    from src.evaluate import write_model_comparison
+    from src.models import RESULTS_DIR, train_and_compare
+    df = load_clean()
+    for fs in feature_sets:
+        train_and_compare(df, "conditional", fs)
+    log.info("wrote %s", write_model_comparison(RESULTS_DIR))
+
+
+def stage_train_b(horizons: list[int]) -> None:
+    """Task B: one model comparison per forecast horizon (persistence baseline included)."""
+    from src.evaluate import write_model_comparison
+    from src.models import RESULTS_DIR, train_and_compare
+    df = load_clean()
+    for h in horizons:
+        train_and_compare(df, "forecast", horizon_minutes=h)
+    log.info("wrote %s", write_model_comparison(RESULTS_DIR))
+
+
+def predict_cli(argv: list[str]) -> None:
+    """Terminal sanity check of the Part B interface. Prints the PredictionResult as JSON.
+
+    Examples:
+        python scripts/run_pipeline.py predict conditional --gt 800 --temp 50 --tamb 35 --ws 2 [--time "2010-06-15 12:00"]
+        python scripts/run_pipeline.py predict forecast --origin "2010-04-12 11:00" --horizon 30
+        python scripts/run_pipeline.py predict historical --time "2010-04-12 12:00"
+    """
+    import dataclasses
+    import json
+
+    import pandas as pd
+
+    from src.predict import predict_conditional, predict_forecast, predict_historical
+    from src.utils.io import _default
+
+    p = argparse.ArgumentParser(prog="run_pipeline.py predict", description=predict_cli.__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("mode", choices=["conditional", "forecast", "historical"])
+    p.add_argument("--gt", type=float)
+    p.add_argument("--temp", type=float, help="module temperature Temp_Mid_avg (°C)")
+    p.add_argument("--tamb", type=float)
+    p.add_argument("--ws", type=float)
+    p.add_argument("--time", help="timestamp (conditional: optional; historical: required)")
+    p.add_argument("--origin", help="forecast origin; history = cleaned data of that day up to origin")
+    p.add_argument("--horizon", type=int, default=30)
+    a = p.parse_args(argv)
+    if a.mode == "conditional":
+        r = predict_conditional(a.gt, a.temp, a.tamb, a.ws, pd.Timestamp(a.time) if a.time else None)
+    elif a.mode == "forecast":
+        o = pd.Timestamp(a.origin)
+        df = load_clean()
+        hist = df.loc[(df[CFG.TIME_COL].dt.normalize() == o.normalize()) & (df[CFG.TIME_COL] <= o)]
+        r = predict_forecast(hist, a.horizon)
+    else:
+        r = predict_historical(pd.Timestamp(a.time).to_pydatetime())
+    print(json.dumps(dataclasses.asdict(r), indent=2, default=_default, ensure_ascii=False))
+
+
+def main() -> None:
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "predict":
+        predict_cli(sys.argv[2:])
+        return
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("stage", choices=["clean", "eda", "train-a", "train-b", "all"])
+    p.add_argument("--no-cache", action="store_true", help="re-read the Excel file")
+    p.add_argument("--feature-set", nargs="+", default=["env_time", "env"])
+    p.add_argument("--horizons", nargs="+", type=int, default=list(CFG.FORECAST_HORIZONS))
+    args = p.parse_args()
+    if args.stage in ("clean", "all"):
+        stage_clean(use_cache=not args.no_cache)
+    if args.stage in ("eda", "all"):
+        stage_eda()
+    if args.stage in ("train-a", "all"):
+        stage_train_a(args.feature_set)
+    if args.stage in ("train-b", "all"):
+        stage_train_b(args.horizons)
+
+
+if __name__ == "__main__":
+    main()
