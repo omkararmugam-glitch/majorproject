@@ -9,22 +9,29 @@ and must never drive a decision.
 
 OOD reason tiering (``contracts.SOFT_OOD_REASONS`` / ``contracts.HARD_OOD_REASONS``):
   * SOFT — outside training coverage; the prediction may be fine but its error is
-    unvalidated: ``GT_ABOVE_RANGE``, ``TEMP_OUT_OF_RANGE``, ``WS_OUT_OF_RANGE``,
+    unvalidated: ``GT_ABOVE_RANGE`` (Gt above the training max ~1100 up to the
+    physical bound 1500 W/m²), ``TEMP_OUT_OF_RANGE``, ``WS_OUT_OF_RANGE``,
     ``MULTIVARIATE`` (unusual but physically possible combination). A module at
     75 °C is physically ordinary and is flagged only because training never reached it.
   * HARD — the input is outside the validity domain or cannot occur; reject:
     ``GT_BELOW_DOMAIN`` (Gt < 100 W/m²) and ``PHYSICALLY_INCONSISTENT`` (a value
-    outside the physical plausibility bounds used by cleaning, or a sunlit module
-    colder than the air at Gt ≥ ``CFG.PHYS_INVERSION_MIN_GT``). When the
-    multivariate check fires on a physically impossible input, the reason is
-    ``PHYSICALLY_INCONSISTENT`` instead of ``MULTIVARIATE``.
+    outside the physical plausibility bounds ``CFG.bounds_by_column()`` — e.g.
+    Gt > 1500 W/m² — or a sunlit module colder than the air at
+    Gt ≥ ``CFG.PHYS_INVERSION_MIN_GT``). When the multivariate check fires on a
+    physically impossible input, the reason is ``PHYSICALLY_INCONSISTENT`` instead
+    of ``MULTIVARIATE``.
+
+Error estimate — three states (``expected_mae``, ``prediction_interval``,
+``expected_mae_extrapolated``):
+  1. In domain: CV MAE and 90 % split-conformal interval for the input's irradiance
+     regime; ``expected_mae_extrapolated = False``.
+  2. Soft OOD only: the same figures for the nearest validated regime are returned,
+     with ``expected_mae_extrapolated = True`` — usable, but not validated here.
+  3. Any hard reason: ``expected_mae = None``, ``prediction_interval = None``,
+     ``expected_mae_extrapolated = False`` — no figure exists and none is borrowed.
 
 Conventions:
   * ``ood_reasons == [OODReason.NONE]`` when in domain.
-  * ``expected_mae`` / ``prediction_interval`` are ``None`` whenever ``in_domain``
-    is False — no number is borrowed from another regime. When in domain they are
-    the out-of-fold CV MAE and the 90 % split-conformal interval for the input's
-    irradiance regime.
   * ``used_fallback`` / ``fallback_reason``: True / "insufficient_history" when a
     forecast could not apply the trained model and returned persistence.
   * HISTORICAL only: ``in_sample`` (True if the day was used for training),
@@ -47,7 +54,7 @@ import numpy as np
 import pandas as pd
 
 from src.config import CFG
-from src.contracts import FeatureVector, OODReason, PredictionMode, PredictionResult
+from src.contracts import HARD_OOD_REASONS, FeatureVector, OODReason, PredictionMode, PredictionResult
 from src.evaluate import gt_regime_label
 from src.features import conditional_features, forecast_features
 from src.models import load_model
@@ -185,10 +192,20 @@ def detect_ood(x: pd.Series, base: dict[str, float], meta: dict) -> tuple[list[O
     return reasons, notes
 
 
-def _reliability(gt: float, pred: float, meta: dict) -> tuple[float, tuple, list[str]]:
-    """expected_mae, interval and note for an IN-DOMAIN input's Gt regime."""
+def _nearest_validated_regime(gt: float, meta: dict) -> str:
+    """The input's Gt regime if it was validated, else the validated regime nearest in Gt."""
     fine = gt_regime_label([gt]).iloc[0]
-    mae = meta["validation_mae_by_regime"].get(fine, meta["validation_mae_by_regime"]["global"])
+    regimes = [k for k in meta["validation_mae_by_regime"] if k != "global"]
+    if fine in regimes:
+        return fine
+    lower = lambda k: float(k.rstrip("+").split("-")[0])  # noqa: E731
+    return min(regimes, key=lambda k: abs(lower(k) - gt))
+
+
+def _reliability(gt: float, pred: float, meta: dict) -> tuple[float, tuple, list[str]]:
+    """expected_mae, interval and note for the input's (nearest validated) Gt regime."""
+    fine = _nearest_validated_regime(gt, meta)
+    mae = meta["validation_mae_by_regime"][fine]
     halves = meta["conformal"]["half_width_by_regime"]
     half = halves.get(fine, halves["global"])
     lo, hi = CFG.PMAX_BOUNDS
@@ -200,26 +217,31 @@ def _reliability(gt: float, pred: float, meta: dict) -> tuple[float, tuple, list
 def _finish(raw_pred: float, *, mode: PredictionMode, horizon: int, inputs: FeatureVector, meta: dict,
             model_name: str, gt_for_regime: float, reasons: list[OODReason], notes: list[str]
             ) -> PredictionResult:
-    """Clip, attach reliability fields (None when out of domain) and build the frozen result."""
+    """Clip, attach the three-state reliability fields and build the frozen result."""
     lo, hi = CFG.PMAX_BOUNDS
     pred = float(np.clip(raw_pred, lo, hi)) if np.isfinite(raw_pred) else float("nan")
     if np.isfinite(raw_pred) and pred != raw_pred:
         notes.append(f"Raw model output {raw_pred:.2f} W clipped to physical bounds [{lo:g}, {hi:g}] W.")
     head = [f"Model {meta['model_name']} ({meta['task_family']}, {meta.get('feature_set')}), "
             f"selected by {meta.get('selection_rule')}."]
-    if reasons:
+    extrapolated = False
+    if set(reasons) & HARD_OOD_REASONS:
         exp_mae, interval = None, None
-        notes.append("Out of domain: expected_mae and prediction_interval are None — no validated error "
-                     "estimate exists for this input, and none is borrowed from another regime.")
+        notes.append("Hard out-of-domain: expected_mae and prediction_interval are None — the input is outside "
+                     "the validity domain or physically impossible, so no error estimate exists.")
     else:
         exp_mae, interval, rel = _reliability(gt_for_regime, pred, meta)
         notes += rel
+        if reasons:
+            extrapolated = True
+            notes.append("Soft out-of-domain: expected_mae and interval are those of the nearest validated "
+                         "regime and are NOT validated for this input (expected_mae_extrapolated=True).")
     return PredictionResult(
         predicted_pmax=pred, mode=mode, horizon_minutes=horizon, inputs=inputs,
         model_name=model_name, model_version=meta["model_version"],
         in_domain=not reasons, ood_reasons=list(reasons) or [OODReason.NONE],
         expected_mae=exp_mae, prediction_interval=interval, regime=result_regime(gt_for_regime),
-        feature_contributions=None, notes=head + notes)
+        feature_contributions=None, notes=head + notes, expected_mae_extrapolated=extrapolated)
 
 
 # --------------------------------------------------------------------------- public API

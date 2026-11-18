@@ -1,6 +1,10 @@
 # data and generated artifacts are reproducible from scripts/run_pipeline.py
 data/
-artifacts/
+# artifacts: ignore everything except the Part A deliverables below
+# (model binaries, results JSON and logs stay untracked)
+artifacts/*
+!artifacts/model_comparison.md
+!artifacts/figures/
 *.parquet
 *.pkl
 *.joblib

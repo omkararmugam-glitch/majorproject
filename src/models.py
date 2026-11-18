@@ -106,31 +106,49 @@ class PersistenceRegressor(BaseEstimator, RegressorMixin):
         return np.asarray(X[self.column], float)
 
 
-class _ClimatologyTable(BaseEstimator, RegressorMixin):
-    """Median-Pmax profile C(tod, month) learned ONLY from the rows passed to ``fit``.
+class _ProfileTable(BaseEstimator, RegressorMixin):
+    """Quantile profile Q_q(tod, month) of Pmax learned ONLY from the rows passed to ``fit``.
 
-    Because ``fit`` is called once per CV fold on that fold's training rows (and
-    once on all dev rows for the final model), C is never computed globally.
-    Cells are the 10-minute time-of-day grid x calendar month of the TARGET time.
+    ``fit`` runs once per CV fold on that fold's training rows (and once on all dev
+    rows for the final score), so the profile is never computed globally. Cells are
+    the 10-minute time-of-day grid x calendar month of the TARGET time. With
+    ``smooth_bins`` > 1 each month's profile is smoothed by a centred rolling median
+    over that many adjacent time-of-day bins (on the full 10-min grid, so only true
+    neighbours are combined).
 
-    Lookup order for a (month, tod) cell: exact cell -> same tod in the nearest
-    month present in training (circular month distance; needed because a CV
-    validation month is by construction absent from its training months) ->
-    same tod pooled over all training months -> missing. Counts are kept in
-    ``diagnostics_`` after every ``predict``.
+    Lookup order: exact cell -> same tod in the nearest training month (circular
+    month distance; a CV validation month is by construction absent from its
+    training months) -> same tod pooled over all training months -> missing.
+    Counts are kept in ``diagnostics_`` after every ``predict``.
     """
 
-    def __init__(self, horizon_minutes: int = 0):
+    def __init__(self, horizon_minutes: int = 0, quantile: float = 0.5, smooth_bins: int = 1):
         self.horizon_minutes = horizon_minutes
+        self.quantile = quantile
+        self.smooth_bins = smooth_bins
+
+    def _smooth(self, s: pd.Series) -> pd.Series:
+        if self.smooth_bins <= 1 or s.empty:
+            return s
+        grid = np.arange(s.index.min(), s.index.max() + 1, CFG.SAMPLING_MINUTES)
+        full = s.reindex(grid)
+        sm = full.rolling(self.smooth_bins, center=True, min_periods=1).median()
+        return sm.loc[s.index]
 
     def fit(self, X, y):
         from src.features import decode_target_calendar
         tod, month = decode_target_calendar(X)
         d = pd.DataFrame({"tod": tod, "month": month, "y": np.asarray(y, float)})
-        self.cell_ = d.groupby(["month", "tod"])["y"].median().to_dict()
-        self.pooled_ = d.groupby("tod")["y"].median().to_dict()
+        q = self.quantile
+        cell: dict = {}
+        for m, g in d.groupby("month"):
+            prof = self._smooth(g.groupby("tod")["y"].quantile(q).sort_index())
+            cell.update({(int(m), int(t)): float(v) for t, v in prof.items()})
+        self.cell_ = cell
+        pooled = self._smooth(d.groupby("tod")["y"].quantile(q).sort_index())
+        self.pooled_ = {int(t): float(v) for t, v in pooled.items()}
         self.months_ = np.array(sorted(d["month"].unique()))
-        self.global_median_ = float(d["y"].median())
+        self.global_value_ = float(d["y"].quantile(q))
         return self
 
     def _nearest_months(self, m: int) -> list[int]:
@@ -162,8 +180,11 @@ class _ClimatologyTable(BaseEstimator, RegressorMixin):
         return {"exact_cell": 0, "nearest_month": 0, "pooled_tod": 0, "missing": 0}
 
 
-class ClimatologyBaseline(_ClimatologyTable):
-    """``P_hat(t+h) = C(tod(t+h), month)`` — ignores current conditions entirely."""
+class ClimatologyBaseline(_ProfileTable):
+    """``P_hat(t+h) = C(tod(t+h), month)``, C = median profile — ignores current conditions."""
+
+    def __init__(self, horizon_minutes: int = 0, quantile: float = 0.5, smooth_bins: int = 1):
+        super().__init__(horizon_minutes, quantile, smooth_bins)
 
     def predict(self, X):
         from src.features import decode_target_calendar
@@ -171,35 +192,46 @@ class ClimatologyBaseline(_ClimatologyTable):
         counts = self._new_counts()
         pred = self.lookup(month, tod, counts)
         miss = np.isnan(pred)
-        pred[miss] = self.global_median_
-        self.diagnostics_ = {"n": len(pred), "lookup": counts, "global_median_fallback": int(miss.sum())}
+        pred[miss] = self.global_value_
+        self.diagnostics_ = {"n": len(pred), "lookup": counts, "global_fallback": int(miss.sum())}
         return pred
 
 
-class SmartPersistence(_ClimatologyTable):
-    """``P_hat(t+h) = P(t) * C(tod(t+h), month) / C(tod(t), month)``.
+class ClearSkyIndexPersistence(_ProfileTable):
+    """Clear-sky-index persistence with an empirical clear-sky envelope.
 
-    Climatology substitutes for a clear-sky model (the dataset has none). When the
-    denominator is missing or below ``CFG.CLIM_MIN_DENOMINATOR_W`` the row falls
+    ``E(tod, month)`` = high quantile (default 90th) of Pmax per training cell,
+    smoothed over 3 adjacent 10-min bins: the upper envelope of observed output
+    approximates the clear-sky curve without needing the site latitude.
+
+        CSI(t) = P(t) / E(tod(t), month);   P_hat(t+h) = CSI(t) * E(tod(t+h), month)
+
+    When E(tod(t)) is missing or below ``CFG.CLIM_MIN_DENOMINATOR_W`` the row falls
     back to plain persistence; the count is in ``diagnostics_``.
     """
+
+    def __init__(self, horizon_minutes: int = 0, quantile: float = 0.90, smooth_bins: int = 3):
+        super().__init__(horizon_minutes, quantile, smooth_bins)
 
     def predict(self, X):
         from src.features import decode_target_calendar
         tod_t, month = decode_target_calendar(X)
         tod_o = (tod_t - self.horizon_minutes) % CFG.MINUTES_PER_DAY
         c_num, c_den = self._new_counts(), self._new_counts()
-        num = self.lookup(month, tod_t, c_num)
-        den = self.lookup(month, tod_o, c_den)
+        e_target = self.lookup(month, tod_t, c_num)
+        e_origin = self.lookup(month, tod_o, c_den)
         p0 = np.asarray(X["pmax_lag0"], float)
-        bad = ~np.isfinite(num) | ~np.isfinite(den) | (den < CFG.CLIM_MIN_DENOMINATOR_W)
-        pred = np.where(bad, p0, p0 * np.divide(num, den, out=np.ones_like(num), where=~bad))
+        bad = ~np.isfinite(e_target) | ~np.isfinite(e_origin) | (e_origin < CFG.CLIM_MIN_DENOMINATOR_W)
+        csi = np.divide(p0, e_origin, out=np.ones_like(p0), where=~bad)
+        pred = np.where(bad, p0, csi * np.nan_to_num(e_target))
         self.diagnostics_ = {"n": len(pred), "denominator_fallback_to_persistence": int(bad.sum()),
                              "lookup_numerator": c_num, "lookup_denominator": c_den}
         return pred
 
 
-BASELINE_MODELS = ("mean", "persistence", "smart_persistence", "climatology")
+CSI_NAME = "csi_persistence"
+SIMPLE_BASELINES = ("persistence", CSI_NAME, "climatology")       # skill reference pool
+BASELINE_MODELS = ("mean",) + SIMPLE_BASELINES
 
 
 # --------------------------------------------------------------------------- registry
@@ -214,7 +246,7 @@ def _optional(module: str) -> Any | None:
 def model_registry(task: str = "conditional", horizon_minutes: int = 0
                    ) -> dict[str, tuple[Callable[[], Any], dict]]:
     """Return ``{name: (factory, param_grid)}``. Same fitted zoo for both tasks; the
-    forecast task adds three baselines (plain persistence, smart persistence,
+    forecast task adds three baselines (plain persistence, clear-sky-index persistence,
     climatology). Baselines are scored on identical folds but never selected.
 
     Grids are deliberately small (light search, Section 12.2).
@@ -225,7 +257,8 @@ def model_registry(task: str = "conditional", horizon_minutes: int = 0
     }
     if task == "forecast":
         reg["persistence"] = (lambda: PersistenceRegressor(), {})
-        reg["smart_persistence"] = (lambda: SmartPersistence(horizon_minutes), {})
+        reg[CSI_NAME] = (lambda: ClearSkyIndexPersistence(horizon_minutes),
+                         {"quantile": [0.90, 0.95]})          # envelope quantile chosen by CV
         reg["climatology"] = (lambda: ClimatologyBaseline(horizon_minutes), {})
     reg |= {
         "linear": (lambda: LinearRegression(), {}),
@@ -292,16 +325,18 @@ def _fit(est: Any, X: pd.DataFrame, y: pd.Series) -> Any:
 
 def grid_search_cv(factory: Callable[[], Any], grid: dict, X: pd.DataFrame, y: pd.Series,
                    folds: list[tuple[np.ndarray, np.ndarray]]
-                   ) -> tuple[dict, list[float], np.ndarray, list]:
+                   ) -> tuple[dict, list[float], np.ndarray, list, list]:
     """Evaluate every grid point on identical month-blocked folds; pick lowest mean MAE.
 
     A fresh estimator is cloned and fitted per fold, so anything learned in ``fit``
     (including the baselines' climatology table) comes from that fold's training rows only.
 
     Returns:
-        ``(best_params, fold_maes_of_best, oof_predictions_of_best, fold_diagnostics_of_best)``.
+        ``(best_params, fold_maes_of_best, oof_predictions_of_best, fold_diagnostics_of_best,
+        cv_mae_of_every_grid_point)``.
     """
     best: tuple[float, dict, list, np.ndarray, list] | None = None
+    grid_scores: list[dict] = []
     for params in ParameterGrid(grid) if grid else [{}]:
         oof = np.full(len(X), np.nan)
         maes, diags = [], []
@@ -313,11 +348,12 @@ def grid_search_cv(factory: Callable[[], Any], grid: dict, X: pd.DataFrame, y: p
                 diags.append({"train_months": [int(m) for m in getattr(est, "months_", [])],
                               **est.diagnostics_})
         score = float(np.mean(maes))
+        grid_scores.append({"params": {k: str(v) for k, v in params.items()}, "cv_mae": score})
         log.info("    %s -> CV MAE %.3f", params or "(no params)", score)
         if best is None or score < best[0]:
             best = (score, params, maes, oof, diags)
     assert best is not None
-    return best[1], best[2], best[3], best[4]
+    return best[1], best[2], best[3], best[4], grid_scores
 
 
 def compare_models(X_dev: pd.DataFrame, y_dev: pd.Series, X_test: pd.DataFrame, y_test: pd.Series,
@@ -336,7 +372,7 @@ def compare_models(X_dev: pd.DataFrame, y_dev: pd.Series, X_test: pd.DataFrame, 
     runs: list[ModelRun] = []
     for name, (factory, grid) in model_registry(task, horizon_minutes).items():
         log.info("[%s] model %s", task, name)
-        params, fold_maes, oof, cv_diags = grid_search_cv(factory, grid, X_dev, y_dev, folds)
+        params, fold_maes, oof, cv_diags, grid_scores = grid_search_cv(factory, grid, X_dev, y_dev, folds)
         t0 = time.perf_counter()
         est = _fit(clone(factory()).set_params(**params), X_dev, y_dev)
         secs = time.perf_counter() - t0
@@ -345,7 +381,8 @@ def compare_models(X_dev: pd.DataFrame, y_dev: pd.Series, X_test: pd.DataFrame, 
                        train_seconds=secs, temp_edges=temp_edges)
         log.info("[%s] %s: CV MAE %.3f ± %.3f | test MAE %.3f R2 %.4f", task, name,
                  np.mean(fold_maes), np.std(fold_maes), res.mae, res.r2)
-        extras = {"cv_diagnostics": cv_diags, "test_diagnostics": getattr(est, "diagnostics_", None)}             if cv_diags else {}
+        extras = {"cv_diagnostics": cv_diags, "test_diagnostics": getattr(est, "diagnostics_", None),
+                  "grid_scores": grid_scores} if cv_diags else {}
         runs.append(ModelRun(name, params, fold_maes, oof, pred, est, secs, res, extras))
     return runs
 
@@ -548,7 +585,9 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
     vs_baselines, baseline_diag, censoring = None, None, None
     if task == "forecast":
         from src.evaluate import censoring_diagnostic
-        refs = {b: next(r for r in runs if r.name == b) for b in ("persistence", "smart_persistence")}
+        refs = {b: next(r for r in runs if r.name == b) for b in SIMPLE_BASELINES}
+        ref_test = min(SIMPLE_BASELINES, key=lambda b: refs[b].result.mae)   # best simple baseline on test
+        ref_cv = min(SIMPLE_BASELINES, key=lambda b: refs[b].cv_mae)         # best simple baseline in CV
 
         def skill(r: ModelRun, ref: ModelRun) -> dict:
             return {"test_skill": 1 - r.result.mae / ref.result.mae, "cv_skill": 1 - r.cv_mae / ref.cv_mae,
@@ -557,9 +596,16 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
                     "n_folds": len(ref.cv_fold_mae)}
 
         vs_baselines = {r.name: {"test_mae": r.result.mae, "cv_mae": r.cv_mae, "is_baseline": r.name in BASELINE_MODELS,
-                                 **{f"vs_{b}": skill(r, ref) for b, ref in refs.items() if r.name != b}}
+                                 **{f"vs_{b}": skill(r, ref) for b, ref in refs.items() if r.name != b},
+                                 "vs_best_test": None if r.name == ref_test else {
+                                     "reference": ref_test, **skill(r, refs[ref_test])},
+                                 "vs_best_cv": None if r.name == ref_cv else {
+                                     "reference": ref_cv, **skill(r, refs[ref_cv])}}
                         for r in runs}
-        baseline_diag = {r.name: r.extras for r in runs if r.name in ("smart_persistence", "climatology")}
+        baseline_diag = {r.name: {**r.extras, "best_params": {k: str(v) for k, v in r.best_params.items()}}
+                         for r in runs if r.name in (CSI_NAME, "climatology")}
+        baseline_diag["reference_baseline_test"] = ref_test
+        baseline_diag["reference_baseline_cv"] = ref_cv
         censoring = censoring_diagnostic(df, horizon_minutes)
 
     summary = {

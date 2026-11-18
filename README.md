@@ -59,17 +59,24 @@ r = predict_historical(datetime(2010, 4, 12, 12, 0))
 ```
 
 Each returns a frozen `PredictionResult` (`src/contracts.py`). Out-of-domain input never
-raises; it returns `in_domain=False` plus `ood_reasons`. In-domain results carry `[none]`,
-`expected_mae` (the cross-validated MAE for the input's irradiance regime) and a 90%
-split-conformal `prediction_interval`. **When `in_domain` is False both are `None`**: no error
-estimate is borrowed from another regime. Predictions are clipped to [0, 300] W. With a
-timestamp the time-aware model is used; without one, the environment-only model.
+raises; it returns `in_domain=False` plus `ood_reasons`; in-domain results carry `[none]`.
+Predictions are clipped to [0, 300] W. With a timestamp the time-aware model is used; without one,
+the environment-only model.
+
+**Error estimate: three states**
+
+| State | `expected_mae` / `prediction_interval` | `expected_mae_extrapolated` |
+|---|---|---|
+| In domain | CV MAE and 90% split-conformal interval for the input's irradiance regime | `False` |
+| Soft OOD only | the same figures for the **nearest validated regime**: usable, but not validated for this input | `True` |
+| Any hard reason | `None` / `None`: no estimate exists, and none is borrowed | `False` |
 
 **Decision signals are structured fields; `notes` is prose for humans only.**
 
 | Field | Meaning |
 |---|---|
 | `in_domain`, `ood_reasons` | domain verdict and reason codes (tiered below) |
+| `expected_mae_extrapolated` | `True` ⇒ the error figures were borrowed from the nearest validated regime (soft OOD) |
 | `used_fallback`, `fallback_reason` | `True`, `"insufficient_history"` when a forecast's 50-min lag window is incomplete and plain persistence was returned instead of the model |
 | `in_sample` | historical mode: `True` if that day was used for training (reconstruction is optimistic) |
 | `measured_actual_available`, `observed_pmax` | historical mode: whether a measurement exists, and its value; `False` ⇒ the output is a reconstruction, never a measurement |
@@ -78,8 +85,12 @@ timestamp the time-aware model is used; without one, the environment-only model.
 
 | Tier | Reasons | Meaning |
 |---|---|---|
-| **Soft** | `gt_above_training`, `temp_out_of_training`, `ws_out_of_training`, `multivariate_outlier` | Outside training coverage. The prediction may be fine, but its error is unvalidated. A module at 75 °C is physically ordinary and is flagged only because training never reached it. `multivariate_outlier` = unusual but physically possible combination. |
-| **Hard** | `gt_below_100`, `physically_inconsistent` | Reject. Below the validity domain, or an input that cannot occur: a value outside the cleaning plausibility bounds (Gt > 1400 W/m², module temperature outside −10–90 °C, ambient outside −10–60 °C, wind outside 0–40 m/s), or a sunlit module colder than the air at Gt ≥ 400 W/m² (no trainable row shows this). When the multivariate check fires on such an input it reports `physically_inconsistent`, not `multivariate_outlier`. |
+| **Soft** | `gt_above_training`, `temp_out_of_training`, `ws_out_of_training`, `multivariate_outlier` | Outside training coverage. The prediction may be fine, but its error is unvalidated. Examples: Gt between the training maximum (~1100) and 1500 W/m²; a module at 75 °C, which is physically ordinary and flagged only because training never reached it. `multivariate_outlier` = unusual but physically possible combination. |
+| **Hard** | `gt_below_100`, `physically_inconsistent` | Reject. Below the validity domain, or an input that cannot occur: a value outside the physical plausibility bounds (Gt > 1500 W/m², module temperature outside −10–90 °C, ambient outside −10–60 °C, wind outside 0–40 m/s), or a sunlit module colder than the air at Gt ≥ 400 W/m² (no trainable row shows this). When the multivariate check fires on such an input it reports `physically_inconsistent`, not `multivariate_outlier`. |
+
+**Why 1500 W/m² for Gt:** cloud-edge enhancement on a tilted plane can briefly push irradiance
+above 1400 W/m², so 1500 is the edge of physical possibility rather than an impossibility. The same
+bound (`CFG.GT_BOUNDS`) is used by cleaning, which is unaffected: the data never exceeds 1100.
 
 Only API misuse raises (an untrained horizon, an empty history, a timestamp not in the dataset).
 
@@ -97,7 +108,7 @@ deliberately not merged into `clean_dataset.parquet`, which keeps those targets 
 
 - **No sequence models (LSTM / GRU / TCN).** This is deliberate. They would cost substantial
   development and tuning time for a likely small gain at 10–60 min horizons, where tree ensembles on
-  explicit lag/ramp features already beat smart persistence. The 13k-origin dataset is also small for
+  explicit lag/ramp features already beat clear-sky-index persistence. The 13k-origin dataset is also small for
   deep sequence models.
 - **No solar-elevation feature.** The site's coordinates are not in the data
   (`CFG.SITE_LATITUDE_DEG` enables it).
@@ -134,11 +145,17 @@ python scripts/run_pipeline.py reconstruct  # data/processed/reconstructed_pmax.
 ```
 
 Forecast baselines are scored on the same folds as every model but are never selected:
-plain persistence `P(t)`, **smart persistence** `P(t)·C(tod(t+h),m)/C(tod(t),m)` and
-climatology `C(tod(t+h),m)`. `C` is the median Pmax per (10-min time-of-day, month) cell,
-re-fitted inside each CV fold from that fold's training rows only. A validation month absent
-from training uses the nearest training month. **Headline forecast skill is quoted against
-smart persistence.** Plain persistence ignores the diurnal cycle and overstates skill.
+
+- plain persistence `P(t)`
+- **clear-sky-index persistence** `CSI(t)·E(tod(t+h),m)` with `CSI(t) = P(t)/E(tod(t),m)`
+- climatology `C(tod(t+h),m)`
+
+`E` is an empirical clear-sky envelope: a high quantile (90th or 95th, chosen by CV) of Pmax per
+(10-min time-of-day, month) cell, smoothed over 3 adjacent bins. It needs no site latitude. `C` is
+the cell median. Both are re-fitted inside each CV fold from that fold's training rows only. A
+validation month absent from training uses the nearest training month. **Headline forecast skill
+is quoted against whichever of the three simple baselines is best at that horizon**, and the
+reference is named next to every skill figure.
 
 Forecast metrics are computed on a censored set: origins whose target t+h is absent cannot be
 scored, and those are mostly end-of-day ramp-downs (see `artifacts/model_comparison.md`).

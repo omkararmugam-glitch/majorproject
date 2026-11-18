@@ -23,15 +23,15 @@ def test_no_test_lag_window_overlaps_training(cleaned):
 
 
 def test_climatology_baseline_is_fitted_per_fold_not_globally(cleaned):
-    """A fold's smart-persistence table may only contain that fold's training months."""
+    """A fold's clear-sky envelope may only contain that fold's training months."""
     from src.features import build_forecast_matrix, forecast_context
-    from src.models import SmartPersistence
+    from src.models import ClearSkyIndexPersistence
     from src.splits import month_blocked_rolling_origin
     df = cleaned[0]
     X, y, _ = build_forecast_matrix(df, 30)
     ctx = forecast_context(df, 30).loc[X.index]
     for tr, va in list(month_blocked_rolling_origin(ctx))[:3]:
-        est = SmartPersistence(30).fit(X.iloc[tr], y.iloc[tr])
+        est = ClearSkyIndexPersistence(30).fit(X.iloc[tr], y.iloc[tr])
         train_months = set(ctx[CFG.TIME_COL].dt.month.iloc[tr])
         assert set(est.months_) == train_months
         assert not {m for m, _ in est.cell_} - train_months

@@ -18,7 +18,7 @@ def test_prediction_result_is_frozen_with_agreed_fields():
     assert names == {"predicted_pmax", "mode", "horizon_minutes", "inputs", "model_name",
                      "model_version", "in_domain", "ood_reasons", "expected_mae",
                      "prediction_interval", "regime", "feature_contributions", "notes",
-                     "used_fallback", "fallback_reason", "in_sample", "measured_actual_available",
+                     "expected_mae_extrapolated", "used_fallback", "fallback_reason", "in_sample", "measured_actual_available",
                      "observed_pmax"}
 
 

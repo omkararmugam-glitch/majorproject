@@ -318,42 +318,67 @@ def censoring_diagnostic(df: pd.DataFrame, horizon_minutes: int) -> dict:
 
 
 # --------------------------------------------------------------------------- forecast report
-REF_BASELINES = ("smart_persistence", "persistence")
-ALL_BASELINES = ("mean", "persistence", "smart_persistence", "climatology")
+CSI = "csi_persistence"
+SIMPLE_BASELINES = ("persistence", CSI, "climatology")
+ALL_BASELINES = ("mean",) + SIMPLE_BASELINES
+REF_BASELINES = SIMPLE_BASELINES          # kept for callers: the three reported baselines
+BASELINE_LABEL = {"persistence": "plain persistence", CSI: "clear-sky-index persistence",
+                  "climatology": "climatology", "mean": "mean"}
+
+
+def _csi_quantile(summary: dict) -> str:
+    q = summary["baseline_diagnostics"][CSI]["best_params"].get("quantile", "?")
+    return f"{100 * float(q):.0f}th" if q != "?" else q
 
 
 def persistence_verdict_md(summary: dict) -> str:
-    """Per-model skill against smart persistence (headline) and plain persistence (reference)."""
+    """Per-model skill against the BEST simple baseline at this horizon (named), plus each baseline."""
     vb = summary["vs_baselines"]
     runs = {r["name"]: r for r in summary["runs"]}
     h = summary["horizon_minutes"]
-    sp, pp = runs["smart_persistence"], runs["persistence"]
-    lines = [f"Smart persistence `P(t)·C(tod(t+{h}),m)/C(tod(t),m)`: test MAE **{sp['result']['mae']:.2f} W** "
-             f"(CV {sp['cv_mae']:.2f}). Plain persistence `P(t)`: test MAE {pp['result']['mae']:.2f} W "
-             f"(CV {pp['cv_mae']:.2f}). Skill = 1 − MAE_model / MAE_baseline.", "",
-             "| Model | Test MAE | **Skill vs smart persistence (test)** | Beats smart? | Skill vs smart (CV) | "
-             "Folds beaten (smart) | Skill vs plain persistence (test, reference) |",
-             "|---|---:|---:|:---:|---:|---:|---:|"]
+    ref = summary["baseline_diagnostics"]["reference_baseline_test"]
+    ref_cv = summary["baseline_diagnostics"]["reference_baseline_cv"]
+    maes = ", ".join(f"{BASELINE_LABEL[b]} {runs[b]['result']['mae']:.2f} W (CV {runs[b]['cv_mae']:.2f})"
+                     for b in SIMPLE_BASELINES)
+    lines = [f"Simple baselines at {h} min — test MAE: {maes}. Clear-sky-index persistence uses the "
+             f"{_csi_quantile(summary)}-percentile envelope (chosen by CV). "
+             f"**Reference for skill = best simple baseline on test: {BASELINE_LABEL[ref]}** "
+             f"(best in CV: {BASELINE_LABEL[ref_cv]}). Skill = 1 − MAE_model / MAE_reference.", "",
+             f"| Model | Test MAE | **Skill vs {BASELINE_LABEL[ref]} (test)** | Beats it? | "
+             f"Skill vs {BASELINE_LABEL[ref_cv]} (CV) | Folds beaten (CV) | vs plain | vs CSI | vs climatology |",
+             "|---|---:|---:|:---:|---:|---:|---:|---:|---:|"]
+
+    def sk(v: dict, b: str) -> str:
+        return "—" if f"vs_{b}" not in v else f"{100 * v[f'vs_{b}']['test_skill']:+.1f}%"
+
     for name, v in sorted(vb.items(), key=lambda kv: kv[1]["test_mae"]):
-        if name in REF_BASELINES:
+        if name == ref:
             continue
-        s, p = v["vs_smart_persistence"], v["vs_persistence"]
+        t, c = v["vs_best_test"], v["vs_best_cv"]
         tag = " *(baseline)*" if v["is_baseline"] else ""
-        lines.append(f"| {name}{tag} | {v['test_mae']:.2f} | **{100 * s['test_skill']:+.1f}%** | "
-                     f"{'YES' if s['beats_on_test'] else 'NO'} | {100 * s['cv_skill']:+.1f}% | "
-                     f"{s['folds_beaten']}/{s['n_folds']} | {100 * p['test_skill']:+.1f}% |")
+        cv_cell = "—" if c is None else f"{100 * c['cv_skill']:+.1f}%"
+        folds = "—" if c is None else f"{c['folds_beaten']}/{c['n_folds']}"
+        lines.append(f"| {name}{tag} | {v['test_mae']:.2f} | **{100 * t['test_skill']:+.1f}%** | "
+                     f"{'YES' if t['beats_on_test'] else 'NO'} | {cv_cell} | {folds} | "
+                     f"{sk(v, 'persistence')} | {sk(v, CSI)} | {sk(v, 'climatology')} |")
     return "\n".join(lines)
 
 
 def baseline_diagnostics_md(summary: dict) -> str:
-    """Per-fold climatology provenance and the smart-persistence denominator fallback count."""
-    d = summary["baseline_diagnostics"]["smart_persistence"]
-    lines = ["Climatology C(tod, month) = median Pmax per (10-min time-of-day, month) cell, re-fitted inside "
-             "every CV fold from that fold's training months only, and on all dev days for the test score. "
-             "A CV validation month is never among its training months, so its cells come from the "
-             "nearest training month (circular distance).", "",
+    """Per-fold envelope provenance and the clear-sky-index denominator fallback count."""
+    d = summary["baseline_diagnostics"][CSI]
+    grid = "; ".join(f"q={g['params'].get('quantile')}: CV MAE {g['cv_mae']:.2f}" for g in d["grid_scores"])
+    lines = ["Envelope E(tod, month) = high quantile of Pmax per (10-min time-of-day, month) cell, smoothed by a "
+             "centred rolling median over 3 adjacent bins, re-fitted inside every CV fold from that fold's "
+             "training rows only, and on all dev days for the test score. "
+             f"Quantile search: {grid} → kept q = {d['best_params'].get('quantile')}.", "",
+             "*Caveat on CV vs test:* a CV validation month never appears in its training months, so its envelope "
+             "is borrowed from the nearest training month. This mirrors a genuine cold start, where the baseline "
+             "would also lack the upcoming month's profile, so both model and baseline are handicapped — though "
+             "the profile likely degrades more. Lead with the test-set skill; read the CV absolute errors as the "
+             "cold-start estimate.", "",
              f"| Fold training months | rows | denominator < {CFG.CLIM_MIN_DENOMINATOR_W:g} W → plain persistence | "
-             "numerator cells: exact / nearest-month / pooled / missing |", "|---|---:|---:|---|"]
+             "target-envelope cells: exact / nearest-month / pooled / missing |", "|---|---:|---:|---|"]
     folds = d["cv_diagnostics"] + [{**d["test_diagnostics"], "train_months": "all dev days (test score)"}]
     for f in folds:
         c = f["lookup_numerator"]
@@ -395,7 +420,7 @@ def forecast_section_md(summary: dict, top_n: int = 3) -> str:
              "rmse": r["result"]["rmse"], "r2": r["result"]["r2"], "mape": r["result"]["mape"],
              "secs": r["result"]["train_seconds"]} for r in runs]
     fitted = sorted([r for r in runs if r["name"] not in ALL_BASELINES], key=lambda r: r["result"]["mae"])
-    shown = fitted[:top_n] + [next(r for r in runs if r["name"] == b) for b in REF_BASELINES]
+    shown = fitted[:top_n] + [next(r for r in runs if r["name"] == b) for b in SIMPLE_BASELINES]
     top = [result_from_dict(r["result"]) for r in shown]
     folds = ", ".join(f"m{f['val_month']}(n={f['n_val']})" for f in summary["folds"])
     c = summary["conformal"]
@@ -410,10 +435,10 @@ def forecast_section_md(summary: dict, top_n: int = 3) -> str:
         f"Selected for persistence to disk (rule: {summary['selection_rule']}; pool: "
         f"{summary['selection_pool']}): **`{summary['selected_model']}`**. "
         f"Lowest test MAE among fitted models: `{fitted[0]['name']}`.",
-        "", comparison_table_md(rows), "", "### Skill against the baselines", "",
-        persistence_verdict_md(summary), "", "### Smart-persistence baseline provenance", "",
+        "", comparison_table_md(rows), "", "### Skill against the best simple baseline", "",
+        persistence_verdict_md(summary), "", "### Clear-sky-index baseline provenance", "",
         baseline_diagnostics_md(summary), "",
-        f"### Stratified test MAE (W) — top {top_n} fitted models + both persistence baselines",
+        f"### Stratified test MAE (W) — top {top_n} fitted models + the three simple baselines",
         "Gt regime, temperature and ramp are measured at the forecast origin t (known when the forecast "
         "is issued); month and time of day refer to the target time t+h.", "",
         stratified_table_md(top, "mae"), "",
@@ -424,26 +449,27 @@ def forecast_section_md(summary: dict, top_n: int = 3) -> str:
 
 
 def forecast_summary_md(forecasts: list[dict]) -> str:
-    """Headline table: skill vs smart persistence, with the plain-persistence figure it replaces."""
-    lines = ["## Task B summary — skill against smart persistence (headline)", "",
-             "Plain persistence ignores the diurnal cycle, which any model with target-time features learns for "
-             "free; at 30–60 min much of its error is the sun moving, not the weather. Skill against plain "
-             "persistence therefore overstates forecasting skill and is kept for reference only. "
-             "**Quote the smart-persistence column.**", "",
-             "| Horizon | Plain persist. MAE | Smart persist. MAE | Climatology MAE | Persisted model | Model MAE | "
-             "**Skill vs smart** | Skill vs plain (previously quoted) | Change | Best fitted on test | "
-             "its skill vs smart |",
-             "|---:|---:|---:|---:|---|---:|---:|---:|---:|---|---:|"]
+    """Headline table: skill against the best simple baseline at each horizon, reference named."""
+    lines = ["## Task B summary — skill against the best simple baseline (headline)", "",
+             "Three simple baselines are scored on every horizon: plain persistence, clear-sky-index (CSI) "
+             "persistence with an empirical clear-sky envelope, and climatology. Skill is measured against "
+             "**whichever of the three has the lowest test MAE at that horizon**, named in the table. Test-set "
+             "skill leads; CV absolute errors are the cold-start estimate (see the CV caveat in each section).", "",
+             "| Horizon | Plain persist. MAE | CSI persist. MAE (envelope q) | Climatology MAE | "
+             "**Reference baseline** | Persisted model | Model MAE | **Skill vs reference** | "
+             "Best fitted on test | its skill vs reference |",
+             "|---:|---:|---:|---:|---|---|---:|---:|---|---:|"]
     for s in forecasts:
         vb = s["vs_baselines"]
         mae = {n: v["test_mae"] for n, v in vb.items()}
+        ref = s["baseline_diagnostics"]["reference_baseline_test"]
         sel = vb[s["selected_model"]]
-        sk, pk = sel["vs_smart_persistence"]["test_skill"], sel["vs_persistence"]["test_skill"]
         best = min((n for n, v in vb.items() if not v["is_baseline"]), key=lambda n: vb[n]["test_mae"])
-        lines.append(f"| {s['horizon_minutes']} min | {mae['persistence']:.2f} | {mae['smart_persistence']:.2f} | "
-                     f"{mae['climatology']:.2f} | {s['selected_model']} | {sel['test_mae']:.2f} | "
-                     f"**{100 * sk:+.1f}%** | {100 * pk:+.1f}% | {100 * (sk - pk):+.1f} pp | {best} | "
-                     f"{100 * vb[best]['vs_smart_persistence']['test_skill']:+.1f}% |")
+        lines.append(f"| {s['horizon_minutes']} min | {mae['persistence']:.2f} | {mae[CSI]:.2f} "
+                     f"({_csi_quantile(s)}) | {mae['climatology']:.2f} | **{BASELINE_LABEL[ref]}** | "
+                     f"{s['selected_model']} | {sel['test_mae']:.2f} | "
+                     f"**{100 * sel['vs_best_test']['test_skill']:+.1f}%** | {best} | "
+                     f"{100 * vb[best]['vs_best_test']['test_skill']:+.1f}% |")
     return "\n".join(lines)
 
 
@@ -479,7 +505,8 @@ def limitations_md(forecasts: list[dict]) -> str:
         body += "No systematic difference in the preceding ramps was found. "
     body += ("Absolute forecast MAE/RMSE are therefore **optimistic** relative to real operation, which would "
              "also have to forecast those ramp-downs. The **comparison against the baselines remains fair**: "
-             "plain persistence, smart persistence and climatology are scored on exactly the same censored set "
+             "plain persistence, clear-sky-index persistence and climatology are scored on exactly the same "
+             "censored set "
              "as every fitted model.")
     parts = ["## Limitation — target-side censoring makes absolute forecast metrics optimistic", "", body]
     for s in forecasts:
@@ -517,6 +544,7 @@ def write_model_comparison(results_dir: Path) -> Path:
     if summaries or forecasts:
         sections.append(search_space_md((summaries or forecasts)[0]["search_space"]))
         if forecasts:
-            sections[-1] += ("\n| persistence, smart_persistence, climatology | none — baselines, forecast only, "
-                             "never eligible for selection |")
+            sections[-1] += ("\n| persistence, climatology | none — baselines, forecast only, never eligible "
+                             "for selection |\n| csi_persistence | quantile in {0.9, 0.95} (envelope, chosen by CV); "
+                             "3-bin rolling-median smoothing — baseline, never eligible for selection |")
     return write_comparison_table(sections)

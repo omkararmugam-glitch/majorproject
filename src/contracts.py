@@ -63,14 +63,15 @@ class PredictionResult:
     # reliability fields — Part B's confidence layer reads these
     in_domain: bool
     ood_reasons: list                     # list[OODReason]
-    expected_mae: Optional[float]         # validation MAE for this regime; None when in_domain is False
-    prediction_interval: Optional[tuple] = None   # (low, high); None when in_domain is False
+    expected_mae: Optional[float]         # validation MAE for this regime; None on HARD out-of-domain
+    prediction_interval: Optional[tuple] = None   # (low, high); None on HARD out-of-domain
     regime: Optional[str] = None          # "low_irradiance" | "mid" | "high_irradiance"
     feature_contributions: Optional[dict] = None  # SHAP, populated later in Part B
     notes: list = field(default_factory=list)     # human-readable prose ONLY; never decision input
 
     # decision signals (structured; Part B acts on these, never on notes)
-    used_fallback: bool = False                   # True => trained model NOT applied (persistence returned)
+    expected_mae_extrapolated: bool = False       # True => SOFT OOD: error figures borrowed from nearest regime
+    used_fallback: bool = False                  # True => trained model NOT applied (persistence returned)
     fallback_reason: Optional[str] = None         # e.g. "insufficient_history" when used_fallback
     in_sample: Optional[bool] = None              # HISTORICAL: True if the day was used for training
     measured_actual_available: Optional[bool] = None  # HISTORICAL: False => no measurement exists

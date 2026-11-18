@@ -63,7 +63,11 @@ class Settings:
     INTRADAY_GAP_MINUTES: int = 20       # diff > this within a calendar day = gap
 
     # ---- physical plausibility bounds --------------------------------------
-    GT_BOUNDS: tuple[float, float] = (0.0, 1400.0)
+    # Gt upper bound 1500 W/m^2: cloud-edge enhancement on a tilted plane can briefly exceed
+    # 1400 W/m^2, so 1500 is the edge of physical possibility, not an impossibility. Used by
+    # cleaning (bound_violation) AND by the inference physical check: Gt in (training max ~1100,
+    # 1500] is SOFT OOD (gt_above_training); Gt > 1500 is HARD (physically_inconsistent).
+    GT_BOUNDS: tuple[float, float] = (0.0, 1500.0)
     TAMB_BOUNDS: tuple[float, float] = (-10.0, 60.0)
     TEMP_MID_BOUNDS: tuple[float, float] = (-10.0, 90.0)
     WS_BOUNDS: tuple[float, float] = (0.0, 40.0)
@@ -119,7 +123,7 @@ class Settings:
     PHYS_INVERSION_MIN_GT: float = 400.0
 
     # ---- forecast baselines (Task B) ---------------------------------------
-    CLIM_MIN_DENOMINATOR_W: float = 5.0  # smart persistence falls back to plain below this C(tod(t))
+    CLIM_MIN_DENOMINATOR_W: float = 5.0  # CSI persistence falls back to plain below this E(tod(t))
     RAMP_THRESHOLD_WM2: float = 100.0    # |dGt over RAMP_WINDOW_MINUTES| above this = ramping
 
     RANDOM_SEED: int = 42

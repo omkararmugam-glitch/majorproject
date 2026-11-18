@@ -136,8 +136,8 @@ def checkpoint_2() -> None:
 
 
 def checkpoint_3() -> None:
-    """Section 14 CHECKPOINT 3: Task B per horizon with three baselines, skill vs smart persistence,
-    per-fold climatology provenance and the censoring diagnostic.
+    """Section 14 CHECKPOINT 3: Task B per horizon with three simple baselines, skill against the best
+    of them at each horizon, per-fold envelope provenance and the censoring diagnostic.
 
     Reads cached results written by ``run_pipeline.py train-b`` (does not retrain).
     """
@@ -170,23 +170,25 @@ def checkpoint_3() -> None:
         runs = s["runs"]
         fitted = sorted([r for r in runs if r["name"] not in ALL_BASELINES], key=lambda r: r["result"]["mae"])[:3]
         shown = fitted + [next(r for r in runs if r["name"] == b) for b in REF_BASELINES]
-        print("\nStratified test MAE (W), gt and ramp strata, top 3 fitted + both persistence baselines:\n")
+        print("\nStratified test MAE (W), gt and ramp strata, top 3 fitted + the three simple baselines:\n")
         print("\n".join(line for line in stratified_table_md([result_from_dict(r["result"]) for r in shown],
                                                              "mae").splitlines()
                         if not line.startswith(("| month", "| temp:", "| tod:"))))
         print(f"\npersisted ({s['selection_rule']}; {s['selection_pool']}): {s['selected_model']}")
         print("\nCensoring diagnostic:\n" + censoring_md(s["censoring"]))
 
-    print(f"\n{bar}\nHEADLINE - SKILL VS SMART PERSISTENCE (plain-persistence figure shown for reference)\n{bar}")
+    print(f"\n{bar}\nHEADLINE - SKILL VS THE BEST SIMPLE BASELINE AT EACH HORIZON (reference named)\n{bar}")
     print(forecast_summary_md(summaries))
-    print("\nPer-model verdict vs SMART persistence on test:")
+    print("\nPer-model verdict vs the reference baseline on test:")
     for s in summaries:
         vb = s["vs_baselines"]
-        beat = sorted(n for n, v in vb.items() if n not in REF_BASELINES and v["vs_smart_persistence"]["beats_on_test"])
-        lose = sorted(n for n, v in vb.items() if n not in REF_BASELINES
-                      and not v["vs_smart_persistence"]["beats_on_test"])
-        print(f"  h={s['horizon_minutes']:>2} min | beats smart persistence: {', '.join(beat) or 'NONE'}")
-        print(f"           | does NOT beat:           {', '.join(lose) or 'none'}")
+        ref = s["baseline_diagnostics"]["reference_baseline_test"]
+        others = {n: v for n, v in vb.items() if n != ref and n != "mean"}
+        beat = sorted(n for n, v in others.items() if v["vs_best_test"]["beats_on_test"])
+        lose = sorted(n for n, v in others.items() if not v["vs_best_test"]["beats_on_test"])
+        print(f"  h={s['horizon_minutes']:>2} min | reference = {ref}")
+        print(f"           | beats it:      {', '.join(beat) or 'NONE'}")
+        print(f"           | does NOT beat: {', '.join(lose) or 'none'}")
 
     print(f"\n{bar}\nLEAKAGE CHECK\n{bar}")
     for h in CFG.FORECAST_HORIZONS:
@@ -211,6 +213,10 @@ def show_result(title: str, r) -> None:
     print(f"  predicted_pmax = {r.predicted_pmax:.2f} W   interval = {iv}   expected_mae = {mae}   "
           f"regime = {r.regime}")
     print(f"  in_domain = {r.in_domain}   ood_reasons = {[x.value for x in r.ood_reasons]}")
+    state = ("FALLBACK: no estimate" if r.used_fallback else
+             "HARD: no estimate" if r.expected_mae is None and not r.in_domain else
+             "SOFT: extrapolated" if r.expected_mae_extrapolated else "validated")
+    print(f"  error-estimate state = {state}   expected_mae_extrapolated = {r.expected_mae_extrapolated}")
     print(f"  used_fallback = {r.used_fallback}   fallback_reason = {r.fallback_reason}   in_sample = {r.in_sample}"
           f"   measured_actual_available = {r.measured_actual_available}   observed_pmax = {r.observed_pmax}")
     for n in r.notes:
@@ -247,7 +253,10 @@ def checkpoint_4() -> None:
                predict_conditional, 800, 50, 35, 2, timestamp=ts)
     run("in-domain, no timestamp (same values)", predict_conditional, 800, 50, 35, 2)
     r_low = run("OUT OF DOMAIN (hard): Gt = 50", predict_conditional, 50, 25, 20, 1, timestamp=ts)
-    r_high = run("OUT OF DOMAIN: Gt = 1500", predict_conditional, 1500, 60, 40, 2, timestamp=ts)
+    r_high = run("SOFT: Gt = 1500 (above training max ~1100, at the physical bound)",
+                 predict_conditional, 1500, 60, 40, 2, timestamp=ts)
+    r_vhigh = run("HARD: Gt = 1600 (above the 1500 W/m² physical bound)",
+                  predict_conditional, 1600, 60, 40, 2, timestamp=ts)
     run("OUT OF DOMAIN (hard): Gt = 50, no timestamp (linear env model)", predict_conditional, 50, 25, 20, 1)
     r_soft = run("SOFT: Tmod = 75 C, WS = 15 m/s (physically ordinary, never seen in training)",
                  predict_conditional, 700, 75, 40, 15, timestamp=ts)
@@ -296,15 +305,26 @@ def checkpoint_4() -> None:
     assert r_low.in_domain is False and OODReason.GT_BELOW_DOMAIN in r_low.ood_reasons
     print(f"[PASS] Gt=50   -> in_domain=False, reasons={[x.value for x in r_low.ood_reasons]}")
     assert r_high.in_domain is False and OODReason.GT_ABOVE_RANGE in r_high.ood_reasons
-    print(f"[PASS] Gt=1500 -> in_domain=False, reasons={[x.value for x in r_high.ood_reasons]}")
+    assert not set(r_high.ood_reasons) & HARD_OOD_REASONS
+    print(f"[PASS] Gt=1500 -> soft, reasons={[x.value for x in r_high.ood_reasons]}")
+    assert OODReason.PHYSICALLY_INCONSISTENT in r_vhigh.ood_reasons
+    print(f"[PASS] Gt=1600 -> hard, reasons={[x.value for x in r_vhigh.ood_reasons]}")
     assert OODReason.PHYSICALLY_INCONSISTENT in r_cold.ood_reasons and OODReason.MULTIVARIATE not in r_cold.ood_reasons
     print(f"[PASS] cold module at 1000 W/m² -> {[x.value for x in r_cold.ood_reasons]} (hard)")
     assert set(r_soft.ood_reasons) <= SOFT_OOD_REASONS and not set(r_soft.ood_reasons) & HARD_OOD_REASONS
     print(f"[PASS] 75 °C / 15 m/s -> soft only: {[x.value for x in r_soft.ood_reasons]}")
     print(f"[INFO] Gt=900, Tamb=5, Tmod=20 -> {[x.value for x in r_multi.ood_reasons]}")
-    ood = [(t, r) for t, r in results if not r.in_domain]
-    assert all(r.expected_mae is None and r.prediction_interval is None for _, r in ood)
-    print(f"[PASS] expected_mae is None (and interval None) for all {len(ood)} out-of-domain calls")
+    model_calls = [r for _, r in results if not r.used_fallback]
+    hard = [r for r in model_calls if set(r.ood_reasons) & HARD_OOD_REASONS]
+    soft = [r for r in model_calls if not r.in_domain and r not in hard]
+    ind = [r for r in model_calls if r.in_domain]
+    assert all(r.expected_mae is None and r.prediction_interval is None and not r.expected_mae_extrapolated
+               for r in hard)
+    assert all(r.expected_mae is not None and r.prediction_interval is not None and r.expected_mae_extrapolated
+               for r in soft)
+    assert all(r.expected_mae is not None and not r.expected_mae_extrapolated for r in ind)
+    print(f"[PASS] three-state expected_mae: {len(hard)} hard -> None; {len(soft)} soft -> nearest-regime value "
+          f"with expected_mae_extrapolated=True; {len(ind)} in-domain -> validated value")
     assert r_ok.expected_mae is not None and r_ok.prediction_interval is not None
     print("[PASS] in-domain calls carry expected_mae and interval")
     assert r_fb.used_fallback is True and r_fb.fallback_reason == "insufficient_history"
