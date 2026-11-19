@@ -535,7 +535,8 @@ def write_model_comparison(results_dir: Path) -> Path:
               "recorded in whole watts, so MAE has an irreducible floor of ≈0.25 W. "
               "Validity domain: Gt ≥ 100 W/m²."]
     sections = header + [conditional_section_md(s) for s in summaries]
-    fc_files = sorted(Path(results_dir).glob("forecast_h*.json"), key=lambda p: int(p.stem.split("_h")[1]))
+    fc_files = sorted((p for p in Path(results_dir).glob("forecast_h*.json") if p.stem.split("_h")[1].isdigit()),
+                      key=lambda p: int(p.stem.split("_h")[1]))    # *_solar variants: dayahead_extension.md
     forecasts = [load_json(p) for p in fc_files]
     if forecasts:
         sections.append(forecast_summary_md(forecasts))

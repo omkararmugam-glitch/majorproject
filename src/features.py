@@ -21,10 +21,18 @@ log = get_logger(__name__)
 BASE_FEATURES: tuple[str, ...] = CFG.FEATURE_POOL
 PHYSICAL_FEATURES: tuple[str, ...] = ("temp_delta", "gt_x_temp")
 CYCLICAL_FEATURES: tuple[str, ...] = ("tod_sin", "tod_cos", "doy_sin", "doy_cos")
+# Solar geometry at the observation time (pvlib, inferred site; src/solar.py). clearsky_index =
+# Gt / clear-sky POA separates geometric availability from cloud attenuation.
+SOLAR_FEATURES: tuple[str, ...] = ("solar_elevation", "solar_azimuth", "solar_zenith", "airmass",
+                                   "clearsky_ghi", "clearsky_poa", "clearsky_index")
 CONDITIONAL_FEATURE_SETS: dict[str, tuple[str, ...]] = {
     "env": BASE_FEATURES + PHYSICAL_FEATURES,
     "env_time": BASE_FEATURES + PHYSICAL_FEATURES + CYCLICAL_FEATURES,
+    # extension (Task 2): both need a timestamp; "env" stays the only timestamp-free model
+    "env_solar": BASE_FEATURES + PHYSICAL_FEATURES + SOLAR_FEATURES,
+    "env_time_solar": BASE_FEATURES + PHYSICAL_FEATURES + CYCLICAL_FEATURES + SOLAR_FEATURES,
 }
+TIMED_CONDITIONAL_SETS: tuple[str, ...] = ("env_time", "env_solar", "env_time_solar")
 
 
 class LeakageError(AssertionError):
@@ -50,8 +58,7 @@ def add_temporal_features(df: pd.DataFrame, time_col: str = CFG.TIME_COL) -> pd.
 
     Calendar columns (hour, minute, minutes_since_midnight, day, dayofweek,
     month, dayofyear) are kept for stratification; the model consumes only the
-    sin/cos encodings. Solar elevation is added only if ``CFG.SITE_LATITUDE_DEG``
-    is set, because the dataset does not record the site location.
+    sin/cos encodings. Solar geometry is added separately (``add_solar_features``).
     """
     out = df.copy()
     t = pd.to_datetime(out[time_col])
@@ -66,24 +73,24 @@ def add_temporal_features(df: pd.DataFrame, time_col: str = CFG.TIME_COL) -> pd.
     doy = 2 * np.pi * out["dayofyear"] / CFG.DAYS_PER_YEAR
     out["tod_sin"], out["tod_cos"] = np.sin(tod), np.cos(tod)
     out["doy_sin"], out["doy_cos"] = np.sin(doy), np.cos(doy)
-    if CFG.SITE_LATITUDE_DEG is not None:
-        out["solar_elevation"] = solar_elevation_deg(out["dayofyear"], out["minutes_since_midnight"],
-                                                     CFG.SITE_LATITUDE_DEG)
     return out
 
 
-def solar_elevation_deg(dayofyear: pd.Series, minutes_since_midnight: pd.Series,
-                        latitude_deg: float) -> pd.Series:
-    """Approximate solar elevation (Cooper declination, local clock time as solar time).
+def add_solar_features(df: pd.DataFrame, site: dict | None = None) -> pd.DataFrame:
+    """Return a copy with ``SOLAR_FEATURES`` computed by pvlib at the (inferred) site.
 
-    Returns:
-        Elevation angle in degrees.
+    ``site`` may override lat/lon/tilt/azimuth/utc_offset_hours (day-ahead at another
+    location); by default the inferred site in ``CFG`` is used. Requires ``time``.
     """
-    decl = np.deg2rad(23.45) * np.sin(2 * np.pi * (284 + dayofyear) / 365.0)
-    hour_angle = np.deg2rad(15.0 * (minutes_since_midnight / 60.0 - 12.0))
-    lat = np.deg2rad(latitude_deg)
-    sin_el = np.sin(lat) * np.sin(decl) + np.cos(lat) * np.cos(decl) * np.cos(hour_angle)
-    return pd.Series(np.rad2deg(np.arcsin(np.clip(sin_el, -1, 1))), index=dayofyear.index)
+    from src.solar import solar_features
+    t = pd.to_datetime(df[CFG.TIME_COL])
+    if t.isna().any():
+        raise ValueError("solar features need a timestamp for every row")
+    sf = solar_features(t.to_numpy(), gt=df["Gt"].to_numpy(float), **(site or {}))
+    out = df.copy()
+    for c in SOLAR_FEATURES:
+        out[c] = sf[c].to_numpy()
+    return out
 
 
 def add_physical_features(df: pd.DataFrame) -> pd.DataFrame:
@@ -99,17 +106,21 @@ def gt_ramp(df: pd.DataFrame, minutes: int = CFG.RAMP_WINDOW_MINUTES) -> pd.Seri
     return (df["Gt"] - value_at_offset(df, "Gt", minutes, CFG.TIME_COL)).abs()
 
 
-def conditional_features(df: pd.DataFrame, feature_set: str = "env_time") -> pd.DataFrame:
+def conditional_features(df: pd.DataFrame, feature_set: str = "env_time",
+                         site: dict | None = None) -> pd.DataFrame:
     """Build the Task A feature frame for any rows (training or inference).
 
-    ``df`` needs the base environmental columns and, for ``env_time``, a
-    ``time`` column. Returns columns in the canonical order of the feature set.
+    ``df`` needs the base environmental columns and, for every set except ``env``, a
+    ``time`` column. ``site`` overrides the solar-geometry site (day-ahead elsewhere).
+    Returns columns in the canonical order of the feature set.
     """
     names = list(CONDITIONAL_FEATURE_SETS[feature_set])
     assert_no_leakage(names)
     out = add_physical_features(df)
     if any(n in CYCLICAL_FEATURES for n in names):
         out = add_temporal_features(out)
+    if any(n in SOLAR_FEATURES for n in names):
+        out = add_solar_features(out, site)
     X = out[names].astype(float)
     assert_no_leakage(X.columns)
     return X
@@ -148,18 +159,29 @@ def _window_offsets(window_min: int) -> list[int]:
     return list(range(0, window_min, CFG.SAMPLING_MINUTES))
 
 
-def forecast_feature_names() -> list[str]:
+FORECAST_FEATURE_SETS: tuple[str, ...] = ("lags", "lags_solar")
+# Extension (Task 2): clear-sky index of the recent history plus the clear-sky POA at the
+# TARGET time (pure geometry, known in advance; NOT the measured Gt(t+h)).
+FORECAST_SOLAR_FEATURES: tuple[str, ...] = ("csi_lag0", "csi_mean30", "csi_std30", "clearsky_poa_t",
+                                            "clearsky_poa_target", "solar_elevation_target",
+                                            "csi_persist_gt_target")
+
+
+def forecast_feature_names(feature_set: str = "lags") -> list[str]:
     """Canonical Task B feature order (identical for every horizon)."""
     names = [f"pmax_lag{k}" for k in LAG_STEPS_MIN] + [f"gt_lag{k}" for k in LAG_STEPS_MIN]
     for w in ROLL_WINDOWS_MIN:
         names += [f"pmax_mean{w}", f"pmax_std{w}", f"gt_mean{w}", f"gt_std{w}"]
     names += ["dgt10", "dgt30", "Temp_Mid_avg", "Tamb", "WS", "temp_delta"]
     names += [f"target_{c}" for c in CYCLICAL_FEATURES]
+    if feature_set == "lags_solar":
+        names += list(FORECAST_SOLAR_FEATURES)
     return names
 
 
 def forecast_features(df: pd.DataFrame, horizon_minutes: int,
-                      require_trainable_history: bool = True) -> tuple[pd.DataFrame, pd.Series]:
+                      require_trainable_history: bool = True, feature_set: str = "lags"
+                      ) -> tuple[pd.DataFrame, pd.Series]:
     """Build Task B features for EVERY row of ``df`` treated as forecast origin t.
 
     Only information available at t is used: Pmax/Gt at t-k (k <= MAX_LOOKBACK_MIN),
@@ -206,7 +228,23 @@ def forecast_features(df: pd.DataFrame, horizon_minutes: int,
     tt = add_temporal_features(target_time)
     for c in CYCLICAL_FEATURES:
         X[f"target_{c}"] = tt[c]
-    X = X[forecast_feature_names()].astype(float)
+    if feature_set == "lags_solar":
+        from src.solar import solar_features
+        lo, hi = CFG.CLEARSKY_INDEX_CLIP
+        tgt = solar_features(target_time[CFG.TIME_COL].to_numpy())
+        csi, cs_now = {}, None
+        for k in _window_offsets(30):
+            cs_k = solar_features((t - pd.Timedelta(minutes=k)).to_numpy())["clearsky_poa"].to_numpy()
+            cs_now = cs_k if k == 0 else cs_now
+            csi[k] = (gt[k] / np.maximum(cs_k, CFG.CLEARSKY_MIN_W)).clip(lo, hi)
+        C = pd.concat([csi[k] for k in _window_offsets(30)], axis=1)
+        X["csi_lag0"] = csi[0]
+        X["csi_mean30"], X["csi_std30"] = C.mean(axis=1), C.std(axis=1, ddof=0)
+        X["clearsky_poa_t"] = cs_now
+        X["clearsky_poa_target"] = tgt["clearsky_poa"].to_numpy()
+        X["solar_elevation_target"] = tgt["solar_elevation"].to_numpy()
+        X["csi_persist_gt_target"] = X["csi_lag0"] * X["clearsky_poa_target"]
+    X = X[forecast_feature_names(feature_set)].astype(float)
     assert_no_leakage(X.columns)
     return X, valid
 
@@ -242,7 +280,7 @@ def forecast_target(df: pd.DataFrame, horizon_minutes: int) -> tuple[pd.Series, 
     return y, ok
 
 
-def build_forecast_matrix(df: pd.DataFrame, horizon_minutes: int
+def build_forecast_matrix(df: pd.DataFrame, horizon_minutes: int, feature_set: str = "lags"
                           ) -> tuple[pd.DataFrame, pd.Series, list[str]]:
     """Task B design matrix for one horizon: rows whose whole lag window and target are
     observed, same-day and trainable.
@@ -250,7 +288,7 @@ def build_forecast_matrix(df: pd.DataFrame, horizon_minutes: int
     Returns:
         ``(X, y, feature_names)`` indexed by the origin row of ``df``; leakage-checked.
     """
-    X, valid_hist = forecast_features(df, horizon_minutes)
+    X, valid_hist = forecast_features(df, horizon_minutes, feature_set=feature_set)
     y, valid_tgt = forecast_target(df, horizon_minutes)
     keep = valid_hist & valid_tgt
     log.info("Forecast h=%d: %d / %d origins survive (history-invalid %d, target-invalid %d)",

@@ -4,6 +4,8 @@ data/
 # (model binaries, results JSON and logs stay untracked)
 artifacts/*
 !artifacts/model_comparison.md
+!artifacts/site_inference.md
+!artifacts/dayahead_extension.md
 !artifacts/figures/
 *.parquet
 *.pkl

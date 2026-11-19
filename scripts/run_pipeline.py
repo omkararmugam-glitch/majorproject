@@ -4,7 +4,7 @@ Usage:
     python scripts/run_pipeline.py clean [--no-cache]
     python scripts/run_pipeline.py eda
     python scripts/run_pipeline.py train-a [--feature-set env_time env]
-    python scripts/run_pipeline.py train-b [--horizons 10 30 60]
+    python scripts/run_pipeline.py train-b [--horizons 10 30 60] [--forecast-set lags_solar]
     python scripts/run_pipeline.py reconstruct   # 171 null-target rows -> data/processed/reconstructed_pmax.csv
     python scripts/run_pipeline.py all
     python scripts/run_pipeline.py predict {conditional,forecast,historical} ...  (see predict -h)
@@ -52,13 +52,14 @@ def stage_train_a(feature_sets: list[str]) -> None:
     log.info("wrote %s", write_model_comparison(RESULTS_DIR))
 
 
-def stage_train_b(horizons: list[int]) -> None:
-    """Task B: one model comparison per forecast horizon (persistence baseline included)."""
+def stage_train_b(horizons: list[int], feature_set: str = "lags") -> None:
+    """Task B: one model comparison per forecast horizon (persistence baseline included).
+    ``feature_set="lags_solar"`` trains the clear-sky-index variant as forecast_h{h}_solar."""
     from src.evaluate import write_model_comparison
     from src.models import RESULTS_DIR, train_and_compare
     df = load_clean()
     for h in horizons:
-        train_and_compare(df, "forecast", horizon_minutes=h)
+        train_and_compare(df, "forecast", feature_set=feature_set, horizon_minutes=h)
     log.info("wrote %s", write_model_comparison(RESULTS_DIR))
 
 
@@ -109,8 +110,10 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("stage", choices=["clean", "eda", "train-a", "train-b", "reconstruct", "all"])
     p.add_argument("--no-cache", action="store_true", help="re-read the Excel file")
-    p.add_argument("--feature-set", nargs="+", default=["env_time", "env"])
+    p.add_argument("--feature-set", nargs="+", default=["env_time", "env"],
+                   help="also: env_solar env_time_solar (solar-geometry extension)")
     p.add_argument("--horizons", nargs="+", type=int, default=list(CFG.FORECAST_HORIZONS))
+    p.add_argument("--forecast-set", default="lags", choices=["lags", "lags_solar"])
     args = p.parse_args()
     if args.stage in ("clean", "all"):
         stage_clean(use_cache=not args.no_cache)
@@ -119,7 +122,7 @@ def main() -> None:
     if args.stage in ("train-a", "all"):
         stage_train_a(args.feature_set)
     if args.stage in ("train-b", "all"):
-        stage_train_b(args.horizons)
+        stage_train_b(args.horizons, args.forecast_set)
     if args.stage in ("reconstruct", "all"):
         from src.predict import reconstruct_null_targets
         reconstruct_null_targets()

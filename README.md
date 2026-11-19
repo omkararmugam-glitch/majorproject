@@ -52,11 +52,17 @@ integer `Pmax` values are expected and ignored). `Pmax` is never imputed.
 ## Prediction interface (Part B's only entry point)
 
 ```python
-from src.predict import predict_conditional, predict_forecast, predict_historical
+from src.predict import (predict_conditional, predict_forecast, predict_historical,
+                         predict_dayahead, predict_day_profile, format_energy)
 r = predict_conditional(gt=800, temp_mid_avg=50, tamb=35, ws=2, timestamp=None)   # what-if
 r = predict_forecast(history_df, horizon_minutes=30)                               # 10 / 30 / 60
 r = predict_historical(datetime(2010, 4, 12, 12, 0))
+r = predict_dayahead(datetime(2026, 11, 20, 12, 0))          # forecast weather; naive = site time UTC+5:30
+df = predict_day_profile(date(2026, 11, 20)); print(format_energy(df))
 ```
+
+Every result carries `weather_source` (`measured` | `reanalysis` | `forecast`). `measured` covers
+on-site sensors and user-supplied values of that kind.
 
 Each returns a frozen `PredictionResult` (`src/contracts.py`). Out-of-domain input never
 raises; it returns `in_domain=False` plus `ood_reasons`; in-domain results carry `[none]`.
@@ -77,7 +83,8 @@ the environment-only model.
 |---|---|
 | `in_domain`, `ood_reasons` | domain verdict and reason codes (tiered below) |
 | `expected_mae_extrapolated` | `True` ⇒ the error figures were borrowed from the nearest validated regime (soft OOD) |
-| `used_fallback`, `fallback_reason` | `True`, `"insufficient_history"` when a forecast's 50-min lag window is incomplete and plain persistence was returned instead of the model |
+| `used_fallback`, `fallback_reason` | `True`, `"insufficient_history"` when a forecast's 50-min lag window is incomplete and plain persistence was returned instead of the model; `True`, `"weather_unavailable"` when a day-ahead call could not get forecast weather (prediction is NaN, nothing raised) |
+| `weather_source` | `measured` / `reanalysis` / `forecast`; for gridded sources the error figures are Tier 2 (see below) |
 | `in_sample` | historical mode: `True` if that day was used for training (reconstruction is optimistic) |
 | `measured_actual_available`, `observed_pmax` | historical mode: whether a measurement exists, and its value; `False` ⇒ the output is a reconstruction, never a measurement |
 
@@ -85,7 +92,7 @@ the environment-only model.
 
 | Tier | Reasons | Meaning |
 |---|---|---|
-| **Soft** | `gt_above_training`, `temp_out_of_training`, `ws_out_of_training`, `multivariate_outlier` | Outside training coverage. The prediction may be fine, but its error is unvalidated. Examples: Gt between the training maximum (~1100) and 1500 W/m²; a module at 75 °C, which is physically ordinary and flagged only because training never reached it. `multivariate_outlier` = unusual but physically possible combination. |
+| **Soft** | `gt_above_training`, `temp_out_of_training`, `ws_out_of_training`, `multivariate_outlier`, `site_not_validated` | Outside training coverage. `site_not_validated`: a day-ahead request for a location more than 25 km from the inferred site, or a different tilt/azimuth. The prediction may be fine, but its error is unvalidated. Examples: Gt between the training maximum (~1100) and 1500 W/m²; a module at 75 °C, which is physically ordinary and flagged only because training never reached it. `multivariate_outlier` = unusual but physically possible combination. |
 | **Hard** | `gt_below_100`, `physically_inconsistent` | Reject. Below the validity domain, or an input that cannot occur: a value outside the physical plausibility bounds (Gt > 1500 W/m², module temperature outside −10–90 °C, ambient outside −10–60 °C, wind outside 0–40 m/s), or a sunlit module colder than the air at Gt ≥ 400 W/m² (no trainable row shows this). When the multivariate check fires on such an input it reports `physically_inconsistent`, not `multivariate_outlier`. |
 
 **Why 1500 W/m² for Gt:** cloud-edge enhancement on a tilted plane can briefly push irradiance
@@ -110,9 +117,64 @@ deliberately not merged into `clean_dataset.parquet`, which keeps those targets 
   development and tuning time for a likely small gain at 10–60 min horizons, where tree ensembles on
   explicit lag/ramp features already beat clear-sky-index persistence. The 13k-origin dataset is also small for
   deep sequence models.
-- **No solar-elevation feature.** The site's coordinates are not in the data
-  (`CFG.SITE_LATITUDE_DEG` enables it).
+- **Solar geometry comes from an inferred site.** The data has no coordinates. They were inferred
+  (see the day-ahead section below) and every value in `src/config.py` is marked *inferred from
+  data, not supplied*.
 - **No degradation analysis.** There is one module and one year.
+
+## Day-ahead extension (Tiers 1–3)
+
+| Tier | Weather input | Measurable on 2010 data? |
+|---|---|---|
+| 1 | on-site measured | yes |
+| 2 | ERA5 reanalysis (Open-Meteo archive) | yes: `scripts/run_tier2_experiment.py` |
+| 3 | live forecast (Open-Meteo forecast) | no: `predict_dayahead`; Tier 2 is its **lower bound** |
+
+Full results: `artifacts/dayahead_extension.md` and `artifacts/site_inference.md`.
+
+**Inferred site** (`src/site_inference.py`, `scripts/run_site_inference.py`): **28.5° N, 77.25° E,
+tilt 33°, azimuth 180°; `Gt` is plane-of-array; `time` is local standard time UTC+5:30.**
+
+- Geometry: modelled clear-sky irradiance is fitted to the clear-day envelope of Gt. This fixes
+  the clock-time-to-solar-noon offset and the tilt, and rules out GHI. It leaves latitude between
+  28° and 36°, because latitude and tilt trade off.
+- Clock time only fixes longitude − 15° × UTC offset. The UTC offset and the final location were
+  chosen by correlating ERA5 day-to-day weather anomalies with the measured record (r = 0.69 for
+  irradiance and 0.94 for temperature at the chosen point).
+- Uncertainty: latitude 27.5–29.0°, longitude 76.2–77.8°, tilt 25–41°.
+
+**Weather providers** (`src/weather.py`): `MeasuredProvider`, `ReanalysisProvider` (ERA5) and
+`ForecastProvider`. All three return `time, Gt, Tamb, WS, Temp_Mid_avg`.
+
+- Responses are cached in `data/interim/weather_cache/`, keyed by provider, coordinates, date
+  range and, for forecasts, the issue date.
+- Open-Meteo hourly values are means over the preceding hour. Each one is stamped at the midpoint
+  of its hour; at UTC+5:30 that falls on a whole local hour.
+- **Open-Meteo returns horizontal irradiance, so it is transposed to the array plane with pvlib**
+  (isotropic sky model, ERA5's own diffuse/direct split, albedo 0.2). This changes the quantity
+  itself, not just its units, and its error is part of Tier 2.
+- **`Temp_Mid_avg` is estimated, not fetched.** No weather API provides module temperature. The
+  Faiman model was chosen on dev days; its error against measured 2010 module temperature is
+  3.1 °C MAE on held-out days.
+
+**`predict_dayahead`**:
+
+- Uses the hourly forecast interval that contains the target time.
+- Sets `mode=FORECAST`, `weather_source="forecast"`, and `horizon_minutes` = lead time from now.
+- Takes `expected_mae` and the interval from the **Tier 2 per-regime figures** (regime = forecast
+  Gt) stored in the model sidecar, always with `expected_mae_extrapolated=True`.
+- Forecast Gt < 100 W/m² gives `in_domain=False`, `gt_below_100` and no error estimate.
+- At another longitude the model is fed the equivalent site clock (same solar time).
+
+**`predict_day_profile`** returns one row per forecast hour. Its energy total sits in
+`df.attrs["energy"]` together with its exclusion statement, and `format_energy` prints the two
+together. **The energy total excludes every hour with forecast irradiance below 100 W/m²**
+(dawn, dusk, night, heavy overcast), so the true daily energy is higher.
+
+**Model variants:** the solar-geometry variants (`conditional_env_solar`, `_env_time_solar`,
+`forecast_h{h}_solar`) are saved next to the originals. A variant replaces an original only through
+`predict.promotion_decision`: it needs a lower mean CV MAE **and** a win on a strict majority of the
+paired CV folds. The test set is never used for that decision.
 
 ## Running
 
@@ -133,6 +195,7 @@ python -m pytest -q
 | 11.3 forecast lags, 12 Task B | done — Checkpoint 3 |
 | 13 predict | done — Checkpoint 4 |
 | Close-out: forecast baselines, censoring diagnostic, structured signals, OOD tiers, gap-fill | done |
+| Day-ahead extension: site inference, solar features, weather providers, Tier 2, `predict_dayahead` | done — Checkpoint 5 |
 
 ```bash
 python scripts/run_pipeline.py eda        # artifacts/figures/*.png + eda_findings.md
@@ -142,6 +205,12 @@ python scripts/run_pipeline.py train-b    # ~5 min; artifacts/models/forecast_h{
 python scripts/run_checkpoint.py 3
 python scripts/run_checkpoint.py 4        # prediction interface demo incl. out-of-domain calls
 python scripts/run_pipeline.py reconstruct  # data/processed/reconstructed_pmax.csv (171 rows)
+# day-ahead extension (needs network once; responses are cached)
+python scripts/run_site_inference.py                                   # artifacts/site_inference.{md,json}
+python scripts/run_pipeline.py train-a --feature-set env_solar env_time_solar
+python scripts/run_pipeline.py train-b --forecast-set lags_solar
+python scripts/run_tier2_experiment.py                                 # artifacts/results/tier2.json
+python scripts/run_checkpoint.py 5                                     # live predict_dayahead demo
 ```
 
 Forecast baselines are scored on the same folds as every model but are never selected:

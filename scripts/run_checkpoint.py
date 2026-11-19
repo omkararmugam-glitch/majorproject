@@ -213,9 +213,12 @@ def show_result(title: str, r) -> None:
     print(f"  predicted_pmax = {r.predicted_pmax:.2f} W   interval = {iv}   expected_mae = {mae}   "
           f"regime = {r.regime}")
     print(f"  in_domain = {r.in_domain}   ood_reasons = {[x.value for x in r.ood_reasons]}")
+    gridded = getattr(r, "weather_source", None) is not None and r.weather_source.value != "measured"
     state = ("FALLBACK: no estimate" if r.used_fallback else
              "HARD: no estimate" if r.expected_mae is None and not r.in_domain else
+             "TIER 2 lower bound (extrapolated)" if gridded and r.expected_mae_extrapolated else
              "SOFT: extrapolated" if r.expected_mae_extrapolated else "validated")
+    print(f"  weather_source = {r.weather_source.value}")
     print(f"  error-estimate state = {state}   expected_mae_extrapolated = {r.expected_mae_extrapolated}")
     print(f"  used_fallback = {r.used_fallback}   fallback_reason = {r.fallback_reason}   in_sample = {r.in_sample}"
           f"   measured_actual_available = {r.measured_actual_available}   observed_pmax = {r.observed_pmax}")
@@ -339,11 +342,108 @@ def checkpoint_4() -> None:
     print(f"[PASS] every prediction finite and within PMAX_BOUNDS {CFG.PMAX_BOUNDS}")
 
 
+def checkpoint_5() -> None:
+    """CHECKPOINT 5 (day-ahead extension): site, solar features, Tier 2, predict_dayahead, profile."""
+    import pandas as pd
+
+    from src.contracts import HARD_OOD_REASONS, OODReason, PredictionMode, WeatherSource
+    from src.extension_report import write_extension_report
+    from src.features import TIMED_CONDITIONAL_SETS
+    from src.models import RESULTS_DIR
+    from src.predict import (format_energy, predict_day_profile, predict_dayahead, promotion_decision,
+                             timed_conditional_model)
+
+    print("=" * 78 + "\nCHECKPOINT 5 — day-ahead extension\n" + "=" * 78)
+    site = load_json(CFG.MODELS_DIR.parent / "site_inference.json")
+    lr, tf = site["location_region"], site["tilt_refit"]
+    print("\n[1] Site (INFERRED from data, not supplied)")
+    print(f"  latitude {site['latitude']:.2f} N (geometry {site['region']['lat']}, ERA5 {lr['lat']})")
+    print(f"  longitude {site['longitude']:.2f} E (ERA5 region {lr['lon']}); time = UTC{site['chosen_utc_offset']:+g}")
+    print(f"  tilt {site['tilt']:.0f} deg (region {tf['tilt_region']}); azimuth 180 (scan best {site['azimuth_best']:.0f})")
+    print(f"  Gt is {'POA' if site['gt_is_poa'] else 'GHI'}: GHI RMSE {tf['ghi_rmse_at_site']:.1f} vs tilted "
+          f"{tf['rmse']:.1f} W/m2; climate consistent = {site['climate_consistent']}")
+    assert CFG.SITE_LATITUDE_DEG == round(site["latitude"], 2) and CFG.ARRAY_TILT_DEG == site["tilt"]
+    print("[PASS] config records the inferred site")
+
+    print("\n[2] Solar-geometry features")
+    dec = promotion_decision("conditional_env_time", [f"conditional_{fs}" for fs in TIMED_CONDITIONAL_SETS[1:]])
+    for fs in ("env", "env_time", "env_solar", "env_time_solar"):
+        sm = load_json(RESULTS_DIR / f"conditional_{fs}.json")
+        sel = next(r for r in sm["runs"] if r["name"] == sm["selected_model"])
+        print(f"  conditional_{fs:15s} {sel['name']:18s} CV {sel['cv_mae']:.3f}  test MAE {sel['result']['mae']:.3f}")
+    for c, v in dec["challengers"].items():
+        print(f"  gate {c}: CV {v['cv_mae']:.3f} vs {dec['incumbent_cv_mae']:.3f}, folds {v['folds_won']}/{v['n_folds']}"
+              f" -> {'PROMOTE' if v['promoted_eligible'] else 'keep incumbent'}")
+    print(f"  time-aware model in use: {timed_conditional_model()}")
+    for h in CFG.FORECAST_HORIZONS:
+        for suf in ("", "_solar"):
+            sm = load_json(RESULTS_DIR / f"forecast_h{h}{suf}.json")
+            sel = sm["selected_model"]
+            vb = sm["vs_baselines"][sel]["vs_best_test"]
+            print(f"  forecast_h{h}{suf:7s} {sel:18s} test MAE {sm['vs_baselines'][sel]['test_mae']:.3f}  "
+                  f"skill vs {vb['reference']} {100 * vb['test_skill']:+.1f}%")
+        d = promotion_decision(f"forecast_h{h}", [f"forecast_h{h}_solar"])
+        print(f"    -> h={h} model in use: {d['chosen']}")
+
+    t2 = load_json(RESULTS_DIR / "tier2.json")
+    print("\n[3] ERA5 vs measured weather (bias = ERA5 - measured)")
+    for k in ("Gt_vs_instant", "Gt_vs_hour_mean", "Tamb", "WS"):
+        v = t2["weather"][k]
+        print(f"  {k:16s} MAE {v['mae']:7.2f}  bias {v['bias']:+7.2f}  r {v['r']:.3f}  n={v['n']}")
+    print("\n[4] Module-temperature estimate vs measured Temp_Mid_avg (chosen on dev days)")
+    mt = t2["module_temperature"]
+    for k, v in mt["candidates"].items():
+        print(f"  {k:38s} test MAE {v['test']['mae']:.2f}  bias {v['test']['bias']:+.2f}"
+              + ("   <- chosen" if k == mt["chosen"] else ""))
+    assert mt["chosen"] == CFG.MODULE_TEMP_MODEL, "config MODULE_TEMP_MODEL must match the dev-day choice"
+    print("\n[5] Tier 2 model performance and degradation (held-out days)")
+    d = t2["decomposition"]["test_days"]
+    for k in ("S0_measured", "S1_hour_mean", "S2_+est_module_temp", "S3_+era5_irradiance", "S4_tier2_full_era5"):
+        v = d[k]
+        inc = v.get("increment_mae")
+        print(f"  {k:24s} MAE {v['mae']:6.2f} RMSE {v['rmse']:6.2f} R2 {v['r2']:.3f} nMAE {v['nmae_pct']:5.1f}%"
+              + (f"  +{inc:.2f} ({d['share_of_gap_pct'][k]:.0f}% of gap)" if inc is not None else ""))
+    print(f"  degradation factor Tier2/Tier1 = {d['degradation_factor']:.2f}x; "
+          f"{t2['n_excluded_era5_below_domain']} rows excluded (ERA5 Gt < 100)")
+
+    print("\n[6] predict_dayahead (live Open-Meteo forecast)")
+    off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)
+    today = (pd.Timestamp.now(tz="UTC").tz_localize(None) + off).normalize()
+    tomorrow = today + pd.Timedelta(days=1)
+    r1 = predict_dayahead(tomorrow + pd.Timedelta(hours=12))
+    show_result(f"tomorrow {tomorrow.date()} 12:00 at the inferred site", r1)
+    r2 = predict_dayahead(tomorrow + pd.Timedelta(hours=12), latitude=26.24, longitude=73.02)
+    show_result("tomorrow 12:00 at a different location (26.24 N, 73.02 E, same tilt)", r2)
+    r3 = predict_dayahead(tomorrow + pd.Timedelta(hours=6))
+    show_result("tomorrow 06:00 at the inferred site (before sunrise)", r3)
+    for r in (r1, r2, r3):
+        assert r.weather_source is WeatherSource.FORECAST and r.mode is PredictionMode.FORECAST
+    if not r1.used_fallback:
+        assert r1.expected_mae is None or r1.expected_mae_extrapolated
+        assert OODReason.SITE_EXTRAPOLATION in r2.ood_reasons
+        assert r3.in_domain is False and OODReason.GT_BELOW_DOMAIN in r3.ood_reasons and r3.expected_mae is None
+        print("\n[PASS] weather_source=forecast; Tier 2 expected_mae flagged extrapolated; other site = soft "
+              "site_not_validated; forecast Gt < 100 -> in_domain=False, gt_below_100, no estimate")
+
+    print("\n[7] predict_day_profile (tomorrow, inferred site)")
+    prof = predict_day_profile(tomorrow)
+    if prof.empty:
+        print("  forecast unavailable:", prof.attrs.get("error"))
+    else:
+        show = prof.copy()
+        show["time"] = pd.to_datetime(show["time"]).dt.strftime("%H:%M")
+        print(show[["time", "Gt", "Tamb", "WS", "Temp_Mid_avg", "predicted_pmax", "in_domain", "expected_mae",
+                    "counted_in_energy", "ood_reasons"]].round(1).to_string(index=False))
+    print("  " + format_energy(prof))
+    assert "EXCLUDES" in format_energy(prof)
+    print("\nwrote", write_extension_report())
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("n", type=int, choices=[1, 2, 3, 4])
+    p.add_argument("n", type=int, choices=[1, 2, 3, 4, 5])
     n = p.parse_args().n
-    {1: checkpoint_1, 2: checkpoint_2, 3: checkpoint_3, 4: checkpoint_4}.get(n, lambda: (_ for _ in ()).throw(
+    {1: checkpoint_1, 2: checkpoint_2, 3: checkpoint_3, 4: checkpoint_4, 5: checkpoint_5}.get(n, lambda: (_ for _ in ()).throw(
         NotImplementedError(f"checkpoint {n} is implemented in a later phase")))()
 
 

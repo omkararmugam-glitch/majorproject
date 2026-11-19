@@ -39,6 +39,18 @@ Conventions:
   * Predictions are clipped to ``CFG.PMAX_BOUNDS``; clipping is noted.
   * ``regime``: "low_irradiance" (< 300), "mid" (300–600), "high_irradiance" (≥ 600 W/m²).
 
+Model variants (extension): the original models (``conditional_env_time``, ``forecast_h{h}``)
+are incumbents. A solar-geometry variant (``env_solar``, ``env_time_solar``,
+``forecast_h{h}_solar``) replaces one only through ``promotion_decision``: lower mean CV MAE
+AND a win on a strict majority of the paired CV folds. Earlier models are kept on disk.
+
+Weather source (``weather_source``): ``measured`` for every on-site / user-supplied input,
+``forecast`` for ``predict_dayahead`` / ``predict_day_profile`` (Open-Meteo forecast).
+Day-ahead error estimates come from the TIER 2 experiment (ERA5 inputs, ``src/tier2.py``),
+which is a LOWER BOUND on forecast error, so ``expected_mae_extrapolated=True`` whenever a
+figure is given. A weather-service failure never raises: the result has
+``used_fallback=True``, ``fallback_reason="weather_unavailable"`` and a NaN prediction.
+
 Only API misuse raises: an untrained forecast horizon, an empty history frame, or
 a historical timestamp that is not in the dataset.
 """
@@ -54,7 +66,8 @@ import numpy as np
 import pandas as pd
 
 from src.config import CFG
-from src.contracts import HARD_OOD_REASONS, FeatureVector, OODReason, PredictionMode, PredictionResult
+from src.contracts import (HARD_OOD_REASONS, FeatureVector, OODReason, PredictionMode, PredictionResult,
+                           WeatherSource)
 from src.evaluate import gt_regime_label
 from src.features import conditional_features, forecast_features
 from src.models import load_model
@@ -65,6 +78,10 @@ log = get_logger(__name__)
 BASE_COLS = ("Gt", "Temp_Mid_avg", "Tamb", "WS")
 RECONSTRUCTED_CSV = CFG.CLEAN_PARQUET.parent / "reconstructed_pmax.csv"
 FALLBACK_INSUFFICIENT_HISTORY = "insufficient_history"
+FALLBACK_WEATHER_UNAVAILABLE = "weather_unavailable"
+ENERGY_EXCLUSION_NOTE = ("EXCLUDES every hour whose forecast plane-of-array irradiance is below 100 W/m² "
+                         "(dawn, dusk, night, heavy overcast): the model has no validity there, so the "
+                         "true daily energy is HIGHER than this figure.")
 
 
 # --------------------------------------------------------------------------- caching
@@ -73,6 +90,56 @@ def _model(name: str) -> tuple[Any, dict]:
     """Load a persisted model + sidecar once per process."""
     log.info("Loading model %s", name)
     return load_model(name)
+
+
+def promotion_decision(incumbent: str, challengers: list[str]) -> dict:
+    """Promotion gate between persisted model variants (identical CV folds; test set NOT used).
+
+    A challenger replaces the incumbent only if it has a lower mean CV MAE AND a lower MAE
+    on a strict majority of the paired CV folds. Among passing challengers the lowest mean
+    CV MAE wins. Returns the decision with the evidence.
+    """
+    from src.utils.io import load_json
+
+    def meta(n):
+        p = CFG.MODELS_DIR / f"{n}.json"
+        return load_json(p) if p.exists() else None
+    inc = meta(incumbent)
+    if inc is None:
+        raise FileNotFoundError(f"incumbent {incumbent} is not trained")
+    evidence, passing = {}, []
+    for c in challengers:
+        m = meta(c)
+        if m is None:
+            continue
+        wins = sum(a < b for a, b in zip(m["cv_fold_mae"], inc["cv_fold_mae"]))
+        ok = m["cv_mae_mean"] < inc["cv_mae_mean"] and wins > len(inc["cv_fold_mae"]) / 2
+        evidence[c] = {"cv_mae": m["cv_mae_mean"], "folds_won": wins, "n_folds": len(inc["cv_fold_mae"]),
+                       "promoted_eligible": ok}
+        if ok:
+            passing.append((m["cv_mae_mean"], c))
+    chosen = min(passing)[1] if passing else incumbent
+    return {"chosen": chosen, "incumbent": incumbent, "incumbent_cv_mae": inc["cv_mae_mean"],
+            "challengers": evidence,
+            "rule": "lower mean CV MAE AND wins a strict majority of paired CV folds"}
+
+
+def _cv_best(names: list[str]) -> str:
+    """Incumbent = ``names[0]``; challengers are promoted only through ``promotion_decision``."""
+    return promotion_decision(names[0], list(names[1:]))["chosen"]
+
+
+@lru_cache(maxsize=1)
+def timed_conditional_model() -> str:
+    """The time-aware conditional model used when a timestamp is supplied (promotion gate)."""
+    from src.features import TIMED_CONDITIONAL_SETS
+    return _cv_best([f"conditional_{fs}" for fs in TIMED_CONDITIONAL_SETS])
+
+
+@lru_cache(maxsize=None)
+def forecast_model(horizon: int) -> str:
+    """The short-horizon forecaster for ``horizon`` (incumbent lags model unless the solar variant is promoted)."""
+    return _cv_best([f"forecast_h{horizon}", f"forecast_h{horizon}_solar"])
 
 
 @lru_cache(maxsize=1)
@@ -214,10 +281,30 @@ def _reliability(gt: float, pred: float, meta: dict) -> tuple[float, tuple, list
     return float(mae), (max(lo, pred - half), min(hi, pred + half)), [note]
 
 
+def _reliability_tier2(gt: float, pred: float, meta: dict) -> tuple[Optional[float], Optional[tuple], list[str]]:
+    """Tier 2 (ERA5-input) MAE and 90 % absolute-error band for the input's nearest regime."""
+    t2 = meta.get("tier2")
+    if not t2:
+        return None, None, ["No Tier 2 figures in the model metadata (run scripts/run_tier2_experiment.py); "
+                            "no error estimate available for gridded-weather inputs."]
+    rel = t2["reliability_by_input_regime"]
+    fine = _nearest_validated_regime(gt, {"validation_mae_by_regime": rel})
+    r = rel[fine]
+    lo, hi = CFG.PMAX_BOUNDS
+    note = (f"expected_mae is the TIER 2 MAE (model on ERA5 reanalysis inputs, held-out 2010 days) for input Gt "
+            f"regime '{fine}' = {r['mae']:.1f} W; interval = ±{r['q90_abs_error']:.1f} W (90th percentile of "
+            "Tier 2 absolute error). Tier 2 is a LOWER BOUND: forecast weather is less accurate than reanalysis.")
+    return float(r["mae"]), (max(lo, pred - r["q90_abs_error"]), min(hi, pred + r["q90_abs_error"])), [note]
+
+
 def _finish(raw_pred: float, *, mode: PredictionMode, horizon: int, inputs: FeatureVector, meta: dict,
-            model_name: str, gt_for_regime: float, reasons: list[OODReason], notes: list[str]
-            ) -> PredictionResult:
-    """Clip, attach the three-state reliability fields and build the frozen result."""
+            model_name: str, gt_for_regime: float, reasons: list[OODReason], notes: list[str],
+            weather_source: WeatherSource = WeatherSource.MEASURED) -> PredictionResult:
+    """Clip, attach the three-state reliability fields and build the frozen result.
+
+    For gridded weather (``weather_source != MEASURED``) the error figures come from the
+    Tier 2 experiment and are always flagged ``expected_mae_extrapolated=True`` when given.
+    """
     lo, hi = CFG.PMAX_BOUNDS
     pred = float(np.clip(raw_pred, lo, hi)) if np.isfinite(raw_pred) else float("nan")
     if np.isfinite(raw_pred) and pred != raw_pred:
@@ -229,6 +316,10 @@ def _finish(raw_pred: float, *, mode: PredictionMode, horizon: int, inputs: Feat
         exp_mae, interval = None, None
         notes.append("Hard out-of-domain: expected_mae and prediction_interval are None — the input is outside "
                      "the validity domain or physically impossible, so no error estimate exists.")
+    elif weather_source is not WeatherSource.MEASURED:
+        exp_mae, interval, rel = _reliability_tier2(gt_for_regime, pred, meta)
+        notes += rel
+        extrapolated = exp_mae is not None
     else:
         exp_mae, interval, rel = _reliability(gt_for_regime, pred, meta)
         notes += rel
@@ -241,7 +332,8 @@ def _finish(raw_pred: float, *, mode: PredictionMode, horizon: int, inputs: Feat
         model_name=model_name, model_version=meta["model_version"],
         in_domain=not reasons, ood_reasons=list(reasons) or [OODReason.NONE],
         expected_mae=exp_mae, prediction_interval=interval, regime=result_regime(gt_for_regime),
-        feature_contributions=None, notes=head + notes, expected_mae_extrapolated=extrapolated)
+        feature_contributions=None, notes=head + notes, expected_mae_extrapolated=extrapolated,
+        weather_source=weather_source)
 
 
 # --------------------------------------------------------------------------- public API
@@ -249,16 +341,16 @@ def predict_conditional(gt: float, temp_mid_avg: float, tamb: float, ws: float,
                         timestamp: Optional[datetime] = None) -> PredictionResult:
     """Predict Pmax from environmental inputs (Task A, what-if).
 
-    With ``timestamp`` the time-aware model (``conditional_env_time``) is used,
-    without it the environment-only model (``conditional_env``). Never raises on
-    out-of-domain values.
+    With ``timestamp`` the time-aware model (``timed_conditional_model()``: the incumbent
+    ``conditional_env_time`` unless a solar variant passed the promotion gate) is used, without it the environment-only model
+    (``conditional_env``). Never raises on out-of-domain values.
 
     Returns:
         ``PredictionResult`` with ``mode=CONDITIONAL`` and ``horizon_minutes=0``.
     """
-    fs = "env_time" if timestamp is not None else "env"
-    name = f"conditional_{fs}"
+    name = timed_conditional_model() if timestamp is not None else "conditional_env"
     model, meta = _model(name)
+    fs = meta["feature_set"]
     base = {"Gt": float(gt), "Temp_Mid_avg": float(temp_mid_avg), "Tamb": float(tamb), "WS": float(ws)}
     row = pd.DataFrame({**{k: [v] for k, v in base.items()},
                         CFG.TIME_COL: [pd.Timestamp(timestamp) if timestamp else pd.NaT]})
@@ -291,11 +383,12 @@ def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int) -> Predicti
         raise ValueError(f"horizon {horizon_minutes} not trained; choose from {CFG.FORECAST_HORIZONS}")
     if history_df is None or history_df.empty:
         raise ValueError("history_df is empty")
-    name = f"forecast_h{horizon_minutes}"
+    name = forecast_model(horizon_minutes)
     model, meta = _model(name)
     hist = history_df.sort_values(CFG.TIME_COL).reset_index(drop=True)
     has_flags = "is_trainable" in hist
-    X_all, valid = forecast_features(hist, horizon_minutes, require_trainable_history=has_flags)
+    X_all, valid = forecast_features(hist, horizon_minutes, require_trainable_history=has_flags,
+                                     feature_set=meta["feature_set"])
     last = hist.index[-1]
     x, origin = X_all.loc[last], hist.loc[last]
     base = {c: float(origin[c]) for c in BASE_COLS}
@@ -378,6 +471,207 @@ def predict_historical(timestamp: datetime) -> PredictionResult:
     return replace(base, mode=PredictionMode.HISTORICAL, notes=notes, in_sample=in_sample,
                    measured_actual_available=has_actual,
                    observed_pmax=float(actual) if has_actual else None)
+
+
+# --------------------------------------------------------------------------- day-ahead (Tier 3)
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    p1, p2 = np.radians(lat1), np.radians(lat2)
+    a = np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(np.radians(lon2 - lon1) / 2) ** 2
+    return float(2 * 6371.0 * np.arcsin(np.sqrt(a)))
+
+
+def _to_utc(ts) -> pd.Timestamp:
+    """Naive timestamps are the inferred site's LOCAL STANDARD TIME (UTC+5:30)."""
+    t = pd.Timestamp(ts)
+    if t.tzinfo is None:
+        return (t - pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)).tz_localize("UTC")
+    return t.tz_convert("UTC")
+
+
+class _DayAheadSite:
+    """Location/geometry of a day-ahead request plus the clock convention used for the model.
+
+    Time features were learned in the inferred site's clock (UTC+5:30). At another longitude
+    the model is fed an *equivalent site clock* with the same solar time:
+    tau = UTC + 5.5 h + (lon − lon_site)/15 h; solar geometry is computed consistently with it.
+    """
+
+    def __init__(self, latitude, longitude, tilt, azimuth):
+        self.lat = CFG.SITE_LATITUDE_DEG if latitude is None else float(latitude)
+        self.lon = CFG.SITE_LONGITUDE_DEG if longitude is None else float(longitude)
+        self.tilt = CFG.ARRAY_TILT_DEG if tilt is None else float(tilt)
+        self.azimuth = CFG.ARRAY_AZIMUTH_DEG if azimuth is None else float(azimuth)
+        self.offset = CFG.SITE_UTC_OFFSET_HOURS + (self.lon - CFG.SITE_LONGITUDE_DEG) / 15.0
+        self.distance_km = _haversine_km(CFG.SITE_LATITUDE_DEG, CFG.SITE_LONGITUDE_DEG, self.lat, self.lon)
+        self.other = (self.distance_km > CFG.SITE_MATCH_KM or abs(self.tilt - CFG.ARRAY_TILT_DEG) > 5
+                      or abs(self.azimuth - CFG.ARRAY_AZIMUTH_DEG) > 5)
+
+    def solar_kwargs(self) -> dict:
+        return {"lat": self.lat, "lon": self.lon, "tilt": self.tilt, "azimuth": self.azimuth,
+                "utc_offset_hours": self.offset}
+
+    def tau(self, t_utc: pd.Timestamp) -> pd.Timestamp:
+        return (t_utc + pd.Timedelta(hours=self.offset)).tz_localize(None)
+
+    def site_clock(self, tau: pd.Timestamp) -> pd.Timestamp:
+        """Equivalent-site clock -> wall clock at the inferred site (UTC+5:30) for display."""
+        return tau - pd.Timedelta(hours=self.offset - CFG.SITE_UTC_OFFSET_HOURS)
+
+    def describe(self) -> str:
+        return (f"{self.lat:.3f}°, {self.lon:.3f}° (tilt {self.tilt:.0f}°, azimuth {self.azimuth:.0f}°; "
+                f"{self.distance_km:.0f} km from the inferred site)")
+
+
+def _weather_failure(site: _DayAheadSite, target_utc: pd.Timestamp, lead: int, model_version: str,
+                     reason: str) -> PredictionResult:
+    """Result recording a weather-provider failure (never raised out of predict_*)."""
+    nan = float("nan")
+    return PredictionResult(
+        predicted_pmax=nan, mode=PredictionMode.FORECAST, horizon_minutes=lead,
+        inputs=FeatureVector(gt=nan, temp_mid_avg=nan, tamb=nan, ws=nan,
+                             timestamp=site.site_clock(site.tau(target_utc)).to_pydatetime()),
+        model_name="none", model_version=model_version, in_domain=False, ood_reasons=[],
+        expected_mae=None, prediction_interval=None, regime=None,
+        notes=[f"Forecast weather unavailable for {site.describe()}: {reason}. No prediction was made."],
+        used_fallback=True, fallback_reason=FALLBACK_WEATHER_UNAVAILABLE, weather_source=WeatherSource.FORECAST)
+
+
+def _dayahead_core(w: pd.Series, site: _DayAheadSite, target_utc: pd.Timestamp, lead: int, name: str,
+                   model, meta: dict, extra_notes: list[str]) -> PredictionResult:
+    """Run the conditional model on one forecast-weather row (``w`` stamped in tau clock)."""
+    base = {c: float(w[c]) for c in BASE_COLS}
+    row = pd.DataFrame({**{k: [v] for k, v in base.items()}, CFG.TIME_COL: [pd.Timestamp(w[CFG.TIME_COL])]})
+    fs = meta["feature_set"]
+    X = conditional_features(row, fs, site=site.solar_kwargs() if fs != "env" else None)[meta["features"]]
+    reasons, notes = detect_ood(X.iloc[0], base, meta)
+    if site.other:
+        reasons.append(OODReason.SITE_EXTRAPOLATION)
+        notes.append(f"Location/geometry differs from the inferred site ({site.describe()}): the model was "
+                     "trained on one HIT module at one site; climate, horizon and module behaviour elsewhere "
+                     "are unvalidated.")
+    raw = float(model.predict(X)[0])
+    wall = site.site_clock(pd.Timestamp(w[CFG.TIME_COL]))
+    head = [f"Weather source: Open-Meteo FORECAST (hourly mean ending {w['interval_end_utc']} UTC, stamped at "
+            f"its midpoint {wall} site time). Lead time {lead} min ({lead / 60:.1f} h) from issue to target "
+            f"{site.site_clock(site.tau(target_utc))} (site time, UTC+{CFG.SITE_UTC_OFFSET_HOURS:g}).",
+            f"Gt = forecast GHI {float(w.get('ghi', np.nan)):.0f} W/m² transposed to the plane (tilt "
+            f"{site.tilt:.0f}°, azimuth {site.azimuth:.0f}°) = {base['Gt']:.0f} W/m²; Temp_Mid_avg ESTIMATED "
+            f"({CFG.MODULE_TEMP_MODEL}) = {base['Temp_Mid_avg']:.1f} °C.",
+            "Day-ahead accuracy is UNVALIDATED on historical data; the Tier 2 (ERA5 reanalysis) error is "
+            "its lower bound."]
+    inputs = FeatureVector(gt=base["Gt"], temp_mid_avg=base["Temp_Mid_avg"], tamb=base["Tamb"], ws=base["WS"],
+                           timestamp=wall.to_pydatetime(),
+                           extras={c: float(X.iloc[0][c]) for c in X.columns if c not in BASE_COLS})
+    return _finish(raw, mode=PredictionMode.FORECAST, horizon=lead, inputs=inputs, meta=meta, model_name=name,
+                   gt_for_regime=base["Gt"], reasons=reasons, notes=head + extra_notes + notes,
+                   weather_source=WeatherSource.FORECAST)
+
+
+def _dayahead_setup(latitude, longitude, tilt, azimuth, provider):
+    from src.weather import ForecastProvider
+    site = _DayAheadSite(latitude, longitude, tilt, azimuth)
+    name = timed_conditional_model()
+    model, meta = _model(name)
+    prov = provider or ForecastProvider(site.lat, site.lon, site.tilt, site.azimuth, utc_offset_hours=site.offset)
+    return site, name, model, meta, prov
+
+
+def predict_dayahead(target_datetime, latitude: Optional[float] = None, longitude: Optional[float] = None,
+                     tilt: Optional[float] = None, azimuth: Optional[float] = None, *,
+                     provider=None, now: Optional[datetime] = None) -> PredictionResult:
+    """Day-ahead Pmax at ``target_datetime`` from FORECAST weather (Tier 3).
+
+    ``target_datetime``: naive = site local standard time (UTC+5:30); tz-aware is converted.
+    Location/geometry default to the inferred site; anything else adds the soft reason
+    ``SITE_EXTRAPOLATION``. Uses the hourly forecast interval containing the target.
+
+    Returns ``mode=FORECAST``, ``weather_source="forecast"``, ``horizon_minutes`` = lead time
+    from now. ``expected_mae`` comes from the Tier 2 per-regime figures with
+    ``expected_mae_extrapolated=True`` (Tier 2 is a lower bound). Forecast Gt < 100 W/m²
+    gives ``in_domain=False`` with ``GT_BELOW_DOMAIN`` and no error estimate. A weather
+    failure returns ``used_fallback=True, fallback_reason="weather_unavailable"``.
+    """
+    from src.weather import WeatherUnavailable
+    site, name, model, meta, prov = _dayahead_setup(latitude, longitude, tilt, azimuth, provider)
+    target_utc = _to_utc(target_datetime)
+    now_utc = _to_utc(now) if now is not None else pd.Timestamp.now(tz="UTC")
+    lead = int(round((target_utc - now_utc).total_seconds() / 60))
+    tau = site.tau(target_utc)
+    try:
+        w = prov.get(tau - pd.Timedelta(hours=1), tau + pd.Timedelta(hours=1))
+    except WeatherUnavailable as exc:
+        return _weather_failure(site, target_utc, lead, meta["model_version"], str(exc))
+    gap = (w[CFG.TIME_COL] - tau).abs()
+    if gap.min() > pd.Timedelta(minutes=30):
+        return _weather_failure(site, target_utc, lead, meta["model_version"],
+                                "no hourly forecast interval contains the target time")
+    extra = [] if lead >= 0 else ["Target time is in the past: this is the forecast that was available, "
+                                  "not a measurement."]
+    return _dayahead_core(w.loc[gap.idxmin()], site, target_utc, lead, name, model, meta, extra)
+
+
+def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optional[float] = None,
+                        tilt: Optional[float] = None, azimuth: Optional[float] = None, *,
+                        provider=None, now: Optional[datetime] = None) -> pd.DataFrame:
+    """Hourly day-ahead Pmax for every forecast hour of ``date`` (site local standard time).
+
+    One row per forecast hour: time (site clock, hour-interval midpoint), weather inputs,
+    predicted_pmax, in_domain, ood_reasons, expected_mae, interval, counted_in_energy.
+
+    The daily energy estimate travels WITH its exclusion statement in ``df.attrs["energy"]``:
+    ``{"wh": ..., "excludes": ENERGY_EXCLUSION_NOTE, "hours_counted": ..., "hours_excluded": ...}``.
+    Hours with a hard out-of-domain reason (forecast Gt < 100 W/m², or physically impossible
+    input) are excluded and their predicted_pmax is NaN. If the forecast is unavailable the
+    frame is empty and ``attrs["error"]`` says why.
+    """
+    from src.weather import WeatherUnavailable
+    site, name, model, meta, prov = _dayahead_setup(latitude, longitude, tilt, azimuth, provider)
+    day = pd.Timestamp(date).normalize()
+    now_utc = _to_utc(now) if now is not None else pd.Timestamp.now(tz="UTC")
+    start_utc, end_utc = _to_utc(day), _to_utc(day + pd.Timedelta(hours=23, minutes=59))
+    cols = ["time", "Gt", "Tamb", "WS", "Temp_Mid_avg", "predicted_pmax", "in_domain", "ood_reasons",
+            "expected_mae", "interval_low", "interval_high", "lead_minutes", "counted_in_energy"]
+    try:
+        w = prov.get(site.tau(start_utc), site.tau(end_utc))
+    except WeatherUnavailable as exc:
+        out = pd.DataFrame(columns=cols)
+        out.attrs.update(error=str(exc), energy={"wh": None, "excludes": ENERGY_EXCLUSION_NOTE,
+                                                 "hours_counted": 0, "hours_excluded": 0},
+                         weather_source=WeatherSource.FORECAST.value, model_name=name)
+        return out
+    rows = []
+    for _, r in w.iterrows():
+        tgt_utc = (pd.Timestamp(r[CFG.TIME_COL]) - pd.Timedelta(hours=site.offset)).tz_localize("UTC")
+        lead = int(round((tgt_utc - now_utc).total_seconds() / 60))
+        res = _dayahead_core(r, site, tgt_utc, lead, name, model, meta, [])
+        hard = bool(set(res.ood_reasons) & HARD_OOD_REASONS)
+        lo, hi = res.prediction_interval if res.prediction_interval else (None, None)
+        rows.append({"time": res.inputs.timestamp, "Gt": res.inputs.gt, "Tamb": res.inputs.tamb, "WS": res.inputs.ws,
+                     "Temp_Mid_avg": res.inputs.temp_mid_avg,
+                     # hard out-of-domain hours (night, Gt < 100) carry no usable prediction
+                     "predicted_pmax": float("nan") if hard else res.predicted_pmax,
+                     "in_domain": res.in_domain, "ood_reasons": "|".join(x.value for x in res.ood_reasons),
+                     "expected_mae": res.expected_mae, "interval_low": lo, "interval_high": hi,
+                     "lead_minutes": lead, "counted_in_energy": not hard})
+    out = pd.DataFrame(rows, columns=cols)
+    counted = out["counted_in_energy"].astype(bool)
+    energy = float(out.loc[counted, "predicted_pmax"].sum()) * 1.0     # hourly mean power x 1 h = Wh
+    out.attrs.update(
+        energy={"wh": energy, "excludes": ENERGY_EXCLUSION_NOTE, "hours_counted": int(counted.sum()),
+                "hours_excluded": int((~counted).sum())},
+        weather_source=WeatherSource.FORECAST.value, model_name=name, site=site.describe(),
+        note=("Hourly forecast means stamped at interval midpoints; Tier 2 (ERA5) error is a lower bound on "
+              "this profile's error. Day-ahead accuracy is unvalidated on historical data."))
+    return out
+
+
+def format_energy(profile: pd.DataFrame) -> str:
+    """The energy figure WITH its exclusion statement (the only sanctioned way to print it)."""
+    e = profile.attrs.get("energy") or {}
+    if e.get("wh") is None:
+        return f"Daily energy: unavailable ({profile.attrs.get('error', 'no forecast')}). {ENERGY_EXCLUSION_NOTE}"
+    return (f"Estimated daily energy: {e['wh']:.0f} Wh over {e['hours_counted']} counted hours "
+            f"({e['hours_excluded']} hours excluded). {e['excludes']}")
 
 
 # --------------------------------------------------------------------------- gap-fill deliverable

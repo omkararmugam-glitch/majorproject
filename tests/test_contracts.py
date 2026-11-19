@@ -19,7 +19,7 @@ def test_prediction_result_is_frozen_with_agreed_fields():
                      "model_version", "in_domain", "ood_reasons", "expected_mae",
                      "prediction_interval", "regime", "feature_contributions", "notes",
                      "expected_mae_extrapolated", "used_fallback", "fallback_reason", "in_sample", "measured_actual_available",
-                     "observed_pmax"}
+                     "observed_pmax", "weather_source"}
 
 
 def test_ood_tiering_is_a_partition_of_real_reasons():

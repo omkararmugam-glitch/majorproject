@@ -532,8 +532,8 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
         A JSON-serialisable summary (also written to ``artifacts/results/``).
     """
     from src import evaluate as E
-    from src.features import (MAX_LOOKBACK_MIN, build_conditional_matrix, build_forecast_matrix,
-                              evaluation_context, forecast_context)
+    from src.features import (FORECAST_FEATURE_SETS, MAX_LOOKBACK_MIN, build_conditional_matrix,
+                              build_forecast_matrix, evaluation_context, forecast_context)
     from src.splits import (assert_disjoint, assert_no_lag_overlap, holdout_days,
                             month_blocked_rolling_origin)
     from src.utils.io import save_json
@@ -544,10 +544,11 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
         ctx = evaluation_context(df)
         tag, maha_cols = f"{task}_{feature_set}", CFG.FEATURE_POOL
     elif task == "forecast":
-        feature_set = "lags"
-        X, y, names = build_forecast_matrix(df, horizon_minutes)
+        feature_set = feature_set if feature_set in FORECAST_FEATURE_SETS else "lags"
+        X, y, names = build_forecast_matrix(df, horizon_minutes, feature_set)
         ctx = forecast_context(df, horizon_minutes)
-        tag, maha_cols = f"{task}_h{horizon_minutes}", ("gt_lag0", "Temp_Mid_avg", "Tamb", "WS")
+        suffix = "" if feature_set == "lags" else "_solar"
+        tag, maha_cols = f"{task}_h{horizon_minutes}{suffix}", ("gt_lag0", "Temp_Mid_avg", "Tamb", "WS")
     else:
         raise ValueError(f"unknown task {task!r}")
     dev, test = X.index.intersection(dev_idx), X.index.intersection(test_idx)

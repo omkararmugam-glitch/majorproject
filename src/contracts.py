@@ -24,13 +24,21 @@ class OODReason(str, Enum):
     WS_OUT_OF_RANGE   = "ws_out_of_training"
     MULTIVARIATE      = "multivariate_outlier"
     PHYSICALLY_INCONSISTENT = "physically_inconsistent"  # input cannot occur physically
+    SITE_EXTRAPOLATION = "site_not_validated"  # day-ahead at a location/geometry other than the inferred site
+
+
+class WeatherSource(str, Enum):
+    """Where the model's weather inputs came from (``PredictionResult.weather_source``)."""
+    MEASURED   = "measured"     # on-site sensors, or user-supplied values of that kind (Tier 1)
+    REANALYSIS = "reanalysis"   # ERA5 via Open-Meteo archive (Tier 2)
+    FORECAST   = "forecast"     # Open-Meteo forecast (Tier 3)
 
 
 # Tiering of OOD reasons (consumed by Part B's abstention logic).
 # SOFT: outside training coverage; the prediction may be fine but its error is unvalidated.
 SOFT_OOD_REASONS: frozenset = frozenset({
     OODReason.GT_ABOVE_RANGE, OODReason.TEMP_OUT_OF_RANGE, OODReason.WS_OUT_OF_RANGE,
-    OODReason.MULTIVARIATE,
+    OODReason.MULTIVARIATE, OODReason.SITE_EXTRAPOLATION,
 })
 # HARD: the input is outside the validity domain or cannot occur; reject.
 HARD_OOD_REASONS: frozenset = frozenset({
@@ -76,6 +84,7 @@ class PredictionResult:
     in_sample: Optional[bool] = None              # HISTORICAL: True if the day was used for training
     measured_actual_available: Optional[bool] = None  # HISTORICAL: False => no measurement exists
     observed_pmax: Optional[float] = None         # HISTORICAL: the measured Pmax when available
+    weather_source: WeatherSource = WeatherSource.MEASURED   # measured | reanalysis | forecast
 
 
 @dataclass

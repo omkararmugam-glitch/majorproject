@@ -94,10 +94,46 @@ class Settings:
     # ---- quantisation ------------------------------------------------------
     PMAX_QUANTUM_W: float = 1.0          # Pmax recorded in whole watts
 
+    # ---- site & array geometry: INFERRED FROM DATA, NOT SUPPLIED ------------
+    # The dataset records no coordinates. These values come from fitting modelled
+    # clear-sky irradiance to the clear-day envelope of observed Gt
+    # (src/site_inference.py; report: artifacts/site_inference.md). Clock time fixes only
+    # (longitude - 15 x UTC offset); the UTC offset was chosen by ERA5 cloud correlation.
+    # Result: 28.5 N, 77.25 E (ERA5-agreement region 27.5-29.0 N, 76.2-77.8 E), tilt 33 deg (25-41).
+    SITE_LATITUDE_DEG: float | None = 28.5    # INFERRED from data, not supplied
+    SITE_LONGITUDE_DEG: float | None = 77.25  # INFERRED from data, not supplied
+    ARRAY_TILT_DEG: float | None = 33.0       # INFERRED from data, not supplied
+    ARRAY_AZIMUTH_DEG: float = 180.0          # ASSUMED south-facing; the azimuth scan also picks 180
+    SITE_UTC_OFFSET_HOURS: float = 5.5        # INFERRED from data: `time` is local standard time UTC+5:30
+    GT_IS_POA: bool = True                    # INFERRED from data: Gt is plane-of-array, not GHI
+    SITE_ALTITUDE_M: float = 200.0            # ASSUMED (only weakly affects clear-sky irradiance)
+    LINKE_TURBIDITY: float = 4.0              # clear-sky model turbidity (shape nuisance; scale fitted)
+    GROUND_ALBEDO: float = 0.2
+    CLEARSKY_MIN_W: float = 50.0              # clear-sky denominator floor for clearsky_index
+    CLEARSKY_INDEX_CLIP: tuple[float, float] = (0.0, 1.5)
+    AIRMASS_MAX: float = 40.0
+    SITE_MATCH_KM: float = 25.0               # a day-ahead location farther than this = other site
+
+    # ---- weather providers (Open-Meteo, no API key) ------------------------
+    WEATHER_CACHE_DIR: Path = PROJECT_ROOT / "data" / "interim" / "weather_cache"
+    OPEN_METEO_ARCHIVE_URL: str = "https://archive-api.open-meteo.com/v1/archive"
+    OPEN_METEO_FORECAST_URL: str = "https://api.open-meteo.com/v1/forecast"
+    WEATHER_TIMEOUT_S: float = 30.0
+    WEATHER_RETRIES: int = 2                  # transient network/5xx/429 errors only
+    WEATHER_RETRY_BACKOFF_S: float = 10.0
+    FORECAST_MAX_DAYS: int = 7
+    # Module-temperature models (Temp_Mid_avg is not a weather variable). Candidates are
+    # scored on TRAINING days only; MODULE_TEMP_MODEL is the one chosen there.
+    MODULE_TEMP_MODELS: Mapping[str, tuple] = field(default_factory=lambda: MappingProxyType({
+        "sapm_module_open_rack_glass_glass": ("sapm_module", (-3.47, -0.0594)),
+        "sapm_module_open_rack_glass_polymer": ("sapm_module", (-3.56, -0.0750)),
+        "sapm_cell_open_rack_glass_glass": ("sapm_cell", (-3.47, -0.0594, 3.0)),
+        "faiman_default": ("faiman", (25.0, 6.84)),
+        "noct_45": ("noct", (45.0,)),
+    }))
+    MODULE_TEMP_MODEL: str = "faiman_default"   # chosen on dev days: MAE 3.02 °C (test 3.13), see tier2.json
+
     # ---- features ----------------------------------------------------------
-    # Solar elevation needs the site latitude/longitude, which the dataset does
-    # not record. Left None => feature skipped (logged), never guessed.
-    SITE_LATITUDE_DEG: float | None = None
     DAYS_PER_YEAR: float = 365.25
     MINUTES_PER_DAY: int = 1440
     RAMP_WINDOW_MINUTES: int = 30        # |dGt| window for ramping-vs-stable strata
