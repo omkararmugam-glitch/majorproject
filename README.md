@@ -213,6 +213,38 @@ data/       raw / interim (incl. weather_cache) / processed (untracked)
 There are no notebooks. Every figure is written to `artifacts/figures/` and every result to
 tracked markdown by the CLI.
 
+## Dashboard (Streamlit)
+
+```bash
+python -m streamlit run app/main.py      # or: streamlit run app/main.py
+```
+
+A presentation layer over `src/`: it imports the pipeline's functions and re-implements none of
+them. It needs the trained models and `data/processed/` from the CLI stages above.
+
+```
+app/main.py                     entry point: navigation (st.navigation), shared session state
+app/pages/1_Upload_and_Validate upload .xlsx/.csv or use the bundled file; three-tier gate; CleaningReport
+app/pages/2_EDA                 src.eda figures regenerated for the loaded data (unflagged / all rows)
+app/pages/3_Predict             conditional, short-horizon forecast, day-ahead, day profile
+app/pages/4_Model_Performance   reads model_comparison.md, dayahead_extension.md, site_inference.md, sidecars
+app/components/                 prediction_card (every PredictionResult), report_tables, pipeline (caching, gate)
+```
+
+**Upload gate.**
+1. **Schema invalid:** missing columns, wrong dtypes, or unparseable/duplicate timestamps. Everything downstream is disabled, and each failing column is listed.
+2. **Different site:** the `module` identifier differs from the trained module, the monthly mean Gt profile correlates below `SITE_GT_PROFILE_MIN_CORR` (0.90), or fewer than 3 months overlap. Cleaning and EDA still run; prediction is disabled, with the reason shown.
+3. **Same site:** the full pipeline runs.
+
+**Prediction card.** The three states look different on screen:
+- **In domain:** shown normally.
+- **Soft OOD:** shown with a caution, and the error estimate is marked unvalidated.
+- **Hard OOD:** no number at all.
+
+The day-profile energy total is always shown with its exclusion statement (`src.predict.format_energy`).
+
+Part B adds its pages as a new section in `PAGES` in `app/main.py`.
+
 ## Running
 
 ```bash

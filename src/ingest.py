@@ -12,6 +12,18 @@ from src.utils.logging_setup import get_logger
 log = get_logger(__name__)
 
 
+def parse_raw(df: pd.DataFrame, errors: str = "raise") -> pd.DataFrame:
+    """Parse ``time`` and sort ascending (stable). Values are otherwise unchanged.
+
+    Shared by :func:`load_raw` and the dashboard upload path, so an uploaded file is
+    parsed exactly like the bundled one. ``errors="coerce"`` turns unparseable
+    timestamps into NaT (so a caller can report them) instead of raising.
+    """
+    df = df.copy()
+    df[CFG.TIME_COL] = pd.to_datetime(df[CFG.TIME_COL], errors=errors)
+    return df.sort_values(CFG.TIME_COL, kind="stable").reset_index(drop=True)
+
+
 def load_raw(path: Path = CFG.RAW_PATH, sheet: str = CFG.SHEET_NAME,
              use_cache: bool = True) -> pd.DataFrame:
     """Load the raw sheet, parse ``time``, sort ascending and assert strictly increasing.
@@ -29,9 +41,7 @@ def load_raw(path: Path = CFG.RAW_PATH, sheet: str = CFG.SHEET_NAME,
         df = load_parquet(cache)
     else:
         log.info("Reading Excel %s [sheet=%s] (slow)", path, sheet)
-        df = pd.read_excel(path, sheet_name=sheet)
-        df[CFG.TIME_COL] = pd.to_datetime(df[CFG.TIME_COL])
-        df = df.sort_values(CFG.TIME_COL, kind="stable").reset_index(drop=True)
+        df = parse_raw(pd.read_excel(path, sheet_name=sheet))
         save_parquet(df, cache)
         log.info("Cached parsed frame to %s", cache)
 
