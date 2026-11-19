@@ -31,6 +31,7 @@ PAGES = {
 page = st.navigation(PAGES, position="sidebar")
 
 with st.sidebar:
+    pipeline.site_selector()
     ds = pipeline.current()
     if ds is None:
         st.caption("No dataset loaded.")
@@ -38,7 +39,7 @@ with st.sidebar:
         tier = ds["gate"]["tier"]
         label, color, icon = {
             pipeline.SAME_SITE: ("Same site: full pipeline", "green", ":material/check_circle:"),
-            pipeline.DIFFERENT_SITE: ("Different site: no prediction", "orange", ":material/location_off:"),
+            pipeline.DIFFERENT_SITE: ("Different site: train or use physics", "orange", ":material/location_off:"),
             pipeline.SCHEMA_INVALID: ("Invalid: pipeline disabled", "red", ":material/block:"),
         }[tier]
         st.caption(f"Dataset: **{ds['name']}**")

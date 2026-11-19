@@ -451,21 +451,37 @@ def library_versions() -> dict[str, str]:
     return out
 
 
-def save_model(model: Any, metadata: dict, name: str) -> Path:
-    """Persist ``model`` (joblib) and ``metadata`` (sidecar JSON). Returns the model path."""
-    CFG.MODELS_DIR.mkdir(parents=True, exist_ok=True)
-    path = CFG.MODELS_DIR / f"{name}.joblib"
-    joblib.dump(model, path)
+def save_model(model: Any, metadata: dict, name: str, site_id: str | None = None) -> Path:
+    """Persist ``model`` (joblib) and ``metadata`` (sidecar JSON) under the site's registry
+    directory (default site: ``CFG.DEFAULT_SITE_ID``). Returns the model path."""
+    from src.registry import site_dir
     from src.utils.io import save_json
-    save_json(metadata, CFG.MODELS_DIR / f"{name}.json")
+    d = site_dir(site_id)
+    d.mkdir(parents=True, exist_ok=True)
+    path = d / f"{name}.joblib"
+    joblib.dump(model, path)
+    save_json(metadata, d / f"{name}.json")
     log.info("Saved model %s (+ sidecar JSON)", path)
     return path
 
 
-def load_model(name: str) -> tuple[Any, dict]:
-    """Load a persisted model and its sidecar metadata."""
-    model = joblib.load(CFG.MODELS_DIR / f"{name}.joblib")
-    meta = json.loads((CFG.MODELS_DIR / f"{name}.json").read_text(encoding="utf-8"))
+def model_paths(name: str, site_id: str | None = None) -> tuple[Path, Path]:
+    """(joblib, sidecar) paths for ``name`` at ``site_id``. For the default site, falls back to the
+    pre-registry flat layout ``artifacts/models/<name>.*`` so existing load paths keep working."""
+    from src.registry import site_dir
+    d = site_dir(site_id)
+    if not (d / f"{name}.joblib").exists() and (site_id in (None, CFG.DEFAULT_SITE_ID)):
+        legacy = CFG.MODELS_DIR / f"{name}.joblib"
+        if legacy.exists():
+            return legacy, legacy.with_suffix(".json")
+    return d / f"{name}.joblib", d / f"{name}.json"
+
+
+def load_model(name: str, site_id: str | None = None) -> tuple[Any, dict]:
+    """Load a persisted model and its sidecar metadata (default site unless ``site_id``)."""
+    mp, jp = model_paths(name, site_id)
+    model = joblib.load(mp)
+    meta = json.loads(jp.read_text(encoding="utf-8"))
     return model, meta
 
 
@@ -521,16 +537,22 @@ def _importance(run: ModelRun, X_test: pd.DataFrame, y_test: pd.Series) -> dict:
 
 
 def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: str = "env_time",
-                      horizon_minutes: int = 0) -> dict:
+                      horizon_minutes: int = 0, site_id: str | None = None) -> dict:
     """Train/compare the whole zoo on identical splits; persist the CV-selected best.
 
     ``task="conditional"`` uses ``feature_set``; ``task="forecast"`` uses
     ``horizon_minutes`` (one model per horizon). Selection rule: lowest mean CV
     MAE (the test set is never used to choose).
 
+    ``site_id`` selects the registry entry the model is saved under (default: the 2010 site).
+    For any other site the training ranges, regime errors and intervals come from THAT site's
+    data, the diagnostic figures (tracked, 2010-only) are not redrawn, and the summary goes to
+    ``artifacts/results/sites/<site_id>/``.
+
     Returns:
-        A JSON-serialisable summary (also written to ``artifacts/results/``).
+        A JSON-serialisable summary (also written to the site's results directory).
     """
+    from src.registry import results_dir, site_metadata
     from src import evaluate as E
     from src.features import (FORECAST_FEATURE_SETS, MAX_LOOKBACK_MIN, build_conditional_matrix,
                               build_forecast_matrix, evaluation_context, forecast_context)
@@ -573,21 +595,27 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
     gt_dev = ctx_dev["Gt"].to_numpy()
     qs = conformal_quantiles(y_dev.to_numpy(), best.oof_pred, gt_dev)
     cov = interval_coverage(y_test.to_numpy(), best.test_pred, ctx_test["Gt"].to_numpy(), qs)
-    E.plot_diagnostics(tag, y_test.to_numpy(), best.test_pred, X_test, ctx_test[CFG.TIME_COL])
+    default_site = site_id in (None, CFG.DEFAULT_SITE_ID)
+    if default_site:
+        E.plot_diagnostics(tag, y_test.to_numpy(), best.test_pred, X_test, ctx_test[CFG.TIME_COL])
     trees = [r for r in runs if r.name in TREE_MODELS]
     best_tree = min(trees, key=lambda r: r.cv_mae)
     imp = _importance(best_tree, X_test, y_test)
-    E.plot_importance(f"{tag}_{best_tree.name}", imp["features"],
-                      None if imp["impurity"] is None else np.array(imp["impurity"]),
-                      np.array(imp["permutation_mean"]), np.array(imp["permutation_std"]))
+    if default_site:
+        E.plot_importance(f"{tag}_{best_tree.name}", imp["features"],
+                          None if imp["impurity"] is None else np.array(imp["impurity"]),
+                          np.array(imp["permutation_mean"]), np.array(imp["permutation_std"]))
 
     meta = build_metadata(best, task=task, feature_set=feature_set, horizon=horizon_minutes,
                           features=names, X_train=X_dev, y_dev=y_dev, gt_dev=gt_dev, conformal=qs,
                           coverage=cov, extra={"mahalanobis": mahalanobis_reference(X_dev, tuple(maha_cols)),
                                                "selection_rule": "lowest mean CV MAE",
                                                "cv_scheme": cv_scheme,
-                                               "max_lookback_minutes": MAX_LOOKBACK_MIN if task == "forecast" else 0})
-    save_model(best.estimator, meta, tag)
+                                               "max_lookback_minutes": MAX_LOOKBACK_MIN if task == "forecast" else 0,
+                                               "site_id": site_id or CFG.DEFAULT_SITE_ID,
+                                               "site": site_metadata(site_id),
+                                               "training_days": int(ctx_dev[CFG.TIME_COL].dt.normalize().nunique())})
+    save_model(best.estimator, meta, tag, site_id)
 
     vs_baselines, baseline_diag, censoring = None, None, None
     if task == "forecast":
@@ -630,5 +658,6 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
         "runs": [{"name": r.name, "best_params": {k: str(v) for k, v in r.best_params.items()},
                   "cv_mae": r.cv_mae, "cv_std": r.cv_std, "result": r.result} for r in runs],
     }
-    save_json(summary, RESULTS_DIR / f"{tag}.json")
+    summary["site_id"] = site_id or CFG.DEFAULT_SITE_ID
+    save_json(summary, results_dir(site_id) / f"{tag}.json")
     return summary

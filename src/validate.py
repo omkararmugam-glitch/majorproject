@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from src.config import CFG
@@ -77,7 +78,7 @@ def detect_gaps(df: pd.DataFrame) -> list[dict[str, Any]]:
     same_day = t.dt.date == t.shift().dt.date
     diffs = timestamp_diffs(df)
     mask = same_day & (diffs > CFG.INTRADAY_GAP_MINUTES)
-    for i in df.index[mask]:
+    for i in np.flatnonzero(mask.to_numpy()):          # positional (works for any index labels)
         prev, cur = t.iloc[i - 1], t.iloc[i]
         gaps.append({"kind": "intraday", "start": prev.isoformat(), "end": cur.isoformat(),
                      "duration": f"{int(diffs.iloc[i])} min"})

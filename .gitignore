@@ -6,6 +6,7 @@ artifacts/*
 !artifacts/model_comparison.md
 !artifacts/site_inference.md
 !artifacts/dayahead_extension.md
+!artifacts/learning_curve.md
 !artifacts/figures/
 *.parquet
 *.pkl

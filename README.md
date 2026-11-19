@@ -168,8 +168,14 @@ tilt 33°, azimuth 180°; `Gt` is plane-of-array; `time` is local standard time 
 - Sets `mode=FORECAST`, `weather_source="forecast"`, and `horizon_minutes` = lead time from now.
 - Takes `expected_mae` and the interval from the **Tier 2 per-regime figures** (regime = forecast
   Gt) stored in the model sidecar, always with `expected_mae_extrapolated=True`.
-- With `site_not_validated`, `expected_mae` and the interval are **floored at the worst stored
-  Tier 2 band**, so an unvalidated location never reports a smaller error than the inferred site.
+- **Resolves the location through the site registry.** A registered site (within 25 km, tilt and
+  azimuth within 5°) uses its own model. An **unregistered** location uses the **PVWatts physics
+  model**, and says so in `model_name="pvwatts_physics"` and the first note: "PHYSICS FALLBACK". This
+  needs `rated_capacity_w`; without it no prediction is made (`fallback_reason="no_model_for_site"`).
+  `force_physics=True` requests physics explicitly.
+- At an unregistered location `expected_mae` and the interval are **floored at the trained model's
+  worst Tier 2 band** (scaled by capacity), so an unvalidated location never reports a smaller error
+  than the inferred site.
 - Uses **uncorrected** ERA5 Tier 2 figures. The ERA5 bias correction (below) is never applied
   here: it does not transfer to the forecast API.
 - Forecast Gt < 100 W/m² gives `in_domain=False`, `gt_below_100` and `predicted_pmax=None`.
@@ -198,15 +204,57 @@ together. **The energy total excludes every hour with forecast irradiance below 
 - A neighbouring-grid-point sensitivity check bounds the optimism from choosing the coordinates
   partly by ERA5 agreement.
 
+## Cold start: physics model, learning curve, per-site training
+
+**Physics model** (`src/physics_model.py`, `predict_physics`): PVWatts from the site specification
+alone, with **no training data**. It reuses the existing pvlib chain in `src/solar.py`:
+1. solar position;
+2. GHI transposed to the plane of array (skipped when `irradiance_is_poa=True`);
+3. Faiman cell temperature;
+4. `pvlib.pvsystem.pvwatts_dc`.
+
+It returns the same `PredictionResult` (`model_name="pvwatts_physics"`, `model_version` = the pvlib
+version) and applies the same domain rule (Gt < 100 W/m² gives `gt_below_100` and no number).
+
+**Validation on 2010** (`python scripts/run_pipeline.py physics`) uses measured weather and an
+**assumed 205 W capacity** (from the module designation S20_REV205; capacity is not in the data):
+- **Test MAE 8.08 W vs 4.68 W for the trained model** (+73 %).
+- Capacity sensitivity: ±10 % gives 15.1 W at −10 % and 8.2 W at +10 %.
+- Per-band errors are stored in `artifacts/models/hit_2010/pvwatts_physics.json` and are the source of `expected_mae` for physics.
+- Physics is a baseline row in every Task A table of `model_comparison.md`.
+
+**Learning curve** (`python scripts/run_pipeline.py learning-curve`, `artifacts/learning_curve.md`):
+- The conditional model is refitted on contiguous blocks of 1 week to 1 year, each started at four seasons (Jan, Apr, Jul, Oct).
+- Every block is scored on the fixed held-out test days, with physics as the zero-data anchor.
+- **The trained model beats physics on average from 3 months of history** (and from every start season at 3 months).
+
+**Site registry** (`src/registry.py`):
+- Models live in `artifacts/models/<site_id>/`, alongside `site.json` (coordinates, tilt, azimuth, capacity, UTC offset).
+- The 2010 site is `hit_2010`.
+- `load_model(name)` keeps working (default site, plus a fallback to the old flat layout); `migrate_legacy()` moves old files in.
+
+**Per-site training** (`src/site_training.py`, `train_site_models(df, site_id, site_metadata)`;
+CLI `scripts/train_site.py`) runs the existing pipeline on another plant's data: clean, features,
+whole-day hold-out, per-task CV, comparison, evaluation and persistence.
+- It refuses below **14 days** of usable history.
+- Below **90 days** it trains but warns, citing the learning curve.
+- Every site model's validity domain (training ranges, Mahalanobis reference, regime errors) comes from that site's own data.
+
+In the dashboard, a *different site* upload now **offers** to train a site model, showing the
+expected accuracy for that much history, or to use the physics model straight away. A sidebar
+selector picks the site model, and every prediction names the model it used.
+
 ## Project structure
 
 ```
 src/        all logic (contracts, config, cleaning, features, models, evaluation, solar, weather,
-            site inference, Tier 2, predict = Part B's only entry point)
-scripts/    CLI: run_pipeline.py, run_checkpoint.py 1-5, run_site_inference.py, run_tier2_experiment.py
+            site inference, Tier 2, physics_model, learning_curve, registry, site_training,
+            predict = Part B's only entry point)
+scripts/    CLI: run_pipeline.py, run_checkpoint.py 1-5, run_site_inference.py, run_tier2_experiment.py,
+            train_site.py
 tests/      pytest suite
-artifacts/  model_comparison.md, dayahead_extension.md, site_inference.md, figures/ (tracked);
-            models/ and results/ (untracked, reproducible)
+artifacts/  model_comparison.md, dayahead_extension.md, site_inference.md, learning_curve.md,
+            figures/ (tracked); models/<site_id>/ and results/ (untracked, reproducible)
 data/       raw / interim (incl. weather_cache) / processed (untracked)
 ```
 
@@ -233,7 +281,7 @@ app/components/                 prediction_card (every PredictionResult), report
 
 **Upload gate.**
 1. **Schema invalid:** missing columns, wrong dtypes, or unparseable/duplicate timestamps. Everything downstream is disabled, and each failing column is listed.
-2. **Different site:** the `module` identifier differs from the trained module, the monthly mean Gt profile correlates below `SITE_GT_PROFILE_MIN_CORR` (0.90), or fewer than 3 months overlap. Cleaning and EDA still run; prediction is disabled, with the reason shown.
+2. **Different site:** the `module` identifier differs from the trained module, the monthly mean Gt profile correlates below `SITE_GT_PROFILE_MIN_CORR` (0.90), or fewer than 3 months overlap. Cleaning and EDA still run. The 2010 models are not used; instead the page offers to train a model for this site, or to use the physics model with the plant's capacity, tilt and azimuth.
 3. **Same site:** the full pipeline runs.
 
 **Prediction card.** The three states look different on screen:

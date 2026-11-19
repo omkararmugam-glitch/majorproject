@@ -51,6 +51,11 @@ Unvalidated site: when ``site_not_validated`` fires, ``expected_mae`` and the in
 floored at the WORST stored Tier 2 band, so an unvalidated location can never look more
 reliable than the inferred site.
 
+Site registry and physics fallback: models are keyed by site (``src.registry``). Day-ahead
+requests resolve to a registered site's own model; with no registered site the PVWatts physics
+model (``src.physics_model``, no training data) is used, stated in ``notes`` and
+``model_name="pvwatts_physics"`` — never a silent substitution.
+
 Weather source (``weather_source``): ``measured`` for every on-site / user-supplied input,
 ``forecast`` for ``predict_dayahead`` / ``predict_day_profile`` (Open-Meteo forecast).
 Day-ahead error estimates come from the TIER 2 experiment (ERA5 inputs, ``src/tier2.py``),
@@ -86,6 +91,7 @@ BASE_COLS = ("Gt", "Temp_Mid_avg", "Tamb", "WS")
 RECONSTRUCTED_CSV = CFG.CLEAN_PARQUET.parent / "reconstructed_pmax.csv"
 FALLBACK_INSUFFICIENT_HISTORY = "insufficient_history"
 FALLBACK_WEATHER_UNAVAILABLE = "weather_unavailable"
+FALLBACK_NO_SITE_MODEL = "no_model_for_site"      # unregistered site and no capacity for the physics fallback
 ENERGY_EXCLUSION_NOTE = ("EXCLUDES every hour whose forecast plane-of-array irradiance is below 100 W/m² "
                          "(dawn, dusk, night, heavy overcast): the model has no validity there, so the "
                          "true daily energy is HIGHER than this figure.")
@@ -93,10 +99,10 @@ ENERGY_EXCLUSION_NOTE = ("EXCLUDES every hour whose forecast plane-of-array irra
 
 # --------------------------------------------------------------------------- caching
 @lru_cache(maxsize=None)
-def _model(name: str) -> tuple[Any, dict]:
-    """Load a persisted model + sidecar once per process."""
-    log.info("Loading model %s", name)
-    return load_model(name)
+def _model(name: str, site_id: Optional[str] = None) -> tuple[Any, dict]:
+    """Load a persisted model + sidecar (registry: default site unless ``site_id``) once per process."""
+    log.info("Loading model %s (site %s)", name, site_id or CFG.DEFAULT_SITE_ID)
+    return load_model(name, site_id)
 
 
 def promotion_decision(incumbent: str, challengers: list[str]) -> dict:
@@ -106,10 +112,11 @@ def promotion_decision(incumbent: str, challengers: list[str]) -> dict:
     on a strict majority of the paired CV folds. Among passing challengers the lowest mean
     CV MAE wins. Returns the decision with the evidence.
     """
+    from src.models import model_paths
     from src.utils.io import load_json
 
     def meta(n):
-        p = CFG.MODELS_DIR / f"{n}.json"
+        p = model_paths(n)[1]
         return load_json(p) if p.exists() else None
     inc = meta(incumbent)
     if inc is None:
@@ -363,18 +370,21 @@ def _finish(raw_pred: float, *, mode: PredictionMode, horizon: int, inputs: Feat
 
 # --------------------------------------------------------------------------- public API
 def predict_conditional(gt: float, temp_mid_avg: float, tamb: float, ws: float,
-                        timestamp: Optional[datetime] = None) -> PredictionResult:
+                        timestamp: Optional[datetime] = None, site_id: Optional[str] = None) -> PredictionResult:
     """Predict Pmax from environmental inputs (Task A, what-if).
 
     With ``timestamp`` the time-aware model (``timed_conditional_model()``: the incumbent
     ``conditional_env_time`` unless a solar variant passed the promotion gate) is used, without it the environment-only model
     (``conditional_env``). Never raises on out-of-domain values.
 
+    ``site_id`` selects a registered site's own model (default: the 2010 site); the result's
+    ``model_name`` is then ``name@site_id`` and the OOD ranges are that site's.
+
     Returns:
         ``PredictionResult`` with ``mode=CONDITIONAL`` and ``horizon_minutes=0``.
     """
     name = timed_conditional_model() if timestamp is not None else "conditional_env"
-    model, meta = _model(name)
+    model, meta = _model(name, site_id)
     fs = meta["feature_set"]
     base = {"Gt": float(gt), "Temp_Mid_avg": float(temp_mid_avg), "Tamb": float(tamb), "WS": float(ws)}
     row = pd.DataFrame({**{k: [v] for k, v in base.items()},
@@ -384,11 +394,14 @@ def predict_conditional(gt: float, temp_mid_avg: float, tamb: float, ws: float,
     raw = float(model.predict(X)[0])
     if timestamp is None:
         notes.append("No timestamp supplied: environment-only model used (no time-of-day/season features).")
+    if site_id not in (None, CFG.DEFAULT_SITE_ID):
+        notes.insert(0, f"Site model: '{site_id}' (trained on that site's own history; validity domain from "
+                        "that site's data).")
     inputs = FeatureVector(gt=base["Gt"], temp_mid_avg=base["Temp_Mid_avg"], tamb=base["Tamb"], ws=base["WS"],
                            timestamp=timestamp,
                            extras={c: float(X.iloc[0][c]) for c in X.columns if c not in BASE_COLS})
     return _finish(raw, mode=PredictionMode.CONDITIONAL, horizon=0, inputs=inputs, meta=meta,
-                   model_name=name, gt_for_regime=base["Gt"], reasons=reasons, notes=notes)
+                   model_name=_site_label(name, site_id), gt_for_regime=base["Gt"], reasons=reasons, notes=notes)
 
 
 def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int) -> PredictionResult:
@@ -521,20 +534,25 @@ def _to_utc(ts) -> pd.Timestamp:
 class _DayAheadSite:
     """Location/geometry of a day-ahead request plus the clock convention used for the model.
 
-    Time features were learned in the inferred site's clock (UTC+5:30). At another longitude
-    the model is fed an *equivalent site clock* with the same solar time:
-    tau = UTC + 5.5 h + (lon − lon_site)/15 h; solar geometry is computed consistently with it.
+    ``ref`` is the registered site whose model is used (default: the inferred 2010 site). Time
+    features were learned in that site's clock. At another longitude the model is fed an
+    *equivalent site clock* with the same solar time:
+    tau = UTC + offset_ref + (lon − lon_ref)/15 h; solar geometry is computed consistently with it.
+    Display times are always the inferred 2010 site's wall clock (UTC+5:30).
     """
 
-    def __init__(self, latitude, longitude, tilt, azimuth):
+    def __init__(self, latitude, longitude, tilt, azimuth, ref: Optional[dict] = None):
+        from src.registry import default_site_metadata
+        self.ref = ref or default_site_metadata()
         self.lat = CFG.SITE_LATITUDE_DEG if latitude is None else float(latitude)
         self.lon = CFG.SITE_LONGITUDE_DEG if longitude is None else float(longitude)
         self.tilt = CFG.ARRAY_TILT_DEG if tilt is None else float(tilt)
         self.azimuth = CFG.ARRAY_AZIMUTH_DEG if azimuth is None else float(azimuth)
-        self.offset = CFG.SITE_UTC_OFFSET_HOURS + (self.lon - CFG.SITE_LONGITUDE_DEG) / 15.0
-        self.distance_km = _haversine_km(CFG.SITE_LATITUDE_DEG, CFG.SITE_LONGITUDE_DEG, self.lat, self.lon)
-        self.other = (self.distance_km > CFG.SITE_MATCH_KM or abs(self.tilt - CFG.ARRAY_TILT_DEG) > 5
-                      or abs(self.azimuth - CFG.ARRAY_AZIMUTH_DEG) > 5)
+        r = self.ref
+        self.offset = r.get("utc_offset_hours", CFG.SITE_UTC_OFFSET_HOURS) + (self.lon - r["longitude"]) / 15.0
+        self.distance_km = _haversine_km(r["latitude"], r["longitude"], self.lat, self.lon)
+        self.other = (self.distance_km > CFG.SITE_MATCH_KM or abs(self.tilt - r["tilt"]) > 5
+                      or abs(self.azimuth - r["azimuth"]) > 5)
 
     def solar_kwargs(self) -> dict:
         return {"lat": self.lat, "lon": self.lon, "tilt": self.tilt, "azimuth": self.azimuth,
@@ -549,26 +567,50 @@ class _DayAheadSite:
 
     def describe(self) -> str:
         return (f"{self.lat:.3f}°, {self.lon:.3f}° (tilt {self.tilt:.0f}°, azimuth {self.azimuth:.0f}°; "
-                f"{self.distance_km:.0f} km from the inferred site)")
+                f"{self.distance_km:.0f} km from site '{self.ref['site_id']}')")
 
 
-def _weather_failure(site: _DayAheadSite, target_utc: pd.Timestamp, lead: int, model_version: str,
-                     reason: str) -> PredictionResult:
-    """Result recording a weather-provider failure (never raised out of predict_*)."""
+def _site_label(name: str, site_id: Optional[str]) -> str:
+    """Model name as reported in results: ``name`` for the 2010 site, ``name@site_id`` otherwise."""
+    return name if site_id in (None, CFG.DEFAULT_SITE_ID) else f"{name}@{site_id}"
+
+
+def _empty_result(site: _DayAheadSite, target_utc: pd.Timestamp, lead: int, model_version: str, reason: str,
+                  fallback_reason: str, model_name: str = "none") -> PredictionResult:
+    """A no-prediction result (weather failure, or no model and no capacity for physics). Never raised."""
     nan = float("nan")
     return PredictionResult(
         predicted_pmax=None, mode=PredictionMode.FORECAST, horizon_minutes=lead,
         inputs=FeatureVector(gt=nan, temp_mid_avg=nan, tamb=nan, ws=nan,
                              timestamp=site.site_clock(site.tau(target_utc)).to_pydatetime()),
-        model_name="none", model_version=model_version, in_domain=False, ood_reasons=[],
-        expected_mae=None, prediction_interval=None, regime=None,
-        notes=[f"Forecast weather unavailable for {site.describe()}: {reason}. No prediction was made."],
-        used_fallback=True, fallback_reason=FALLBACK_WEATHER_UNAVAILABLE, weather_source=WeatherSource.FORECAST)
+        model_name=model_name, model_version=model_version, in_domain=False, ood_reasons=[],
+        expected_mae=None, prediction_interval=None, regime=None, notes=[reason],
+        used_fallback=True, fallback_reason=fallback_reason, weather_source=WeatherSource.FORECAST)
+
+
+def _weather_failure(site: _DayAheadSite, target_utc: pd.Timestamp, lead: int, model_version: str,
+                     reason: str) -> PredictionResult:
+    """Result recording a weather-provider failure (never raised out of predict_*)."""
+    return _empty_result(site, target_utc, lead, model_version,
+                         f"Forecast weather unavailable for {site.describe()}: {reason}. No prediction was made.",
+                         FALLBACK_WEATHER_UNAVAILABLE)
+
+
+def _weather_head(w: pd.Series, site: _DayAheadSite, target_utc: pd.Timestamp, lead: int, base: dict) -> list[str]:
+    wall = site.site_clock(pd.Timestamp(w[CFG.TIME_COL]))
+    return [f"Weather source: Open-Meteo FORECAST (hourly mean ending {w['interval_end_utc']} UTC, stamped at "
+            f"its midpoint {wall} site time). Lead time {lead} min ({lead / 60:.1f} h) from issue to target "
+            f"{site.site_clock(site.tau(target_utc))} (site time, UTC+{CFG.SITE_UTC_OFFSET_HOURS:g}).",
+            f"Gt = forecast GHI {float(w.get('ghi', np.nan)):.0f} W/m² transposed to the plane (tilt "
+            f"{site.tilt:.0f}°, azimuth {site.azimuth:.0f}°) = {base['Gt']:.0f} W/m²; module temperature ESTIMATED "
+            f"({CFG.MODULE_TEMP_MODEL}) = {base['Temp_Mid_avg']:.1f} °C.",
+            "Day-ahead accuracy is UNVALIDATED on historical data; the Tier 2 (ERA5 reanalysis) error is "
+            "its lower bound."]
 
 
 def _dayahead_core(w: pd.Series, site: _DayAheadSite, target_utc: pd.Timestamp, lead: int, name: str,
-                   model, meta: dict, extra_notes: list[str]) -> PredictionResult:
-    """Run the conditional model on one forecast-weather row (``w`` stamped in tau clock)."""
+                   model, meta: dict, extra_notes: list[str], site_id: Optional[str] = None) -> PredictionResult:
+    """Run a registered site's conditional model on one forecast-weather row (``w`` stamped in tau clock)."""
     base = {c: float(w[c]) for c in BASE_COLS}
     row = pd.DataFrame({**{k: [v] for k, v in base.items()}, CFG.TIME_COL: [pd.Timestamp(w[CFG.TIME_COL])]})
     fs = meta["feature_set"]
@@ -576,54 +618,114 @@ def _dayahead_core(w: pd.Series, site: _DayAheadSite, target_utc: pd.Timestamp, 
     reasons, notes = detect_ood(X.iloc[0], base, meta)
     if site.other:
         reasons.append(OODReason.SITE_EXTRAPOLATION)
-        notes.append(f"Location/geometry differs from the inferred site ({site.describe()}): the model was "
-                     "trained on one HIT module at one site; climate, horizon and module behaviour elsewhere "
+        notes.append(f"Location/geometry differs from the registered site ({site.describe()}): the model was "
+                     "trained on one module at one site; climate, horizon and module behaviour elsewhere "
                      "are unvalidated.")
     raw = float(model.predict(X)[0])
     wall = site.site_clock(pd.Timestamp(w[CFG.TIME_COL]))
-    head = [f"Weather source: Open-Meteo FORECAST (hourly mean ending {w['interval_end_utc']} UTC, stamped at "
-            f"its midpoint {wall} site time). Lead time {lead} min ({lead / 60:.1f} h) from issue to target "
-            f"{site.site_clock(site.tau(target_utc))} (site time, UTC+{CFG.SITE_UTC_OFFSET_HOURS:g}).",
-            f"Gt = forecast GHI {float(w.get('ghi', np.nan)):.0f} W/m² transposed to the plane (tilt "
-            f"{site.tilt:.0f}°, azimuth {site.azimuth:.0f}°) = {base['Gt']:.0f} W/m²; Temp_Mid_avg ESTIMATED "
-            f"({CFG.MODULE_TEMP_MODEL}) = {base['Temp_Mid_avg']:.1f} °C.",
-            "Day-ahead accuracy is UNVALIDATED on historical data; the Tier 2 (ERA5 reanalysis) error is "
-            "its lower bound."]
+    head = _weather_head(w, site, target_utc, lead, base)
+    if site_id not in (None, CFG.DEFAULT_SITE_ID):
+        head.insert(0, f"Site model: '{site_id}' (trained on that site's own history).")
     inputs = FeatureVector(gt=base["Gt"], temp_mid_avg=base["Temp_Mid_avg"], tamb=base["Tamb"], ws=base["WS"],
                            timestamp=wall.to_pydatetime(),
                            extras={c: float(X.iloc[0][c]) for c in X.columns if c not in BASE_COLS})
-    return _finish(raw, mode=PredictionMode.FORECAST, horizon=lead, inputs=inputs, meta=meta, model_name=name,
-                   gt_for_regime=base["Gt"], reasons=reasons, notes=head + extra_notes + notes,
-                   weather_source=WeatherSource.FORECAST)
+    return _finish(raw, mode=PredictionMode.FORECAST, horizon=lead, inputs=inputs, meta=meta,
+                   model_name=_site_label(name, site_id), gt_for_regime=base["Gt"], reasons=reasons,
+                   notes=head + extra_notes + notes, weather_source=WeatherSource.FORECAST)
 
 
-def _dayahead_setup(latitude, longitude, tilt, azimuth, provider):
+def _physics_floor(rated_capacity_w: float) -> Optional[tuple[float, float]]:
+    """Worst Tier 2 band of the 2010 trained model, scaled to ``rated_capacity_w`` (forecast-weather floor)."""
+    try:
+        t2 = _model(ACTIVE_TIMED_CONDITIONAL)[1].get("tier2")
+    except FileNotFoundError:
+        return None
+    if not t2:
+        return None
+    bands = [v for k, v in t2["reliability_by_input_regime"].items() if k != "global"]
+    scale = rated_capacity_w / CFG.RATED_CAPACITY_W
+    return max(v["mae"] for v in bands) * scale, max(v["q90_abs_error"] for v in bands) * scale
+
+
+def _physics_core(w: pd.Series, site: _DayAheadSite, target_utc: pd.Timestamp, lead: int,
+                  rated_capacity_w: Optional[float], temp_coefficient: float, extra_notes: list[str]
+                  ) -> PredictionResult:
+    """PHYSICS FALLBACK: no trained model is registered for the requested site."""
+    from src.physics_model import PHYSICS_MODEL_NAME, predict_physics
+    import pvlib
+    if not rated_capacity_w:
+        return _empty_result(site, target_utc, lead, pvlib.__version__,
+                             f"No trained model is registered for {site.describe()}, and the physics fallback needs "
+                             "the plant's rated capacity (rated_capacity_w), which was not supplied. No prediction "
+                             "was made. Register and train a site model, or pass rated_capacity_w.",
+                             FALLBACK_NO_SITE_MODEL, model_name=PHYSICS_MODEL_NAME)
+    base = {c: float(w[c]) for c in BASE_COLS}
+    wall = site.site_clock(pd.Timestamp(w[CFG.TIME_COL]))
+    first = (f"PHYSICS MODEL (requested explicitly) for {site.describe()}: PVWatts with no training data, instead "
+             "of any trained model." if getattr(site, "forced_physics", False) else
+             f"PHYSICS FALLBACK: no trained model is registered for {site.describe()}, so the PVWatts physics "
+             "model (no training data) is used instead of a trained model.")
+    notes = [first] + _weather_head(w, site, target_utc, lead, base) + extra_notes
+    return predict_physics(base["Gt"], base["Tamb"], base["WS"], wall.to_pydatetime(), site.lat, site.lon,
+                           site.tilt, site.azimuth, rated_capacity_w, temp_coefficient, irradiance_is_poa=True,
+                           utc_offset_hours=site.offset, weather_source=WeatherSource.FORECAST,
+                           mode=PredictionMode.FORECAST, horizon_minutes=lead,
+                           error_floor=_physics_floor(rated_capacity_w), extra_notes=notes)
+
+
+def _dayahead_setup(latitude, longitude, tilt, azimuth, provider, force_physics: bool = False):
+    """Resolve the request to a registered site (its own model) or to the physics fallback (None)."""
+    from src.registry import match_site, site_metadata
     from src.weather import ForecastProvider
-    site = _DayAheadSite(latitude, longitude, tilt, azimuth)
+    lat = CFG.SITE_LATITUDE_DEG if latitude is None else float(latitude)
+    lon = CFG.SITE_LONGITUDE_DEG if longitude is None else float(longitude)
+    tl = CFG.ARRAY_TILT_DEG if tilt is None else float(tilt)
+    az = CFG.ARRAY_AZIMUTH_DEG if azimuth is None else float(azimuth)
     name = timed_conditional_model()
-    model, meta = _model(name)
+    sid = None if force_physics else match_site(lat, lon, tl, az, model=name)
+    site = _DayAheadSite(lat, lon, tl, az, site_metadata(sid) if sid else None)
+    site.forced_physics = force_physics
+    model, meta = _model(name, sid) if sid else (None, None)
     prov = provider or ForecastProvider(site.lat, site.lon, site.tilt, site.azimuth, utc_offset_hours=site.offset)
-    return site, name, model, meta, prov
+    return site, sid, name, model, meta, prov
+
+
+def _dayahead_row(w, site, sid, name, model, meta, target_utc, lead, extra, rated_capacity_w, temp_coefficient):
+    if sid is None:
+        return _physics_core(w, site, target_utc, lead, rated_capacity_w, temp_coefficient, extra)
+    return _dayahead_core(w, site, target_utc, lead, name, model, meta, extra, site_id=sid)
+
+
+def _version(meta: Optional[dict]) -> str:
+    if meta:
+        return meta["model_version"]
+    import pvlib
+    return pvlib.__version__
 
 
 def predict_dayahead(target_datetime, latitude: Optional[float] = None, longitude: Optional[float] = None,
                      tilt: Optional[float] = None, azimuth: Optional[float] = None, *,
-                     provider=None, now: Optional[datetime] = None) -> PredictionResult:
+                     provider=None, now: Optional[datetime] = None, rated_capacity_w: Optional[float] = None,
+                     temp_coefficient: float = CFG.PHYSICS_TEMP_COEFF, force_physics: bool = False) -> PredictionResult:
     """Day-ahead Pmax at ``target_datetime`` from FORECAST weather (Tier 3).
 
     ``target_datetime``: naive = site local standard time (UTC+5:30); tz-aware is converted.
-    Location/geometry default to the inferred site; anything else adds the soft reason
-    ``SITE_EXTRAPOLATION``. Uses the hourly forecast interval containing the target.
+    Location/geometry default to the inferred site. The request is resolved through the site
+    registry: a registered site within ``CFG.SITE_MATCH_KM`` (tilt/azimuth within 5°) uses ITS OWN
+    trained conditional model. With no registered site the **PVWatts physics model** is used
+    instead — stated in ``notes`` and ``model_name="pvwatts_physics"``, never silently — which
+    needs ``rated_capacity_w``; without it no prediction is made
+    (``used_fallback=True, fallback_reason="no_model_for_site"``).
 
     Returns ``mode=FORECAST``, ``weather_source="forecast"``, ``horizon_minutes`` = lead time
-    from now. ``expected_mae`` comes from the Tier 2 per-regime figures with
-    ``expected_mae_extrapolated=True`` (Tier 2 is a lower bound), floored at the worst band
-    for an unvalidated site. Forecast Gt < 100 W/m² gives ``in_domain=False`` with
+    from now. ``expected_mae`` comes from the Tier 2 per-regime figures (trained model) or the
+    physics validation floored at the Tier 2 worst band (physics), always with
+    ``expected_mae_extrapolated=True``. Forecast Gt < 100 W/m² gives ``in_domain=False`` with
     ``GT_BELOW_DOMAIN`` and ``predicted_pmax=None``. A weather failure returns
-    ``used_fallback=True, fallback_reason="weather_unavailable"`` and ``predicted_pmax=None``.
+    ``used_fallback=True``, ``fallback_reason="weather_unavailable"`` and ``predicted_pmax=None``.
     """
     from src.weather import WeatherUnavailable
-    site, name, model, meta, prov = _dayahead_setup(latitude, longitude, tilt, azimuth, provider)
+    site, sid, name, model, meta, prov = _dayahead_setup(latitude, longitude, tilt, azimuth, provider, force_physics)
     target_utc = _to_utc(target_datetime)
     now_utc = _to_utc(now) if now is not None else pd.Timestamp.now(tz="UTC")
     lead = int(round((target_utc - now_utc).total_seconds() / 60))
@@ -631,23 +733,27 @@ def predict_dayahead(target_datetime, latitude: Optional[float] = None, longitud
     try:
         w = prov.get(tau - pd.Timedelta(hours=1), tau + pd.Timedelta(hours=1))
     except WeatherUnavailable as exc:
-        return _weather_failure(site, target_utc, lead, meta["model_version"], str(exc))
+        return _weather_failure(site, target_utc, lead, _version(meta), str(exc))
     gap = (w[CFG.TIME_COL] - tau).abs()
     if gap.min() > pd.Timedelta(minutes=30):
-        return _weather_failure(site, target_utc, lead, meta["model_version"],
+        return _weather_failure(site, target_utc, lead, _version(meta),
                                 "no hourly forecast interval contains the target time")
     extra = [] if lead >= 0 else ["Target time is in the past: this is the forecast that was available, "
                                   "not a measurement."]
-    return _dayahead_core(w.loc[gap.idxmin()], site, target_utc, lead, name, model, meta, extra)
+    return _dayahead_row(w.loc[gap.idxmin()], site, sid, name, model, meta, target_utc, lead, extra,
+                         rated_capacity_w, temp_coefficient)
 
 
 def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optional[float] = None,
                         tilt: Optional[float] = None, azimuth: Optional[float] = None, *,
-                        provider=None, now: Optional[datetime] = None) -> pd.DataFrame:
+                        provider=None, now: Optional[datetime] = None, rated_capacity_w: Optional[float] = None,
+                        temp_coefficient: float = CFG.PHYSICS_TEMP_COEFF, force_physics: bool = False) -> pd.DataFrame:
     """Hourly day-ahead Pmax for every forecast hour of ``date`` (site local standard time).
 
     One row per forecast hour: time (site clock, hour-interval midpoint), weather inputs,
     predicted_pmax, in_domain, ood_reasons, expected_mae, interval, counted_in_energy.
+    Site resolution and the physics fallback are as in :func:`predict_dayahead`
+    (``attrs["model_name"]`` names the model used).
 
     The daily energy estimate travels WITH its exclusion statement in ``df.attrs["energy"]``:
     ``{"wh": ..., "excludes": ENERGY_EXCLUSION_NOTE, "hours_counted": ..., "hours_excluded": ...}``.
@@ -655,8 +761,10 @@ def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optio
     input) are excluded and their predicted_pmax is NaN. If the forecast is unavailable the
     frame is empty and ``attrs["error"]`` says why.
     """
+    from src.physics_model import PHYSICS_MODEL_NAME
     from src.weather import WeatherUnavailable
-    site, name, model, meta, prov = _dayahead_setup(latitude, longitude, tilt, azimuth, provider)
+    site, sid, name, model, meta, prov = _dayahead_setup(latitude, longitude, tilt, azimuth, provider, force_physics)
+    used = _site_label(name, sid) if sid else PHYSICS_MODEL_NAME
     day = pd.Timestamp(date).normalize()
     now_utc = _to_utc(now) if now is not None else pd.Timestamp.now(tz="UTC")
     start_utc, end_utc = _to_utc(day), _to_utc(day + pd.Timedelta(hours=23, minutes=59))
@@ -668,13 +776,21 @@ def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optio
         out = pd.DataFrame(columns=cols)
         out.attrs.update(error=str(exc), energy={"wh": None, "excludes": ENERGY_EXCLUSION_NOTE,
                                                  "hours_counted": 0, "hours_excluded": 0},
-                         weather_source=WeatherSource.FORECAST.value, model_name=name)
+                         weather_source=WeatherSource.FORECAST.value, model_name=used)
+        return out
+    if sid is None and not rated_capacity_w:
+        out = pd.DataFrame(columns=cols)
+        msg = (f"no trained model is registered for {site.describe()} and no rated_capacity_w was given for "
+               "the physics fallback")
+        out.attrs.update(error=msg, energy={"wh": None, "excludes": ENERGY_EXCLUSION_NOTE,
+                                            "hours_counted": 0, "hours_excluded": 0},
+                         weather_source=WeatherSource.FORECAST.value, model_name=used)
         return out
     rows = []
     for _, r in w.iterrows():
         tgt_utc = (pd.Timestamp(r[CFG.TIME_COL]) - pd.Timedelta(hours=site.offset)).tz_localize("UTC")
         lead = int(round((tgt_utc - now_utc).total_seconds() / 60))
-        res = _dayahead_core(r, site, tgt_utc, lead, name, model, meta, [])
+        res = _dayahead_row(r, site, sid, name, model, meta, tgt_utc, lead, [], rated_capacity_w, temp_coefficient)
         hard = bool(set(res.ood_reasons) & HARD_OOD_REASONS)
         lo, hi = res.prediction_interval if res.prediction_interval else (None, None)
         rows.append({"time": res.inputs.timestamp, "Gt": res.inputs.gt, "Tamb": res.inputs.tamb, "WS": res.inputs.ws,
@@ -687,12 +803,15 @@ def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optio
     out = pd.DataFrame(rows, columns=cols)
     counted = out["counted_in_energy"].astype(bool)
     energy = float(out.loc[counted, "predicted_pmax"].sum()) * 1.0     # hourly mean power x 1 h = Wh
+    fallback = ((" PHYSICS MODEL (requested explicitly)" if force_physics else
+                 " PHYSICS FALLBACK: no trained model is registered for this site") +
+                f"; PVWatts with rated capacity {rated_capacity_w:g} W is used.") if sid is None else ""
     out.attrs.update(
         energy={"wh": energy, "excludes": ENERGY_EXCLUSION_NOTE, "hours_counted": int(counted.sum()),
                 "hours_excluded": int((~counted).sum())},
-        weather_source=WeatherSource.FORECAST.value, model_name=name, site=site.describe(),
+        weather_source=WeatherSource.FORECAST.value, model_name=used, site=site.describe(), site_id=sid,
         note=("Hourly forecast means stamped at interval midpoints; Tier 2 (ERA5) error is a lower bound on "
-              "this profile's error. Day-ahead accuracy is unvalidated on historical data."))
+              "this profile's error. Day-ahead accuracy is unvalidated on historical data." + fallback))
     return out
 
 

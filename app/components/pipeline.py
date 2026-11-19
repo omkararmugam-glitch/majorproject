@@ -40,17 +40,51 @@ DIFFERENT_SITE = "different_site"
 SAME_SITE = "same_site"
 
 STATE_KEY = "dataset"
+SITE_KEY = "site_id"            # registry site whose models the Predict page uses
+PHYSICS_KEY = "physics_site"    # site specs entered for the physics model (dict) or None
 
 
 # --------------------------------------------------------------------------- session state
 def init_state() -> None:
     """Initialise shared session state once (called from main.py before every page)."""
     st.session_state.setdefault(STATE_KEY, None)
+    st.session_state.setdefault(SITE_KEY, CFG.DEFAULT_SITE_ID)
+    st.session_state.setdefault(PHYSICS_KEY, None)
 
 
 def current() -> Optional[dict]:
     """The loaded dataset bundle, or None when nothing has been loaded yet."""
     return st.session_state.get(STATE_KEY)
+
+
+def selected_site() -> str:
+    return st.session_state.get(SITE_KEY) or CFG.DEFAULT_SITE_ID
+
+
+def site_label(site_id: str) -> str:
+    from src.registry import site_metadata
+    try:
+        m = site_metadata(site_id)
+    except KeyError:
+        return site_id
+    name = m.get("name") or ""
+    return site_id if name in ("", site_id) else f"{site_id} — {name}"
+
+
+def site_selector() -> None:
+    """Sidebar selector over the registry; every prediction states the site model it used."""
+    from src.registry import list_sites
+    sites = list_sites()
+    sel = st.session_state.get(SITE_KEY)
+    if sel not in sites:
+        sel = st.session_state[SITE_KEY] = CFG.DEFAULT_SITE_ID
+    # SITE_KEY is plain state (not widget-bound) so train_site() can switch it programmatically;
+    # the widget mirrors it through ``index``.
+    choice = st.selectbox("Site model", sites, index=sites.index(sel), format_func=site_label,
+                          help="Registered sites (artifacts/models/<site>/). Predictions use the selected site's own models.")
+    if choice != sel:
+        st.session_state[SITE_KEY] = choice
+        st.rerun()
 
 
 def require_dataset(need_clean: bool = True, need_same_site: bool = False) -> Optional[dict]:
@@ -68,9 +102,9 @@ def require_dataset(need_clean: bool = True, need_same_site: bool = False) -> Op
         st.page_link("pages/1_Upload_and_Validate.py", label="See what failed", icon=":material/arrow_forward:")
         return None
     if need_same_site and ds["gate"]["tier"] != SAME_SITE:
-        st.error("**Prediction is disabled for this dataset.** " + " ".join(ds["gate"]["reasons"])
-                 + " The models are trained on one module at one location, and predictions elsewhere "
-                   "would not be valid.", icon=":material/location_off:")
+        st.error("**The 2010 site's models are disabled for this dataset.** " + " ".join(ds["gate"]["reasons"])
+                 + " Train a model for this site or use the physics model from the upload page.",
+                 icon=":material/location_off:")
         return None
     return ds
 
@@ -203,10 +237,22 @@ def load_dataset(raw: pd.DataFrame, name: str) -> dict:
 
 # --------------------------------------------------------------------------- models (read-only)
 @st.cache_resource(show_spinner=False)
-def model_metadata(name: str) -> dict:
+def model_metadata(name: str, site_id: Optional[str] = None) -> dict:
     """Sidecar metadata of a persisted model (model object cached alongside)."""
-    _, meta = load_model(name)
+    _, meta = load_model(name, site_id)
     return meta
+
+
+def train_site(raw: pd.DataFrame, site_id: str, site_meta: dict) -> dict:
+    """Run src.site_training.train_site_models and refresh the caches that hold site models."""
+    from src import predict
+    from src.site_training import train_site_models
+    summary = train_site_models(raw, site_id, site_meta)
+    predict._model.cache_clear()
+    model_metadata.clear()
+    st.session_state[SITE_KEY] = site_id
+    st.session_state["last_training"] = summary
+    return summary
 
 
 # --------------------------------------------------------------------------- EDA (src.eda)

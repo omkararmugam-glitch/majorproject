@@ -432,8 +432,9 @@ def checkpoint_5() -> None:
     tomorrow = today + pd.Timedelta(days=1)
     r1 = predict_dayahead(tomorrow + pd.Timedelta(hours=12))
     show_result(f"tomorrow {tomorrow.date()} 12:00 at the inferred site", r1)
-    r2 = predict_dayahead(tomorrow + pd.Timedelta(hours=12), latitude=26.24, longitude=73.02)
-    show_result("tomorrow 12:00 at a different location (26.24 N, 73.02 E, same tilt)", r2)
+    r2 = predict_dayahead(tomorrow + pd.Timedelta(hours=12), latitude=26.24, longitude=73.02,
+                          rated_capacity_w=CFG.RATED_CAPACITY_W)
+    show_result("tomorrow 12:00 at an UNREGISTERED location (26.24 N, 73.02 E, same tilt, 205 W) -> physics", r2)
     r3 = predict_dayahead(tomorrow + pd.Timedelta(hours=6))
     show_result("tomorrow 06:00 at the inferred site (before sunrise)", r3)
     for r in (r1, r2, r3):
@@ -441,6 +442,8 @@ def checkpoint_5() -> None:
     if not r1.used_fallback:
         assert r1.expected_mae is None or r1.expected_mae_extrapolated
         assert OODReason.SITE_EXTRAPOLATION in r2.ood_reasons
+        assert r2.model_name == "pvwatts_physics" and any("PHYSICS FALLBACK" in n for n in r2.notes)
+        print("\n[PASS] unregistered location -> physics fallback, stated in model_name and notes")
         from src.models import load_model
         rel = load_model(timed_conditional_model())[1]["tier2"]["reliability_by_input_regime"]
         worst = max(v["mae"] for k, v in rel.items() if k != "global")
@@ -450,7 +453,10 @@ def checkpoint_5() -> None:
         assert r3.in_domain is False and OODReason.GT_BELOW_DOMAIN in r3.ood_reasons and r3.expected_mae is None
         assert r3.predicted_pmax is None
         print("\n[PASS] weather_source=forecast; Tier 2 expected_mae flagged extrapolated; other site = soft "
-              "site_not_validated; forecast Gt < 100 -> in_domain=False, gt_below_100, no estimate")
+              "site_not_validated (physics); forecast Gt < 100 -> in_domain=False, gt_below_100, no estimate")
+    r4 = predict_dayahead(tomorrow + pd.Timedelta(hours=12), latitude=26.24, longitude=73.02)
+    assert r4.predicted_pmax is None and r4.fallback_reason == "no_model_for_site"
+    print("[PASS] unregistered location without rated capacity -> no prediction, fallback_reason=no_model_for_site")
 
     print("\n[7] predict_day_profile (tomorrow, inferred site)")
     prof = predict_day_profile(tomorrow)

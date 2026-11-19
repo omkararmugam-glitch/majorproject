@@ -61,6 +61,8 @@ FALLBACK_PLAIN = {
                             "flagged row, or the start of the day). Plain persistence — the last measured Pmax — "
                             "is shown instead of the trained model.",
     "weather_unavailable": "Forecast weather could not be retrieved, so no prediction was made.",
+    "no_model_for_site": "No trained model is registered for this location, and the physics model needs the "
+                         "plant's rated capacity, which was not given. No prediction was made.",
 }
 SOURCE_PLAIN = {"measured": "measured on site (Tier 1)", "reanalysis": "ERA5 reanalysis (Tier 2)",
                 "forecast": "Open-Meteo weather forecast (Tier 3)"}

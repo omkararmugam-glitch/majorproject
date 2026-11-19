@@ -74,9 +74,94 @@ if tier == P.SCHEMA_INVALID:
     st.stop()
 
 if tier == P.DIFFERENT_SITE:
-    st.warning("**Different site — prediction is disabled.** Cleaning and EDA ran, but the models are trained on "
-               "one module at one location, and predictions elsewhere would not be valid.\n\n"
-               + "\n".join(f"- {r}" for r in gate["reasons"]), icon=":material/location_off:")
+    st.warning("**Different site — the 2010 models will not be used here.** Cleaning and EDA ran, but those "
+               "models are trained on one module at one location, so their predictions would not be valid for "
+               "this data.\n\n" + "\n".join(f"- {r}" for r in gate["reasons"]), icon=":material/location_off:")
+    from src.site_training import history_days, volume_assessment
+    vol = volume_assessment(history_days(ds["clean"]))
+    lc = vol["learning_curve"]
+    with st.container(border=True):
+        st.subheader("What you can do instead", anchor=False)
+        c1, c2 = st.columns(2)
+        with c1:
+            st.markdown("**Option 1 · Train a model for this site**")
+            st.markdown(f"This file has **{vol['n_days']} days** of usable history.")
+            if lc:
+                st.markdown(f"Expected accuracy at this volume (2010 learning curve, nearest measured volume "
+                            f"*{lc['label']}*): test MAE **{lc['mean']:.2f} W** on average, "
+                            f"{lc['min']:.2f}–{lc['max']:.2f} W depending on the starting season. The physics model "
+                            f"scored {lc['physics_test_mae']:.2f} W; "
+                            + ("this volume **beats it on average**." if lc["beats_physics"] else
+                               f"this volume **does not beat it on average** (crossover: {lc['crossover_days']} days)."))
+                st.caption("Learning curve measured on the 2010 module; another plant's level will differ.")
+            if vol["refusal"]:
+                st.error(vol["refusal"], icon=":material/block:")
+            elif vol["warning"]:
+                st.warning(f"Under {vol['warn_days']} days: accuracy at this volume is measurably worse and may not "
+                           "beat the physics model.", icon=":material/warning:")
+        with c2:
+            st.markdown("**Option 2 · Use the physics model now**")
+            st.markdown("PVWatts needs only the plant's specification: rated capacity, tilt and azimuth (plus "
+                        "location). No history is used. On the 2010 module it scored "
+                        + (f"{lc['physics_test_mae']:.2f} W" if lc else "a validated error") + " on held-out days.")
+
+        if not vol["refusal"]:
+            with st.form("train_site_form"):
+                st.markdown("**Train a site model** — runs the full pipeline (clean, features, whole-day hold-out, "
+                            "cross-validated model comparison, evaluation) on this file. This takes a few minutes.")
+                f1, f2, f3 = st.columns(3)
+                sid = f1.text_input("Site id", value="", placeholder="plant_a", help="Letters, digits, _ or -")
+                name = f2.text_input("Name (optional)")
+                cap = f3.number_input("Rated capacity (W)", min_value=1.0, value=205.0, step=5.0)
+                g1, g2, g3, g4 = st.columns(4)
+                lat = g1.number_input("Latitude (°)", -90.0, 90.0, float(CFG.SITE_LATITUDE_DEG), 0.25)
+                lon = g2.number_input("Longitude (°)", -180.0, 180.0, float(CFG.SITE_LONGITUDE_DEG), 0.25)
+                tilt = g3.number_input("Tilt (°)", 0.0, 90.0, float(CFG.ARRAY_TILT_DEG), 1.0)
+                az = g4.number_input("Azimuth (°)", 0.0, 360.0, float(CFG.ARRAY_AZIMUTH_DEG), 5.0)
+                go_train = st.form_submit_button("Train model for this site", type="primary", icon=":material/model_training:")
+            if go_train:
+                from src.site_training import InsufficientHistory
+                with st.status(f"Training models for '{sid}'…", expanded=True) as status:
+                    try:
+                        P.train_site(ds["raw"], sid.strip(), {"latitude": lat, "longitude": lon, "tilt": tilt,
+                                                               "azimuth": az, "rated_capacity_w": cap,
+                                                               "name": name or sid, "source_file": ds["name"]})
+                    except (InsufficientHistory, ValueError) as exc:
+                        status.update(label="Training refused", state="error")
+                        st.error(str(exc))
+                    else:
+                        status.update(label=f"Site '{sid}' trained and registered", state="complete")
+                        st.rerun()
+
+        with st.form("physics_form"):
+            st.markdown("**Use the physics model** — enter the plant's specification; the Predict page then offers "
+                        "a physics tab and uses physics for day-ahead at this location.")
+            h1, h2, h3 = st.columns(3)
+            pcap = h1.number_input("Rated capacity (W)", min_value=1.0, value=205.0, step=5.0, key="ph_cap")
+            ptilt = h2.number_input("Tilt (°)", 0.0, 90.0, float(CFG.ARRAY_TILT_DEG), 1.0, key="ph_tilt")
+            paz = h3.number_input("Azimuth (°)", 0.0, 360.0, float(CFG.ARRAY_AZIMUTH_DEG), 5.0, key="ph_az")
+            i1, i2 = st.columns(2)
+            plat = i1.number_input("Latitude (°)", -90.0, 90.0, float(CFG.SITE_LATITUDE_DEG), 0.25, key="ph_lat")
+            plon = i2.number_input("Longitude (°)", -180.0, 180.0, float(CFG.SITE_LONGITUDE_DEG), 0.25, key="ph_lon")
+            if st.form_submit_button("Use the physics model", icon=":material/calculate:"):
+                st.session_state[P.PHYSICS_KEY] = {"rated_capacity_w": pcap, "tilt": ptilt, "azimuth": paz,
+                                                   "latitude": plat, "longitude": plon}
+        if st.session_state.get(P.PHYSICS_KEY):
+            st.success("Physics model configured. Open **Predict** to use it.", icon=":material/check_circle:")
+            st.page_link("pages/3_Predict.py", label="Go to predict", icon=":material/arrow_forward:")
+
+    last = st.session_state.get("last_training")
+    if last:
+        with st.container(border=True):
+            st.success(f"Site **{last['site_id']}** is registered and selected in the sidebar. Predictions now state "
+                       "they use this site's model.", icon=":material/check_circle:")
+            if last.get("warning"):
+                st.warning(last["warning"], icon=":material/warning:")
+            st.dataframe([{"model": k, "algorithm": v["selected"], "CV MAE (W)": round(v["cv_mae"], 2),
+                           "test MAE (W)": round(v["test_mae"], 2), "held-out days": v["n_test_days"]}
+                          for k, v in last["models"].items()], hide_index=True)
+            st.caption("Test MAE is measured on this site's own held-out days. With little history it covers "
+                       "few days and only the seasons seen, so it is optimistic for the rest of the year.")
 else:
     st.success("**Same site — full pipeline enabled.** The module identifier matches the trained module and the "
                f"monthly irradiance profile correlates at r = {gate['corr']:.3f} "

@@ -229,14 +229,34 @@ def result_from_dict(d: dict) -> EvaluationResult:
     return EvaluationResult(**d)
 
 
-def conditional_section_md(summary: dict, top_n: int = 3) -> str:
-    """Render one Task A results summary (from ``models.train_and_compare``) as markdown."""
+PHYSICS_LABEL = "pvwatts_physics *(baseline, no training)*"
+
+
+def _physics_test(physics: dict | None, n_test: int) -> EvaluationResult | None:
+    """The physics model's EvaluationResult on the same held-out rows (None if not comparable)."""
+    if not physics:
+        return None
+    res = result_from_dict(physics["base"]["test"]["result"])
+    return res if res.n_test == n_test else None
+
+
+def conditional_section_md(summary: dict, top_n: int = 3, physics: dict | None = None) -> str:
+    """Render one Task A results summary (from ``models.train_and_compare``) as markdown.
+
+    ``physics``: the physics validation summary; when it was scored on the same test rows it is
+    added as a baseline row (no CV: it is never trained) and as a column of the stratified table.
+    """
     runs = summary["runs"]
     rows = [{"name": r["name"], "cv_mae": r["cv_mae"], "cv_std": r["cv_std"], "mae": r["result"]["mae"],
              "rmse": r["result"]["rmse"], "r2": r["result"]["r2"], "mape": r["result"]["mape"],
              "secs": r["result"]["train_seconds"]} for r in runs]
     by_test = sorted(runs, key=lambda r: r["result"]["mae"])
     top = [result_from_dict(r["result"]) for r in by_test[:top_n]]
+    ph = _physics_test(physics, summary["n_test"])
+    if ph is not None:
+        rows.append({"name": PHYSICS_LABEL, "cv_mae": None, "cv_std": None, "mae": ph.mae, "rmse": ph.rmse,
+                     "r2": ph.r2, "mape": ph.mape, "secs": 0.0})
+        top = top + [EvaluationResult(**{**ph.__dict__, "model_name": "pvwatts_physics"})]
     sm = summary["simple_model"]
     if sm["within_threshold"]:
         verdict = (f"**A simple model is competitive:** `{sm['best_simple_model']}` is within "
@@ -261,7 +281,8 @@ def conditional_section_md(summary: dict, top_n: int = 3) -> str:
         f"Selected for persistence (rule: {summary['selection_rule']}): **`{summary['selected_model']}`**. "
         f"Lowest test MAE: `{summary['best_on_test']}`.",
         "", comparison_table_md(rows), "", verdict, "",
-        f"### Stratified test MAE (W) — top {top_n} by test MAE", "",
+        f"### Stratified test MAE (W) — top {top_n} by test MAE"
+        + (" + the physics baseline" if ph is not None else ""), "",
         "Temperature quartile edges come from the dev (training) data. Ramp = |ΔGt| over 30 min "
         f"> {CFG.RAMP_THRESHOLD_WM2:.0f} W/m²; `unknown` = t−30 min not observed.", "",
         stratified_table_md(top, "mae"), "",
@@ -518,6 +539,62 @@ def limitations_md(forecasts: list[dict]) -> str:
     return "\n".join(parts)
 
 
+def physics_section_md(p: dict) -> str:
+    """The PVWatts physics baseline: validation on the 2010 record with measured weather."""
+    b = p["base"]
+    t, a = result_from_dict(b["test"]["result"]), result_from_dict(b["all"]["result"])
+    ref = p["trained_reference"]
+    gap = t.mae - ref["test_mae"]
+    sens = "; ".join(f"{k} capacity ({v['rated_capacity_w']:.1f} W): test MAE {v['test']['result']['mae']:.2f} W, "
+                     f"bias {v['test']['bias']:+.2f} W" for k, v in p["sensitivity"].items())
+    rel = p["reliability_by_band"]
+    lines = [
+        "## Physics baseline — PVWatts, zero training data",
+        f"pvlib {p['pvlib_version']} model chain: measured Gt (already plane-of-array, so no transposition) -> "
+        f"Faiman cell temperature from Gt, Tamb, WS -> `pvwatts_dc` with temperature coefficient "
+        f"{p['temp_coefficient']}/°C. Nothing is fitted to the data.  ",
+        f"**Assumption: rated capacity {p['rated_capacity_w']:.0f} W** — {p['capacity_assumption']}.  ",
+        f"Rows: {p['rows']}.", "",
+        "| Rows | n | MAE | RMSE | R² | nMAE | Bias (pred − measured) |", "|---|---:|---:|---:|---:|---:|---:|",
+        f"| held-out test days | {t.n_test} | {t.mae:.2f} | {t.rmse:.2f} | {t.r2:.4f} | {b['test']['nmae_pct']:.1f} % | "
+        f"{b['test']['bias']:+.2f} |",
+        f"| all 2010 trainable rows | {a.n_test} | {a.mae:.2f} | {a.rmse:.2f} | {a.r2:.4f} | {b['all']['nmae_pct']:.1f} % | "
+        f"{b['all']['bias']:+.2f} |", "",
+        f"**Against the trained model:** physics test MAE {t.mae:.2f} W vs {ref['test_mae']:.2f} W for "
+        f"{ref['model']} on the same held-out rows: **{gap:+.2f} W ({100 * gap / ref['test_mae']:+.0f} %) worse**. "
+        "That is the expected cost of using no site data; it is what a plant with no history can get on day one.", "",
+        f"**Capacity sensitivity (±10 %):** {sens}. Diagnostic only (uses the measured data): the least-squares "
+        f"capacity that best fits the record is {p['diagnostic_implied_capacity_w']:.0f} W; with the measured "
+        f"module temperature instead of the Faiman estimate the MAE is "
+        f"{p['diagnostic_measured_module_temp']['mae']:.2f} W.", "",
+        "Per-band error stored in the physics metadata (source of `expected_mae` for physics predictions; all "
+        "2010 rows, measured weather):", "",
+        "| Gt band | n | MAE | 90 % abs error |", "|---|---:|---:|---:|",
+        *[f"| {k} | {v['n']} | {v['mae']:.2f} | {v['q90_abs_error']:.2f} |" for k, v in rel.items()], "",
+        "### Stratified test MAE (W) — physics", "", stratified_table_md([t], "mae"),
+    ]
+    return "\n".join(lines)
+
+
+def baselines_md(physics: dict | None, forecasts: list[dict]) -> str:
+    """All simple baselines side by side (physics: conditional test rows; others: per forecast horizon)."""
+    lines = ["## Baselines at a glance", "",
+             "Physics is a *conditional* baseline (it needs the weather at the target time), scored on the Task A "
+             "test rows; persistence, clear-sky-index persistence and climatology are *forecast* baselines scored "
+             "per horizon. None of them is ever eligible for model selection.", "",
+             "| Baseline | Needs | Task / horizon | Test MAE (W) |", "|---|---|---|---:|"]
+    if physics:
+        lines.append(f"| PVWatts physics | site specs + concurrent weather | conditional | "
+                     f"{physics['base']['test']['result']['mae']:.2f} |")
+    for s in forecasts:
+        for name in SIMPLE_BASELINES:
+            v = s["vs_baselines"].get(name)
+            if v:
+                lines.append(f"| {BASELINE_LABEL.get(name, name)} | history | forecast {s['horizon_minutes']} min | "
+                             f"{v['test_mae']:.2f} |")
+    return "\n".join(lines)
+
+
 def search_space_md(space: dict) -> str:
     """Render the hyper-parameter search space as a markdown table."""
     lines = ["## Hyper-parameter search space (light grid inside CV)", "", "| Model | Grid |", "|---|---|"]
@@ -538,10 +615,16 @@ def write_model_comparison(results_dir: Path) -> Path:
               f"only on rows with Pmax ≥ {CFG.MAPE_MIN_PMAX:.0f} W because it explodes near zero. Pmax is "
               "recorded in whole watts, so MAE has an irreducible floor of ≈0.25 W. "
               "Validity domain: Gt ≥ 100 W/m²."]
-    sections = header + [conditional_section_md(s) for s in summaries]
+    pp = Path(results_dir) / "physics_validation.json"
+    physics = load_json(pp) if pp.exists() else None
+    sections = header + [conditional_section_md(s, physics=physics) for s in summaries]
+    if physics:
+        sections.append(physics_section_md(physics))
     fc_files = sorted((p for p in Path(results_dir).glob("forecast_h*.json") if p.stem.split("_h")[1].isdigit()),
                       key=lambda p: int(p.stem.split("_h")[1]))    # *_solar variants: dayahead_extension.md
     forecasts = [load_json(p) for p in fc_files]
+    if physics or forecasts:
+        sections.append(baselines_md(physics, forecasts))
     if forecasts:
         sections.append(forecast_summary_md(forecasts))
         sections.append(limitations_md(forecasts))

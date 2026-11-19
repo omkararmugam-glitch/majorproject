@@ -18,73 +18,74 @@ Selected for persistence (rule: lowest mean CV MAE): **`gradient_boosting`**. Lo
 | 6 | linear | 5.40 ± 0.36 | 5.51 | +18.8% | 8.98 | 0.9689 | 6.56 | 0.0 |
 | 7 | ridge | 5.40 ± 0.36 | 5.51 | +18.8% | 8.98 | 0.9689 | 6.56 | 0.0 |
 | 8 | lasso | 5.41 ± 0.36 | 5.51 | +18.8% | 8.99 | 0.9689 | 6.56 | 0.5 |
-| 9 | mean | 44.15 ± 1.31 | 44.83 | +866.8% | 51.18 | -0.0083 | 67.05 | 0.0 |
+| 9 | pvwatts_physics *(baseline, no training)* | - | 8.08 | +74.3% | 11.21 | 0.9516 | 8.52 | 0.0 |
+| 10 | mean | 44.15 ± 1.31 | 44.83 | +866.8% | 51.18 | -0.0083 | 67.05 | 0.0 |
 
 The best simple model (`linear`) is 18.8% worse than the best (`lightgbm`) on test MAE (threshold for 'competitive': 5%).
 
-### Stratified test MAE (W) — top 3 by test MAE
+### Stratified test MAE (W) — top 3 by test MAE + the physics baseline
 
 Temperature quartile edges come from the dev (training) data. Ramp = |ΔGt| over 30 min > 100 W/m²; `unknown` = t−30 min not observed.
 
-| Stratum | n | lightgbm | xgboost | random_forest |
-|---|---:|---:|---:|---:|
-| gt:100-300 | 716 | 2.59 | 2.57 | 2.62 |
-| gt:300-600 | 840 | 4.81 | 4.91 | 5.00 |
-| gt:600-900 | 1038 | 5.46 | 5.49 | 5.43 |
-| gt:900+ | 133 | 8.09 | 7.90 | 7.66 |
-| temp:Q1 (min..34C) | 579 | 3.31 | 3.35 | 3.44 |
-| temp:Q2 (34..43C) | 633 | 3.78 | 3.85 | 3.93 |
-| temp:Q3 (43..51C) | 690 | 5.09 | 5.16 | 5.22 |
-| temp:Q4 (51..maxC) | 825 | 5.84 | 5.79 | 5.64 |
-| tod:afternoon | 938 | 3.77 | 3.83 | 3.93 |
-| tod:midday | 1091 | 6.38 | 6.36 | 6.18 |
-| tod:morning | 698 | 3.08 | 3.13 | 3.30 |
-| ramp:ramping | 984 | 5.89 | 5.92 | 5.90 |
-| ramp:stable | 1523 | 4.05 | 4.05 | 4.09 |
-| ramp:unknown | 220 | 3.08 | 3.24 | 3.17 |
-| month:01 | 207 | 5.33 | 5.26 | 5.15 |
-| month:02 | 220 | 6.77 | 7.36 | 7.07 |
-| month:03 | 288 | 4.58 | 4.62 | 4.70 |
-| month:04 | 233 | 3.71 | 3.79 | 3.56 |
-| month:05 | 281 | 3.27 | 3.09 | 3.22 |
-| month:06 | 254 | 2.68 | 2.70 | 3.00 |
-| month:07 | 100 | 4.71 | 4.72 | 4.67 |
-| month:08 | 267 | 10.29 | 9.90 | 9.82 |
-| month:09 | 189 | 4.47 | 4.75 | 4.58 |
-| month:10 | 292 | 3.09 | 3.19 | 3.24 |
-| month:11 | 188 | 4.06 | 4.16 | 4.04 |
-| month:12 | 208 | 2.58 | 2.45 | 2.90 |
+| Stratum | n | lightgbm | xgboost | random_forest | pvwatts_physics |
+|---|---:|---:|---:|---:|---:|
+| gt:100-300 | 716 | 2.59 | 2.57 | 2.62 | 3.99 |
+| gt:300-600 | 840 | 4.81 | 4.91 | 5.00 | 7.58 |
+| gt:600-900 | 1038 | 5.46 | 5.49 | 5.43 | 10.69 |
+| gt:900+ | 133 | 8.09 | 7.90 | 7.66 | 12.90 |
+| temp:Q1 (min..34C) | 579 | 3.31 | 3.35 | 3.44 | 5.53 |
+| temp:Q2 (34..43C) | 633 | 3.78 | 3.85 | 3.93 | 7.48 |
+| temp:Q3 (43..51C) | 690 | 5.09 | 5.16 | 5.22 | 9.64 |
+| temp:Q4 (51..maxC) | 825 | 5.84 | 5.79 | 5.64 | 9.05 |
+| tod:afternoon | 938 | 3.77 | 3.83 | 3.93 | 6.06 |
+| tod:midday | 1091 | 6.38 | 6.36 | 6.18 | 11.15 |
+| tod:morning | 698 | 3.08 | 3.13 | 3.30 | 6.01 |
+| ramp:ramping | 984 | 5.89 | 5.92 | 5.90 | 8.10 |
+| ramp:stable | 1523 | 4.05 | 4.05 | 4.09 | 8.30 |
+| ramp:unknown | 220 | 3.08 | 3.24 | 3.17 | 6.83 |
+| month:01 | 207 | 5.33 | 5.26 | 5.15 | 8.57 |
+| month:02 | 220 | 6.77 | 7.36 | 7.07 | 13.11 |
+| month:03 | 288 | 4.58 | 4.62 | 4.70 | 9.35 |
+| month:04 | 233 | 3.71 | 3.79 | 3.56 | 6.91 |
+| month:05 | 281 | 3.27 | 3.09 | 3.22 | 4.51 |
+| month:06 | 254 | 2.68 | 2.70 | 3.00 | 5.30 |
+| month:07 | 100 | 4.71 | 4.72 | 4.67 | 6.18 |
+| month:08 | 267 | 10.29 | 9.90 | 9.82 | 10.06 |
+| month:09 | 189 | 4.47 | 4.75 | 4.58 | 7.72 |
+| month:10 | 292 | 3.09 | 3.19 | 3.24 | 9.84 |
+| month:11 | 188 | 4.06 | 4.16 | 4.04 | 9.57 |
+| month:12 | 208 | 2.58 | 2.45 | 2.90 | 4.98 |
 
 ### Stratified test RMSE (W) — top 3
 
-| Stratum | n | lightgbm | xgboost | random_forest |
-|---|---:|---:|---:|---:|
-| gt:100-300 | 716 | 4.04 | 4.01 | 4.13 |
-| gt:300-600 | 840 | 8.58 | 8.60 | 8.70 |
-| gt:600-900 | 1038 | 10.00 | 9.97 | 9.85 |
-| gt:900+ | 133 | 13.90 | 13.76 | 13.86 |
-| temp:Q1 (min..34C) | 579 | 5.82 | 5.84 | 5.93 |
-| temp:Q2 (34..43C) | 633 | 6.28 | 6.32 | 6.55 |
-| temp:Q3 (43..51C) | 690 | 9.76 | 9.74 | 9.77 |
-| temp:Q4 (51..maxC) | 825 | 10.61 | 10.53 | 10.37 |
-| tod:afternoon | 938 | 6.80 | 6.84 | 7.00 |
-| tod:midday | 1091 | 11.28 | 11.19 | 11.07 |
-| tod:morning | 698 | 5.48 | 5.55 | 5.66 |
-| ramp:ramping | 984 | 10.68 | 10.70 | 10.55 |
-| ramp:stable | 1523 | 7.28 | 7.19 | 7.35 |
-| ramp:unknown | 220 | 6.81 | 6.97 | 6.84 |
-| month:01 | 207 | 8.98 | 8.83 | 8.99 |
-| month:02 | 220 | 11.49 | 11.88 | 11.77 |
-| month:03 | 288 | 8.13 | 8.26 | 8.34 |
-| month:04 | 233 | 7.23 | 7.21 | 6.94 |
-| month:05 | 281 | 5.78 | 5.63 | 5.74 |
-| month:06 | 254 | 4.57 | 4.60 | 4.92 |
-| month:07 | 100 | 8.43 | 8.48 | 8.49 |
-| month:08 | 267 | 16.76 | 16.37 | 16.24 |
-| month:09 | 189 | 8.01 | 8.22 | 8.28 |
-| month:10 | 292 | 4.57 | 4.76 | 4.76 |
-| month:11 | 188 | 6.78 | 6.64 | 6.62 |
-| month:12 | 208 | 3.44 | 3.36 | 3.68 |
+| Stratum | n | lightgbm | xgboost | random_forest | pvwatts_physics |
+|---|---:|---:|---:|---:|---:|
+| gt:100-300 | 716 | 4.04 | 4.01 | 4.13 | 5.29 |
+| gt:300-600 | 840 | 8.58 | 8.60 | 8.70 | 10.64 |
+| gt:600-900 | 1038 | 10.00 | 9.97 | 9.85 | 13.63 |
+| gt:900+ | 133 | 13.90 | 13.76 | 13.86 | 16.16 |
+| temp:Q1 (min..34C) | 579 | 5.82 | 5.84 | 5.93 | 8.01 |
+| temp:Q2 (34..43C) | 633 | 6.28 | 6.32 | 6.55 | 9.96 |
+| temp:Q3 (43..51C) | 690 | 9.76 | 9.74 | 9.77 | 12.66 |
+| temp:Q4 (51..maxC) | 825 | 10.61 | 10.53 | 10.37 | 12.66 |
+| tod:afternoon | 938 | 6.80 | 6.84 | 7.00 | 8.55 |
+| tod:midday | 1091 | 11.28 | 11.19 | 11.07 | 14.48 |
+| tod:morning | 698 | 5.48 | 5.55 | 5.66 | 8.08 |
+| ramp:ramping | 984 | 10.68 | 10.70 | 10.55 | 11.52 |
+| ramp:stable | 1523 | 7.28 | 7.19 | 7.35 | 10.85 |
+| ramp:unknown | 220 | 6.81 | 6.97 | 6.84 | 12.07 |
+| month:01 | 207 | 8.98 | 8.83 | 8.99 | 11.85 |
+| month:02 | 220 | 11.49 | 11.88 | 11.77 | 16.09 |
+| month:03 | 288 | 8.13 | 8.26 | 8.34 | 11.96 |
+| month:04 | 233 | 7.23 | 7.21 | 6.94 | 9.39 |
+| month:05 | 281 | 5.78 | 5.63 | 5.74 | 6.52 |
+| month:06 | 254 | 4.57 | 4.60 | 4.92 | 6.93 |
+| month:07 | 100 | 8.43 | 8.48 | 8.49 | 9.14 |
+| month:08 | 267 | 16.76 | 16.37 | 16.24 | 15.85 |
+| month:09 | 189 | 8.01 | 8.22 | 8.28 | 10.59 |
+| month:10 | 292 | 4.57 | 4.76 | 4.76 | 11.88 |
+| month:11 | 188 | 6.78 | 6.64 | 6.62 | 11.62 |
+| month:12 | 208 | 3.44 | 3.36 | 3.68 | 6.07 |
 
 ### Prediction interval — `gradient_boosting`
 Split-conformal, α = 0.1, half-widths from out-of-fold CV residuals per Gt regime: global: ±9.83 W, 100-300: ±5.67 W, 300-600: ±12.50 W, 600-900: ±11.05 W, 900+: ±14.67 W. Empirical test coverage 0.901 (target 0.90), mean width 20.52 W.
@@ -105,73 +106,74 @@ Selected for persistence (rule: lowest mean CV MAE): **`gradient_boosting`**. Lo
 | 6 | linear | 5.66 ± 0.39 | 5.82 | +3.5% | 9.22 | 0.9673 | 6.81 | 0.0 |
 | 7 | ridge | 5.66 ± 0.39 | 5.82 | +3.5% | 9.22 | 0.9673 | 6.81 | 0.0 |
 | 8 | lasso | 5.66 ± 0.39 | 5.82 | +3.5% | 9.22 | 0.9673 | 6.80 | 0.3 |
-| 9 | mean | 44.15 ± 1.31 | 44.83 | +697.9% | 51.18 | -0.0083 | 67.05 | 0.0 |
+| 9 | pvwatts_physics *(baseline, no training)* | - | 8.08 | +43.9% | 11.21 | 0.9516 | 8.52 | 0.0 |
+| 10 | mean | 44.15 ± 1.31 | 44.83 | +697.9% | 51.18 | -0.0083 | 67.05 | 0.0 |
 
 **A simple model is competitive:** `linear` is within 3.5% of the best (`random_forest`) on test MAE.
 
-### Stratified test MAE (W) — top 3 by test MAE
+### Stratified test MAE (W) — top 3 by test MAE + the physics baseline
 
 Temperature quartile edges come from the dev (training) data. Ramp = |ΔGt| over 30 min > 100 W/m²; `unknown` = t−30 min not observed.
 
-| Stratum | n | random_forest | gradient_boosting | mlp |
-|---|---:|---:|---:|---:|
-| gt:100-300 | 716 | 3.11 | 3.20 | 3.39 |
-| gt:300-600 | 840 | 5.92 | 5.90 | 5.86 |
-| gt:600-900 | 1038 | 6.75 | 6.70 | 6.71 |
-| gt:900+ | 133 | 8.40 | 8.56 | 8.13 |
-| temp:Q1 (min..34C) | 579 | 4.11 | 4.14 | 4.40 |
-| temp:Q2 (34..43C) | 633 | 4.58 | 4.60 | 4.82 |
-| temp:Q3 (43..51C) | 690 | 6.04 | 6.08 | 6.05 |
-| temp:Q4 (51..maxC) | 825 | 7.12 | 7.07 | 6.83 |
-| tod:afternoon | 938 | 4.79 | 4.80 | 5.02 |
-| tod:midday | 1091 | 7.35 | 7.31 | 7.28 |
-| tod:morning | 698 | 4.02 | 4.10 | 3.95 |
-| ramp:ramping | 984 | 6.63 | 6.60 | 6.56 |
-| ramp:stable | 1523 | 5.23 | 5.24 | 5.30 |
-| ramp:unknown | 220 | 3.80 | 3.94 | 3.94 |
-| month:01 | 207 | 5.49 | 5.52 | 5.81 |
-| month:02 | 220 | 8.26 | 8.52 | 8.06 |
-| month:03 | 288 | 6.01 | 5.83 | 6.11 |
-| month:04 | 233 | 5.17 | 5.30 | 4.79 |
-| month:05 | 281 | 3.92 | 3.79 | 3.77 |
-| month:06 | 254 | 4.73 | 5.12 | 4.61 |
-| month:07 | 100 | 6.54 | 6.66 | 6.83 |
-| month:08 | 267 | 9.63 | 9.62 | 9.70 |
-| month:09 | 189 | 4.91 | 4.71 | 4.43 |
-| month:10 | 292 | 4.13 | 4.22 | 3.81 |
-| month:11 | 188 | 4.67 | 4.56 | 3.96 |
-| month:12 | 208 | 4.30 | 3.98 | 6.49 |
+| Stratum | n | random_forest | gradient_boosting | mlp | pvwatts_physics |
+|---|---:|---:|---:|---:|---:|
+| gt:100-300 | 716 | 3.11 | 3.20 | 3.39 | 3.99 |
+| gt:300-600 | 840 | 5.92 | 5.90 | 5.86 | 7.58 |
+| gt:600-900 | 1038 | 6.75 | 6.70 | 6.71 | 10.69 |
+| gt:900+ | 133 | 8.40 | 8.56 | 8.13 | 12.90 |
+| temp:Q1 (min..34C) | 579 | 4.11 | 4.14 | 4.40 | 5.53 |
+| temp:Q2 (34..43C) | 633 | 4.58 | 4.60 | 4.82 | 7.48 |
+| temp:Q3 (43..51C) | 690 | 6.04 | 6.08 | 6.05 | 9.64 |
+| temp:Q4 (51..maxC) | 825 | 7.12 | 7.07 | 6.83 | 9.05 |
+| tod:afternoon | 938 | 4.79 | 4.80 | 5.02 | 6.06 |
+| tod:midday | 1091 | 7.35 | 7.31 | 7.28 | 11.15 |
+| tod:morning | 698 | 4.02 | 4.10 | 3.95 | 6.01 |
+| ramp:ramping | 984 | 6.63 | 6.60 | 6.56 | 8.10 |
+| ramp:stable | 1523 | 5.23 | 5.24 | 5.30 | 8.30 |
+| ramp:unknown | 220 | 3.80 | 3.94 | 3.94 | 6.83 |
+| month:01 | 207 | 5.49 | 5.52 | 5.81 | 8.57 |
+| month:02 | 220 | 8.26 | 8.52 | 8.06 | 13.11 |
+| month:03 | 288 | 6.01 | 5.83 | 6.11 | 9.35 |
+| month:04 | 233 | 5.17 | 5.30 | 4.79 | 6.91 |
+| month:05 | 281 | 3.92 | 3.79 | 3.77 | 4.51 |
+| month:06 | 254 | 4.73 | 5.12 | 4.61 | 5.30 |
+| month:07 | 100 | 6.54 | 6.66 | 6.83 | 6.18 |
+| month:08 | 267 | 9.63 | 9.62 | 9.70 | 10.06 |
+| month:09 | 189 | 4.91 | 4.71 | 4.43 | 7.72 |
+| month:10 | 292 | 4.13 | 4.22 | 3.81 | 9.84 |
+| month:11 | 188 | 4.67 | 4.56 | 3.96 | 9.57 |
+| month:12 | 208 | 4.30 | 3.98 | 6.49 | 4.98 |
 
 ### Stratified test RMSE (W) — top 3
 
-| Stratum | n | random_forest | gradient_boosting | mlp |
-|---|---:|---:|---:|---:|
-| gt:100-300 | 716 | 4.51 | 4.60 | 4.73 |
-| gt:300-600 | 840 | 9.35 | 9.30 | 9.38 |
-| gt:600-900 | 1038 | 10.55 | 10.47 | 10.49 |
-| gt:900+ | 133 | 14.19 | 14.59 | 14.24 |
-| temp:Q1 (min..34C) | 579 | 6.44 | 6.41 | 6.53 |
-| temp:Q2 (34..43C) | 633 | 6.96 | 6.94 | 7.19 |
-| temp:Q3 (43..51C) | 690 | 10.18 | 10.24 | 10.33 |
-| temp:Q4 (51..maxC) | 825 | 11.24 | 11.19 | 11.02 |
-| tod:afternoon | 938 | 7.52 | 7.52 | 7.71 |
-| tod:midday | 1091 | 11.77 | 11.73 | 11.75 |
-| tod:morning | 698 | 6.14 | 6.19 | 5.97 |
-| ramp:ramping | 984 | 11.03 | 11.04 | 11.02 |
-| ramp:stable | 1523 | 8.07 | 8.02 | 8.08 |
-| ramp:unknown | 220 | 7.19 | 7.43 | 7.48 |
-| month:01 | 207 | 9.16 | 9.12 | 9.28 |
-| month:02 | 220 | 12.35 | 12.46 | 12.26 |
-| month:03 | 288 | 9.14 | 9.08 | 9.43 |
-| month:04 | 233 | 8.21 | 8.34 | 7.89 |
-| month:05 | 281 | 6.25 | 6.06 | 6.10 |
-| month:06 | 254 | 6.48 | 6.66 | 6.30 |
-| month:07 | 100 | 9.47 | 9.25 | 9.33 |
-| month:08 | 267 | 16.33 | 16.40 | 16.30 |
-| month:09 | 189 | 8.24 | 8.19 | 7.95 |
-| month:10 | 292 | 5.82 | 5.90 | 5.57 |
-| month:11 | 188 | 7.08 | 6.99 | 6.54 |
-| month:12 | 208 | 5.23 | 4.74 | 7.28 |
+| Stratum | n | random_forest | gradient_boosting | mlp | pvwatts_physics |
+|---|---:|---:|---:|---:|---:|
+| gt:100-300 | 716 | 4.51 | 4.60 | 4.73 | 5.29 |
+| gt:300-600 | 840 | 9.35 | 9.30 | 9.38 | 10.64 |
+| gt:600-900 | 1038 | 10.55 | 10.47 | 10.49 | 13.63 |
+| gt:900+ | 133 | 14.19 | 14.59 | 14.24 | 16.16 |
+| temp:Q1 (min..34C) | 579 | 6.44 | 6.41 | 6.53 | 8.01 |
+| temp:Q2 (34..43C) | 633 | 6.96 | 6.94 | 7.19 | 9.96 |
+| temp:Q3 (43..51C) | 690 | 10.18 | 10.24 | 10.33 | 12.66 |
+| temp:Q4 (51..maxC) | 825 | 11.24 | 11.19 | 11.02 | 12.66 |
+| tod:afternoon | 938 | 7.52 | 7.52 | 7.71 | 8.55 |
+| tod:midday | 1091 | 11.77 | 11.73 | 11.75 | 14.48 |
+| tod:morning | 698 | 6.14 | 6.19 | 5.97 | 8.08 |
+| ramp:ramping | 984 | 11.03 | 11.04 | 11.02 | 11.52 |
+| ramp:stable | 1523 | 8.07 | 8.02 | 8.08 | 10.85 |
+| ramp:unknown | 220 | 7.19 | 7.43 | 7.48 | 12.07 |
+| month:01 | 207 | 9.16 | 9.12 | 9.28 | 11.85 |
+| month:02 | 220 | 12.35 | 12.46 | 12.26 | 16.09 |
+| month:03 | 288 | 9.14 | 9.08 | 9.43 | 11.96 |
+| month:04 | 233 | 8.21 | 8.34 | 7.89 | 9.39 |
+| month:05 | 281 | 6.25 | 6.06 | 6.10 | 6.52 |
+| month:06 | 254 | 6.48 | 6.66 | 6.30 | 6.93 |
+| month:07 | 100 | 9.47 | 9.25 | 9.33 | 9.14 |
+| month:08 | 267 | 16.33 | 16.40 | 16.30 | 15.85 |
+| month:09 | 189 | 8.24 | 8.19 | 7.95 | 10.59 |
+| month:10 | 292 | 5.82 | 5.90 | 5.57 | 11.88 |
+| month:11 | 188 | 7.08 | 6.99 | 6.54 | 11.62 |
+| month:12 | 208 | 5.23 | 4.74 | 7.28 | 6.07 |
 
 ### Prediction interval — `gradient_boosting`
 Split-conformal, α = 0.1, half-widths from out-of-fold CV residuals per Gt regime: global: ±11.44 W, 100-300: ±6.49 W, 300-600: ±13.01 W, 600-900: ±13.23 W, 900+: ±14.44 W. Empirical test coverage 0.898 (target 0.90), mean width 22.91 W.
@@ -192,73 +194,74 @@ Selected for persistence (rule: lowest mean CV MAE): **`xgboost`**. Lowest test 
 | 6 | linear | 5.24 ± 0.42 | 5.34 | +10.0% | 8.88 | 0.9696 | 6.28 | 0.0 |
 | 7 | ridge | 5.24 ± 0.42 | 5.34 | +10.0% | 8.88 | 0.9696 | 6.28 | 0.0 |
 | 8 | lasso | 5.24 ± 0.41 | 5.34 | +10.1% | 8.88 | 0.9696 | 6.29 | 1.3 |
-| 9 | mean | 44.15 ± 1.31 | 44.83 | +823.5% | 51.18 | -0.0083 | 67.05 | 0.0 |
+| 9 | pvwatts_physics *(baseline, no training)* | - | 8.08 | +66.5% | 11.21 | 0.9516 | 8.52 | 0.0 |
+| 10 | mean | 44.15 ± 1.31 | 44.83 | +823.5% | 51.18 | -0.0083 | 67.05 | 0.0 |
 
 The best simple model (`linear`) is 10.0% worse than the best (`random_forest`) on test MAE (threshold for 'competitive': 5%).
 
-### Stratified test MAE (W) — top 3 by test MAE
+### Stratified test MAE (W) — top 3 by test MAE + the physics baseline
 
 Temperature quartile edges come from the dev (training) data. Ramp = |ΔGt| over 30 min > 100 W/m²; `unknown` = t−30 min not observed.
 
-| Stratum | n | random_forest | xgboost | lightgbm |
-|---|---:|---:|---:|---:|
-| gt:100-300 | 716 | 2.58 | 2.61 | 2.66 |
-| gt:300-600 | 840 | 5.17 | 5.11 | 5.09 |
-| gt:600-900 | 1038 | 5.74 | 5.78 | 5.88 |
-| gt:900+ | 133 | 8.16 | 8.68 | 8.60 |
-| temp:Q1 (min..34C) | 579 | 3.61 | 3.57 | 3.57 |
-| temp:Q2 (34..43C) | 633 | 4.17 | 4.09 | 4.14 |
-| temp:Q3 (43..51C) | 690 | 5.40 | 5.47 | 5.52 |
-| temp:Q4 (51..maxC) | 825 | 5.79 | 5.91 | 5.97 |
-| tod:afternoon | 938 | 4.04 | 3.98 | 4.07 |
-| tod:midday | 1091 | 6.50 | 6.68 | 6.68 |
-| tod:morning | 698 | 3.38 | 3.28 | 3.33 |
-| ramp:ramping | 984 | 6.07 | 6.17 | 6.22 |
-| ramp:stable | 1523 | 4.30 | 4.25 | 4.32 |
-| ramp:unknown | 220 | 3.27 | 3.46 | 3.33 |
-| month:01 | 207 | 5.65 | 5.74 | 5.91 |
-| month:02 | 220 | 7.43 | 7.22 | 7.11 |
-| month:03 | 288 | 4.79 | 4.96 | 5.08 |
-| month:04 | 233 | 3.80 | 3.96 | 3.85 |
-| month:05 | 281 | 3.18 | 3.18 | 3.19 |
-| month:06 | 254 | 3.04 | 2.84 | 2.93 |
-| month:07 | 100 | 4.41 | 4.98 | 4.93 |
-| month:08 | 267 | 10.01 | 10.35 | 10.46 |
-| month:09 | 189 | 4.56 | 4.40 | 4.23 |
-| month:10 | 292 | 3.46 | 3.44 | 3.58 |
-| month:11 | 188 | 4.45 | 4.17 | 4.36 |
-| month:12 | 208 | 3.28 | 3.31 | 3.29 |
+| Stratum | n | random_forest | xgboost | lightgbm | pvwatts_physics |
+|---|---:|---:|---:|---:|---:|
+| gt:100-300 | 716 | 2.58 | 2.61 | 2.66 | 3.99 |
+| gt:300-600 | 840 | 5.17 | 5.11 | 5.09 | 7.58 |
+| gt:600-900 | 1038 | 5.74 | 5.78 | 5.88 | 10.69 |
+| gt:900+ | 133 | 8.16 | 8.68 | 8.60 | 12.90 |
+| temp:Q1 (min..34C) | 579 | 3.61 | 3.57 | 3.57 | 5.53 |
+| temp:Q2 (34..43C) | 633 | 4.17 | 4.09 | 4.14 | 7.48 |
+| temp:Q3 (43..51C) | 690 | 5.40 | 5.47 | 5.52 | 9.64 |
+| temp:Q4 (51..maxC) | 825 | 5.79 | 5.91 | 5.97 | 9.05 |
+| tod:afternoon | 938 | 4.04 | 3.98 | 4.07 | 6.06 |
+| tod:midday | 1091 | 6.50 | 6.68 | 6.68 | 11.15 |
+| tod:morning | 698 | 3.38 | 3.28 | 3.33 | 6.01 |
+| ramp:ramping | 984 | 6.07 | 6.17 | 6.22 | 8.10 |
+| ramp:stable | 1523 | 4.30 | 4.25 | 4.32 | 8.30 |
+| ramp:unknown | 220 | 3.27 | 3.46 | 3.33 | 6.83 |
+| month:01 | 207 | 5.65 | 5.74 | 5.91 | 8.57 |
+| month:02 | 220 | 7.43 | 7.22 | 7.11 | 13.11 |
+| month:03 | 288 | 4.79 | 4.96 | 5.08 | 9.35 |
+| month:04 | 233 | 3.80 | 3.96 | 3.85 | 6.91 |
+| month:05 | 281 | 3.18 | 3.18 | 3.19 | 4.51 |
+| month:06 | 254 | 3.04 | 2.84 | 2.93 | 5.30 |
+| month:07 | 100 | 4.41 | 4.98 | 4.93 | 6.18 |
+| month:08 | 267 | 10.01 | 10.35 | 10.46 | 10.06 |
+| month:09 | 189 | 4.56 | 4.40 | 4.23 | 7.72 |
+| month:10 | 292 | 3.46 | 3.44 | 3.58 | 9.84 |
+| month:11 | 188 | 4.45 | 4.17 | 4.36 | 9.57 |
+| month:12 | 208 | 3.28 | 3.31 | 3.29 | 4.98 |
 
 ### Stratified test RMSE (W) — top 3
 
-| Stratum | n | random_forest | xgboost | lightgbm |
-|---|---:|---:|---:|---:|
-| gt:100-300 | 716 | 4.02 | 4.05 | 4.06 |
-| gt:300-600 | 840 | 8.80 | 8.70 | 8.74 |
-| gt:600-900 | 1038 | 10.06 | 10.00 | 10.07 |
-| gt:900+ | 133 | 14.15 | 14.64 | 14.06 |
-| temp:Q1 (min..34C) | 579 | 5.98 | 5.91 | 5.89 |
-| temp:Q2 (34..43C) | 633 | 6.77 | 6.46 | 6.59 |
-| temp:Q3 (43..51C) | 690 | 9.98 | 10.02 | 9.96 |
-| temp:Q4 (51..maxC) | 825 | 10.44 | 10.54 | 10.54 |
-| tod:afternoon | 938 | 6.95 | 6.86 | 6.89 |
-| tod:midday | 1091 | 11.33 | 11.38 | 11.35 |
-| tod:morning | 698 | 5.73 | 5.63 | 5.70 |
-| ramp:ramping | 984 | 10.80 | 10.81 | 10.79 |
-| ramp:stable | 1523 | 7.39 | 7.30 | 7.35 |
-| ramp:unknown | 220 | 6.91 | 7.24 | 6.97 |
-| month:01 | 207 | 9.25 | 9.26 | 9.47 |
-| month:02 | 220 | 11.92 | 11.64 | 11.48 |
-| month:03 | 288 | 8.32 | 8.50 | 8.55 |
-| month:04 | 233 | 7.08 | 7.21 | 7.07 |
-| month:05 | 281 | 5.74 | 5.64 | 5.67 |
-| month:06 | 254 | 4.94 | 4.74 | 4.80 |
-| month:07 | 100 | 8.10 | 9.02 | 8.67 |
-| month:08 | 267 | 16.49 | 16.52 | 16.55 |
-| month:09 | 189 | 8.43 | 8.15 | 8.01 |
-| month:10 | 292 | 5.04 | 4.93 | 5.04 |
-| month:11 | 188 | 6.82 | 6.67 | 6.83 |
-| month:12 | 208 | 4.10 | 4.07 | 4.16 |
+| Stratum | n | random_forest | xgboost | lightgbm | pvwatts_physics |
+|---|---:|---:|---:|---:|---:|
+| gt:100-300 | 716 | 4.02 | 4.05 | 4.06 | 5.29 |
+| gt:300-600 | 840 | 8.80 | 8.70 | 8.74 | 10.64 |
+| gt:600-900 | 1038 | 10.06 | 10.00 | 10.07 | 13.63 |
+| gt:900+ | 133 | 14.15 | 14.64 | 14.06 | 16.16 |
+| temp:Q1 (min..34C) | 579 | 5.98 | 5.91 | 5.89 | 8.01 |
+| temp:Q2 (34..43C) | 633 | 6.77 | 6.46 | 6.59 | 9.96 |
+| temp:Q3 (43..51C) | 690 | 9.98 | 10.02 | 9.96 | 12.66 |
+| temp:Q4 (51..maxC) | 825 | 10.44 | 10.54 | 10.54 | 12.66 |
+| tod:afternoon | 938 | 6.95 | 6.86 | 6.89 | 8.55 |
+| tod:midday | 1091 | 11.33 | 11.38 | 11.35 | 14.48 |
+| tod:morning | 698 | 5.73 | 5.63 | 5.70 | 8.08 |
+| ramp:ramping | 984 | 10.80 | 10.81 | 10.79 | 11.52 |
+| ramp:stable | 1523 | 7.39 | 7.30 | 7.35 | 10.85 |
+| ramp:unknown | 220 | 6.91 | 7.24 | 6.97 | 12.07 |
+| month:01 | 207 | 9.25 | 9.26 | 9.47 | 11.85 |
+| month:02 | 220 | 11.92 | 11.64 | 11.48 | 16.09 |
+| month:03 | 288 | 8.32 | 8.50 | 8.55 | 11.96 |
+| month:04 | 233 | 7.08 | 7.21 | 7.07 | 9.39 |
+| month:05 | 281 | 5.74 | 5.64 | 5.67 | 6.52 |
+| month:06 | 254 | 4.94 | 4.74 | 4.80 | 6.93 |
+| month:07 | 100 | 8.10 | 9.02 | 8.67 | 9.14 |
+| month:08 | 267 | 16.49 | 16.52 | 16.55 | 15.85 |
+| month:09 | 189 | 8.43 | 8.15 | 8.01 | 10.59 |
+| month:10 | 292 | 5.04 | 4.93 | 5.04 | 11.88 |
+| month:11 | 188 | 6.82 | 6.67 | 6.83 | 11.62 |
+| month:12 | 208 | 4.10 | 4.07 | 4.16 | 6.07 |
 
 ### Prediction interval — `xgboost`
 Split-conformal, α = 0.1, half-widths from out-of-fold CV residuals per Gt regime: global: ±10.10 W, 100-300: ±5.57 W, 300-600: ±12.50 W, 600-900: ±11.59 W, 900+: ±14.66 W. Empirical test coverage 0.900 (target 0.90), mean width 20.88 W.
@@ -279,76 +282,149 @@ Selected for persistence (rule: lowest mean CV MAE): **`gradient_boosting`**. Lo
 | 6 | ridge | 5.07 ± 0.46 | 5.09 | +9.5% | 8.76 | 0.9705 | 5.92 | 0.0 |
 | 7 | lasso | 5.09 ± 0.45 | 5.11 | +10.0% | 8.77 | 0.9704 | 5.99 | 2.0 |
 | 8 | mlp | 5.38 ± 0.49 | 5.55 | +19.4% | 9.03 | 0.9686 | 6.69 | 0.4 |
-| 9 | mean | 44.15 ± 1.31 | 44.83 | +864.1% | 51.18 | -0.0083 | 67.05 | 0.0 |
+| 9 | pvwatts_physics *(baseline, no training)* | - | 8.08 | +73.9% | 11.21 | 0.9516 | 8.52 | 0.0 |
+| 10 | mean | 44.15 ± 1.31 | 44.83 | +864.1% | 51.18 | -0.0083 | 67.05 | 0.0 |
 
 The best simple model (`linear`) is 9.5% worse than the best (`xgboost`) on test MAE (threshold for 'competitive': 5%).
 
-### Stratified test MAE (W) — top 3 by test MAE
+### Stratified test MAE (W) — top 3 by test MAE + the physics baseline
 
 Temperature quartile edges come from the dev (training) data. Ramp = |ΔGt| over 30 min > 100 W/m²; `unknown` = t−30 min not observed.
 
-| Stratum | n | xgboost | lightgbm | gradient_boosting |
-|---|---:|---:|---:|---:|
-| gt:100-300 | 716 | 2.50 | 2.54 | 2.58 |
-| gt:300-600 | 840 | 4.85 | 4.75 | 4.87 |
-| gt:600-900 | 1038 | 5.45 | 5.49 | 5.43 |
-| gt:900+ | 133 | 8.75 | 8.79 | 8.47 |
-| temp:Q1 (min..34C) | 579 | 3.28 | 3.29 | 3.37 |
-| temp:Q2 (34..43C) | 633 | 3.83 | 3.78 | 3.94 |
-| temp:Q3 (43..51C) | 690 | 5.26 | 5.21 | 5.22 |
-| temp:Q4 (51..maxC) | 825 | 5.74 | 5.80 | 5.64 |
-| tod:afternoon | 938 | 3.79 | 3.77 | 3.86 |
-| tod:midday | 1091 | 6.39 | 6.43 | 6.30 |
-| tod:morning | 698 | 3.07 | 3.05 | 3.16 |
-| ramp:ramping | 984 | 5.92 | 5.87 | 5.86 |
-| ramp:stable | 1523 | 4.05 | 4.09 | 4.08 |
-| ramp:unknown | 220 | 3.12 | 3.04 | 3.26 |
-| month:01 | 207 | 5.51 | 5.62 | 5.33 |
-| month:02 | 220 | 6.88 | 6.63 | 7.20 |
-| month:03 | 288 | 4.74 | 4.62 | 4.62 |
-| month:04 | 233 | 3.77 | 3.78 | 4.05 |
-| month:05 | 281 | 2.92 | 3.04 | 3.16 |
-| month:06 | 254 | 2.68 | 2.73 | 2.68 |
-| month:07 | 100 | 4.76 | 4.68 | 4.65 |
-| month:08 | 267 | 10.35 | 10.49 | 9.88 |
-| month:09 | 189 | 4.55 | 4.41 | 4.36 |
-| month:10 | 292 | 3.12 | 3.08 | 3.13 |
-| month:11 | 188 | 3.87 | 3.84 | 4.07 |
-| month:12 | 208 | 2.61 | 2.77 | 2.69 |
+| Stratum | n | xgboost | lightgbm | gradient_boosting | pvwatts_physics |
+|---|---:|---:|---:|---:|---:|
+| gt:100-300 | 716 | 2.50 | 2.54 | 2.58 | 3.99 |
+| gt:300-600 | 840 | 4.85 | 4.75 | 4.87 | 7.58 |
+| gt:600-900 | 1038 | 5.45 | 5.49 | 5.43 | 10.69 |
+| gt:900+ | 133 | 8.75 | 8.79 | 8.47 | 12.90 |
+| temp:Q1 (min..34C) | 579 | 3.28 | 3.29 | 3.37 | 5.53 |
+| temp:Q2 (34..43C) | 633 | 3.83 | 3.78 | 3.94 | 7.48 |
+| temp:Q3 (43..51C) | 690 | 5.26 | 5.21 | 5.22 | 9.64 |
+| temp:Q4 (51..maxC) | 825 | 5.74 | 5.80 | 5.64 | 9.05 |
+| tod:afternoon | 938 | 3.79 | 3.77 | 3.86 | 6.06 |
+| tod:midday | 1091 | 6.39 | 6.43 | 6.30 | 11.15 |
+| tod:morning | 698 | 3.07 | 3.05 | 3.16 | 6.01 |
+| ramp:ramping | 984 | 5.92 | 5.87 | 5.86 | 8.10 |
+| ramp:stable | 1523 | 4.05 | 4.09 | 4.08 | 8.30 |
+| ramp:unknown | 220 | 3.12 | 3.04 | 3.26 | 6.83 |
+| month:01 | 207 | 5.51 | 5.62 | 5.33 | 8.57 |
+| month:02 | 220 | 6.88 | 6.63 | 7.20 | 13.11 |
+| month:03 | 288 | 4.74 | 4.62 | 4.62 | 9.35 |
+| month:04 | 233 | 3.77 | 3.78 | 4.05 | 6.91 |
+| month:05 | 281 | 2.92 | 3.04 | 3.16 | 4.51 |
+| month:06 | 254 | 2.68 | 2.73 | 2.68 | 5.30 |
+| month:07 | 100 | 4.76 | 4.68 | 4.65 | 6.18 |
+| month:08 | 267 | 10.35 | 10.49 | 9.88 | 10.06 |
+| month:09 | 189 | 4.55 | 4.41 | 4.36 | 7.72 |
+| month:10 | 292 | 3.12 | 3.08 | 3.13 | 9.84 |
+| month:11 | 188 | 3.87 | 3.84 | 4.07 | 9.57 |
+| month:12 | 208 | 2.61 | 2.77 | 2.69 | 4.98 |
 
 ### Stratified test RMSE (W) — top 3
 
-| Stratum | n | xgboost | lightgbm | gradient_boosting |
-|---|---:|---:|---:|---:|
-| gt:100-300 | 716 | 3.89 | 3.94 | 3.94 |
-| gt:300-600 | 840 | 8.61 | 8.51 | 8.54 |
-| gt:600-900 | 1038 | 9.81 | 10.00 | 9.72 |
-| gt:900+ | 133 | 14.69 | 14.70 | 14.10 |
-| temp:Q1 (min..34C) | 579 | 5.77 | 5.73 | 5.78 |
-| temp:Q2 (34..43C) | 633 | 6.25 | 6.23 | 6.38 |
-| temp:Q3 (43..51C) | 690 | 9.85 | 9.87 | 9.76 |
-| temp:Q4 (51..maxC) | 825 | 10.49 | 10.66 | 10.22 |
-| tod:afternoon | 938 | 6.75 | 6.73 | 6.81 |
-| tod:midday | 1091 | 11.25 | 11.37 | 11.00 |
-| tod:morning | 698 | 5.46 | 5.48 | 5.55 |
-| ramp:ramping | 984 | 10.73 | 10.73 | 10.46 |
-| ramp:stable | 1523 | 7.12 | 7.26 | 7.19 |
-| ramp:unknown | 220 | 7.09 | 7.03 | 6.92 |
-| month:01 | 207 | 9.11 | 9.14 | 8.90 |
-| month:02 | 220 | 11.48 | 11.33 | 11.62 |
-| month:03 | 288 | 8.25 | 8.15 | 8.29 |
-| month:04 | 233 | 7.12 | 7.17 | 7.25 |
-| month:05 | 281 | 5.52 | 5.71 | 5.55 |
-| month:06 | 254 | 4.69 | 4.83 | 4.62 |
-| month:07 | 100 | 8.61 | 8.19 | 8.38 |
-| month:08 | 267 | 16.62 | 16.99 | 15.99 |
-| month:09 | 189 | 8.06 | 8.02 | 7.97 |
-| month:10 | 292 | 4.62 | 4.66 | 4.75 |
-| month:11 | 188 | 6.41 | 6.45 | 6.61 |
-| month:12 | 208 | 3.46 | 3.64 | 3.49 |
+| Stratum | n | xgboost | lightgbm | gradient_boosting | pvwatts_physics |
+|---|---:|---:|---:|---:|---:|
+| gt:100-300 | 716 | 3.89 | 3.94 | 3.94 | 5.29 |
+| gt:300-600 | 840 | 8.61 | 8.51 | 8.54 | 10.64 |
+| gt:600-900 | 1038 | 9.81 | 10.00 | 9.72 | 13.63 |
+| gt:900+ | 133 | 14.69 | 14.70 | 14.10 | 16.16 |
+| temp:Q1 (min..34C) | 579 | 5.77 | 5.73 | 5.78 | 8.01 |
+| temp:Q2 (34..43C) | 633 | 6.25 | 6.23 | 6.38 | 9.96 |
+| temp:Q3 (43..51C) | 690 | 9.85 | 9.87 | 9.76 | 12.66 |
+| temp:Q4 (51..maxC) | 825 | 10.49 | 10.66 | 10.22 | 12.66 |
+| tod:afternoon | 938 | 6.75 | 6.73 | 6.81 | 8.55 |
+| tod:midday | 1091 | 11.25 | 11.37 | 11.00 | 14.48 |
+| tod:morning | 698 | 5.46 | 5.48 | 5.55 | 8.08 |
+| ramp:ramping | 984 | 10.73 | 10.73 | 10.46 | 11.52 |
+| ramp:stable | 1523 | 7.12 | 7.26 | 7.19 | 10.85 |
+| ramp:unknown | 220 | 7.09 | 7.03 | 6.92 | 12.07 |
+| month:01 | 207 | 9.11 | 9.14 | 8.90 | 11.85 |
+| month:02 | 220 | 11.48 | 11.33 | 11.62 | 16.09 |
+| month:03 | 288 | 8.25 | 8.15 | 8.29 | 11.96 |
+| month:04 | 233 | 7.12 | 7.17 | 7.25 | 9.39 |
+| month:05 | 281 | 5.52 | 5.71 | 5.55 | 6.52 |
+| month:06 | 254 | 4.69 | 4.83 | 4.62 | 6.93 |
+| month:07 | 100 | 8.61 | 8.19 | 8.38 | 9.14 |
+| month:08 | 267 | 16.62 | 16.99 | 15.99 | 15.85 |
+| month:09 | 189 | 8.06 | 8.02 | 7.97 | 10.59 |
+| month:10 | 292 | 4.62 | 4.66 | 4.75 | 11.88 |
+| month:11 | 188 | 6.41 | 6.45 | 6.61 | 11.62 |
+| month:12 | 208 | 3.46 | 3.64 | 3.49 | 6.07 |
 
 ### Prediction interval — `gradient_boosting`
 Split-conformal, α = 0.1, half-widths from out-of-fold CV residuals per Gt regime: global: ±9.90 W, 100-300: ±5.50 W, 300-600: ±12.36 W, 600-900: ±11.26 W, 900+: ±13.97 W. Empirical test coverage 0.904 (target 0.90), mean width 20.44 W.
+
+## Physics baseline — PVWatts, zero training data
+pvlib 0.16.1 model chain: measured Gt (already plane-of-array, so no transposition) -> Faiman cell temperature from Gt, Tamb, WS -> `pvwatts_dc` with temperature coefficient -0.0035/°C. Nothing is fitted to the data.  
+**Assumption: rated capacity 205 W** — 205 W from the module designation S20_REV205; not recorded in the dataset.  
+Rows: trainable (unflagged) rows; 'test' = the held-out whole days used by every trained model.
+
+| Rows | n | MAE | RMSE | R² | nMAE | Bias (pred − measured) |
+|---|---:|---:|---:|---:|---:|---:|
+| held-out test days | 2727 | 8.08 | 11.21 | 0.9516 | 7.9 % | -3.87 |
+| all 2010 trainable rows | 17955 | 7.82 | 10.95 | 0.9530 | 7.9 % | -3.75 |
+
+**Against the trained model:** physics test MAE 8.08 W vs 4.68 W for conditional_env_time (gradient_boosting) on the same held-out rows: **+3.40 W (+73 %) worse**. That is the expected cost of using no site data; it is what a plant with no history can get on day one.
+
+**Capacity sensitivity (±10 %):** 90% capacity (184.5 W): test MAE 15.12 W, bias -13.77 W; 110% capacity (225.5 W): test MAE 8.23 W, bias +6.02 W. Diagnostic only (uses the measured data): the least-squares capacity that best fits the record is 215 W; with the measured module temperature instead of the Faiman estimate the MAE is 7.85 W.
+
+Per-band error stored in the physics metadata (source of `expected_mae` for physics predictions; all 2010 rows, measured weather):
+
+| Gt band | n | MAE | 90 % abs error |
+|---|---:|---:|---:|
+| global | 17955 | 7.82 | 16.76 |
+| 100-300 | 5100 | 3.76 | 8.06 |
+| 300-600 | 5790 | 7.51 | 15.53 |
+| 600-900 | 6263 | 10.84 | 19.85 |
+| 900+ | 802 | 12.38 | 19.62 |
+
+### Stratified test MAE (W) — physics
+
+| Stratum | n | pvwatts_physics |
+|---|---:|---:|
+| gt:100-300 | 716 | 3.99 |
+| gt:300-600 | 840 | 7.58 |
+| gt:600-900 | 1038 | 10.69 |
+| gt:900+ | 133 | 12.90 |
+| temp:Q1 (min..34C) | 579 | 5.53 |
+| temp:Q2 (34..43C) | 633 | 7.48 |
+| temp:Q3 (43..51C) | 690 | 9.64 |
+| temp:Q4 (51..maxC) | 825 | 9.05 |
+| tod:afternoon | 938 | 6.06 |
+| tod:midday | 1091 | 11.15 |
+| tod:morning | 698 | 6.01 |
+| ramp:ramping | 939 | 8.10 |
+| ramp:stable | 1509 | 8.30 |
+| ramp:unknown | 279 | 6.83 |
+| month:01 | 207 | 8.57 |
+| month:02 | 220 | 13.11 |
+| month:03 | 288 | 9.35 |
+| month:04 | 233 | 6.91 |
+| month:05 | 281 | 4.51 |
+| month:06 | 254 | 5.30 |
+| month:07 | 100 | 6.18 |
+| month:08 | 267 | 10.06 |
+| month:09 | 189 | 7.72 |
+| month:10 | 292 | 9.84 |
+| month:11 | 188 | 9.57 |
+| month:12 | 208 | 4.98 |
+
+## Baselines at a glance
+
+Physics is a *conditional* baseline (it needs the weather at the target time), scored on the Task A test rows; persistence, clear-sky-index persistence and climatology are *forecast* baselines scored per horizon. None of them is ever eligible for model selection.
+
+| Baseline | Needs | Task / horizon | Test MAE (W) |
+|---|---|---|---:|
+| PVWatts physics | site specs + concurrent weather | conditional | 8.08 |
+| plain persistence | history | forecast 10 min | 9.19 |
+| clear-sky-index persistence | history | forecast 10 min | 7.29 |
+| climatology | history | forecast 10 min | 17.51 |
+| plain persistence | history | forecast 30 min | 18.40 |
+| clear-sky-index persistence | history | forecast 30 min | 10.40 |
+| climatology | history | forecast 30 min | 17.66 |
+| plain persistence | history | forecast 60 min | 30.55 |
+| clear-sky-index persistence | history | forecast 60 min | 13.71 |
+| climatology | history | forecast 60 min | 17.57 |
 
 ## Task B summary — skill against the best simple baseline (headline)
 

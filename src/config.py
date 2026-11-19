@@ -174,6 +174,22 @@ class Settings:
     CLIM_MIN_DENOMINATOR_W: float = 5.0  # CSI persistence falls back to plain below this E(tod(t))
     RAMP_THRESHOLD_WM2: float = 100.0    # |dGt over RAMP_WINDOW_MINUTES| above this = ramping
 
+    # ---- physics model (PVWatts, zero training data) -------------------------
+    # Rated capacity is NOT recorded in the dataset: 205 W is an ASSUMPTION read from the module
+    # designation "S20_REV205". Sensitivity is reported at +/-10 % (src/physics_model.py).
+    RATED_CAPACITY_W: float = 205.0
+    PHYSICS_TEMP_COEFF: float = -0.0035      # 1/°C, PVWatts default-class crystalline coefficient
+    PHYSICS_CAPACITY_SENSITIVITY: tuple[float, ...] = (0.9, 1.1)
+
+    # ---- site registry & per-site training ----------------------------------
+    DEFAULT_SITE_ID: str = "hit_2010"         # the 2010 dataset's site: first registry entry
+    MIN_TRAIN_DAYS: int = 14                  # refuse to train a site model on fewer days with data
+    WARN_TRAIN_DAYS: int = 90                 # below this, train but warn (see learning_curve.md)
+
+    # ---- learning curve (Task 3) --------------------------------------------
+    LEARNING_CURVE_DAYS: tuple[int, ...] = (7, 14, 30, 61, 91, 182, 365)
+    LEARNING_CURVE_START_MONTHS: tuple[int, ...] = (1, 4, 7, 10)
+
     RANDOM_SEED: int = 42
 
     def bounds_by_column(self) -> dict[str, tuple[float, float]]:

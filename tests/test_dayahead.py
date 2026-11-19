@@ -115,22 +115,37 @@ def test_dayahead_weather_failure_returns_result():
     assert prof.empty and "EXCLUDES" in prof.attrs["energy"]["excludes"]
 
 
-def test_other_location_is_soft_site_extrapolation():
+def test_unregistered_location_falls_back_to_physics_explicitly():
+    """No registered site there: physics is used and SAYS so (model_name + notes), soft site reason."""
     from src.predict import predict_dayahead
     r = predict_dayahead(TOMORROW + pd.Timedelta(hours=12), latitude=13.08, longitude=80.27,
-                         provider=_StubProvider(), now=NOW)
+                         provider=_StubProvider(), now=NOW, rated_capacity_w=5000.0)
+    assert r.model_name == "pvwatts_physics" and any("PHYSICS FALLBACK" in n for n in r.notes)
     assert OODReason.SITE_EXTRAPOLATION in r.ood_reasons and r.in_domain is False
-    assert not set(r.ood_reasons) & HARD_OOD_REASONS
+    assert not set(r.ood_reasons) & HARD_OOD_REASONS and math.isfinite(r.predicted_pmax)
+    assert r.predicted_pmax > CFG.PMAX_BOUNDS[1]                # a 5 kW plant is not clipped to the 2010 module
+
+
+def test_unregistered_location_without_capacity_makes_no_prediction():
+    from src.predict import predict_day_profile, predict_dayahead
+    r = predict_dayahead(TOMORROW + pd.Timedelta(hours=12), latitude=13.08, longitude=80.27,
+                         provider=_StubProvider(), now=NOW)
+    assert r.predicted_pmax is None and r.used_fallback and r.fallback_reason == "no_model_for_site"
+    assert r.model_name == "pvwatts_physics" and any("rated_capacity_w" in n for n in r.notes)
+    prof = predict_day_profile(TOMORROW, latitude=13.08, longitude=80.27, provider=_StubProvider(), now=NOW)
+    assert prof.empty and "rated_capacity_w" in prof.attrs["error"]
 
 
 def test_unvalidated_site_never_reports_lower_error_than_inferred_site():
-    """Same weather at both places: the unvalidated site's expected_mae and interval are >= the site's."""
+    """Same weather at both places, same capacity: the unregistered site's expected_mae and interval
+    (physics fallback, floored at the trained model's worst Tier 2 band) are >= the inferred site's."""
     from src.predict import predict_dayahead
     for hour in (9, 12, 16):
         t = TOMORROW + pd.Timedelta(hours=hour)
         home = predict_dayahead(t, provider=_StubProvider(), now=NOW)
-        away = predict_dayahead(t, latitude=26.24, longitude=73.02, provider=_StubProvider(), now=NOW)
-        assert OODReason.SITE_EXTRAPOLATION in away.ood_reasons
+        away = predict_dayahead(t, latitude=26.24, longitude=73.02, provider=_StubProvider(), now=NOW,
+                                rated_capacity_w=CFG.RATED_CAPACITY_W)
+        assert OODReason.SITE_EXTRAPOLATION in away.ood_reasons and away.model_name == "pvwatts_physics"
         if home.expected_mae is None:
             assert away.expected_mae is None
             continue

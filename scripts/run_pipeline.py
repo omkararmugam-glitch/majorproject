@@ -6,6 +6,8 @@ Usage:
     python scripts/run_pipeline.py train-a [--feature-set env_time env]
     python scripts/run_pipeline.py train-b [--horizons 10 30 60] [--forecast-set lags_solar]
     python scripts/run_pipeline.py reconstruct   # 171 null-target rows -> data/processed/reconstructed_pmax.csv
+    python scripts/run_pipeline.py physics       # PVWatts validation on 2010 -> physics metadata + comparison md
+    python scripts/run_pipeline.py learning-curve  # 7 volumes x 4 seasonal starts -> artifacts/learning_curve.md
     python scripts/run_pipeline.py all
     python scripts/run_pipeline.py predict {conditional,forecast,historical} ...  (see predict -h)
 """
@@ -63,6 +65,25 @@ def stage_train_b(horizons: list[int], feature_set: str = "lags") -> None:
     log.info("wrote %s", write_model_comparison(RESULTS_DIR))
 
 
+def stage_physics() -> None:
+    """Validate the PVWatts physics model on the 2010 record; store per-band errors; refresh the comparison."""
+    from src.evaluate import write_model_comparison
+    from src.models import RESULTS_DIR
+    from src.physics_model import validate
+    s = validate()
+    log.info("physics test MAE %.2f W (trained %.2f W)", s["base"]["test"]["result"].mae,
+             s["trained_reference"]["test_mae"])
+    log.info("wrote %s", write_model_comparison(RESULTS_DIR))
+
+
+def stage_learning_curve() -> None:
+    """Task 3: learning curve against the fixed test set, physics as the zero-data anchor."""
+    from src.learning_curve import FIG, MD, run
+    lc = run()
+    log.info("crossover (env_time, mean of 4 starts): %s days; wrote %s and %s",
+             lc["feature_sets"]["env_time"]["crossover_mean_days"], MD, FIG)
+
+
 def predict_cli(argv: list[str]) -> None:
     """Terminal sanity check of the Part B interface. Prints the PredictionResult as JSON.
 
@@ -108,13 +129,16 @@ def main() -> None:
         predict_cli(sys.argv[2:])
         return
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("stage", choices=["clean", "eda", "train-a", "train-b", "reconstruct", "all"])
+    p.add_argument("stage", choices=["clean", "eda", "train-a", "train-b", "reconstruct", "physics",
+                                     "learning-curve", "all"])
     p.add_argument("--no-cache", action="store_true", help="re-read the Excel file")
     p.add_argument("--feature-set", nargs="+", default=["env_time", "env"],
                    help="also: env_solar env_time_solar (solar-geometry extension)")
     p.add_argument("--horizons", nargs="+", type=int, default=list(CFG.FORECAST_HORIZONS))
     p.add_argument("--forecast-set", default="lags", choices=["lags", "lags_solar"])
     args = p.parse_args()
+    from src.registry import migrate_legacy
+    migrate_legacy()                       # idempotent: pre-registry flat models -> artifacts/models/<site>/
     if args.stage in ("clean", "all"):
         stage_clean(use_cache=not args.no_cache)
     if args.stage in ("eda", "all"):
@@ -126,6 +150,10 @@ def main() -> None:
     if args.stage in ("reconstruct", "all"):
         from src.predict import reconstruct_null_targets
         reconstruct_null_targets()
+    if args.stage in ("physics", "all"):
+        stage_physics()
+    if args.stage in ("learning-curve", "all"):
+        stage_learning_curve()
 
 
 if __name__ == "__main__":

@@ -67,8 +67,10 @@ st.dataframe(pd.DataFrame(rows), hide_index=True, column_config={
     "target": st.column_config.NumberColumn(format="%.2f"),
 })
 
+LEARNING = P.read_md(ART / "learning_curve.md")
+
 tabs = st.tabs(["Model comparison", "Stratified metrics", "Prediction intervals", "Tier 1 / 2 / 3",
-                "Site inference", "Validity and limitations"])
+                "Site inference", "Physics and learning curve", "Validity and limitations"])
 
 # --------------------------------------------------------------------------- comparison
 with tabs[0]:
@@ -153,8 +155,29 @@ with tabs[4]:
     with st.expander("Full site inference report"):
         st.markdown(SITE.replace("# Site and array inference (Task 1)", ""))
 
-# --------------------------------------------------------------------------- limitations
+# --------------------------------------------------------------------------- physics + learning curve
 with tabs[5]:
+    phys = next((v for k, v in cmp_sections.items() if k.startswith("Physics baseline")), "")
+    base_tbl = next((v for k, v in cmp_sections.items() if k.startswith("Baselines at a glance")), "")
+    if phys:
+        st.markdown("#### Physics baseline — PVWatts, zero training data")
+        st.markdown(head_of(phys))
+        with st.expander("Stratified test MAE — physics"):
+            st.markdown(subsection(phys, "Stratified test MAE"))
+    if base_tbl:
+        st.markdown("#### Baselines at a glance")
+        st.markdown(base_tbl)
+    if LEARNING:
+        st.markdown("#### Learning curve — how much history does a new plant need?")
+        lc_fig = CFG.FIGURES_DIR / "learning_curve.png"
+        if lc_fig.exists():
+            st.image(str(lc_fig))
+        st.markdown(LEARNING.split("\n", 1)[1].replace("![learning curve](figures/learning_curve.png)", ""))
+    if not (phys or LEARNING):
+        st.info("Run `python scripts/run_pipeline.py physics` and `learning-curve` to populate this tab.")
+
+# --------------------------------------------------------------------------- limitations
+with tabs[6]:
     lookback = P.model_metadata(forecast_model(CFG.FORECAST_HORIZONS[0])).get("max_lookback_minutes", 50)
     st.markdown(f"""
 - **Gt ≥ {CFG.GT_DOMAIN_MIN:.0f} W/m² only.** The source file contains no samples below this, so the models have no
@@ -169,4 +192,7 @@ with tabs[5]:
   same reason (censoring).
 - **Day-ahead accuracy is unvalidated.** It cannot be measured on 2010 data. Tier 2 (the model on ERA5 reanalysis
   weather) is its lower bound, and day-ahead error figures are always marked extrapolated.
+- **Physics model and new sites.** The physics model's error was measured on the 2010 module with an *assumed*
+  205 W capacity; elsewhere its error figures are borrowed and marked extrapolated. A site model trained on
+  little history covers only the seasons it has seen (see the learning curve).
 """)
