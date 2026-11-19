@@ -140,7 +140,19 @@ class Settings:
 
     # ---- splits ------------------------------------------------------------
     HOLDOUT_DAY_FRAC: float = 0.15       # whole days per month held out as final test
-    CV_MIN_TRAIN_MONTHS: int = 2         # first fold trains on months 1..2
+    CV_MIN_TRAIN_MONTHS: int = 2         # expanding window: first fold trains on months 1..2
+    # CV scheme PER TASK (explicit, not implicit):
+    #  * conditional — "what is Pmax at these conditions?" is INTERPOLATION inside the operating
+    #    envelope, so CV uses day-blocked K-fold: whole days, stratified by month, the same
+    #    construction as the hold-out. Expanding-window CV would force extrapolation to unseen
+    #    temperatures (trees cannot extrapolate), measuring a skill the task does not need.
+    #  * forecast — the deployment task IS "trained on the past, predict forward", so it keeps
+    #    month-blocked expanding-window rolling-origin CV.
+    CV_SCHEME_BY_TASK: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({
+        "conditional": "day_blocked_kfold",
+        "forecast": "expanding_window",
+    }))
+    CV_KFOLD_SPLITS: int = 10            # day-blocked K-fold: same fold count as the expanding scheme
 
     # ---- models ------------------------------------------------------------
     MODEL_VERSION: str = "1.0.0"

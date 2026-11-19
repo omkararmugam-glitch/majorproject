@@ -67,15 +67,20 @@ on-site sensors and user-supplied values of that kind.
 Each returns a frozen `PredictionResult` (`src/contracts.py`). Out-of-domain input never
 raises; it returns `in_domain=False` plus `ood_reasons`; in-domain results carry `[none]`.
 Predictions are clipped to [0, 300] W. With a timestamp the time-aware model is used; without one,
-the environment-only model.
+the environment-only model. Both active conditional models are non-solar (`conditional_env_time`,
+`conditional_env`).
 
-**Error estimate: three states**
+**Error estimate: three states.** `predicted_pmax` is `Optional[float]`.
 
-| State | `expected_mae` / `prediction_interval` | `expected_mae_extrapolated` |
-|---|---|---|
-| In domain | CV MAE and 90% split-conformal interval for the input's irradiance regime | `False` |
-| Soft OOD only | the same figures for the **nearest validated regime**: usable, but not validated for this input | `True` |
-| Any hard reason | `None` / `None`: no estimate exists, and none is borrowed | `False` |
+| State | `predicted_pmax` | `expected_mae` / `prediction_interval` | `expected_mae_extrapolated` |
+|---|---|---|---|
+| In domain | number | CV MAE and 90% split-conformal interval for the input's irradiance regime | `False` |
+| Soft OOD only | number | the same figures for the **nearest validated regime**: usable, but not validated for this input | `True` |
+| Any hard reason | **`None`** | `None` / `None`: no number at all, so Part B cannot report one by accident | `False` |
+
+The hard rule applies in all five functions: `predict_conditional`, `predict_forecast`,
+`predict_historical`, `predict_dayahead` and `predict_day_profile` (where hard hours are NaN). A
+day-ahead weather failure also returns `predicted_pmax=None`.
 
 **Decision signals are structured fields; `notes` is prose for humans only.**
 
@@ -163,7 +168,11 @@ tilt 33°, azimuth 180°; `Gt` is plane-of-array; `time` is local standard time 
 - Sets `mode=FORECAST`, `weather_source="forecast"`, and `horizon_minutes` = lead time from now.
 - Takes `expected_mae` and the interval from the **Tier 2 per-regime figures** (regime = forecast
   Gt) stored in the model sidecar, always with `expected_mae_extrapolated=True`.
-- Forecast Gt < 100 W/m² gives `in_domain=False`, `gt_below_100` and no error estimate.
+- With `site_not_validated`, `expected_mae` and the interval are **floored at the worst stored
+  Tier 2 band**, so an unvalidated location never reports a smaller error than the inferred site.
+- Uses **uncorrected** ERA5 Tier 2 figures. The ERA5 bias correction (below) is never applied
+  here: it does not transfer to the forecast API.
+- Forecast Gt < 100 W/m² gives `in_domain=False`, `gt_below_100` and `predicted_pmax=None`.
 - At another longitude the model is fed the equivalent site clock (same solar time).
 
 **`predict_day_profile`** returns one row per forecast hour. Its energy total sits in
@@ -171,10 +180,38 @@ tilt 33°, azimuth 180°; `Gt` is plane-of-array; `time` is local standard time 
 together. **The energy total excludes every hour with forecast irradiance below 100 W/m²**
 (dawn, dusk, night, heavy overcast), so the true daily energy is higher.
 
-**Model variants:** the solar-geometry variants (`conditional_env_solar`, `_env_time_solar`,
-`forecast_h{h}_solar`) are saved next to the originals. A variant replaces an original only through
-`predict.promotion_decision`: it needs a lower mean CV MAE **and** a win on a strict majority of the
-paired CV folds. The test set is never used for that decision.
+**Model variants:**
+
+- **Conditional: active models have no solar features (decision).** The solar variant showed no
+  held-out gain (4.68 vs 4.67 W). Gt is already plane-of-array, and the variant would add pvlib to
+  the inference path for nothing. `conditional_env_solar` and `_env_time_solar` stay on disk for
+  the record.
+- **Forecast: solar variants are kept** where they pass `predict.promotion_decision` (lower mean CV
+  MAE **and** a win on a strict majority of paired CV folds; the test set is not used).
+
+**Tier 2 extras** (`artifacts/dayahead_extension.md`, sections 6–7):
+
+- A monthly ERA5 irradiance correction is fitted on training days only. It splits the
+  Tier 1 → Tier 2 gap into a **systematic** part (removable by site calibration) and a
+  **random** part. **It is reanalysis-only: it does not transfer to the forecast API and is not
+  used in `predict_dayahead`.**
+- A neighbouring-grid-point sensitivity check bounds the optimism from choosing the coordinates
+  partly by ERA5 agreement.
+
+## Project structure
+
+```
+src/        all logic (contracts, config, cleaning, features, models, evaluation, solar, weather,
+            site inference, Tier 2, predict = Part B's only entry point)
+scripts/    CLI: run_pipeline.py, run_checkpoint.py 1-5, run_site_inference.py, run_tier2_experiment.py
+tests/      pytest suite
+artifacts/  model_comparison.md, dayahead_extension.md, site_inference.md, figures/ (tracked);
+            models/ and results/ (untracked, reproducible)
+data/       raw / interim (incl. weather_cache) / processed (untracked)
+```
+
+There are no notebooks. Every figure is written to `artifacts/figures/` and every result to
+tracked markdown by the CLI.
 
 ## Running
 
@@ -233,6 +270,12 @@ Absolute forecast errors are optimistic; comparisons against the baselines stay 
 Forecast lags are exact-timestamp lookups over [t-50 min, t]; an origin is used only if every sample in
 that window and the target t+h exists, is on the same day and is unflagged. Gt(t+h) is never a feature.
 
-Evaluation protocol: 15% of the days of every month held out as whole days (final test);
-month-blocked expanding-window CV on the rest (train months 1..k, validate k+1). The
-persisted model is chosen by mean CV MAE, never by test MAE.
+Evaluation protocol: 15% of the days of every month are held out as whole days (the final test).
+The CV scheme on the rest is **set per task** in `CFG.CV_SCHEME_BY_TASK`:
+
+- **Conditional: day-blocked 10-fold.** Whole days, stratified by month, the same construction as
+  the hold-out. The question is interpolation inside the operating envelope.
+- **Forecast: month-blocked expanding window** (train months 1..k, validate k+1). The task really
+  is predicting forward from the past.
+
+The persisted model is chosen by mean CV MAE, never by test MAE.

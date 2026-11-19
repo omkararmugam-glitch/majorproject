@@ -21,6 +21,17 @@ Decomposition (sequential; each step swaps one more input from measured to Tier 
   S3 + ERA5 irradiance (transposed to POA) instead of measured Gt
   S4 + ERA5 air temperature and wind (= Tier 2)
 One-at-a-time swaps from S0 are reported too, since sequential attributions depend on order.
+
+Systematic vs random (Task 5): a monthly ERA5 irradiance correction (additive or multiplicative,
+whichever has the lower dev-day MAE; 12 numbers, not a model) is fitted on TRAINING days only and
+the Tier 2 run is repeated with corrected irradiance on the held-out days. The MAE it removes is
+the SYSTEMATIC part of the gap (what site calibration could remove); what remains is RANDOM.
+The correction applies to ERA5 REANALYSIS only. It does NOT transfer to the Open-Meteo FORECAST
+API (different models, different biases) and is NOT applied in ``predict_dayahead``.
+
+Selection circularity (Task 6): the coordinates were chosen partly by ERA5 agreement, so Tier 2
+at those coordinates is mildly optimistic by construction. ``neighbour_sensitivity`` repeats the
+irradiance comparison and the Tier 2 model run at neighbouring grid points to bound the effect.
 """
 from __future__ import annotations
 
@@ -163,6 +174,67 @@ def tier2_reliability(y: np.ndarray, pred: np.ndarray, gt_input: np.ndarray, fal
     return out
 
 
+# --------------------------------------------------------------------------- Task 5: bias correction
+def fit_monthly_correction(j: pd.DataFrame) -> dict:
+    """Monthly ERA5 irradiance correction fitted on DEV (training) days only.
+
+    Additive: Gt_c = Gt_e − b_m with b_m = mean(Gt_e − Gt). Multiplicative: Gt_c = r_m·Gt_e
+    with r_m = ΣGt / ΣGt_e. The form with the lower dev-day MAE is kept. Fitted on the
+    whole-hour rows where both exist, i.e. hours the site measured ≥ 100 W/m² (censored).
+    """
+    d = j.loc[~j["is_test_day"] & j["Gt_e"].notna()]
+    mon = d[CFG.TIME_COL].dt.month
+    add = (d["Gt_e"] - d["Gt"]).groupby(mon).mean()
+    mul = d["Gt"].groupby(mon).sum() / d["Gt_e"].groupby(mon).sum()
+    corr = {"additive": {int(m): float(v) for m, v in add.items()},
+            "multiplicative": {int(m): float(v) for m, v in mul.items()}}
+    dev_mae = {form: float(np.mean(np.abs(apply_correction(d["Gt_e"], mon, {"form": form, "params": corr[form]})
+                                          - d["Gt"]))) for form in corr}
+    form = min(dev_mae, key=dev_mae.get)
+    return {"form": form, "params": corr[form], "all_forms": corr, "dev_mae_by_form": dev_mae,
+            "dev_mae_uncorrected": float(np.mean(np.abs(d["Gt_e"] - d["Gt"]))), "n_dev_rows": len(d),
+            "fitted_on": "dev (training) days only; whole-hour rows with site Gt >= 100 W/m2"}
+
+
+def apply_correction(gt_e, months, corr: dict) -> np.ndarray:
+    """Apply a fitted monthly correction (months without a fitted value are left unchanged)."""
+    g = np.asarray(gt_e, float)
+    m = np.asarray(months)
+    if corr["form"] == "additive":
+        b = np.array([corr["params"].get(int(x), 0.0) for x in m])
+        return np.clip(g - b, 0, None)
+    r = np.array([corr["params"].get(int(x), 1.0) for x in m])
+    return np.clip(g * r, 0, None)
+
+
+# --------------------------------------------------------------------------- Task 6: neighbours
+NEIGHBOUR_OFFSETS = ((0.0, 0.0), (-0.25, 0.0), (0.25, 0.0), (-0.5, 0.0), (0.5, 0.0), (0.0, -0.5), (0.0, 0.5))
+
+
+def neighbour_sensitivity(df: pd.DataFrame, test_days: set, model, meta: dict, temp_model: str) -> list[dict]:
+    """ERA5-vs-measured irradiance and Tier 2 model MAE (held-out days) at the chosen point and
+    neighbouring ERA5 grid points (0.25–0.5° away). Same array geometry and clock everywhere."""
+    from src.weather import ReanalysisProvider
+    out = []
+    for dlat, dlon in NEIGHBOUR_OFFSETS:
+        lat, lon = CFG.SITE_LATITUDE_DEG + dlat, CFG.SITE_LONGITUDE_DEG + dlon
+        era = ReanalysisProvider(latitude=lat, longitude=lon, temp_model=temp_model).get(
+            "2010-01-01 00:00", "2010-12-31 23:59")
+        j = hourly_alignment(df, era, test_days)
+        g = _cmp(j["Gt_e"].to_numpy(), j["Gt"].to_numpy())
+        jt = j.loc[j["is_trainable"] & j["is_test_day"] & (j["Gt_e"] >= CFG.GT_DOMAIN_MIN)]
+        frame = pd.DataFrame({CFG.TIME_COL: jt[CFG.TIME_COL].to_numpy(), "Gt": jt["Gt_e"].to_numpy(),
+                              "Tamb": jt["Tamb_e"].to_numpy(), "WS": jt["WS_e"].to_numpy(),
+                              "Temp_Mid_avg": jt["Temp_Mid_avg_e"].to_numpy()})
+        pred = _predict(model, meta, meta["feature_set"], frame)
+        y = jt[CFG.TARGET].to_numpy(float)
+        out.append({"dlat": dlat, "dlon": dlon, "lat": lat, "lon": lon, "chosen": dlat == 0 and dlon == 0,
+                    "gt_mae": g["mae"], "gt_bias": g["bias"], "gt_r": g["r"],
+                    "tier2_mae_test": float(np.mean(np.abs(y - pred))), "n_test": len(y)})
+        log.info("neighbour %+.2f,%+.2f: Gt MAE %.1f, Tier2 MAE %.2f", dlat, dlon, g["mae"], out[-1]["tier2_mae_test"])
+    return out
+
+
 def run(model_name: str) -> dict:
     """Full Tier 2 experiment for one persisted conditional model."""
     from src.clean import load_clean
@@ -185,6 +257,17 @@ def run(model_name: str) -> dict:
     in_dom = (jt["Gt_e"] >= CFG.GT_DOMAIN_MIN).to_numpy()
     sc = scenarios(jt, temp_model)
     y_all = jt[CFG.TARGET].to_numpy(float)
+    # Task 5: corrected ERA5 irradiance (fitted on dev days, evaluated on the same rows)
+    corr = fit_monthly_correction(j)
+    mon_t = jt[CFG.TIME_COL].dt.month.to_numpy()
+    gt_c = apply_correction(jt["Gt_e"], mon_t, corr)
+    est = lambda g, a, w: module_temperature(g, a, w, temp_model)  # noqa: E731
+    t_ = jt[CFG.TIME_COL].to_numpy()
+    sc["S3c_+era5_irradiance_corrected"] = pd.DataFrame({CFG.TIME_COL: t_, "Gt": gt_c, "Tamb": jt["Tamb_hm"],
+                                                         "WS": jt["WS_hm"],
+                                                         "Temp_Mid_avg": est(gt_c, jt["Tamb_hm"], jt["WS_hm"])})
+    sc["S4c_tier2_corrected"] = pd.DataFrame({CFG.TIME_COL: t_, "Gt": gt_c, "Tamb": jt["Tamb_e"], "WS": jt["WS_e"],
+                                              "Temp_Mid_avg": est(gt_c, jt["Tamb_e"], jt["WS_e"])})
     preds = {k: _predict(model, meta, fs, f) for k, f in sc.items()}
 
     def metrics(mask: np.ndarray) -> dict:
@@ -205,6 +288,11 @@ def run(model_name: str) -> dict:
         v["degradation_factor"] = v["S4_tier2_full_era5"]["mae"] / base
         v["share_of_gap_pct"] = {b: 100 * v[b]["increment_mae"] / (v["S4_tier2_full_era5"]["mae"] - base)
                                  for b in order[1:]}
+        gap = v["S4_tier2_full_era5"]["mae"] - base
+        systematic = v["S4_tier2_full_era5"]["mae"] - v["S4c_tier2_corrected"]["mae"]
+        v["partition"] = {"gap_mae": gap, "systematic_mae": systematic, "random_mae": gap - systematic,
+                          "systematic_pct": 100 * systematic / gap, "random_pct": 100 * (gap - systematic) / gap,
+                          "corrected_degradation_factor": v["S4c_tier2_corrected"]["mae"] / base}
 
     # stratified Tier 2 (full ERA5) on held-out days, strata by MEASURED conditions
     m = sets["test_days"]
@@ -213,8 +301,18 @@ def run(model_name: str) -> dict:
     # per-regime reliability for expected_mae (regime = gridded input Gt)
     all_rel = tier2_reliability(y_all[in_dom], preds["S4_tier2_full_era5"][in_dom], jt.loc[in_dom, "Gt_e"].to_numpy())
     rel = tier2_reliability(y_all[m], preds["S4_tier2_full_era5"][m], jt.loc[m, "Gt_e"].to_numpy(), fallback=all_rel)
+    test_mask = jt["is_test_day"].to_numpy()
+    corr["test_irradiance"] = {
+        "uncorrected": _cmp(jt.loc[test_mask, "Gt_e"].to_numpy(), jt.loc[test_mask, "Gt"].to_numpy()),
+        "corrected": _cmp(gt_c[test_mask], jt.loc[test_mask, "Gt"].to_numpy())}
+    corr["test_rows_corrected_below_domain"] = int((gt_c[test_mask] < CFG.GT_DOMAIN_MIN).sum())
+    corr["caveat"] = ("Correction is for ERA5 REANALYSIS only. It does NOT transfer to the Open-Meteo forecast API "
+                      "and is NOT applied in predict_dayahead. A forecast-specific correction needs its own "
+                      "calibration period (forecasts logged against measured output going forward).")
+    neighbours = neighbour_sensitivity(df, test_days, model, meta, temp_model)
     summary = {
         "model": model_name, "feature_set": fs, "temp_model": temp_model,
+        "bias_correction": corr, "neighbour_sensitivity": neighbours,
         "alignment": "hourly subset: measured samples at whole local hours = ERA5 hour midpoints (UTC+5:30); "
                      "no interpolation of ERA5",
         "n_whole_hour_rows": len(j), "n_scored_rows_all": int(in_dom.sum()), "n_scored_rows_test": int(m.sum()),

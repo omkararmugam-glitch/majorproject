@@ -37,3 +37,25 @@ def test_climatology_baseline_is_fitted_per_fold_not_globally(cleaned):
         assert not {m for m, _ in est.cell_} - train_months
         est.predict(X.iloc[va])
         assert est.diagnostics_["lookup_numerator"]["exact_cell"] == 0   # validation month unseen in fit
+
+
+def test_day_blocked_kfold_whole_days_each_validated_once(cleaned):
+    """Conditional CV: whole days only, every dev day validated exactly once, folds span all months."""
+    import pandas as pd
+    from src.splits import day_blocked_kfold, holdout_days
+    df = cleaned[0]
+    dev_idx, _ = holdout_days(df)
+    dev = df.loc[dev_idx].reset_index(drop=True)
+    day = dev[CFG.TIME_COL].dt.normalize()
+    seen = pd.Series(0, index=day.unique())
+    for tr, va in day_blocked_kfold(dev):
+        assert not set(day.iloc[tr]) & set(day.iloc[va])                   # no day split across train/val
+        assert dev[CFG.TIME_COL].iloc[va].dt.month.nunique() >= 10          # stratified across months
+        for d in day.iloc[va].unique():
+            seen[d] += 1
+    assert (seen == 1).all()
+
+
+def test_cv_scheme_is_explicit_per_task():
+    assert CFG.CV_SCHEME_BY_TASK["conditional"] == "day_blocked_kfold"
+    assert CFG.CV_SCHEME_BY_TASK["forecast"] == "expanding_window"

@@ -103,13 +103,13 @@ def test_dayahead_below_domain_is_hard_ood():
     from src.predict import predict_dayahead
     r = predict_dayahead(TOMORROW + pd.Timedelta(hours=5), provider=_StubProvider(), now=NOW)  # Gt = 0
     assert r.in_domain is False and OODReason.GT_BELOW_DOMAIN in r.ood_reasons
-    assert r.expected_mae is None and r.prediction_interval is None
+    assert r.expected_mae is None and r.prediction_interval is None and r.predicted_pmax is None
 
 
 def test_dayahead_weather_failure_returns_result():
     from src.predict import predict_day_profile, predict_dayahead
     r = predict_dayahead(TOMORROW + pd.Timedelta(hours=12), provider=_StubProvider(fail=True), now=NOW)
-    assert r.used_fallback and r.fallback_reason == "weather_unavailable" and math.isnan(r.predicted_pmax)
+    assert r.used_fallback and r.fallback_reason == "weather_unavailable" and r.predicted_pmax is None
     assert r.weather_source is WeatherSource.FORECAST and r.expected_mae is None
     prof = predict_day_profile(TOMORROW, provider=_StubProvider(fail=True), now=NOW)
     assert prof.empty and "EXCLUDES" in prof.attrs["energy"]["excludes"]
@@ -123,12 +123,30 @@ def test_other_location_is_soft_site_extrapolation():
     assert not set(r.ood_reasons) & HARD_OOD_REASONS
 
 
+def test_unvalidated_site_never_reports_lower_error_than_inferred_site():
+    """Same weather at both places: the unvalidated site's expected_mae and interval are >= the site's."""
+    from src.predict import predict_dayahead
+    for hour in (9, 12, 16):
+        t = TOMORROW + pd.Timedelta(hours=hour)
+        home = predict_dayahead(t, provider=_StubProvider(), now=NOW)
+        away = predict_dayahead(t, latitude=26.24, longitude=73.02, provider=_StubProvider(), now=NOW)
+        assert OODReason.SITE_EXTRAPOLATION in away.ood_reasons
+        if home.expected_mae is None:
+            assert away.expected_mae is None
+            continue
+        assert away.expected_mae is not None and away.expected_mae_extrapolated
+        assert away.expected_mae >= home.expected_mae
+        hw = lambda r: (r.prediction_interval[1] - r.prediction_interval[0]) / 2  # noqa: E731
+        assert hw(away) >= hw(home) - 1e-9 or away.prediction_interval[1] >= CFG.PMAX_BOUNDS[1]
+
+
 def test_day_profile_energy_carries_exclusion():
     from src.predict import format_energy, predict_day_profile
     prof = predict_day_profile(TOMORROW, provider=_StubProvider(), now=NOW)
     assert len(prof) == 24
     low = prof["Gt"] < CFG.GT_DOMAIN_MIN
     assert low.any() and not prof.loc[low, "counted_in_energy"].any()
+    assert prof.loc[low, "predicted_pmax"].isna().all()                  # hard OOD rows carry no number
     e = prof.attrs["energy"]
     assert e["wh"] == pytest.approx(prof.loc[prof["counted_in_energy"], "predicted_pmax"].sum())
     assert "100 W/m²" in e["excludes"] and "EXCLUDES" in format_energy(prof)

@@ -25,9 +25,10 @@ def test_expected_mae_three_states_without_raising():
         assert isinstance(r, PredictionResult)
         assert r.in_domain is False and OODReason.GT_BELOW_DOMAIN in r.ood_reasons
         assert r.expected_mae is None and r.prediction_interval is None and not r.expected_mae_extrapolated
-        assert _finite_in_bounds(r)
+        assert r.predicted_pmax is None                       # hard OOD: no number at all
         r = predict_conditional(gt=1600.0, temp_mid_avg=60.0, tamb=40.0, ws=2.0, timestamp=ts)
         assert OODReason.PHYSICALLY_INCONSISTENT in r.ood_reasons and r.expected_mae is None
+        assert r.predicted_pmax is None
         # soft: nearest-regime estimate, flagged as extrapolated
         r = predict_conditional(gt=1500.0, temp_mid_avg=60.0, tamb=40.0, ws=2.0, timestamp=ts)
         assert r.in_domain is False and OODReason.GT_ABOVE_RANGE in r.ood_reasons
@@ -41,8 +42,10 @@ def test_physical_inconsistency_is_hard_and_distinct_from_multivariate():
     r = predict_conditional(1000.0, 35.0, 40.0, 1.0, timestamp=TS)        # module colder than air in sun
     assert OODReason.PHYSICALLY_INCONSISTENT in r.ood_reasons
     assert OODReason.MULTIVARIATE not in r.ood_reasons
+    assert r.predicted_pmax is None and r.prediction_interval is None
     r = predict_conditional(700.0, 75.0, 40.0, 15.0, timestamp=TS)        # hot module, strong wind: possible
     assert r.in_domain is False and set(r.ood_reasons) <= SOFT_OOD_REASONS
+    assert _finite_in_bounds(r) and r.expected_mae_extrapolated           # soft: still a number
 
 
 @skip_if_not_implemented

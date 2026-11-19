@@ -5,20 +5,20 @@ All models evaluated on identical splits. Metrics in watts unless stated. MAPE i
 ## Task A — conditional mapping, feature set `env_time`
 Features (10): `Gt, Temp_Mid_avg, Tamb, WS, temp_delta, gt_x_temp, tod_sin, tod_cos, doy_sin, doy_cos`  
 Dev rows 15228, test rows 2727 on 51 held-out days. test = held-out whole days (stratified by month), trainable (unflagged) rows only.  
-CV: month-blocked expanding window, validation months m3(n=1543), m4(n=1490), m5(n=1578), m6(n=1569), m7(n=454), m8(n=1343), m9(n=1095), m10(n=1438), m11(n=1208), m12(n=1233).  
-Selected for persistence (rule: lowest mean CV MAE): **`random_forest`**. Lowest test MAE: `lightgbm`.
+CV: day-blocked 10-fold (whole days, stratified by month), folds k1(n=1495), k2(n=1569), k3(n=1576), k4(n=1428), k5(n=1578), k6(n=1510), k7(n=1546), k8(n=1543), k9(n=1477), k10(n=1506).  
+Selected for persistence (rule: lowest mean CV MAE): **`gradient_boosting`**. Lowest test MAE: `lightgbm`.
 
 | Rank | Model | CV MAE (mean ± std) | Test MAE | vs best | Test RMSE | Test R² | Test MAPE % (Pmax≥20 W) | Fit s |
 |---:|---|---|---:|---:|---:|---:|---:|---:|
-| 1 | lightgbm | 6.14 ± 1.78 | 4.64 | best | 8.63 | 0.9713 | 5.24 | 0.3 |
-| 2 | xgboost | 6.45 ± 2.01 | 4.66 | +0.5% | 8.61 | 0.9715 | 5.28 | 0.2 |
-| 3 | random_forest | 5.73 ± 1.45 | 4.67 | +0.8% | 8.61 | 0.9715 | 5.31 | 0.7 |
-| 4 | gradient_boosting | 6.19 ± 2.33 | 4.68 | +1.0% | 8.52 | 0.9720 | 5.32 | 6.5 |
-| 5 | mlp | 7.63 ± 2.61 | 5.41 | +16.6% | 8.96 | 0.9691 | 6.64 | 0.6 |
-| 6 | linear | 6.09 ± 2.17 | 5.51 | +18.8% | 8.98 | 0.9689 | 6.56 | 0.0 |
-| 7 | ridge | 6.07 ± 2.17 | 5.52 | +19.0% | 8.99 | 0.9689 | 6.57 | 0.0 |
-| 8 | lasso | 6.04 ± 2.04 | 5.59 | +20.5% | 9.06 | 0.9684 | 6.65 | 0.2 |
-| 9 | mean | 43.95 ± 3.55 | 44.83 | +866.8% | 51.18 | -0.0083 | 67.05 | 0.0 |
+| 1 | lightgbm | 4.63 ± 0.51 | 4.64 | best | 8.63 | 0.9713 | 5.24 | 0.3 |
+| 2 | xgboost | 4.62 ± 0.51 | 4.66 | +0.5% | 8.61 | 0.9715 | 5.28 | 0.3 |
+| 3 | random_forest | 4.67 ± 0.49 | 4.67 | +0.7% | 8.61 | 0.9715 | 5.31 | 0.9 |
+| 4 | gradient_boosting | 4.61 ± 0.51 | 4.68 | +1.0% | 8.52 | 0.9720 | 5.32 | 6.4 |
+| 5 | mlp | 5.17 ± 0.49 | 5.41 | +16.6% | 8.96 | 0.9691 | 6.64 | 0.8 |
+| 6 | linear | 5.40 ± 0.36 | 5.51 | +18.8% | 8.98 | 0.9689 | 6.56 | 0.0 |
+| 7 | ridge | 5.40 ± 0.36 | 5.51 | +18.8% | 8.98 | 0.9689 | 6.56 | 0.0 |
+| 8 | lasso | 5.41 ± 0.36 | 5.51 | +18.8% | 8.99 | 0.9689 | 6.56 | 0.5 |
+| 9 | mean | 44.15 ± 1.31 | 44.83 | +866.8% | 51.18 | -0.0083 | 67.05 | 0.0 |
 
 The best simple model (`linear`) is 18.8% worse than the best (`lightgbm`) on test MAE (threshold for 'competitive': 5%).
 
@@ -30,30 +30,30 @@ Temperature quartile edges come from the dev (training) data. Ramp = |ΔGt| over
 |---|---:|---:|---:|---:|
 | gt:100-300 | 716 | 2.59 | 2.57 | 2.62 |
 | gt:300-600 | 840 | 4.81 | 4.91 | 5.00 |
-| gt:600-900 | 1038 | 5.46 | 5.49 | 5.44 |
+| gt:600-900 | 1038 | 5.46 | 5.49 | 5.43 |
 | gt:900+ | 133 | 8.09 | 7.90 | 7.66 |
-| temp:Q1 (min..34C) | 579 | 3.31 | 3.35 | 3.45 |
+| temp:Q1 (min..34C) | 579 | 3.31 | 3.35 | 3.44 |
 | temp:Q2 (34..43C) | 633 | 3.78 | 3.85 | 3.93 |
 | temp:Q3 (43..51C) | 690 | 5.09 | 5.16 | 5.22 |
 | temp:Q4 (51..maxC) | 825 | 5.84 | 5.79 | 5.64 |
 | tod:afternoon | 938 | 3.77 | 3.83 | 3.93 |
 | tod:midday | 1091 | 6.38 | 6.36 | 6.18 |
-| tod:morning | 698 | 3.08 | 3.13 | 3.31 |
+| tod:morning | 698 | 3.08 | 3.13 | 3.30 |
 | ramp:ramping | 984 | 5.89 | 5.92 | 5.90 |
-| ramp:stable | 1523 | 4.05 | 4.05 | 4.10 |
+| ramp:stable | 1523 | 4.05 | 4.05 | 4.09 |
 | ramp:unknown | 220 | 3.08 | 3.24 | 3.17 |
 | month:01 | 207 | 5.33 | 5.26 | 5.15 |
 | month:02 | 220 | 6.77 | 7.36 | 7.07 |
-| month:03 | 288 | 4.58 | 4.62 | 4.71 |
+| month:03 | 288 | 4.58 | 4.62 | 4.70 |
 | month:04 | 233 | 3.71 | 3.79 | 3.56 |
 | month:05 | 281 | 3.27 | 3.09 | 3.22 |
-| month:06 | 254 | 2.68 | 2.70 | 3.01 |
+| month:06 | 254 | 2.68 | 2.70 | 3.00 |
 | month:07 | 100 | 4.71 | 4.72 | 4.67 |
-| month:08 | 267 | 10.29 | 9.90 | 9.81 |
+| month:08 | 267 | 10.29 | 9.90 | 9.82 |
 | month:09 | 189 | 4.47 | 4.75 | 4.58 |
 | month:10 | 292 | 3.09 | 3.19 | 3.24 |
-| month:11 | 188 | 4.06 | 4.16 | 4.05 |
-| month:12 | 208 | 2.58 | 2.45 | 2.91 |
+| month:11 | 188 | 4.06 | 4.16 | 4.04 |
+| month:12 | 208 | 2.58 | 2.45 | 2.90 |
 
 ### Stratified test RMSE (W) — top 3
 
@@ -61,51 +61,51 @@ Temperature quartile edges come from the dev (training) data. Ramp = |ΔGt| over
 |---|---:|---:|---:|---:|
 | gt:100-300 | 716 | 4.04 | 4.01 | 4.13 |
 | gt:300-600 | 840 | 8.58 | 8.60 | 8.70 |
-| gt:600-900 | 1038 | 10.00 | 9.97 | 9.86 |
-| gt:900+ | 133 | 13.90 | 13.76 | 13.85 |
-| temp:Q1 (min..34C) | 579 | 5.82 | 5.84 | 5.94 |
-| temp:Q2 (34..43C) | 633 | 6.28 | 6.32 | 6.56 |
+| gt:600-900 | 1038 | 10.00 | 9.97 | 9.85 |
+| gt:900+ | 133 | 13.90 | 13.76 | 13.86 |
+| temp:Q1 (min..34C) | 579 | 5.82 | 5.84 | 5.93 |
+| temp:Q2 (34..43C) | 633 | 6.28 | 6.32 | 6.55 |
 | temp:Q3 (43..51C) | 690 | 9.76 | 9.74 | 9.77 |
 | temp:Q4 (51..maxC) | 825 | 10.61 | 10.53 | 10.37 |
 | tod:afternoon | 938 | 6.80 | 6.84 | 7.00 |
-| tod:midday | 1091 | 11.28 | 11.19 | 11.08 |
-| tod:morning | 698 | 5.48 | 5.55 | 5.67 |
+| tod:midday | 1091 | 11.28 | 11.19 | 11.07 |
+| tod:morning | 698 | 5.48 | 5.55 | 5.66 |
 | ramp:ramping | 984 | 10.68 | 10.70 | 10.55 |
 | ramp:stable | 1523 | 7.28 | 7.19 | 7.35 |
 | ramp:unknown | 220 | 6.81 | 6.97 | 6.84 |
 | month:01 | 207 | 8.98 | 8.83 | 8.99 |
-| month:02 | 220 | 11.49 | 11.88 | 11.78 |
-| month:03 | 288 | 8.13 | 8.26 | 8.35 |
+| month:02 | 220 | 11.49 | 11.88 | 11.77 |
+| month:03 | 288 | 8.13 | 8.26 | 8.34 |
 | month:04 | 233 | 7.23 | 7.21 | 6.94 |
 | month:05 | 281 | 5.78 | 5.63 | 5.74 |
-| month:06 | 254 | 4.57 | 4.60 | 4.93 |
+| month:06 | 254 | 4.57 | 4.60 | 4.92 |
 | month:07 | 100 | 8.43 | 8.48 | 8.49 |
-| month:08 | 267 | 16.76 | 16.37 | 16.23 |
+| month:08 | 267 | 16.76 | 16.37 | 16.24 |
 | month:09 | 189 | 8.01 | 8.22 | 8.28 |
 | month:10 | 292 | 4.57 | 4.76 | 4.76 |
-| month:11 | 188 | 6.78 | 6.64 | 6.63 |
+| month:11 | 188 | 6.78 | 6.64 | 6.62 |
 | month:12 | 208 | 3.44 | 3.36 | 3.68 |
 
-### Prediction interval — `random_forest`
-Split-conformal, α = 0.1, half-widths from out-of-fold CV residuals per Gt regime: global: ±11.47 W, 100-300: ±6.55 W, 300-600: ±12.39 W, 600-900: ±13.29 W, 900+: ±17.99 W. Empirical test coverage 0.912 (target 0.90), mean width 22.94 W.
+### Prediction interval — `gradient_boosting`
+Split-conformal, α = 0.1, half-widths from out-of-fold CV residuals per Gt regime: global: ±9.83 W, 100-300: ±5.67 W, 300-600: ±12.50 W, 600-900: ±11.05 W, 900+: ±14.67 W. Empirical test coverage 0.901 (target 0.90), mean width 20.52 W.
 
 ## Task A — conditional mapping, feature set `env`
 Features (6): `Gt, Temp_Mid_avg, Tamb, WS, temp_delta, gt_x_temp`  
 Dev rows 15228, test rows 2727 on 51 held-out days. test = held-out whole days (stratified by month), trainable (unflagged) rows only.  
-CV: month-blocked expanding window, validation months m3(n=1543), m4(n=1490), m5(n=1578), m6(n=1569), m7(n=454), m8(n=1343), m9(n=1095), m10(n=1438), m11(n=1208), m12(n=1233).  
-Selected for persistence (rule: lowest mean CV MAE): **`lasso`**. Lowest test MAE: `random_forest`.
+CV: day-blocked 10-fold (whole days, stratified by month), folds k1(n=1495), k2(n=1569), k3(n=1576), k4(n=1428), k5(n=1578), k6(n=1510), k7(n=1546), k8(n=1543), k9(n=1477), k10(n=1506).  
+Selected for persistence (rule: lowest mean CV MAE): **`gradient_boosting`**. Lowest test MAE: `random_forest`.
 
 | Rank | Model | CV MAE (mean ± std) | Test MAE | vs best | Test RMSE | Test R² | Test MAPE % (Pmax≥20 W) | Fit s |
 |---:|---|---|---:|---:|---:|---:|---:|---:|
-| 1 | random_forest | 6.28 ± 1.36 | 5.62 | best | 9.19 | 0.9675 | 6.33 | 0.6 |
-| 2 | lightgbm | 6.73 ± 1.61 | 5.66 | +0.8% | 9.22 | 0.9673 | 6.37 | 0.2 |
-| 3 | xgboost | 6.72 ± 1.63 | 5.68 | +1.2% | 9.23 | 0.9672 | 6.39 | 0.2 |
-| 4 | gradient_boosting | 6.65 ± 1.61 | 5.69 | +1.4% | 9.32 | 0.9666 | 6.38 | 8.0 |
-| 5 | linear | 6.07 ± 1.49 | 5.82 | +3.5% | 9.22 | 0.9673 | 6.81 | 0.0 |
-| 6 | lasso | 6.07 ± 1.48 | 5.82 | +3.5% | 9.22 | 0.9673 | 6.80 | 0.2 |
-| 7 | ridge | 6.07 ± 1.46 | 5.82 | +3.6% | 9.23 | 0.9672 | 6.81 | 0.0 |
-| 8 | mlp | 6.43 ± 1.55 | 6.85 | +21.9% | 10.10 | 0.9608 | 8.45 | 0.6 |
-| 9 | mean | 43.95 ± 3.55 | 44.83 | +697.9% | 51.18 | -0.0083 | 67.05 | 0.0 |
+| 1 | random_forest | 5.55 ± 0.39 | 5.62 | best | 9.19 | 0.9675 | 6.33 | 0.7 |
+| 2 | gradient_boosting | 5.45 ± 0.41 | 5.62 | +0.1% | 9.18 | 0.9675 | 6.37 | 4.8 |
+| 3 | mlp | 5.63 ± 0.41 | 5.65 | +0.5% | 9.21 | 0.9674 | 6.50 | 0.4 |
+| 4 | lightgbm | 5.54 ± 0.41 | 5.66 | +0.8% | 9.22 | 0.9673 | 6.37 | 0.3 |
+| 5 | xgboost | 5.54 ± 0.42 | 5.68 | +1.2% | 9.23 | 0.9672 | 6.39 | 0.2 |
+| 6 | linear | 5.66 ± 0.39 | 5.82 | +3.5% | 9.22 | 0.9673 | 6.81 | 0.0 |
+| 7 | ridge | 5.66 ± 0.39 | 5.82 | +3.5% | 9.22 | 0.9673 | 6.81 | 0.0 |
+| 8 | lasso | 5.66 ± 0.39 | 5.82 | +3.5% | 9.22 | 0.9673 | 6.80 | 0.3 |
+| 9 | mean | 44.15 ± 1.31 | 44.83 | +697.9% | 51.18 | -0.0083 | 67.05 | 0.0 |
 
 **A simple model is competitive:** `linear` is within 3.5% of the best (`random_forest`) on test MAE.
 
@@ -113,86 +113,86 @@ Selected for persistence (rule: lowest mean CV MAE): **`lasso`**. Lowest test MA
 
 Temperature quartile edges come from the dev (training) data. Ramp = |ΔGt| over 30 min > 100 W/m²; `unknown` = t−30 min not observed.
 
-| Stratum | n | random_forest | lightgbm | xgboost |
+| Stratum | n | random_forest | gradient_boosting | mlp |
 |---|---:|---:|---:|---:|
-| gt:100-300 | 716 | 3.11 | 3.18 | 3.16 |
-| gt:300-600 | 840 | 5.92 | 5.77 | 5.87 |
-| gt:600-900 | 1038 | 6.75 | 6.90 | 6.88 |
-| gt:900+ | 133 | 8.40 | 8.72 | 8.74 |
-| temp:Q1 (min..34C) | 579 | 4.11 | 4.16 | 4.11 |
-| temp:Q2 (34..43C) | 633 | 4.58 | 4.59 | 4.61 |
-| temp:Q3 (43..51C) | 690 | 6.04 | 6.03 | 6.11 |
-| temp:Q4 (51..maxC) | 825 | 7.12 | 7.24 | 7.25 |
-| tod:afternoon | 938 | 4.79 | 4.82 | 4.86 |
-| tod:midday | 1091 | 7.35 | 7.45 | 7.46 |
-| tod:morning | 698 | 4.02 | 4.00 | 4.01 |
-| ramp:ramping | 984 | 6.63 | 6.66 | 6.72 |
-| ramp:stable | 1523 | 5.23 | 5.29 | 5.28 |
-| ramp:unknown | 220 | 3.80 | 3.84 | 3.83 |
-| month:01 | 207 | 5.49 | 5.72 | 5.72 |
-| month:02 | 220 | 8.26 | 8.40 | 8.47 |
-| month:03 | 288 | 6.01 | 6.05 | 5.97 |
-| month:04 | 233 | 5.17 | 5.17 | 5.25 |
-| month:05 | 281 | 3.92 | 3.85 | 3.79 |
-| month:06 | 254 | 4.73 | 5.10 | 5.19 |
-| month:07 | 100 | 6.54 | 6.88 | 6.76 |
-| month:08 | 267 | 9.63 | 9.57 | 9.77 |
-| month:09 | 189 | 4.91 | 4.81 | 4.78 |
-| month:10 | 292 | 4.13 | 4.11 | 4.20 |
-| month:11 | 188 | 4.67 | 4.64 | 4.63 |
-| month:12 | 208 | 4.30 | 4.18 | 4.05 |
+| gt:100-300 | 716 | 3.11 | 3.20 | 3.39 |
+| gt:300-600 | 840 | 5.92 | 5.90 | 5.86 |
+| gt:600-900 | 1038 | 6.75 | 6.70 | 6.71 |
+| gt:900+ | 133 | 8.40 | 8.56 | 8.13 |
+| temp:Q1 (min..34C) | 579 | 4.11 | 4.14 | 4.40 |
+| temp:Q2 (34..43C) | 633 | 4.58 | 4.60 | 4.82 |
+| temp:Q3 (43..51C) | 690 | 6.04 | 6.08 | 6.05 |
+| temp:Q4 (51..maxC) | 825 | 7.12 | 7.07 | 6.83 |
+| tod:afternoon | 938 | 4.79 | 4.80 | 5.02 |
+| tod:midday | 1091 | 7.35 | 7.31 | 7.28 |
+| tod:morning | 698 | 4.02 | 4.10 | 3.95 |
+| ramp:ramping | 984 | 6.63 | 6.60 | 6.56 |
+| ramp:stable | 1523 | 5.23 | 5.24 | 5.30 |
+| ramp:unknown | 220 | 3.80 | 3.94 | 3.94 |
+| month:01 | 207 | 5.49 | 5.52 | 5.81 |
+| month:02 | 220 | 8.26 | 8.52 | 8.06 |
+| month:03 | 288 | 6.01 | 5.83 | 6.11 |
+| month:04 | 233 | 5.17 | 5.30 | 4.79 |
+| month:05 | 281 | 3.92 | 3.79 | 3.77 |
+| month:06 | 254 | 4.73 | 5.12 | 4.61 |
+| month:07 | 100 | 6.54 | 6.66 | 6.83 |
+| month:08 | 267 | 9.63 | 9.62 | 9.70 |
+| month:09 | 189 | 4.91 | 4.71 | 4.43 |
+| month:10 | 292 | 4.13 | 4.22 | 3.81 |
+| month:11 | 188 | 4.67 | 4.56 | 3.96 |
+| month:12 | 208 | 4.30 | 3.98 | 6.49 |
 
 ### Stratified test RMSE (W) — top 3
 
-| Stratum | n | random_forest | lightgbm | xgboost |
+| Stratum | n | random_forest | gradient_boosting | mlp |
 |---|---:|---:|---:|---:|
-| gt:100-300 | 716 | 4.51 | 4.56 | 4.54 |
-| gt:300-600 | 840 | 9.35 | 9.20 | 9.30 |
-| gt:600-900 | 1038 | 10.55 | 10.67 | 10.60 |
-| gt:900+ | 133 | 14.19 | 14.49 | 14.57 |
-| temp:Q1 (min..34C) | 579 | 6.44 | 6.51 | 6.46 |
-| temp:Q2 (34..43C) | 633 | 6.96 | 6.90 | 6.94 |
-| temp:Q3 (43..51C) | 690 | 10.18 | 10.19 | 10.32 |
-| temp:Q4 (51..maxC) | 825 | 11.24 | 11.32 | 11.25 |
-| tod:afternoon | 938 | 7.52 | 7.54 | 7.58 |
-| tod:midday | 1091 | 11.77 | 11.84 | 11.82 |
-| tod:morning | 698 | 6.14 | 6.07 | 6.12 |
-| ramp:ramping | 984 | 11.03 | 11.05 | 11.12 |
-| ramp:stable | 1523 | 8.07 | 8.10 | 8.08 |
-| ramp:unknown | 220 | 7.19 | 7.37 | 7.18 |
-| month:01 | 207 | 9.16 | 9.41 | 9.37 |
-| month:02 | 220 | 12.35 | 12.40 | 12.56 |
-| month:03 | 288 | 9.14 | 9.23 | 9.17 |
-| month:04 | 233 | 8.21 | 8.24 | 8.31 |
-| month:05 | 281 | 6.25 | 6.22 | 6.01 |
-| month:06 | 254 | 6.48 | 6.66 | 6.74 |
-| month:07 | 100 | 9.47 | 9.99 | 9.47 |
-| month:08 | 267 | 16.33 | 16.24 | 16.43 |
-| month:09 | 189 | 8.24 | 8.17 | 8.08 |
-| month:10 | 292 | 5.82 | 5.64 | 5.78 |
-| month:11 | 188 | 7.08 | 7.07 | 6.99 |
-| month:12 | 208 | 5.23 | 5.23 | 5.03 |
+| gt:100-300 | 716 | 4.51 | 4.60 | 4.73 |
+| gt:300-600 | 840 | 9.35 | 9.30 | 9.38 |
+| gt:600-900 | 1038 | 10.55 | 10.47 | 10.49 |
+| gt:900+ | 133 | 14.19 | 14.59 | 14.24 |
+| temp:Q1 (min..34C) | 579 | 6.44 | 6.41 | 6.53 |
+| temp:Q2 (34..43C) | 633 | 6.96 | 6.94 | 7.19 |
+| temp:Q3 (43..51C) | 690 | 10.18 | 10.24 | 10.33 |
+| temp:Q4 (51..maxC) | 825 | 11.24 | 11.19 | 11.02 |
+| tod:afternoon | 938 | 7.52 | 7.52 | 7.71 |
+| tod:midday | 1091 | 11.77 | 11.73 | 11.75 |
+| tod:morning | 698 | 6.14 | 6.19 | 5.97 |
+| ramp:ramping | 984 | 11.03 | 11.04 | 11.02 |
+| ramp:stable | 1523 | 8.07 | 8.02 | 8.08 |
+| ramp:unknown | 220 | 7.19 | 7.43 | 7.48 |
+| month:01 | 207 | 9.16 | 9.12 | 9.28 |
+| month:02 | 220 | 12.35 | 12.46 | 12.26 |
+| month:03 | 288 | 9.14 | 9.08 | 9.43 |
+| month:04 | 233 | 8.21 | 8.34 | 7.89 |
+| month:05 | 281 | 6.25 | 6.06 | 6.10 |
+| month:06 | 254 | 6.48 | 6.66 | 6.30 |
+| month:07 | 100 | 9.47 | 9.25 | 9.33 |
+| month:08 | 267 | 16.33 | 16.40 | 16.30 |
+| month:09 | 189 | 8.24 | 8.19 | 7.95 |
+| month:10 | 292 | 5.82 | 5.90 | 5.57 |
+| month:11 | 188 | 7.08 | 6.99 | 6.54 |
+| month:12 | 208 | 5.23 | 4.74 | 7.28 |
 
-### Prediction interval — `lasso`
-Split-conformal, α = 0.1, half-widths from out-of-fold CV residuals per Gt regime: global: ±11.33 W, 100-300: ±7.23 W, 300-600: ±12.23 W, 600-900: ±13.17 W, 900+: ±14.04 W. Empirical test coverage 0.902 (target 0.90), mean width 22.72 W.
+### Prediction interval — `gradient_boosting`
+Split-conformal, α = 0.1, half-widths from out-of-fold CV residuals per Gt regime: global: ±11.44 W, 100-300: ±6.49 W, 300-600: ±13.01 W, 600-900: ±13.23 W, 900+: ±14.44 W. Empirical test coverage 0.898 (target 0.90), mean width 22.91 W.
 
 ## Task A — conditional mapping, feature set `env_solar`
 Features (13): `Gt, Temp_Mid_avg, Tamb, WS, temp_delta, gt_x_temp, solar_elevation, solar_azimuth, solar_zenith, airmass, clearsky_ghi, clearsky_poa, clearsky_index`  
 Dev rows 15228, test rows 2727 on 51 held-out days. test = held-out whole days (stratified by month), trainable (unflagged) rows only.  
-CV: month-blocked expanding window, validation months m3(n=1543), m4(n=1490), m5(n=1578), m6(n=1569), m7(n=454), m8(n=1343), m9(n=1095), m10(n=1438), m11(n=1208), m12(n=1233).  
-Selected for persistence (rule: lowest mean CV MAE): **`random_forest`**. Lowest test MAE: `random_forest`.
+CV: day-blocked 10-fold (whole days, stratified by month), folds k1(n=1495), k2(n=1569), k3(n=1576), k4(n=1428), k5(n=1578), k6(n=1510), k7(n=1546), k8(n=1543), k9(n=1477), k10(n=1506).  
+Selected for persistence (rule: lowest mean CV MAE): **`xgboost`**. Lowest test MAE: `random_forest`.
 
 | Rank | Model | CV MAE (mean ± std) | Test MAE | vs best | Test RMSE | Test R² | Test MAPE % (Pmax≥20 W) | Fit s |
 |---:|---|---|---:|---:|---:|---:|---:|---:|
-| 1 | random_forest | 5.67 ± 1.18 | 4.85 | best | 8.74 | 0.9706 | 5.43 | 1.6 |
-| 2 | xgboost | 5.96 ± 1.70 | 4.88 | +0.5% | 8.73 | 0.9707 | 5.45 | 0.3 |
-| 3 | lightgbm | 5.75 ± 1.48 | 4.92 | +1.4% | 8.73 | 0.9707 | 5.47 | 0.3 |
-| 4 | mlp | 5.93 ± 1.32 | 4.95 | +2.1% | 8.67 | 0.9710 | 5.61 | 2.1 |
-| 5 | gradient_boosting | 5.78 ± 1.65 | 4.98 | +2.5% | 8.76 | 0.9705 | 5.57 | 11.6 |
-| 6 | linear | 5.88 ± 1.32 | 5.34 | +10.0% | 8.88 | 0.9696 | 6.28 | 0.0 |
-| 7 | lasso | 5.80 ± 1.32 | 5.34 | +10.1% | 8.88 | 0.9696 | 6.29 | 1.3 |
-| 8 | ridge | 5.76 ± 1.31 | 5.35 | +10.3% | 8.89 | 0.9696 | 6.32 | 0.0 |
-| 9 | mean | 43.95 ± 3.55 | 44.83 | +823.5% | 51.18 | -0.0083 | 67.05 | 0.0 |
+| 1 | random_forest | 4.74 ± 0.50 | 4.85 | best | 8.74 | 0.9706 | 5.43 | 1.3 |
+| 2 | xgboost | 4.73 ± 0.50 | 4.88 | +0.5% | 8.73 | 0.9707 | 5.45 | 0.3 |
+| 3 | lightgbm | 4.78 ± 0.53 | 4.92 | +1.4% | 8.73 | 0.9707 | 5.47 | 0.3 |
+| 4 | gradient_boosting | 4.73 ± 0.52 | 4.96 | +2.1% | 8.82 | 0.9701 | 5.49 | 17.9 |
+| 5 | mlp | 4.83 ± 0.47 | 5.10 | +5.0% | 8.76 | 0.9705 | 5.86 | 1.9 |
+| 6 | linear | 5.24 ± 0.42 | 5.34 | +10.0% | 8.88 | 0.9696 | 6.28 | 0.0 |
+| 7 | ridge | 5.24 ± 0.42 | 5.34 | +10.0% | 8.88 | 0.9696 | 6.28 | 0.0 |
+| 8 | lasso | 5.24 ± 0.41 | 5.34 | +10.1% | 8.88 | 0.9696 | 6.29 | 1.3 |
+| 9 | mean | 44.15 ± 1.31 | 44.83 | +823.5% | 51.18 | -0.0083 | 67.05 | 0.0 |
 
 The best simple model (`linear`) is 10.0% worse than the best (`random_forest`) on test MAE (threshold for 'competitive': 5%).
 
@@ -260,26 +260,26 @@ Temperature quartile edges come from the dev (training) data. Ramp = |ΔGt| over
 | month:11 | 188 | 6.82 | 6.67 | 6.83 |
 | month:12 | 208 | 4.10 | 4.07 | 4.16 |
 
-### Prediction interval — `random_forest`
-Split-conformal, α = 0.1, half-widths from out-of-fold CV residuals per Gt regime: global: ±11.37 W, 100-300: ±6.48 W, 300-600: ±12.27 W, 600-900: ±13.30 W, 900+: ±16.56 W. Empirical test coverage 0.913 (target 0.90), mean width 22.70 W.
+### Prediction interval — `xgboost`
+Split-conformal, α = 0.1, half-widths from out-of-fold CV residuals per Gt regime: global: ±10.10 W, 100-300: ±5.57 W, 300-600: ±12.50 W, 600-900: ±11.59 W, 900+: ±14.66 W. Empirical test coverage 0.900 (target 0.90), mean width 20.88 W.
 
 ## Task A — conditional mapping, feature set `env_time_solar`
 Features (17): `Gt, Temp_Mid_avg, Tamb, WS, temp_delta, gt_x_temp, tod_sin, tod_cos, doy_sin, doy_cos, solar_elevation, solar_azimuth, solar_zenith, airmass, clearsky_ghi, clearsky_poa, clearsky_index`  
 Dev rows 15228, test rows 2727 on 51 held-out days. test = held-out whole days (stratified by month), trainable (unflagged) rows only.  
-CV: month-blocked expanding window, validation months m3(n=1543), m4(n=1490), m5(n=1578), m6(n=1569), m7(n=454), m8(n=1343), m9(n=1095), m10(n=1438), m11(n=1208), m12(n=1233).  
-Selected for persistence (rule: lowest mean CV MAE): **`random_forest`**. Lowest test MAE: `xgboost`.
+CV: day-blocked 10-fold (whole days, stratified by month), folds k1(n=1495), k2(n=1569), k3(n=1576), k4(n=1428), k5(n=1578), k6(n=1510), k7(n=1546), k8(n=1543), k9(n=1477), k10(n=1506).  
+Selected for persistence (rule: lowest mean CV MAE): **`gradient_boosting`**. Lowest test MAE: `xgboost`.
 
 | Rank | Model | CV MAE (mean ± std) | Test MAE | vs best | Test RMSE | Test R² | Test MAPE % (Pmax≥20 W) | Fit s |
 |---:|---|---|---:|---:|---:|---:|---:|---:|
-| 1 | xgboost | 6.31 ± 2.03 | 4.65 | best | 8.60 | 0.9715 | 5.21 | 0.3 |
-| 2 | lightgbm | 5.89 ± 1.68 | 4.65 | +0.0% | 8.66 | 0.9711 | 5.21 | 0.3 |
-| 3 | gradient_boosting | 6.38 ± 2.67 | 4.66 | +0.1% | 8.50 | 0.9722 | 5.26 | 13.0 |
-| 4 | random_forest | 5.65 ± 1.41 | 4.68 | +0.7% | 8.61 | 0.9715 | 5.28 | 1.6 |
-| 5 | linear | 6.75 ± 2.68 | 5.09 | +9.5% | 8.76 | 0.9705 | 5.92 | 0.0 |
-| 6 | ridge | 5.90 ± 1.58 | 5.12 | +10.1% | 8.77 | 0.9704 | 6.02 | 0.0 |
-| 7 | lasso | 5.96 ± 1.83 | 5.48 | +17.8% | 8.99 | 0.9689 | 6.56 | 0.4 |
-| 8 | mlp | 7.29 ± 2.69 | 5.55 | +19.4% | 9.03 | 0.9686 | 6.69 | 0.4 |
-| 9 | mean | 43.95 ± 3.55 | 44.83 | +864.1% | 51.18 | -0.0083 | 67.05 | 0.0 |
+| 1 | xgboost | 4.61 ± 0.51 | 4.65 | best | 8.60 | 0.9715 | 5.21 | 0.4 |
+| 2 | lightgbm | 4.60 ± 0.53 | 4.65 | +0.0% | 8.66 | 0.9711 | 5.21 | 0.3 |
+| 3 | gradient_boosting | 4.57 ± 0.51 | 4.66 | +0.1% | 8.50 | 0.9722 | 5.26 | 285.4 |
+| 4 | random_forest | 4.62 ± 0.51 | 4.67 | +0.5% | 8.61 | 0.9715 | 5.28 | 1.4 |
+| 5 | linear | 5.07 ± 0.46 | 5.09 | +9.5% | 8.76 | 0.9705 | 5.92 | 0.0 |
+| 6 | ridge | 5.07 ± 0.46 | 5.09 | +9.5% | 8.76 | 0.9705 | 5.92 | 0.0 |
+| 7 | lasso | 5.09 ± 0.45 | 5.11 | +10.0% | 8.77 | 0.9704 | 5.99 | 2.0 |
+| 8 | mlp | 5.38 ± 0.49 | 5.55 | +19.4% | 9.03 | 0.9686 | 6.69 | 0.4 |
+| 9 | mean | 44.15 ± 1.31 | 44.83 | +864.1% | 51.18 | -0.0083 | 67.05 | 0.0 |
 
 The best simple model (`linear`) is 9.5% worse than the best (`xgboost`) on test MAE (threshold for 'competitive': 5%).
 
@@ -347,8 +347,8 @@ Temperature quartile edges come from the dev (training) data. Ramp = |ΔGt| over
 | month:11 | 188 | 6.41 | 6.45 | 6.61 |
 | month:12 | 208 | 3.46 | 3.64 | 3.49 |
 
-### Prediction interval — `random_forest`
-Split-conformal, α = 0.1, half-widths from out-of-fold CV residuals per Gt regime: global: ±11.34 W, 100-300: ±6.60 W, 300-600: ±12.29 W, 600-900: ±13.19 W, 900+: ±18.68 W. Empirical test coverage 0.915 (target 0.90), mean width 22.90 W.
+### Prediction interval — `gradient_boosting`
+Split-conformal, α = 0.1, half-widths from out-of-fold CV residuals per Gt regime: global: ±9.90 W, 100-300: ±5.50 W, 300-600: ±12.36 W, 600-900: ±11.26 W, 900+: ±13.97 W. Empirical test coverage 0.904 (target 0.90), mean width 20.44 W.
 
 ## Task B summary — skill against the best simple baseline (headline)
 
@@ -680,7 +680,6 @@ Split-conformal α = 0.1, Mondrian by origin Gt regime: global: ±32.85 W, 100-3
 
 | Model | Grid |
 |---|---|
-| mean | none |
 | linear | none |
 | ridge | ridge__alpha in {0.1, 1.0, 10.0, 100.0} |
 | lasso | lasso__alpha in {0.01, 0.1, 1.0} |

@@ -61,7 +61,7 @@ class FeatureVector:
 class PredictionResult:
     """The ONLY thing Part A returns to the outside world.
     Part B consumes this object; do not change its field names."""
-    predicted_pmax: float
+    predicted_pmax: Optional[float]       # None on HARD out-of-domain (and when no prediction exists)
     mode: PredictionMode
     horizon_minutes: int                  # 0 for CONDITIONAL
     inputs: FeatureVector

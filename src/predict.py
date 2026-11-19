@@ -27,8 +27,9 @@ Error estimate — three states (``expected_mae``, ``prediction_interval``,
      regime; ``expected_mae_extrapolated = False``.
   2. Soft OOD only: the same figures for the nearest validated regime are returned,
      with ``expected_mae_extrapolated = True`` — usable, but not validated here.
-  3. Any hard reason: ``expected_mae = None``, ``prediction_interval = None``,
-     ``expected_mae_extrapolated = False`` — no figure exists and none is borrowed.
+  3. Any hard reason: ``predicted_pmax = None``, ``expected_mae = None``,
+     ``prediction_interval = None``, ``expected_mae_extrapolated = False`` — no number is
+     returned at all, so a hard-rejected input cannot be reported by accident.
 
 Conventions:
   * ``ood_reasons == [OODReason.NONE]`` when in domain.
@@ -39,10 +40,16 @@ Conventions:
   * Predictions are clipped to ``CFG.PMAX_BOUNDS``; clipping is noted.
   * ``regime``: "low_irradiance" (< 300), "mid" (300–600), "high_irradiance" (≥ 600 W/m²).
 
-Model variants (extension): the original models (``conditional_env_time``, ``forecast_h{h}``)
-are incumbents. A solar-geometry variant (``env_solar``, ``env_time_solar``,
-``forecast_h{h}_solar``) replaces one only through ``promotion_decision``: lower mean CV MAE
-AND a win on a strict majority of the paired CV folds. Earlier models are kept on disk.
+Model variants (extension): the ACTIVE conditional models are the non-solar ones
+(``conditional_env``, ``conditional_env_time``): the solar variants showed no test gain and
+Gt is already plane-of-array (decision recorded in artifacts/dayahead_extension.md). Each
+forecast horizon uses ``forecast_h{h}_solar`` only if it passes ``promotion_decision``
+(lower mean CV MAE AND a win on a strict majority of paired CV folds). Earlier models are
+kept on disk.
+
+Unvalidated site: when ``site_not_validated`` fires, ``expected_mae`` and the interval are
+floored at the WORST stored Tier 2 band, so an unvalidated location can never look more
+reliable than the inferred site.
 
 Weather source (``weather_source``): ``measured`` for every on-site / user-supplied input,
 ``forecast`` for ``predict_dayahead`` / ``predict_day_profile`` (Open-Meteo forecast).
@@ -129,11 +136,13 @@ def _cv_best(names: list[str]) -> str:
     return promotion_decision(names[0], list(names[1:]))["chosen"]
 
 
+ACTIVE_TIMED_CONDITIONAL = "conditional_env_time"   # non-solar; see module docstring
+
+
 @lru_cache(maxsize=1)
 def timed_conditional_model() -> str:
-    """The time-aware conditional model used when a timestamp is supplied (promotion gate)."""
-    from src.features import TIMED_CONDITIONAL_SETS
-    return _cv_best([f"conditional_{fs}" for fs in TIMED_CONDITIONAL_SETS])
+    """The time-aware conditional model used when a timestamp is supplied (non-solar, by decision)."""
+    return ACTIVE_TIMED_CONDITIONAL
 
 
 @lru_cache(maxsize=None)
@@ -281,8 +290,12 @@ def _reliability(gt: float, pred: float, meta: dict) -> tuple[float, tuple, list
     return float(mae), (max(lo, pred - half), min(hi, pred + half)), [note]
 
 
-def _reliability_tier2(gt: float, pred: float, meta: dict) -> tuple[Optional[float], Optional[tuple], list[str]]:
-    """Tier 2 (ERA5-input) MAE and 90 % absolute-error band for the input's nearest regime."""
+def _reliability_tier2(gt: float, pred: float, meta: dict, site_unvalidated: bool = False
+                       ) -> tuple[Optional[float], Optional[tuple], list[str]]:
+    """Tier 2 (ERA5-input) MAE and 90 % absolute-error band for the input's nearest regime.
+
+    ``site_unvalidated``: floor both at the WORST stored band — an unvalidated location can
+    never carry a smaller error figure than the validated site."""
     t2 = meta.get("tier2")
     if not t2:
         return None, None, ["No Tier 2 figures in the model metadata (run scripts/run_tier2_experiment.py); "
@@ -291,10 +304,20 @@ def _reliability_tier2(gt: float, pred: float, meta: dict) -> tuple[Optional[flo
     fine = _nearest_validated_regime(gt, {"validation_mae_by_regime": rel})
     r = rel[fine]
     lo, hi = CFG.PMAX_BOUNDS
+    mae, half = float(r["mae"]), float(r["q90_abs_error"])
     note = (f"expected_mae is the TIER 2 MAE (model on ERA5 reanalysis inputs, held-out 2010 days) for input Gt "
-            f"regime '{fine}' = {r['mae']:.1f} W; interval = ±{r['q90_abs_error']:.1f} W (90th percentile of "
+            f"regime '{fine}' = {mae:.1f} W; interval = ±{half:.1f} W (90th percentile of "
             "Tier 2 absolute error). Tier 2 is a LOWER BOUND: forecast weather is less accurate than reanalysis.")
-    return float(r["mae"]), (max(lo, pred - r["q90_abs_error"]), min(hi, pred + r["q90_abs_error"])), [note]
+    notes = [note]
+    if site_unvalidated:
+        bands = [v for k, v in rel.items() if k != "global"] or [rel["global"]]
+        worst_mae, worst_half = max(v["mae"] for v in bands), max(v["q90_abs_error"] for v in bands)
+        if not (np.isfinite(worst_mae) and np.isfinite(worst_half)):
+            return None, None, notes + ["Unvalidated site and no finite Tier 2 floor: no error estimate."]
+        mae, half = max(mae, worst_mae), max(half, worst_half)
+        notes.append(f"Unvalidated site: expected_mae and interval FLOORED at the worst Tier 2 band "
+                     f"(MAE {worst_mae:.1f} W, ±{worst_half:.1f} W); the true error there is unknown and likely larger.")
+    return mae, (max(lo, pred - half), min(hi, pred + half)), notes
 
 
 def _finish(raw_pred: float, *, mode: PredictionMode, horizon: int, inputs: FeatureVector, meta: dict,
@@ -306,18 +329,20 @@ def _finish(raw_pred: float, *, mode: PredictionMode, horizon: int, inputs: Feat
     Tier 2 experiment and are always flagged ``expected_mae_extrapolated=True`` when given.
     """
     lo, hi = CFG.PMAX_BOUNDS
+    hard = bool(set(reasons) & HARD_OOD_REASONS)
     pred = float(np.clip(raw_pred, lo, hi)) if np.isfinite(raw_pred) else float("nan")
-    if np.isfinite(raw_pred) and pred != raw_pred:
+    if not hard and np.isfinite(raw_pred) and pred != raw_pred:
         notes.append(f"Raw model output {raw_pred:.2f} W clipped to physical bounds [{lo:g}, {hi:g}] W.")
     head = [f"Model {meta['model_name']} ({meta['task_family']}, {meta.get('feature_set')}), "
             f"selected by {meta.get('selection_rule')}."]
     extrapolated = False
-    if set(reasons) & HARD_OOD_REASONS:
-        exp_mae, interval = None, None
-        notes.append("Hard out-of-domain: expected_mae and prediction_interval are None — the input is outside "
-                     "the validity domain or physically impossible, so no error estimate exists.")
+    if hard:
+        pred, exp_mae, interval = None, None, None
+        notes.append("Hard out-of-domain: predicted_pmax, expected_mae and prediction_interval are None — the "
+                     "input is outside the validity domain or physically impossible, so no number is returned.")
     elif weather_source is not WeatherSource.MEASURED:
-        exp_mae, interval, rel = _reliability_tier2(gt_for_regime, pred, meta)
+        exp_mae, interval, rel = _reliability_tier2(gt_for_regime, pred, meta,
+                                                    site_unvalidated=OODReason.SITE_EXTRAPOLATION in reasons)
         notes += rel
         extrapolated = exp_mae is not None
     else:
@@ -411,7 +436,7 @@ def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int) -> Predicti
                            f"horizon was {p_mae:.2f} W." if p_mae is not None else ""))
         raw = float(origin[CFG.TARGET]) if pd.notna(origin[CFG.TARGET]) else float("nan")
         if not np.isfinite(raw):
-            notes.insert(1, "Pmax(t) is also missing: no forecast can be produced (predicted_pmax is NaN).")
+            notes.insert(1, "Pmax(t) is also missing: no forecast can be produced (predicted_pmax is None).")
         reasons = []
         if not base["Gt"] >= CFG.GT_DOMAIN_MIN:
             reasons.append(OODReason.GT_BELOW_DOMAIN)
@@ -419,8 +444,11 @@ def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int) -> Predicti
                                     ws=base["WS"]):
             reasons.append(OODReason.PHYSICALLY_INCONSISTENT)
         lo, hi = CFG.PMAX_BOUNDS
+        if reasons:
+            notes.append("Hard out-of-domain at the origin: predicted_pmax is None.")
+        value = float(np.clip(raw, lo, hi)) if (np.isfinite(raw) and not reasons) else None
         return PredictionResult(
-            predicted_pmax=float(np.clip(raw, lo, hi)) if np.isfinite(raw) else raw,
+            predicted_pmax=value,
             mode=PredictionMode.FORECAST, horizon_minutes=horizon_minutes, inputs=inputs,
             model_name="persistence", model_version=meta["model_version"], in_domain=False,
             ood_reasons=reasons, expected_mae=None, prediction_interval=None,
@@ -458,8 +486,10 @@ def predict_historical(timestamp: datetime) -> PredictionResult:
     notes = list(base.notes)
     actual = r[CFG.TARGET]
     has_actual = bool(pd.notna(actual))
-    if has_actual:
+    if has_actual and base.predicted_pmax is not None:
         notes.append(f"Observed Pmax = {actual:.0f} W; prediction error = {base.predicted_pmax - actual:+.2f} W.")
+    elif has_actual:
+        notes.append(f"Observed Pmax = {actual:.0f} W; no prediction (hard out-of-domain input).")
     else:
         notes.append("No measured Pmax exists for this timestamp (I-V tracer outage): the value is a model "
                      "reconstruction, not a measurement.")
@@ -527,7 +557,7 @@ def _weather_failure(site: _DayAheadSite, target_utc: pd.Timestamp, lead: int, m
     """Result recording a weather-provider failure (never raised out of predict_*)."""
     nan = float("nan")
     return PredictionResult(
-        predicted_pmax=nan, mode=PredictionMode.FORECAST, horizon_minutes=lead,
+        predicted_pmax=None, mode=PredictionMode.FORECAST, horizon_minutes=lead,
         inputs=FeatureVector(gt=nan, temp_mid_avg=nan, tamb=nan, ws=nan,
                              timestamp=site.site_clock(site.tau(target_utc)).to_pydatetime()),
         model_name="none", model_version=model_version, in_domain=False, ood_reasons=[],
@@ -587,9 +617,10 @@ def predict_dayahead(target_datetime, latitude: Optional[float] = None, longitud
 
     Returns ``mode=FORECAST``, ``weather_source="forecast"``, ``horizon_minutes`` = lead time
     from now. ``expected_mae`` comes from the Tier 2 per-regime figures with
-    ``expected_mae_extrapolated=True`` (Tier 2 is a lower bound). Forecast Gt < 100 W/m²
-    gives ``in_domain=False`` with ``GT_BELOW_DOMAIN`` and no error estimate. A weather
-    failure returns ``used_fallback=True, fallback_reason="weather_unavailable"``.
+    ``expected_mae_extrapolated=True`` (Tier 2 is a lower bound), floored at the worst band
+    for an unvalidated site. Forecast Gt < 100 W/m² gives ``in_domain=False`` with
+    ``GT_BELOW_DOMAIN`` and ``predicted_pmax=None``. A weather failure returns
+    ``used_fallback=True, fallback_reason="weather_unavailable"`` and ``predicted_pmax=None``.
     """
     from src.weather import WeatherUnavailable
     site, name, model, meta, prov = _dayahead_setup(latitude, longitude, tilt, azimuth, provider)
@@ -649,7 +680,7 @@ def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optio
         rows.append({"time": res.inputs.timestamp, "Gt": res.inputs.gt, "Tamb": res.inputs.tamb, "WS": res.inputs.ws,
                      "Temp_Mid_avg": res.inputs.temp_mid_avg,
                      # hard out-of-domain hours (night, Gt < 100) carry no usable prediction
-                     "predicted_pmax": float("nan") if hard else res.predicted_pmax,
+                     "predicted_pmax": float("nan") if res.predicted_pmax is None else res.predicted_pmax,
                      "in_domain": res.in_domain, "ood_reasons": "|".join(x.value for x in res.ood_reasons),
                      "expected_mae": res.expected_mae, "interval_low": lo, "interval_high": hi,
                      "lead_minutes": lead, "counted_in_energy": not hard})

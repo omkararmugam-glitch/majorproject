@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import itertools
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -322,8 +323,32 @@ def report_md(res: dict) -> str:
         "sunlit test rack and ERA5 averages a ~30 km cell.)",
         "",
         "![envelope](figures/site_envelope.png)",
+        "",
+        "## Caveat — coordinate-selection circularity",
+        "",
+        "Stage 3 chose the location partly by MAXIMISING ERA5 agreement with the measured record, and the Tier 2 "
+        "experiment then measures ERA5's error at that same location. Tier 2 is therefore mildly optimistic by "
+        "construction. A second, independent optimism: hours where ERA5 reads sunny but the site measured "
+        "< 100 W/m² cannot be scored (the source file is pre-filtered at Gt ≥ 100).",
     ]
+    t2 = CFG.MODELS_DIR.parent / "results" / "tier2.json"
+    if t2.exists():
+        from src.utils.io import load_json
+        nb = load_json(t2).get("neighbour_sensitivity") or []
+        if nb:
+            lines += ["", "Sensitivity (ERA5 at neighbouring grid points, same geometry; Tier 2 MAE on held-out days):", "",
+                      "| Grid point | ERA5 Gt MAE (W/m²) | r | Tier 2 MAE (W) |", "|---|---|---|---|"]
+            lines += [f"| {n['lat']:.2f}, {n['lon']:.2f}{' (chosen)' if n['chosen'] else ''} | {n['gt_mae']:.1f} | "
+                      f"{n['gt_r']:.3f} | {n['tier2_mae_test']:.2f} |" for n in nb]
+            lines += ["", "Full discussion: `dayahead_extension.md`, section 7."]
     return "\n".join(lines) + "\n"
+
+
+def write_report() -> Path:
+    """Regenerate site_inference.md from the saved JSON (no refit, no network)."""
+    from src.utils.io import load_json
+    INFERENCE_MD.write_text(report_md(load_json(INFERENCE_JSON)), encoding="utf-8")
+    return INFERENCE_MD
 
 
 def run() -> dict:

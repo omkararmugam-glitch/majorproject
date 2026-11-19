@@ -63,3 +63,21 @@ Data: max Tamb 46.79 °C; hottest month by mean daylight Tamb = 5 (37.1 °C); co
 ERA5 at the inferred site: hottest month 5, maximum 2-m temperature 45.0 °C, monthly-mean bias vs daylight Tamb 1.0 °C. A hot pre-monsoon May, a cool dry January and a monsoon irradiance minimum in July–August are the signature of the north-western Indian plains. **Consistent.** (ERA5's 2-m maximum is lower than the station's because the station reads daylight air near a sunlit test rack and ERA5 averages a ~30 km cell.)
 
 ![envelope](figures/site_envelope.png)
+
+## Caveat — coordinate-selection circularity
+
+Stage 3 chose the location partly by MAXIMISING ERA5 agreement with the measured record, and the Tier 2 experiment then measures ERA5's error at that same location. Tier 2 is therefore mildly optimistic by construction. A second, independent optimism: hours where ERA5 reads sunny but the site measured < 100 W/m² cannot be scored (the source file is pre-filtered at Gt ≥ 100).
+
+Sensitivity (ERA5 at neighbouring grid points, same geometry; Tier 2 MAE on held-out days):
+
+| Grid point | ERA5 Gt MAE (W/m²) | r | Tier 2 MAE (W) |
+|---|---|---|---|
+| 28.50, 77.25 (chosen) | 137.9 | 0.790 | 21.88 |
+| 28.25, 77.25 | 138.3 | 0.792 | 21.96 |
+| 28.75, 77.25 | 137.5 | 0.789 | 21.68 |
+| 28.00, 77.25 | 138.3 | 0.791 | 22.33 |
+| 29.00, 77.25 | 138.4 | 0.783 | 21.90 |
+| 28.50, 76.75 | 138.3 | 0.797 | 21.65 |
+| 28.50, 77.75 | 139.4 | 0.782 | 22.18 |
+
+Full discussion: `dayahead_extension.md`, section 7.

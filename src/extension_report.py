@@ -23,48 +23,85 @@ def _run(summary: dict, name: str) -> dict:
 
 
 def conditional_comparison_md() -> str:
-    rows, have = [], {}
-    for fs in COND_SETS:
-        p = RESULTS_DIR / f"conditional_{fs}.json"
-        if p.exists():
-            have[fs] = load_json(p)
+    """Conditional task: day-blocked vs expanding CV side by side, and the active-model decision."""
+    exp_dir = RESULTS_DIR / "cv_expanding"
+    have = {fs: load_json(RESULTS_DIR / f"conditional_{fs}.json") for fs in COND_SETS
+            if (RESULTS_DIR / f"conditional_{fs}.json").exists()}
+    old = {fs: load_json(exp_dir / f"conditional_{fs}.json") for fs in COND_SETS
+           if (exp_dir / f"conditional_{fs}.json").exists()}
     if not have:
         return ""
-    ref = have.get("env_time")
-    ref_test = _run(ref, ref["selected_model"])["result"]["mae"] if ref else None
+    out = ["## Task 2a — conditional model: CV scheme and solar-geometry features", "",
+           "**CV scheme per task** (`CFG.CV_SCHEME_BY_TASK`): the conditional task now uses **day-blocked "
+           f"{CFG.CV_KFOLD_SPLITS}-fold CV** (whole days, stratified by month — the same construction as the "
+           "hold-out). Its deployment question, \"what is Pmax at these conditions?\", is interpolation inside the "
+           "operating envelope. The earlier month-blocked expanding-window CV (train months 1..k, validate k+1) "
+           "forces extrapolation to unseen temperatures, which trees cannot do and linear models can, so it "
+           "measured a skill the task does not need. The short-horizon forecast keeps expanding-window CV: there "
+           "the deployment task genuinely is \"trained on the past, predict forward\".", ""]
     for fs, s in have.items():
-        sel = _run(s, s["selected_model"])
-        bt = _run(s, s["best_on_test"])
-        rows.append(f"| `{fs}` | {len(s['features'])} | {sel['name']} | {_f(sel['cv_mae'])} ± {_f(sel['cv_std'])} | "
-                    f"{_f(sel['result']['mae'])} | {_f(sel['result']['r2'], 4)} | {bt['name']} ({_f(bt['result']['mae'])}) | "
-                    + (f"{100 * (sel['result']['mae'] / ref_test - 1):+.1f} %" if ref_test else "-") + " |")
-    from src.features import TIMED_CONDITIONAL_SETS
-    from src.predict import promotion_decision
-    dec = promotion_decision("conditional_env_time", [f"conditional_{fs}" for fs in TIMED_CONDITIONAL_SETS[1:]])
-    gate = [f"| `{c}` | {_f(v['cv_mae'], 3)} | {v['folds_won']}/{v['n_folds']} | "
-            f"{'yes' if v['promoted_eligible'] else 'no'} |" for c, v in dec["challengers"].items()]
-    return "\n".join([
-        "## Task 2a — conditional model with solar-geometry features",
-        "",
-        "Identical whole-day hold-out and month-blocked rolling-origin CV as Task A (the protocol already in "
-        "use; the brief's \"day-blocked K-fold\" refers to the same day-blocked splitting). Previous models are "
-        "kept; nothing was overwritten. New features: solar elevation/azimuth/zenith, air mass, clear-sky GHI "
-        "and POA, and clearsky_index = Gt / clear-sky POA (denominator floored at "
-        f"{CFG.CLEARSKY_MIN_W:g} W/m², clipped to {CFG.CLEARSKY_INDEX_CLIP}).",
-        "",
-        "| Feature set | # features | CV-selected model | CV MAE | Test MAE | Test R² | Best on test | vs env_time test MAE |",
-        "|---|---|---|---|---|---|---|---|",
-        *rows,
-        "",
-        f"**Promotion gate** ({dec['rule']}; the test set is never used). Incumbent `conditional_env_time`, "
-        f"CV MAE {dec['incumbent_cv_mae']:.3f}:",
-        "",
-        "| Challenger | CV MAE | Paired folds won | Promoted? |",
-        "|---|---|---|---|",
-        *gate,
-        "",
-        f"**Time-aware model used by `predict_conditional(timestamp=…)` and day-ahead: `{dec['chosen']}`.**",
-    ])
+        o = old.get(fs)
+        ranked = sorted((r for r in s["runs"] if r["name"] != "mean"), key=lambda r: r["cv_mae"])
+        top = ranked[:3]
+        old_runs = {r["name"]: r for r in o["runs"]} if o else {}
+        old_rank = ({r["name"]: i + 1 for i, r in enumerate(sorted((r for r in o["runs"] if r["name"] != "mean"),
+                                                                     key=lambda r: r["cv_mae"]))} if o else {})
+        out += [f"### `{fs}` ({len(s['features'])} features)", "",
+                "| Model | Day-blocked CV MAE (rank) | Expanding-window CV MAE (rank) | Test MAE |",
+                "|---|---|---|---|"]
+        for i, r in enumerate(top):
+            orr = old_runs.get(r["name"])
+            out.append(f"| {r['name']} | {_f(r['cv_mae'])} ± {_f(r['cv_std'])} ({i + 1}) | "
+                       + (f"{_f(orr['cv_mae'])} ± {_f(orr['cv_std'])} ({old_rank[r['name']]})" if orr else "-")
+                       + f" | {_f(r['result']['mae'])} |")
+        sel_old = o["selected_model"] if o else None
+        out += ["", f"Selected: **`{s['selected_model']}`** under day-blocked CV"
+                + (f"; `{sel_old}` under expanding-window CV" if sel_old else "")
+                + ("" if not sel_old else (" — **ranking unchanged at the top**." if sel_old == s["selected_model"]
+                                           else " — **the selection changes**.")), ""]
+    # correlation of CV with test under each scheme (does CV track the test set?)
+    import numpy as np
+
+    def cv_test_corr(sums):
+        pairs = [(r["cv_mae"], r["result"]["mae"]) for s in sums.values() for r in s["runs"] if r["name"] != "mean"]
+        a = np.array(pairs)
+        return float(np.corrcoef(a[:, 0], a[:, 1])[0, 1]), float(np.mean(a[:, 0] - a[:, 1]))
+    if old:
+        rn, bn = cv_test_corr(have)
+        ro, bo = cv_test_corr({k: v for k, v in old.items() if k in have})
+        out += ["**Does CV track the held-out test set?** Across every fitted model and feature set: "
+                f"day-blocked CV vs test MAE r = {rn:.3f} (mean CV − test {bn:+.2f} W); expanding-window r = "
+                f"{ro:.3f} (mean CV − test {bo:+.2f} W). The expanding scheme is pessimistic because each fold "
+                "extrapolates into an unseen month.", ""]
+    # solar decision
+    def sel(s):
+        return next(r for r in s["runs"] if r["name"] == s["selected_model"])
+    rows = []
+    for fs in ("env_time", "env_time_solar", "env_solar"):
+        if fs in have:
+            a = sel(have[fs])
+            b = sel(old[fs]) if fs in old else None
+            rows.append(f"| `{fs}` | {a['name']} {_f(a['cv_mae'])} | "
+                        + (f"{b['name']} {_f(b['cv_mae'])}" if b else "-") + f" | {_f(a['result']['mae'])} |")
+    out += ["### Decision: the active conditional model has NO solar features", "",
+            "| Feature set | Day-blocked CV (selected) | Expanding CV (selected) | Test MAE |", "|---|---|---|---|",
+            *rows, "",
+            (f"Under expanding-window CV the solar variant passed the replacement gate at Checkpoint 5 (CV "
+             f"{sel(old['env_time_solar'])['cv_mae']:.2f} vs {sel(old['env_time'])['cv_mae']:.2f}, 8/10 paired folds) "
+             f"but did not improve the held-out test set ({sel(old['env_time_solar'])['result']['mae']:.2f} vs "
+             f"{sel(old['env_time'])['result']['mae']:.2f} W). "
+             if "env_time_solar" in old and "env_time" in old else "")
+            + (f"Under day-blocked CV the solar variant is again marginally ahead (CV "
+               f"{sel(have['env_time_solar'])['cv_mae']:.2f} vs {sel(have['env_time'])['cv_mae']:.2f} W; test "
+               f"{sel(have['env_time_solar'])['result']['mae']:.2f} vs {sel(have['env_time'])['result']['mae']:.2f} W), "
+               "a gap well inside one fold standard deviation (~0.5 W). "
+               if "env_time_solar" in have and "env_time" in have else "")
+            + "Gt is measured in the plane of the array, "
+            "so solar geometry is already embedded in the measurement, and the variant adds pvlib to the inference "
+            "path for no material gain. **`conditional_env` and `conditional_env_time` (non-solar) are the active "
+            "models**; the solar variants stay on disk for the record. Solar-geometry features are KEPT in the "
+            "short-horizon forecasters (below), where they produced real gains."]
+    return "\n".join(out)
 
 
 def forecast_comparison_md() -> str:
@@ -201,6 +238,71 @@ def tier2_md() -> str:
     for k, v in rel.items():
         lines.append(f"| {k} | {v['n']} | {_f(v['mae'])} | ±{_f(v['q90_abs_error'])} | {v.get('source', 'held-out days')} |")
     lines += ["", f"Tier 1 headline for this model (10-min held-out test set): {_f(s['tier1_headline_mae'])} W."]
+
+    bc = s.get("bias_correction")
+    if bc:
+        pt = dec["test_days"]["partition"]
+        ti = bc["test_irradiance"]
+        lines += ["", "### 6. Systematic vs random: monthly ERA5 irradiance correction", "",
+                  "> **Caveat — read before quoting.** This correction is fitted to ERA5 *reanalysis*. It does "
+                  "**not** transfer to the Open-Meteo *forecast* API, which runs different models with different "
+                  "biases, and it is **not** applied in `predict_dayahead`. The result is **not** \"day-ahead accuracy "
+                  "improved\": it partitions the Tier 1 → Tier 2 degradation into a part site calibration could "
+                  "remove and a part it could not. A forecast-specific correction needs its own calibration period "
+                  "(forecasts logged against measured output going forward) — future work.", "",
+                  f"Form: **{bc['form']}** per calendar month (12 numbers, not a model), fitted on dev (training) days "
+                  f"only ({bc['n_dev_rows']} whole-hour rows); chosen by dev-day irradiance MAE "
+                  f"({', '.join(f'{k} {v:.1f}' for k, v in bc['dev_mae_by_form'].items())}; uncorrected "
+                  f"{bc['dev_mae_uncorrected']:.1f} W/m²).", "",
+                  "| Month | " + " | ".join(f"{int(m):02d}" for m in bc["params"]) + " |",
+                  "|---|" + "---|" * len(bc["params"]),
+                  ("| ERA5 bias b (W/m²) | " if bc["form"] == "additive" else "| factor r | ")
+                  + " | ".join(f"{v:+.0f}" if bc["form"] == "additive" else f"{v:.2f}" for v in bc["params"].values())
+                  + " |", "",
+                  "Held-out days, irradiance (W/m²):", "",
+                  "| ERA5 irradiance | MAE | Bias | r |", "|---|---|---|---|",
+                  f"| uncorrected | {_f(ti['uncorrected']['mae'], 1)} | {ti['uncorrected']['bias']:+.1f} | "
+                  f"{_f(ti['uncorrected']['r'], 3)} |",
+                  f"| corrected | {_f(ti['corrected']['mae'], 1)} | {ti['corrected']['bias']:+.1f} | "
+                  f"{_f(ti['corrected']['r'], 3)} |", "",
+                  "Held-out days, model (same rows as section 3):", "",
+                  "| Run | MAE | nMAE |", "|---|---|---|"]
+        for k, lab in (("S0_measured", "Tier 1 (measured)"), ("S4_tier2_full_era5", "Tier 2, ERA5 as delivered"),
+                       ("S4c_tier2_corrected", "Tier 2, ERA5 irradiance corrected")):
+            v = dec["test_days"][k]
+            lines.append(f"| {lab} | {_f(v['mae'])} | {_f(v['nmae_pct'], 1)} % |")
+        lines += ["", f"**Partition of the Tier 1 → Tier 2 gap ({pt['gap_mae']:.2f} W, held-out days): systematic "
+                      f"{pt['systematic_mae']:.2f} W ({pt['systematic_pct']:.0f} %) — removable by site calibration; "
+                      f"random {pt['random_mae']:.2f} W ({pt['random_pct']:.0f} %) — irreducible without better input "
+                      f"data.** Degradation factor after correction: {pt['corrected_degradation_factor']:.1f}× "
+                      f"(was {dec['test_days']['degradation_factor']:.1f}×). "
+                      f"{bc['test_rows_corrected_below_domain']} held-out rows fall below 100 W/m² after correction "
+                      "and are kept for comparability. The correction was fitted on the same censored set as Tier 2 "
+                      "(hours the site measured ≥ 100 W/m²)."]
+
+    nb = s.get("neighbour_sensitivity")
+    if nb:
+        ch = next(n for n in nb if n["chosen"])
+        others = [n for n in nb if not n["chosen"]]
+        import numpy as np
+        med_gt = float(np.median([n["gt_mae"] for n in others]))
+        med_t2 = float(np.median([n["tier2_mae_test"] for n in others]))
+        lines += ["", "### 7. Coordinate-selection circularity: sensitivity at neighbouring grid points", "",
+                  "> **Caveat.** The coordinates were selected partly by maximising ERA5 agreement with the measured "
+                  "record, and ERA5's error was then measured at those coordinates, so Tier 2 is mildly optimistic "
+                  "by construction. Independently, hours where ERA5 reads sunny but the site measured < 100 W/m² "
+                  "cannot be scored at all (the source file is pre-filtered), which biases Tier 2 optimistic for a "
+                  "second reason.", "",
+                  "| Grid point | Offset | ERA5 Gt MAE (W/m²) | Bias | r | Tier 2 model MAE, held-out days (W) | n |",
+                  "|---|---|---|---|---|---|---|"]
+        for n in nb:
+            lines.append(f"| {n['lat']:.2f}, {n['lon']:.2f}{' **(chosen)**' if n['chosen'] else ''} | "
+                         f"{n['dlat']:+.2f}°, {n['dlon']:+.2f}° | {_f(n['gt_mae'], 1)} | {n['gt_bias']:+.1f} | "
+                         f"{_f(n['gt_r'], 3)} | {_f(n['tier2_mae_test'])} | {n['n_test']} |")
+        lines += ["", f"Bound on the selection effect: neighbours' median Tier 2 MAE {med_t2:.2f} W vs {ch['tier2_mae_test']:.2f} W "
+                      f"at the chosen point ({med_t2 - ch['tier2_mae_test']:+.2f} W, "
+                      f"{100 * (med_t2 / ch['tier2_mae_test'] - 1):+.1f} %); irradiance MAE {med_gt:.1f} vs "
+                      f"{ch['gt_mae']:.1f} W/m². Worst neighbour: {max(n['tier2_mae_test'] for n in others):.2f} W."]
     return "\n".join(lines)
 
 

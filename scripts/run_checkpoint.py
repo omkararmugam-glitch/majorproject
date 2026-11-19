@@ -103,8 +103,8 @@ def checkpoint_2() -> None:
         print(f"features ({len(s['features'])}): {s['features']}")
         print(f"dev rows {s['n_dev']} | test rows {s['n_test']} on {s['n_test_days']} held-out days "
               f"(stratified by month, unflagged rows)")
-        print("CV folds (validation month: n): "
-              + ", ".join(f"{f['val_month']}:{f['n_val']}" for f in s["folds"]))
+        print(f"CV scheme: {s.get('cv_scheme', 'expanding_window')}; folds (label: n_val): "
+              + ", ".join(f"{f.get('label', f.get('val_month'))}:{f['n_val']}" for f in s["folds"]))
         rows = [{"name": r["name"], "cv_mae": r["cv_mae"], "cv_std": r["cv_std"], "mae": r["result"]["mae"],
                  "rmse": r["result"]["rmse"], "r2": r["result"]["r2"], "mape": r["result"]["mape"],
                  "secs": r["result"]["train_seconds"]} for r in s["runs"]]
@@ -210,7 +210,8 @@ def show_result(title: str, r) -> None:
           if r.prediction_interval else "None")
     mae = f"{r.expected_mae:.2f} W" if r.expected_mae is not None else "None"
     print(f"  mode={r.mode.value} horizon={r.horizon_minutes} model={r.model_name} v{r.model_version}")
-    print(f"  predicted_pmax = {r.predicted_pmax:.2f} W   interval = {iv}   expected_mae = {mae}   "
+    pp = "None (no number on hard OOD)" if r.predicted_pmax is None else f"{r.predicted_pmax:.2f} W"
+    print(f"  predicted_pmax = {pp}   interval = {iv}   expected_mae = {mae}   "
           f"regime = {r.regime}")
     print(f"  in_domain = {r.in_domain}   ood_reasons = {[x.value for x in r.ood_reasons]}")
     gridded = getattr(r, "weather_source", None) is not None and r.weather_source.value != "measured"
@@ -280,7 +281,7 @@ def checkpoint_4() -> None:
         r = run(f"h={h} min from origin {hist[CFG.TIME_COL].iloc[-1]}", predict_forecast, hist, h)
         tgt = day_rows.loc[day_rows[CFG.TIME_COL] == hist[CFG.TIME_COL].iloc[-1] + pd.Timedelta(minutes=h),
                            CFG.TARGET]
-        if r is not None and len(tgt):
+        if r is not None and r.predicted_pmax is not None and len(tgt):
             print(f"    -> observed Pmax(t+h) = {tgt.iloc[0]:.0f} W, error {r.predicted_pmax - tgt.iloc[0]:+.2f} W; "
                   f"plain persistence would have said {hist[CFG.TARGET].iloc[-1]:.0f} W")
     r_fb = run("INSUFFICIENT HISTORY: origin = first sample of the day", predict_forecast, day_rows.iloc[:1], 30)
@@ -338,8 +339,14 @@ def checkpoint_4() -> None:
     print("[PASS] historical: in_sample False/True on held-out/training day; measured_actual_available False "
           "on the outage row")
     lo, hi = CFG.PMAX_BOUNDS
-    assert all(math.isfinite(r.predicted_pmax) and lo <= r.predicted_pmax <= hi for _, r in results)
-    print(f"[PASS] every prediction finite and within PMAX_BOUNDS {CFG.PMAX_BOUNDS}")
+    from src.contracts import HARD_OOD_REASONS
+    for _, r in results:
+        if set(r.ood_reasons) & HARD_OOD_REASONS:
+            assert r.predicted_pmax is None and r.expected_mae is None and r.prediction_interval is None
+        else:
+            assert math.isfinite(r.predicted_pmax) and lo <= r.predicted_pmax <= hi
+    print(f"[PASS] hard OOD -> predicted_pmax None; every other prediction finite and within PMAX_BOUNDS "
+          f"{CFG.PMAX_BOUNDS}")
 
 
 def checkpoint_5() -> None:
@@ -365,16 +372,20 @@ def checkpoint_5() -> None:
     assert CFG.SITE_LATITUDE_DEG == round(site["latitude"], 2) and CFG.ARRAY_TILT_DEG == site["tilt"]
     print("[PASS] config records the inferred site")
 
-    print("\n[2] Solar-geometry features")
-    dec = promotion_decision("conditional_env_time", [f"conditional_{fs}" for fs in TIMED_CONDITIONAL_SETS[1:]])
+    print("\n[2] Conditional CV scheme and solar-geometry features")
+    print(f"  CV scheme per task: {dict(CFG.CV_SCHEME_BY_TASK)}")
     for fs in ("env", "env_time", "env_solar", "env_time_solar"):
         sm = load_json(RESULTS_DIR / f"conditional_{fs}.json")
+        old = RESULTS_DIR / "cv_expanding" / f"conditional_{fs}.json"
+        om = load_json(old) if old.exists() else None
         sel = next(r for r in sm["runs"] if r["name"] == sm["selected_model"])
-        print(f"  conditional_{fs:15s} {sel['name']:18s} CV {sel['cv_mae']:.3f}  test MAE {sel['result']['mae']:.3f}")
-    for c, v in dec["challengers"].items():
-        print(f"  gate {c}: CV {v['cv_mae']:.3f} vs {dec['incumbent_cv_mae']:.3f}, folds {v['folds_won']}/{v['n_folds']}"
-              f" -> {'PROMOTE' if v['promoted_eligible'] else 'keep incumbent'}")
-    print(f"  time-aware model in use: {timed_conditional_model()}")
+        print(f"  conditional_{fs:15s} [{sm.get('cv_scheme')}] {sel['name']:18s} CV {sel['cv_mae']:.3f}  "
+              f"test MAE {sel['result']['mae']:.3f}"
+              + (f"   | expanding-window selected {om['selected_model']}" if om else ""))
+        assert sm.get("cv_scheme") == "day_blocked_kfold"
+    assert timed_conditional_model() == "conditional_env_time"
+    print(f"  ACTIVE time-aware conditional model: {timed_conditional_model()} (non-solar, by decision)")
+    print("[PASS] conditional task uses day-blocked K-fold; active conditional model has no solar features")
     for h in CFG.FORECAST_HORIZONS:
         for suf in ("", "_solar"):
             sm = load_json(RESULTS_DIR / f"forecast_h{h}{suf}.json")
@@ -405,6 +416,15 @@ def checkpoint_5() -> None:
               + (f"  +{inc:.2f} ({d['share_of_gap_pct'][k]:.0f}% of gap)" if inc is not None else ""))
     print(f"  degradation factor Tier2/Tier1 = {d['degradation_factor']:.2f}x; "
           f"{t2['n_excluded_era5_below_domain']} rows excluded (ERA5 Gt < 100)")
+    bc, pt = t2["bias_correction"], d["partition"]
+    print(f"  ERA5 monthly {bc['form']} correction (dev days only): Tier 2 corrected MAE "
+          f"{d['S4c_tier2_corrected']['mae']:.2f} W -> gap {pt['gap_mae']:.2f} W = systematic "
+          f"{pt['systematic_mae']:.2f} ({pt['systematic_pct']:.0f}%) + random {pt['random_mae']:.2f} "
+          f"({pt['random_pct']:.0f}%)")
+    print("  CAVEAT: reanalysis-only; does NOT transfer to the forecast API; NOT applied in predict_dayahead")
+    for n in t2["neighbour_sensitivity"]:
+        print(f"  neighbour {n['lat']:.2f},{n['lon']:.2f}{' (chosen)' if n['chosen'] else '         '} "
+              f"Gt MAE {n['gt_mae']:6.1f}  Tier 2 MAE {n['tier2_mae_test']:5.2f}")
 
     print("\n[6] predict_dayahead (live Open-Meteo forecast)")
     off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)
@@ -421,7 +441,14 @@ def checkpoint_5() -> None:
     if not r1.used_fallback:
         assert r1.expected_mae is None or r1.expected_mae_extrapolated
         assert OODReason.SITE_EXTRAPOLATION in r2.ood_reasons
+        from src.models import load_model
+        rel = load_model(timed_conditional_model())[1]["tier2"]["reliability_by_input_regime"]
+        worst = max(v["mae"] for k, v in rel.items() if k != "global")
+        assert r2.expected_mae is not None and r2.expected_mae >= worst - 1e-9 and r2.expected_mae >= r1.expected_mae
+        print(f"\n[PASS] unvalidated site: expected_mae {r2.expected_mae:.2f} W >= worst Tier 2 band {worst:.2f} W "
+              f">= inferred-site {r1.expected_mae:.2f} W")
         assert r3.in_domain is False and OODReason.GT_BELOW_DOMAIN in r3.ood_reasons and r3.expected_mae is None
+        assert r3.predicted_pmax is None
         print("\n[PASS] weather_source=forecast; Tier 2 expected_mae flagged extrapolated; other site = soft "
               "site_not_validated; forecast Gt < 100 -> in_domain=False, gt_below_100, no estimate")
 

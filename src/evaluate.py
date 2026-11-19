@@ -246,14 +246,18 @@ def conditional_section_md(summary: dict, top_n: int = 3) -> str:
                    f"the best (`{sm['best_model']}`) on test MAE (threshold for 'competitive': "
                    f"{sm['threshold_pct']:.0f}%).")
     c = summary["conformal"]
-    folds = ", ".join(f"m{f['val_month']}(n={f['n_val']})" for f in summary["folds"])
+    folds = ", ".join(f"{f.get('label', 'm%s' % f.get('val_month'))}(n={f['n_val']})" for f in summary["folds"])
     widths = ", ".join(f"{k}: ±{v:.2f} W" for k, v in c["half_width_by_regime"].items())
+    scheme = summary.get("cv_scheme", "expanding_window")
+    cv_line = (f"CV: day-blocked {len(summary['folds'])}-fold (whole days, stratified by month), folds {folds}.  "
+               if scheme == "day_blocked_kfold" else
+               f"CV: month-blocked expanding window, validation months {folds}.  ")
     lines = [
         f"## Task A — conditional mapping, feature set `{summary['feature_set']}`",
         f"Features ({len(summary['features'])}): `{', '.join(summary['features'])}`  ",
         f"Dev rows {summary['n_dev']}, test rows {summary['n_test']} on {summary['n_test_days']} held-out "
         f"days. {summary['test_note']}.  ",
-        f"CV: month-blocked expanding window, validation months {folds}.  ",
+        cv_line,
         f"Selected for persistence (rule: {summary['selection_rule']}): **`{summary['selected_model']}`**. "
         f"Lowest test MAE: `{summary['best_on_test']}`.",
         "", comparison_table_md(rows), "", verdict, "",

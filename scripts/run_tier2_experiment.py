@@ -3,9 +3,11 @@
 Usage:
     python scripts/run_tier2_experiment.py [--model conditional_env_time]
 
-Default model: the time-aware conditional variant selected by CV (the one predict_dayahead uses).
-Writes artifacts/results/tier2.json, adds a ``tier2`` block to that model's sidecar JSON
-(source of day-ahead expected_mae) and regenerates artifacts/dayahead_extension.md.
+Default model: the active time-aware conditional model (non-solar `conditional_env_time`, the one
+predict_dayahead uses).
+Writes artifacts/results/tier2.json (incl. the ERA5 bias-correction partition and the
+neighbouring-grid sensitivity), adds a ``tier2`` block to that model's sidecar JSON (source of
+day-ahead expected_mae; UNcorrected ERA5) and regenerates dayahead_extension.md and site_inference.md.
 """
 import argparse
 
@@ -37,5 +39,7 @@ if __name__ == "__main__":
     try:
         from src.extension_report import write_extension_report
         print("wrote", write_extension_report())
+        from src.site_inference import write_report
+        print("wrote", write_report())
     except ImportError:
         pass

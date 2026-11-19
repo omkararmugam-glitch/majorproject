@@ -1,4 +1,4 @@
-"""Section 12 — model zoo, grid search inside month-blocked CV, persistence.
+"""Section 12 — model zoo, grid search inside CV (scheme per task, CFG.CV_SCHEME_BY_TASK), persistence.
 
 Generic over task: ``compare_models`` takes design matrices + CV folds and is
 reused by Task A (conditional) and Task B (forecast).
@@ -326,7 +326,7 @@ def _fit(est: Any, X: pd.DataFrame, y: pd.Series) -> Any:
 def grid_search_cv(factory: Callable[[], Any], grid: dict, X: pd.DataFrame, y: pd.Series,
                    folds: list[tuple[np.ndarray, np.ndarray]]
                    ) -> tuple[dict, list[float], np.ndarray, list, list]:
-    """Evaluate every grid point on identical month-blocked folds; pick lowest mean MAE.
+    """Evaluate every grid point on identical CV folds; pick lowest mean MAE.
 
     A fresh estimator is cloned and fitted per fold, so anything learned in ``fit``
     (including the baselines' climatology table) comes from that fold's training rows only.
@@ -534,8 +534,7 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
     from src import evaluate as E
     from src.features import (FORECAST_FEATURE_SETS, MAX_LOOKBACK_MIN, build_conditional_matrix,
                               build_forecast_matrix, evaluation_context, forecast_context)
-    from src.splits import (assert_disjoint, assert_no_lag_overlap, holdout_days,
-                            month_blocked_rolling_origin)
+    from src.splits import assert_disjoint, assert_no_lag_overlap, cv_folds, holdout_days
     from src.utils.io import save_json
 
     dev_idx, test_idx = holdout_days(df)          # identical whole-day hold-out for both tasks
@@ -557,9 +556,15 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
     X_dev, y_dev, X_test, y_test = X.loc[dev], y.loc[dev], X.loc[test], y.loc[test]
     ctx_dev, ctx_test = ctx.loc[dev], ctx.loc[test]
     temp_edges = list(np.quantile(ctx_dev["Temp_Mid_avg"], [0.25, 0.5, 0.75]))
-    folds = list(month_blocked_rolling_origin(ctx_dev))
-    fold_info = [{"val_month": int(ctx_dev[CFG.TIME_COL].dt.month.iloc[va[0]]), "n_train": len(tr),
-                  "n_val": len(va)} for tr, va in folds]
+    cv_scheme = CFG.CV_SCHEME_BY_TASK[task]
+    folds = cv_folds(task, ctx_dev)
+    if cv_scheme == "expanding_window":
+        fold_info = [{"val_month": int(ctx_dev[CFG.TIME_COL].dt.month.iloc[va[0]]),
+                      "label": f"m{int(ctx_dev[CFG.TIME_COL].dt.month.iloc[va[0]])}", "n_train": len(tr),
+                      "n_val": len(va)} for tr, va in folds]
+    else:
+        fold_info = [{"label": f"k{i + 1}", "n_val_days": int(ctx_dev[CFG.TIME_COL].iloc[va].dt.normalize().nunique()),
+                      "n_train": len(tr), "n_val": len(va)} for i, (tr, va) in enumerate(folds)]
     log.info("%s: %d features, dev=%d test=%d, %d folds", tag, len(names),
              len(dev), len(test), len(folds))
 
@@ -580,6 +585,7 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
                           features=names, X_train=X_dev, y_dev=y_dev, gt_dev=gt_dev, conformal=qs,
                           coverage=cov, extra={"mahalanobis": mahalanobis_reference(X_dev, tuple(maha_cols)),
                                                "selection_rule": "lowest mean CV MAE",
+                                               "cv_scheme": cv_scheme,
                                                "max_lookback_minutes": MAX_LOOKBACK_MIN if task == "forecast" else 0})
     save_model(best.estimator, meta, tag)
 
@@ -616,7 +622,7 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
         "test_note": "test = held-out whole days (stratified by month), trainable (unflagged) rows only",
         "vs_baselines": vs_baselines, "baseline_diagnostics": baseline_diag, "censoring": censoring,
         "selection_pool": "fitted models only (baselines excluded)",
-        "folds": fold_info, "temp_quartile_edges": temp_edges, "search_space": search_space(task),
+        "cv_scheme": cv_scheme, "folds": fold_info, "temp_quartile_edges": temp_edges, "search_space": search_space(task),
         "selected_model": best.name, "selection_rule": "lowest mean CV MAE",
         "best_on_test": min((r for r in runs if r.name not in BASELINE_MODELS), key=lambda r: r.result.mae).name,
         "simple_model": _simple_model_statement(runs), "conformal": {"half_width_by_regime": qs, **cov},
