@@ -100,3 +100,22 @@ def test_llm_meta_label_on_a_world_claim_is_overridden(monkeypatch):
     c = extract(draft, "Why is output low?", use_llm=True)
     assert c[0].type == "MECHANISTIC" and "meta_rejected" in c[0].classified_by
     assert c[1].type == "META"
+
+
+def test_llm_failure_on_retry_is_an_error_not_an_abstention(monkeypatch):
+    """An API outage during re-synthesis must surface as LLM_UNAVAILABLE, never as A4 (unverifiable claims)."""
+    import src.answer as A
+    from src.synthesize import Draft
+    calls = {"n": 0}
+
+    def fake_synth(question, evidence, feedback=""):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return Draft(sentences=[{"text": "The model predicts 999.0 W.", "evidence_ids": ["M1"]}])
+        return Draft(error="ServerError: 503 UNAVAILABLE")
+    monkeypatch.setattr(A, "synthesize", fake_synth)
+    monkeypatch.setattr(A, "extract", lambda d, q: extract(d, q, use_llm=False))
+    m = Evidence("M1", EvidenceType.MODEL, "Model predicts 162.0 W.", "conditional_env", raw={"predicted_pmax": 162.0})
+    ans = A.answer("What power?", [m])
+    assert ans.retried and ans.status == "error" and ans.abstain_code == "LLM_UNAVAILABLE"
+    assert ans.final_sentences == []

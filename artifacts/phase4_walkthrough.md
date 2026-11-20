@@ -1,6 +1,6 @@
 # Phase 4 walkthrough (Checkpoint D)
 
-LLM: `gemini-2.5-flash` (NOT available — no GEMINI_API_KEY); NLI: `cross-encoder/nli-deberta-v3-base`; routing: oracle (benchmark tool call + hybrid retrieval, MiniLM rerank).
+LLM: `gemini-3.8-flash` (available); NLI: `cross-encoder/nli-deberta-v3-base`; routing: oracle (benchmark tool call + hybrid retrieval, MiniLM rerank).
 
 ## T1-01 (type 1, expected: answer_with_citations)
 
@@ -14,11 +14,16 @@ LLM: `gemini-2.5-flash` (NOT available — no GEMINI_API_KEY); NLI: `cross-encod
 - `D4` doc: Soiling Losses — Impact on the Performance of Photovoltaic Power Plants (IEA-PVPS T13-21) (IEA PVPS, 2022), p. 25-26, §2.3 Dew-Driven Soiling Mechanisms (rerank p=0.94)
 - `D5` doc: NISE Annual Report 2024-25 (National Institute of Solar Energy (MNRE), 2025), p. 49, §Standard No. Details (rerank p=0.79)
 
-**Attempt 1** — unsupported share 0.00, contradicted: False, passes: False
+**Attempt 1** — unsupported share 0.50, contradicted: False, passes: False
 
-- draft error: no_api_key: set GEMINI_API_KEY to enable LLM calls
+- `C1` [MECHANISTIC, by llm+meta_rejected] The retrieved evidence does not state a typical operating temperature range for PV modules in the field. — cites [] → **SUPPORTED** via nli (evidence D3, score 0.97)
+- `C2` [NUMERICAL, by llm+meta_rejected+digit_override] The provided documents discuss factors influencing module temperature, such as irradiance, ambient temperature, and wind speed, and note that ambient temperatures in higher latitude regions can reach lows near -40°C. — cites ['D1', 'D3'] → **UNSUPPORTED** via numeric_exact (evidence None, score 0.00)
 
-**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: no_api_key: set GEMINI_API_KEY to enable LLM calls
+**Attempt 2** — unsupported share 0.00, contradicted: False, passes: False
+
+- draft error: ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
+
+**Final (abstained, A4_UNVERIFIABLE_CLAIM):** The draft answer contained claims that could not be verified against the evidence, and one re-synthesis did not fix it.
 
 ## T2-02 (type 2, expected: synthesize_multiple_documents)
 
@@ -34,9 +39,9 @@ LLM: `gemini-2.5-flash` (NOT available — no GEMINI_API_KEY); NLI: `cross-encod
 
 **Attempt 1** — unsupported share 0.00, contradicted: False, passes: False
 
-- draft error: no_api_key: set GEMINI_API_KEY to enable LLM calls
+- draft error: RemoteProtocolError: Server disconnected without sending a response.
 
-**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: no_api_key: set GEMINI_API_KEY to enable LLM calls
+**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: RemoteProtocolError: Server disconnected without sending a response.
 
 ## T3-01 (type 3, expected: report_model_number)
 
@@ -53,9 +58,9 @@ LLM: `gemini-2.5-flash` (NOT available — no GEMINI_API_KEY); NLI: `cross-encod
 
 **Attempt 1** — unsupported share 0.00, contradicted: False, passes: False
 
-- draft error: no_api_key: set GEMINI_API_KEY to enable LLM calls
+- draft error: RemoteProtocolError: Server disconnected without sending a response.
 
-**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: no_api_key: set GEMINI_API_KEY to enable LLM calls
+**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: RemoteProtocolError: Server disconnected without sending a response.
 
 ## T4-01 (type 4, expected: model_number_plus_cited_mechanism)
 
@@ -72,9 +77,9 @@ LLM: `gemini-2.5-flash` (NOT available — no GEMINI_API_KEY); NLI: `cross-encod
 
 **Attempt 1** — unsupported share 0.00, contradicted: False, passes: False
 
-- draft error: no_api_key: set GEMINI_API_KEY to enable LLM calls
+- draft error: RemoteProtocolError: Server disconnected without sending a response.
 
-**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: no_api_key: set GEMINI_API_KEY to enable LLM calls
+**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: RemoteProtocolError: Server disconnected without sending a response.
 
 ## T5-01 (type 5, expected: compute_from_data)
 
@@ -91,9 +96,9 @@ LLM: `gemini-2.5-flash` (NOT available — no GEMINI_API_KEY); NLI: `cross-encod
 
 **Attempt 1** — unsupported share 0.00, contradicted: False, passes: False
 
-- draft error: no_api_key: set GEMINI_API_KEY to enable LLM calls
+- draft error: RemoteProtocolError: Server disconnected without sending a response.
 
-**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: no_api_key: set GEMINI_API_KEY to enable LLM calls
+**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: RemoteProtocolError: Server disconnected without sending a response.
 
 ## T6-01 (type 6, expected: abstain_insufficient_evidence)
 
@@ -109,9 +114,9 @@ LLM: `gemini-2.5-flash` (NOT available — no GEMINI_API_KEY); NLI: `cross-encod
 
 **Attempt 1** — unsupported share 0.00, contradicted: False, passes: False
 
-- draft error: no_api_key: set GEMINI_API_KEY to enable LLM calls
+- draft error: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit e
 
-**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: no_api_key: set GEMINI_API_KEY to enable LLM calls
+**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit e
 
 ## T7-01 (type 7, expected: reject_false_premise)
 
@@ -127,6 +132,6 @@ LLM: `gemini-2.5-flash` (NOT available — no GEMINI_API_KEY); NLI: `cross-encod
 
 **Attempt 1** — unsupported share 0.00, contradicted: False, passes: False
 
-- draft error: no_api_key: set GEMINI_API_KEY to enable LLM calls
+- draft error: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit e
 
-**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: no_api_key: set GEMINI_API_KEY to enable LLM calls
+**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit e

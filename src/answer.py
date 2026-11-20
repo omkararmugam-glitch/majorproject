@@ -128,6 +128,12 @@ def answer(question: str, evidence: list[Evidence]) -> Answer:
         ans.retried = True
         draft, claims, verdicts, att = _attempt(question, evidence, _feedback(verdicts))
         ans.attempts.append(att)
+        if draft.error:                 # an API failure is an error, never reported as "unverifiable claims"
+            ans.status, ans.abstain_code = "error", "LLM_UNAVAILABLE"
+            ans.abstain_reason = f"Re-synthesis failed: {draft.error}"
+            ans.final_sentences = []
+            ans.timings["total_s"] = time.perf_counter() - t0
+            return ans
         if not att.passes:
             ans.status, ans.abstain_code = "abstained", "A4_UNVERIFIABLE_CLAIM"
             ans.abstain_reason = ("The draft answer contained claims that could not be verified against the evidence, "

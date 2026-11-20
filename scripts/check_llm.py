@@ -76,16 +76,30 @@ def main() -> int:
     model = a.model or (CFG.LLM_MODEL if CFG.LLM_MODEL in names else names[0])
     if a.model is None and CFG.LLM_MODEL not in names:
         print(f"\n[WARN] configured CFG.LLM_MODEL={CFG.LLM_MODEL!r} is NOT available to this key; testing {model!r}")
+    import time
+
     from google.genai import types
-    try:
-        resp = client.models.generate_content(
-            model=model, contents="Reply with exactly the word: ready",
-            config=types.GenerateContentConfig(temperature=0.0, seed=CFG.RANDOM_SEED, max_output_tokens=16))
-    except Exception as exc:
-        print(f"\n[FAIL] test call to {model!r} failed. Exact error:\n       {type(exc).__name__}: {exc}")
-        return 4
+    cfg = types.GenerateContentConfig(            # the PIPELINE's generation settings
+        temperature=0.0, seed=CFG.RANDOM_SEED, max_output_tokens=64,
+        thinking_config=types.ThinkingConfig(thinking_budget=CFG.LLM_THINKING_BUDGET))
+    resp = None
+    for attempt in range(CFG.LLM_RETRIES + 1):
+        try:
+            resp = client.models.generate_content(model=model, contents="Reply with exactly the word: ready", config=cfg)
+            break
+        except Exception as exc:
+            transient = any(s in str(exc) for s in ("429", "503", "500", "UNAVAILABLE", "RESOURCE_EXHAUSTED"))
+            print(f"\n[{'RETRY' if transient and attempt < CFG.LLM_RETRIES else 'FAIL'}] test call to {model!r} "
+                  f"failed. Exact error:\n       {type(exc).__name__}: {exc}")
+            if not (transient and attempt < CFG.LLM_RETRIES):
+                return 4
+            time.sleep(CFG.LLM_RETRY_BACKOFF_S * (attempt + 1))
     um = resp.usage_metadata
-    print(f"\n[OK]   test call to {model!r}")
+    if not (resp.text or "").strip():
+        print(f"\n[FAIL] test call to {model!r} returned an EMPTY response (thinking tokens "
+              f"{getattr(um, 'thoughts_token_count', None)}, output tokens {getattr(um, 'candidates_token_count', None)})")
+        return 5
+    print(f"\n[OK]   test call to {model!r} (thinking_budget={CFG.LLM_THINKING_BUDGET}, as in the pipeline)")
     print(f"       response: {(resp.text or '').strip()!r}")
     print(f"       tokens: prompt {getattr(um, 'prompt_token_count', None)}, output {getattr(um, 'candidates_token_count', None)}, "
           f"thinking {getattr(um, 'thoughts_token_count', None)}, total {getattr(um, 'total_token_count', None)}")
