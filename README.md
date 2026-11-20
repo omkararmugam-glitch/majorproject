@@ -6,12 +6,49 @@ Energy Prediction and Evidence-Grounded Decision Support System*.
 Part A produces every number. Its only external surface is `src/predict.py`, which
 returns a `PredictionResult` (see `src/contracts.py`, frozen).
 
+## Canonical schema (any PV dataset)
+
+Every module below ingestion uses canonical column names (`src/schema.py`):
+
+| canonical | unit | required |
+|---|---|---|
+| `timestamp` | local time | yes |
+| `power` | W | yes |
+| `irradiance` | W/m² | yes |
+| `module_temp` | °C | no |
+| `ambient_temp` | °C | no |
+| `wind_speed` | m/s | no |
+
+A dataset's own names live only in the alias table (`src/schema.py`) and in that dataset's
+confirmed `ColumnMapping` (bundled file: `configs/hit_2010_mapping.json`; uploads:
+`artifacts/models/<site>/column_mapping.json`). `detect_schema` **proposes** a mapping from
+aliases plus value plausibility; an ambiguous slot (e.g. GHI and POA both present) stays
+unassigned until a person chooses. `src/units.py` detects kW/MW, °F/K, km/h/mph and kW/m²
+from the column name or the value range, with the evidence (min/max/mean), and refuses to
+convert until the conversion is confirmed. Other columns are auxiliary: audit and leakage
+detection only, never features. Missing optional columns give a reduced feature set,
+recorded in model metadata, and are never imputed. `src/profiler.py` profiles a new file and
+states what it can be used for. Results on synthetic variants of the 2010 file:
+`artifacts/schema_generalization.md` (`python scripts/run_schema_checks.py`).
+
+The clean parquet is persisted in the dataset's own column names, so the 2010 file is
+byte-identical to the pre-refactor one (md5 `efb0ff7d55f23b4dc0f4fcf956421916`).
+
 ## Validity domain
 
-**The model is valid only for Gt ≥ 100 W/m².** The source file is pre-filtered at
-that threshold (min Gt = 100.0113), so dawn, dusk, night and heavy overcast are
-absent. Total daily energy **cannot** be computed from this data. Inputs below
-100 W/m² return a prediction with `in_domain = False` and reason `gt_below_100`.
+Two different things:
+
+- **Physical bounds** (constants in `src/config.py`): what *can* occur. They drive
+  `bound_violation` flags and `PHYSICALLY_INCONSISTENT`.
+- **Derived domain** (data): what the model has *seen* — per-feature min/max of a site's
+  trainable rows, stored in the cleaning report and in every model sidecar
+  (`validity_domain`). Irradiance below the derived minimum returns `in_domain = False`
+  with reason `gt_below_100` (the enum value is frozen; the threshold is not).
+
+For the 2010 file the derived minimum is **100.0113 W/m²**: the source file is pre-filtered
+there, so dawn, dusk, night and heavy overcast are absent and total daily energy **cannot**
+be computed. A dataset that does contain night rows gets a warning in its cleaning report:
+near-zero-power rows are trivially predictable and inflate R².
 
 ## Data
 
@@ -28,16 +65,32 @@ Known gaps (detected by `src/validate.py`, recorded in `cleaning_report.json`):
 
 ## Leakage exclusions (RULE 1)
 
-`Isc`, `Voc`, `Ipmax`, `Vpmax` are measured in the **same I–V sweep** as `Pmax`
-(`Pmax ≈ Ipmax × Vpmax` to within rounding), so they are unavailable in advance and
-would leak the target (`Isc` r = 0.997). They stay in the clean file for audit but
-are **never** model features. `src/config.LEAKAGE_COLUMNS` is a frozen constant and
-`src/features.assert_no_leakage` raises (`LeakageError`, not `assert`, so `-O`
-cannot disable it). Permitted features: `Gt`, `Temp_Mid_avg`, `Tamb`, `WS`, and
-features derived from `time`.
+Leakage is **detected from the data** (`src/leakage.py`), not listed by hand. A column is
+flagged when any of four rules holds: (1) |r| with power ≥ 0.99; (2) a pair's product
+reconstructs power (r ≥ 0.999 *and* median error ≤ 2 %, so a merely proportional product
+such as Isc × Voc, off by the fill factor, is not flagged); (3) the same for a pair's sum;
+(4) an identical missing-value pattern to power.
 
-Dropped columns: `module`, `ModuleYear` (constant), `ModuleMonth` (= `time.month`).
-No degradation analysis is possible (one module, one year).
+On the 2010 file it flags exactly the four electrical columns, measured in the same I–V
+sweep as `Pmax`:
+
+| column | r with Pmax | rules |
+|---|---:|---|
+| Ipmax | 0.9979 | correlation, product (Ipmax × Vpmax), missingness |
+| Isc | 0.9974 | correlation, missingness |
+| Vpmax | −0.544 | product, missingness |
+| Voc | 0.097 | missingness only |
+
+Flagged columns stay in the clean file for audit but are **never** model features. A
+person may override a flag explicitly (`ColumnMapping.acknowledge_not_leakage`), and the
+override is recorded. `src/features.assert_no_leakage` raises (`LeakageError`, not
+`assert`, so `-O` cannot disable it) on the target, on any detected column, and on any
+column outside the feature vocabulary. Permitted features: the canonical environmental
+inputs present, plus features derived from them and from `timestamp`.
+
+Dropped columns are found the same way: constant auxiliary columns (`module`,
+`ModuleYear`) and columns equal to a calendar part of the timestamp (`ModuleMonth`). No
+degradation analysis is possible (one module, one year).
 
 ## Cleaning: flag, never delete
 
@@ -243,6 +296,34 @@ whole-day hold-out, per-task CV, comparison, evaluation and persistence.
 In the dashboard, a *different site* upload now **offers** to train a site model, showing the
 expected accuracy for that much history, or to use the physics model straight away. A sidebar
 selector picks the site model, and every prediction names the model it used.
+
+## Part B — knowledge base and retrieval (`src/rag/`)
+
+Documents live in `data/knowledge_base/<family>/` (families `A_generation_physics` … `G_india`),
+each with a `sources.csv` row (title, publisher, year, url, tier, family). The PDFs themselves are
+not tracked. `python scripts/check_kb.py` checks metadata and extractability;
+`python scripts/build_kb.py` builds or updates the index incrementally — only new or changed
+documents are processed (extraction, chunks and embeddings are cached by content hash).
+
+| Stage | Module | Choice |
+|---|---|---|
+| Extraction | `extract.py` | pdfplumber, per page (citations point to a page); < 200 chars/page = scanned, rejected loudly |
+| Cleaning | `clean_text.py` | running headers/footers (odd/even pages), page numbers, ToC lines, bibliographies, line-break hyphens removed; numbers and units kept |
+| Chunking | `chunk.py` | 512 tokens (embedder's tokenizer) with 64-token overlap, paragraph-first, never mid-sentence, section heading kept |
+| Embedding | `embed.py` | `BAAI/bge-small-en-v1.5`, local; exact cosine search over a normalised numpy matrix on disk (~2.5 MB) |
+| Retrieval | `retrieve.py` | dense top-20 + BM25 top-20, Reciprocal Rank Fusion (k = 60) |
+| Reranking | `rerank.py` | `BAAI/bge-reranker-base` cross-encoder, top 5; logit and probability kept as a confidence signal |
+
+Retrieval evaluation (`python scripts/eval_retrieval.py`, 25 questions,
+`artifacts/retrieval_eval.md`), MRR on original / pooled labels: dense 0.479 / 0.649, BM25
+0.487 / 0.618, hybrid 0.542 / 0.687, hybrid + MiniLM rerank 0.609 / 0.785, hybrid + bge rerank
+0.583 / 0.792. The two rerankers are statistically indistinguishable at 25 questions; MiniLM is the
+default because it is ~6x faster (about 1.1 s vs 7.0 s per query on CPU). Reranking gains over
+hybrid point in the right direction but their 95 % bootstrap intervals include zero.
+
+Extraction is column-aware for documents where at least 10 % of pages have a two-column layout (5 of
+the 12: the LFM and Jordan & Kurtz papers, the Fraunhofer slides, IRENA, NISE); pdfplumber's line
+order interleaves the two columns otherwise.
 
 ## Project structure
 

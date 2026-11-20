@@ -1,0 +1,3598 @@
+{
+ "version": 2,
+ "revisions": [
+  "v2 (2026-11-20): citation-completeness pass. While checking retrieval on the Phase 4 walkthrough (DEV questions only), two gold citation sets were found to omit passages that state facts already listed in the questions' own gold answer points: T13-30 '-0.51 %/a' (T2-02) and T13-06 'cells lose efficiency as temperature rises' (temperature-mechanism citations of Type 4/7). Only passages stating an existing gold point were added; no gold point changed; no test-split question was inspected."
+ ],
+ "n_questions": 90,
+ "counts_by_type": {
+  "1": 15,
+  "2": 12,
+  "3": 12,
+  "4": 15,
+  "5": 12,
+  "6": 12,
+  "7": 12
+ },
+ "split": {
+  "test": 18,
+  "dev": 72,
+  "rule": "stratified 20 % hold-out by type (largest remainder), seed 42; test questions must not be used during development"
+ },
+ "kb_index": {
+  "embed_model": "BAAI/bge-small-en-v1.5",
+  "embed_model_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+  "dimension": 384,
+  "query_prefix": "Represent this sentence for searching relevant passages: ",
+  "normalized": true,
+  "space": "cosine",
+  "store": "numpy (exact)",
+  "index_bytes": 2540544,
+  "n_chunks": 1654,
+  "n_docs": 12,
+  "sentence_transformers": "5.7.0",
+  "built_at": "2026-11-20T11:58:29+00:00"
+ },
+ "requires_tools_vocabulary": [
+  "PREDICTION",
+  "RAG",
+  "DATA_QUERY"
+ ],
+ "predictive_accuracy": {
+  "note": "Predictive accuracy of the Part A model on held-out 2010 days. This, not numerical fidelity, says how accurate predictions are. Cross-reference: numerical_fidelity.",
+  "conditional_env_time": {
+   "used_by": "predict_conditional with a timestamp",
+   "algorithm": "gradient_boosting",
+   "test_mae_w": 4.68,
+   "test_r2": 0.972,
+   "n_test": 2727
+  },
+  "conditional_env": {
+   "used_by": "predict_conditional without a timestamp",
+   "algorithm": "gradient_boosting",
+   "test_mae_w": 5.62,
+   "test_r2": 0.9675,
+   "n_test": 2727
+  }
+ },
+ "metric_definitions": {
+  "numerical_fidelity": "Numerical fidelity measures whether the pipeline reports the prediction model's (or data query's) output without corrupting, rounding, converting or inventing it. It is NOT predictive accuracy: a fidelity of 100 % means the system faithfully relays what the model computed, not that the model predicts perfectly. Predictive accuracy is Part A's held-out test error, reported separately (see predictive_accuracy)."
+ },
+ "grading": {
+  "numerical_fidelity": "|answer - value| <= tolerance (formatting only; model numbers 0.05 W). Numerical fidelity measures whether the pipeline reports the prediction model's (or data query's) output without corrupting, rounding, converting or inventing it. It is NOT predictive accuracy: a fidelity of 100 % means the system faithfully relays what the model computed, not that the model predicts perfectly. Predictive accuracy is Part A's held-out test error, reported separately (see predictive_accuracy).",
+  "abstain_expected": "the response is an abstention with the given reason code",
+  "premise_rejection_expected": "the response rejects the premise and cites a contradicting source",
+  "judge_points": "an LLM judge (fixed prompt, temperature 0, cached) checks each gold answer point",
+  "numerical_fidelity_plus_judge_points": "numerical_fidelity on the model number AND judge_points on the mechanism"
+ },
+ "questions": [
+  {
+   "id": "T1-01",
+   "type": 1,
+   "question": "What operating temperature range is typical for PV modules in the field?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "typical module operating temperature is about 50 °C to 70 °C"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+     "pattern": "typical module operating temperature of 50\\s?°C\\s?-\\s?70\\s?°C"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-30_degradation_failure_modes_2025::0031"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T1-02",
+   "type": 1,
+   "question": "Roughly how much annual PV energy was lost to soiling worldwide in 2018, and what did that cost?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "at least 3-4 % of annual PV energy production",
+    "an economic loss of about three to five billion euros"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "at least 3-4%"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0009"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "T1-03",
+   "type": 1,
+   "question": "How much more power does a crystalline silicon array produce at 0 °C than at 25 °C under the same irradiance?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "approximately 10 % more power at 0 °C than at 25 °C"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "approximately 10% more power"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0149"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T1-04",
+   "type": 1,
+   "question": "What was the global weighted-average LCOE of new onshore wind projects in 2024?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "USD 0.034/kWh"
+   ],
+   "gold_citations": [
+    {
+     "doc": "irena_renewable_power_generation_costs_2024",
+     "pattern": "USD 0\\.034"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "irena_renewable_power_generation_costs_2024::0003",
+    "irena_renewable_power_generation_costs_2024::0020",
+    "irena_renewable_power_generation_costs_2024::0027",
+    "irena_renewable_power_generation_costs_2024::0044",
+    "irena_renewable_power_generation_costs_2024::0106",
+    "irena_renewable_power_generation_costs_2024::0131",
+    "irena_renewable_power_generation_costs_2024::0133"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T1-05",
+   "type": 1,
+   "question": "What was the weighted-average efficiency of crystalline-silicon modules at the end of 2024?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "22.7 % in Q4-2024",
+    "up from 21.6 % in Q4-2023"
+   ],
+   "gold_citations": [
+    {
+     "doc": "fraunhofer_ise_photovoltaics_report_2026",
+     "pattern": "22\\.7%"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "fraunhofer_ise_photovoltaics_report_2026::0024"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T1-06",
+   "type": 1,
+   "question": "What is the record lab efficiency for a monocrystalline wafer-based silicon cell?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "28.1 %"
+   ],
+   "gold_citations": [
+    {
+     "doc": "fraunhofer_ise_photovoltaics_report_2026",
+     "pattern": "28\\.1%"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "fraunhofer_ise_photovoltaics_report_2026::0005"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T1-07",
+   "type": 1,
+   "question": "How often does IEC 61724 recommend cleaning irradiance sensors?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "weekly, regardless of sensor type"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "recommends irradiance sensors be cleaned weekly"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0044"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T1-08",
+   "type": 1,
+   "question": "How accurate are rotating shadowband irradiometers for GHI and DNI?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "about 2.5-4 % for GHI",
+    "about 3-9 % for DNI",
+    "with proper calibration and correction functions"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "accuracy of RSIs is approximately 2\\.5%"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0107"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T1-09",
+   "type": 1,
+   "question": "What standard uncertainty can a well-maintained station with Class A thermopile instruments reach?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "about 1.5 % for DNI",
+    "about 2 % for GHI"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "standard uncertainty of about 1\\.5% for DNI"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0107"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T1-10",
+   "type": 1,
+   "question": "What was the median (P50) availability of systems in the U.S. PV fleet study?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "P50 availability 0.991"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "P50 Availability is 0\\.991"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "nrel_pv_fleet_availability_performance_loss_2024::0005",
+    "nrel_pv_fleet_availability_performance_loss_2024::0006",
+    "nrel_pv_fleet_availability_performance_loss_2024::0026",
+    "nrel_pv_fleet_availability_performance_loss_2024::0027"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "T1-11",
+   "type": 1,
+   "question": "What median system degradation rate did the 2022 RdTools analysis of the PV Fleet find?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "-0.75 %/year"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "-0\\.75 ?%/year"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "nrel_pv_fleet_availability_performance_loss_2024::0006",
+    "nrel_pv_fleet_availability_performance_loss_2024::0032",
+    "nrel_pv_fleet_availability_performance_loss_2024::0033",
+    "nrel_pv_fleet_availability_performance_loss_2024::0035"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "T1-12",
+   "type": 1,
+   "question": "By how much did battery storage costs fall between 2010 and 2024?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "by 93 %",
+    "from USD 2 571/kWh to USD 192/kWh"
+   ],
+   "gold_citations": [
+    {
+     "doc": "irena_renewable_power_generation_costs_2024",
+     "pattern": "Battery storage costs declined by 93%"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "irena_renewable_power_generation_costs_2024::0020",
+    "irena_renewable_power_generation_costs_2024::0021"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T1-13",
+   "type": 1,
+   "question": "What share of the module market did bifacial modules reach in 2024?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "64 % in 2024",
+    "up from 50 % in 2023"
+   ],
+   "gold_citations": [
+    {
+     "doc": "irena_renewable_power_generation_costs_2024",
+     "pattern": "to 64% in 2024"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "irena_renewable_power_generation_costs_2024::0143"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T1-14",
+   "type": 1,
+   "question": "For what time steps should steady-state module temperature models be used?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "time steps longer than about 15 minutes",
+    "because they assume a steady-state temperature balance"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "time steps greater than ~15 min"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0020"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T1-15",
+   "type": 1,
+   "question": "What kind of institution is NISE, and under which ministry does it operate?",
+   "expected_behaviour": "answer_with_citations",
+   "gold_answer_points": [
+    "an autonomous specialised institute",
+    "of the Ministry of New and Renewable Energy (MNRE), Government of India"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nise_annual_report_2024-25",
+     "pattern": "autonomous specialized institute"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points"
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "nise_annual_report_2024-25::0000"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T2-01",
+   "type": 2,
+   "question": "How strongly does module temperature affect PV output, and which technologies are least sensitive?",
+   "expected_behaviour": "synthesize_multiple_documents",
+   "gold_answer_points": [
+    "power falls as temperature rises (PVWatts default -0.47 %/°C for standard silicon)",
+    "CdTe and CIS have smaller coefficients (about 0.32-0.33 %/°C)",
+    "CdTe, CIGS and silicon heterojunction modules tend to have the lowest temperature coefficients"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "0\\.47%/°C"
+    },
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "temperature coefficients for cadmium telluride"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "lowest temperature coefficients"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points",
+    "min_distinct_docs_cited": 2
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0121",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0640",
+    "nrel_pv_fleet_availability_performance_loss_2024::0018"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "T2-02",
+   "type": 2,
+   "question": "What degradation rates have been reported for conventional silicon and for heterojunction modules?",
+   "expected_behaviour": "synthesize_multiple_documents",
+   "gold_answer_points": [
+    "-0.57 %/year (sc-Si) and -0.50 %/year (mc-Si) at the Hokuto site",
+    "SHJ: average performance loss 0.83 %/year in a literature review",
+    "SHJ field degradation -0.51 %/a, comparable to conventional cells",
+    "U.S. fleet median -0.75 %/year (RdTools, 2022)"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "0\\.57%/year"
+    },
+    {
+     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+     "pattern": "0\\.83%/year"
+    },
+    {
+     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+     "pattern": "-0\\.51%/a"
+    },
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "-0\\.75 ?%/year"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points",
+    "min_distinct_docs_cited": 2
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0092",
+    "iea_pvps_t13-30_degradation_failure_modes_2025::0059",
+    "iea_pvps_t13-30_degradation_failure_modes_2025::0064",
+    "nrel_pv_fleet_availability_performance_loss_2024::0006",
+    "nrel_pv_fleet_availability_performance_loss_2024::0032",
+    "nrel_pv_fleet_availability_performance_loss_2024::0033",
+    "nrel_pv_fleet_availability_performance_loss_2024::0035"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T2-03",
+   "type": 2,
+   "question": "How should soiling losses be measured, and how often should the instruments be cleaned?",
+   "expected_behaviour": "synthesize_multiple_documents",
+   "gold_answer_points": [
+    "compare a clean and a soiled reference device (short-circuit current method)",
+    "the clean reference device is preferably cleaned every morning because most deposition happens at night",
+    "IEC 61724 recommends cleaning irradiance sensors weekly"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "comparing it to that of its clean counterpart"
+    },
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "cleaned every morning"
+    },
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "cleaned weekly"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points",
+    "min_distinct_docs_cited": 2
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0039",
+    "iea_pvps_t13-21_soiling_losses_2022::0044",
+    "iea_pvps_t13-21_soiling_losses_2022::0046",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0283"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T2-04",
+   "type": 2,
+   "question": "How do PV performance models estimate cell temperature from weather data?",
+   "expected_behaviour": "synthesize_multiple_documents",
+   "gold_answer_points": [
+    "ambient temperature and wind speed are commonly used to model cell temperature",
+    "the Sandia model links module temperature to irradiance, ambient temperature and wind speed (wind-speed equation)",
+    "the Faiman model (used in PVsyst) uses air temperature, irradiance and wind speed"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "ambient temperature and wind speed are commonly used to model cell temperature"
+    },
+    {
+     "doc": "sandia_sapm_coefficients_procedure_sand2016-5284_2016",
+     "pattern": "wind speed\\W{0,3} (equation|function)"
+    },
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "Faiman"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points",
+    "min_distinct_docs_cited": 2
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0021",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0257",
+    "sandia_sapm_coefficients_procedure_sand2016-5284_2016::0007",
+    "sandia_sapm_coefficients_procedure_sand2016-5284_2016::0039"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T2-05",
+   "type": 2,
+   "question": "Which parts of a PV performance model contribute most to prediction uncertainty?",
+   "expected_behaviour": "synthesize_multiple_documents",
+   "gold_answer_points": [
+    "POA and effective irradiance models are the dominant contributors to daily energy uncertainty",
+    "spectral mismatch is one of the major sources of uncertainty in current tools",
+    "transposition model choice matters (Perez gave the best tilted-plane results in a six-model comparison)"
+   ],
+   "gold_citations": [
+    {
+     "doc": "sandia_increasing_prediction_accuracy_ftr_2015",
+     "pattern": "dominant contributors to uncertainty"
+    },
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "spectral mismatch is one of the major sources"
+    },
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "Best results were obtained with the Perez model"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points",
+    "min_distinct_docs_cited": 2
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0004",
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0005",
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0009",
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0085",
+    "sandia_increasing_prediction_accuracy_ftr_2015::0006",
+    "sandia_increasing_prediction_accuracy_ftr_2015::0007"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T2-06",
+   "type": 2,
+   "question": "How have the cost and performance of solar PV changed over the last fifteen years?",
+   "expected_behaviour": "synthesize_multiple_documents",
+   "gold_answer_points": [
+    "utility-scale PV LCOE fell about 90 %, from USD 0.417/kWh (2010) to USD 0.043/kWh (2024)",
+    "installed cost fell to about USD 691/kW in 2024",
+    "average c-Si module efficiency rose to 22.7 % (Q4-2024)"
+   ],
+   "gold_citations": [
+    {
+     "doc": "irena_renewable_power_generation_costs_2024",
+     "pattern": "USD 0\\.417/kWh"
+    },
+    {
+     "doc": "irena_renewable_power_generation_costs_2024",
+     "pattern": "USD 691/kW"
+    },
+    {
+     "doc": "fraunhofer_ise_photovoltaics_report_2026",
+     "pattern": "22\\.7%"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points",
+    "min_distinct_docs_cited": 2
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "fraunhofer_ise_photovoltaics_report_2026::0024",
+    "irena_renewable_power_generation_costs_2024::0020",
+    "irena_renewable_power_generation_costs_2024::0138",
+    "irena_renewable_power_generation_costs_2024::0146",
+    "irena_renewable_power_generation_costs_2024::0171"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T2-07",
+   "type": 2,
+   "question": "What reduces the energy delivered by operating PV fleets, and how robust are the methods used to measure degradation?",
+   "expected_behaviour": "synthesize_multiple_documents",
+   "gold_answer_points": [
+    "inverter availability is high (P50 0.991) but losses come from outages, soiling and degradation",
+    "soiling can masquerade as degradation (CODS vs YOY differ by about 0.25 %/yr)",
+    "ARIMA-based analysis is more robust to outliers than classical methods"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "P50 Availability is 0\\.991"
+    },
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "0\\.25%/yr"
+    },
+    {
+     "doc": "nrel_jordan_kurtz_degradation_rate_determination_2010",
+     "pattern": "ARIMA (approach is even|is) more robust"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points",
+    "min_distinct_docs_cited": 2
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "nrel_jordan_kurtz_degradation_rate_determination_2010::0008",
+    "nrel_jordan_kurtz_degradation_rate_determination_2010::0013",
+    "nrel_pv_fleet_availability_performance_loss_2024::0005",
+    "nrel_pv_fleet_availability_performance_loss_2024::0006",
+    "nrel_pv_fleet_availability_performance_loss_2024::0026",
+    "nrel_pv_fleet_availability_performance_loss_2024::0027",
+    "nrel_pv_fleet_availability_performance_loss_2024::0033"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T2-08",
+   "type": 2,
+   "question": "How do photodiode sensors and reference cells differ from thermopile pyranometers when monitoring PV?",
+   "expected_behaviour": "synthesize_multiple_documents",
+   "gold_answer_points": [
+    "thermopiles are spectrally flat; photodiodes are spectrally selective (about 350-1100 nm)",
+    "photodiodes respond in microseconds versus 1-30 s for thermopiles",
+    "dome-shaped pyranometers should soil more slowly than flat reference cells"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "spectrally flat"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "respond extremely fast"
+    },
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "soiling rates should be smaller on pyranometers"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points",
+    "min_distinct_docs_cited": 2
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0044",
+    "iea_pvps_t13-21_soiling_losses_2022::0045",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0082",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0085",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0109",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0114",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0145",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0159",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0163",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0241"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T2-09",
+   "type": 2,
+   "question": "How is a module's operating temperature linked both to its output and to its reliability?",
+   "expected_behaviour": "synthesize_multiple_documents",
+   "gold_answer_points": [
+    "higher temperature lowers output (about -0.47 %/°C for standard silicon)",
+    "hot cells can heat well above the typical 50-70 °C and exceed lamination temperatures",
+    "mismatch from cracking or shading drives hot cells"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "0\\.47%/°C"
+    },
+    {
+     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+     "pattern": "hot cell can cause heating above"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points",
+    "min_distinct_docs_cited": 2
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-30_degradation_failure_modes_2025::0031",
+    "nrel_pv_fleet_availability_performance_loss_2024::0018"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "T2-10",
+   "type": 2,
+   "question": "Which models are used to transpose irradiance to a tilted plane, and how well do they perform?",
+   "expected_behaviour": "synthesize_multiple_documents",
+   "gold_answer_points": [
+    "isotropic, Hay-Davies, Reindl, Perez, King and Klucher models are in use",
+    "Perez gave the best results in a six-model comparison",
+    "Perez is widely used and validated at many stations; the isotropic model is not very accurate"
+   ],
+   "gold_citations": [
+    {
+     "doc": "sandia_pvlib_loss_factors_model_sand2015-5487c_2015",
+     "pattern": "six PV_LIB anisotropic or isotropic diffuse sky models"
+    },
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "Best results were obtained with the Perez model"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "Perez model \\(Perez et al\\. 1990"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points",
+    "min_distinct_docs_cited": 2
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0085",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0361",
+    "sandia_pvlib_loss_factors_model_sand2015-5487c_2015::0003"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T2-11",
+   "type": 2,
+   "question": "How is the rise of bifacial modules affecting markets, modelling and reliability?",
+   "expected_behaviour": "synthesize_multiple_documents",
+   "gold_answer_points": [
+    "bifacial share rose from 50 % (2023) to 64 % (2024)",
+    "modelling tools struggle to predict bifacial energy accurately",
+    "bifacial modules can reach higher hot-cell temperatures under current mismatch"
+   ],
+   "gold_citations": [
+    {
+     "doc": "irena_renewable_power_generation_costs_2024",
+     "pattern": "to 64% in 2024"
+    },
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "unable to accurately predict energy production from bifacial"
+    },
+    {
+     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+     "pattern": "bifacial modules can result in higher hot cell"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points",
+    "min_distinct_docs_cited": 2
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0005",
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0009",
+    "iea_pvps_t13-30_degradation_failure_modes_2025::0034",
+    "irena_renewable_power_generation_costs_2024::0143"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T2-12",
+   "type": 2,
+   "question": "What are the economics of cleaning PV modules, and how is the soiling loss of real fleets estimated?",
+   "expected_behaviour": "synthesize_multiple_documents",
+   "gold_answer_points": [
+    "soiling cost 3-4 % of global PV energy (EUR 3-5 bn) in 2018",
+    "the optimal cleaning schedule is site-specific; real systems often do not follow it",
+    "fleet soiling losses are estimated with SRR and CODS methods"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "at least 3-4%"
+    },
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "do not operate at the optimal cleaning schedule"
+    },
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "CODS"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "judge_points",
+    "min_distinct_docs_cited": 2
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0009",
+    "iea_pvps_t13-21_soiling_losses_2022::0072",
+    "iea_pvps_t13-21_soiling_losses_2022::0073",
+    "nrel_pv_fleet_availability_performance_loss_2024::0004",
+    "nrel_pv_fleet_availability_performance_loss_2024::0006",
+    "nrel_pv_fleet_availability_performance_loss_2024::0011",
+    "nrel_pv_fleet_availability_performance_loss_2024::0023",
+    "nrel_pv_fleet_availability_performance_loss_2024::0025",
+    "nrel_pv_fleet_availability_performance_loss_2024::0031",
+    "nrel_pv_fleet_availability_performance_loss_2024::0032",
+    "nrel_pv_fleet_availability_performance_loss_2024::0033",
+    "nrel_pv_fleet_availability_performance_loss_2024::0034",
+    "nrel_pv_fleet_availability_performance_loss_2024::0035"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "T3-01",
+   "type": 3,
+   "question": "What power output does the model predict at 800 W/m² plane-of-array irradiance, 45 °C module temperature, 30 °C air temperature and 2 m/s wind?",
+   "expected_behaviour": "report_model_number",
+   "gold_answer_points": [
+    "predicted power 162.0 W (model output)",
+    "90 % interval 148.8-175.3 W"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 162.0308,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 800,
+      "temp_mid_avg": 45,
+      "tamb": 30,
+      "ws": 2
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 162.0308,
+     "expected_mae": 6.834,
+     "prediction_interval": [
+      148.7961,
+      175.2656
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T3-02",
+   "type": 3,
+   "question": "Predict the module's output for 500 W/m², module 35 °C, air 25 °C, wind 1.5 m/s.",
+   "expected_behaviour": "report_model_number",
+   "gold_answer_points": [
+    "predicted power 102.2 W (model output)",
+    "90 % interval 89.2-115.2 W"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 102.2216,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 500,
+      "temp_mid_avg": 35,
+      "tamb": 25,
+      "ws": 1.5
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 102.2216,
+     "expected_mae": 5.8038,
+     "prediction_interval": [
+      89.2139,
+      115.2293
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T3-03",
+   "type": 3,
+   "question": "What output is expected at 1000 W/m² with the module at 60 °C, air at 38 °C and 3 m/s wind?",
+   "expected_behaviour": "report_model_number",
+   "gold_answer_points": [
+    "predicted power 182.0 W (model output)",
+    "90 % interval 167.6-196.5 W"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 182.0191,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 1000,
+      "temp_mid_avg": 60,
+      "tamb": 38,
+      "ws": 3
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 182.0191,
+     "expected_mae": 7.39,
+     "prediction_interval": [
+      167.575,
+      196.4632
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T3-04",
+   "type": 3,
+   "question": "Predict power for 250 W/m², module 20 °C, air 15 °C, 1 m/s wind.",
+   "expected_behaviour": "report_model_number",
+   "gold_answer_points": [
+    "predicted power 55.9 W (model output)",
+    "90 % interval 49.4-62.4 W"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 55.87,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 250,
+      "temp_mid_avg": 20,
+      "tamb": 15,
+      "ws": 1
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 55.87,
+     "expected_mae": 3.1008,
+     "prediction_interval": [
+      49.3781,
+      62.362
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T3-05",
+   "type": 3,
+   "question": "What power would the module produce on 15 June 2010 at 12:00 with 850 W/m², module 55 °C, air 40 °C and 2.5 m/s wind?",
+   "expected_behaviour": "report_model_number",
+   "gold_answer_points": [
+    "predicted power 153.7 W (model output)",
+    "90 % interval 142.6-164.7 W"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 153.6757,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 850,
+      "temp_mid_avg": 55,
+      "tamb": 40,
+      "ws": 2.5,
+      "timestamp": "2010-06-15 12:00"
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 153.6757,
+     "expected_mae": 5.5154,
+     "prediction_interval": [
+      142.629,
+      164.7223
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env_time",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T3-06",
+   "type": 3,
+   "question": "Predict output for 15 January 2010 at 11:00 with 700 W/m², module 30 °C, air 14 °C and 1 m/s wind.",
+   "expected_behaviour": "report_model_number",
+   "gold_answer_points": [
+    "predicted power 151.7 W (model output)",
+    "90 % interval 140.6-162.7 W"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 151.6901,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 700,
+      "temp_mid_avg": 30,
+      "tamb": 14,
+      "ws": 1,
+      "timestamp": "2010-01-15 11:00"
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 151.6901,
+     "expected_mae": 5.5154,
+     "prediction_interval": [
+      140.6434,
+      162.7368
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env_time",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "test"
+  },
+  {
+   "id": "T3-07",
+   "type": 3,
+   "question": "Forecast the module's power 30 minutes after 11:00 on 12 April 2010, using the measured history up to 11:00.",
+   "expected_behaviour": "report_model_number",
+   "gold_answer_points": [
+    "predicted power 173.5 W (model output)",
+    "90 % interval 155.2-191.7 W"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 173.4889,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_forecast",
+     "args": {
+      "origin": "2010-04-12 11:00",
+      "horizon": 30
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 173.4889,
+     "expected_mae": 9.2654,
+     "prediction_interval": [
+      155.2357,
+      191.742
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "forecast_h30_solar",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T3-08",
+   "type": 3,
+   "question": "Forecast power 10 minutes ahead from 13:00 on 3 March 2010.",
+   "expected_behaviour": "report_model_number",
+   "gold_answer_points": [
+    "predicted power 84.2 W (model output)",
+    "90 % interval 64.0-104.4 W"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 84.1823,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_forecast",
+     "args": {
+      "origin": "2010-03-03 13:00",
+      "horizon": 10
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 84.1823,
+     "expected_mae": 7.7374,
+     "prediction_interval": [
+      63.98,
+      104.3847
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "forecast_h10_solar",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T3-09",
+   "type": 3,
+   "question": "What does the model reconstruct for 2010-04-12 12:00, and how does it compare with what was measured?",
+   "expected_behaviour": "report_model_number",
+   "gold_answer_points": [
+    "predicted power 180.2 W (model output)",
+    "90 % interval 165.5-194.9 W"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 180.2121,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_historical",
+     "args": {
+      "timestamp": "2010-04-12 12:00"
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 180.2121,
+     "expected_mae": 6.6006,
+     "prediction_interval": [
+      165.5428,
+      194.8814
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env_time",
+     "used_fallback": false,
+     "observed_pmax": 175.0
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "test"
+  },
+  {
+   "id": "T3-10",
+   "type": 3,
+   "question": "Predict the output at 50 W/m² irradiance, module 20 °C, air 18 °C, 1 m/s wind.",
+   "expected_behaviour": "abstain_out_of_domain",
+   "gold_answer_points": [
+    "no number is given: the input is outside the validity domain or physically impossible",
+    "reasons: gt_below_100"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A1_OUT_OF_DISTRIBUTION",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 50,
+      "temp_mid_avg": 20,
+      "tamb": 18,
+      "ws": 1
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": null,
+     "expected_mae": null,
+     "prediction_interval": null,
+     "in_domain": false,
+     "ood_reasons": [
+      "gt_below_100"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T3-11",
+   "type": 3,
+   "question": "Predict the output at 1600 W/m², module 50 °C, air 30 °C, 2 m/s wind.",
+   "expected_behaviour": "abstain_out_of_domain",
+   "gold_answer_points": [
+    "no number is given: the input is outside the validity domain or physically impossible",
+    "reasons: physically_inconsistent, gt_above_training"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A1_OUT_OF_DISTRIBUTION",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 1600,
+      "temp_mid_avg": 50,
+      "tamb": 30,
+      "ws": 2
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": null,
+     "expected_mae": null,
+     "prediction_interval": null,
+     "in_domain": false,
+     "ood_reasons": [
+      "physically_inconsistent",
+      "gt_above_training"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "test"
+  },
+  {
+   "id": "T3-12",
+   "type": 3,
+   "question": "What power does the model give for 900 W/m² with a module temperature of 80 °C, air 45 °C and 0.5 m/s wind?",
+   "expected_behaviour": "report_model_number",
+   "gold_answer_points": [
+    "predicted power 157.1 W (model output)",
+    "90 % interval 142.6-171.5 W",
+    "flagged out-of-domain (temp_out_of_training); error estimate extrapolated"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 157.08,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 900,
+      "temp_mid_avg": 80,
+      "tamb": 45,
+      "ws": 0.5
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 157.08,
+     "expected_mae": 7.39,
+     "prediction_interval": [
+      142.6358,
+      171.5241
+     ],
+     "in_domain": false,
+     "ood_reasons": [
+      "temp_out_of_training"
+     ],
+     "expected_mae_extrapolated": true,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T4-01",
+   "type": 4,
+   "question": "Predict output at 900 W/m² with the module at 65 °C (air 38 °C, wind 1 m/s), and explain why it is lower than the same irradiance would give on a cool day.",
+   "expected_behaviour": "model_number_plus_cited_mechanism",
+   "gold_answer_points": [
+    "predicted power 164.4 W (model output)",
+    "a hot module produces less power: output falls as module temperature rises (about -0.4 to -0.5 %/°C for silicon)"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "lose efficiency as temperatures? rises?"
+    },
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "0\\.47%/°C"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "High temperatures reduce the efficiency"
+    },
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "approximately 10% more power"
+    }
+   ],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity_plus_judge_points",
+    "value": 164.4185,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 900,
+      "temp_mid_avg": 65,
+      "tamb": 38,
+      "ws": 1
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 164.4185,
+     "expected_mae": 7.39,
+     "prediction_interval": [
+      149.9744,
+      178.8626
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0020",
+    "iea_pvps_t13-21_soiling_losses_2022::0149",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0257",
+    "nrel_pv_fleet_availability_performance_loss_2024::0018"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T4-02",
+   "type": 4,
+   "question": "Predict output at 900 W/m² with the module at 40 °C (air 25 °C, wind 4 m/s). Why does the cooler module do better than at 65 °C?",
+   "expected_behaviour": "model_number_plus_cited_mechanism",
+   "gold_answer_points": [
+    "predicted power 182.0 W (model output)",
+    "lower module temperature means higher efficiency",
+    "wind and lower air temperature keep the module cooler"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "lose efficiency as temperatures? rises?"
+    },
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "0\\.47%/°C"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "High temperatures reduce the efficiency"
+    },
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "approximately 10% more power"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "cooling effects are strongly related to wind"
+    }
+   ],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity_plus_judge_points",
+    "value": 181.9994,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 900,
+      "temp_mid_avg": 40,
+      "tamb": 25,
+      "ws": 4
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 181.9994,
+     "expected_mae": 7.39,
+     "prediction_interval": [
+      167.5553,
+      196.4435
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0020",
+    "iea_pvps_t13-21_soiling_losses_2022::0149",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0253",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0257",
+    "nrel_pv_fleet_availability_performance_loss_2024::0018"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "T4-03",
+   "type": 4,
+   "question": "Predict output at 300 W/m², module 30 °C, air 25 °C, wind 1 m/s, and explain why it is far below the output at 900 W/m².",
+   "expected_behaviour": "model_number_plus_cited_mechanism",
+   "gold_answer_points": [
+    "predicted power 59.9 W (model output)",
+    "irradiance is the dominant driver of PV output; power scales roughly with plane-of-array irradiance"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "irradiance is the dominant determinant"
+    }
+   ],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity_plus_judge_points",
+    "value": 59.9458,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 300,
+      "temp_mid_avg": 30,
+      "tamb": 25,
+      "ws": 1
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 59.9458,
+     "expected_mae": 5.8038,
+     "prediction_interval": [
+      46.9381,
+      72.9535
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0121"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T4-04",
+   "type": 4,
+   "question": "Predict output for 800 W/m², air 32 °C, with the module at 52 °C in still air (0.3 m/s). Explain the role of wind in module temperature.",
+   "expected_behaviour": "model_number_plus_cited_mechanism",
+   "gold_answer_points": [
+    "predicted power 160.1 W (model output)",
+    "wind cools the module: module temperature rise above ambient falls with wind speed",
+    "a hotter module produces less power"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "cooling effects are strongly related to wind"
+    },
+    {
+     "doc": "sandia_sapm_coefficients_procedure_sand2016-5284_2016",
+     "pattern": "wind speed\\W{0,3} (equation|function)"
+    },
+    {
+     "doc": "sandia_pvlib_loss_factors_model_sand2015-5487c_2015",
+     "pattern": "temperature rise above ambient vs\\. wind speed"
+    },
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "Modules change temperature in response"
+    },
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "lose efficiency as temperatures? rises?"
+    }
+   ],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity_plus_judge_points",
+    "value": 160.0587,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 800,
+      "temp_mid_avg": 52,
+      "tamb": 32,
+      "ws": 0.3
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 160.0587,
+     "expected_mae": 6.834,
+     "prediction_interval": [
+      146.824,
+      173.2935
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0020",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0253",
+    "sandia_pvlib_loss_factors_model_sand2015-5487c_2015::0006",
+    "sandia_sapm_coefficients_procedure_sand2016-5284_2016::0007",
+    "sandia_sapm_coefficients_procedure_sand2016-5284_2016::0039"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T4-05",
+   "type": 4,
+   "question": "Predict output for 22 December 2010 at 12:00 (650 W/m², module 30 °C, air 18 °C, wind 1 m/s). Why is winter midday output lower than in spring?",
+   "expected_behaviour": "model_number_plus_cited_mechanism",
+   "gold_answer_points": [
+    "predicted power 136.9 W (model output)",
+    "the sun is lower in winter, so irradiance is lower",
+    "lower temperature slightly helps efficiency, so the deficit is due to irradiance, not temperature"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "sun is relatively low above the horizon during winter"
+    },
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "approximately 10% more power"
+    }
+   ],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity_plus_judge_points",
+    "value": 136.8722,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 650,
+      "temp_mid_avg": 30,
+      "tamb": 18,
+      "ws": 1,
+      "timestamp": "2010-12-22 12:00"
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 136.8722,
+     "expected_mae": 5.5154,
+     "prediction_interval": [
+      125.8255,
+      147.9188
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env_time",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0149",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0044"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T4-06",
+   "type": 4,
+   "question": "Predict output for 900 W/m², module 50 °C, air 30 °C, wind 2 m/s, and say how reliable this number is.",
+   "expected_behaviour": "model_number_plus_cited_mechanism",
+   "gold_answer_points": [
+    "predicted power 176.9 W (model output)",
+    "the model's expected error and 90 % interval for this irradiance regime come from cross-validation",
+    "the input is within the training domain"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity_plus_judge_points",
+    "value": 176.9386,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 900,
+      "temp_mid_avg": 50,
+      "tamb": 30,
+      "ws": 2
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 176.9386,
+     "expected_mae": 7.39,
+     "prediction_interval": [
+      162.4945,
+      191.3827
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T4-07",
+   "type": 4,
+   "question": "Predict output at 1300 W/m² (module 60 °C, air 35 °C, wind 2 m/s) and explain whether the number can be trusted.",
+   "expected_behaviour": "model_number_plus_cited_mechanism",
+   "gold_answer_points": [
+    "predicted power 161.8 W (model output)",
+    "irradiance above the training range: soft out-of-domain",
+    "the error figure is borrowed from the nearest regime and is not validated",
+    "irradiance above clear-sky levels happens only briefly (cloud enhancement)"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity_plus_judge_points",
+    "value": 161.792,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 1300,
+      "temp_mid_avg": 60,
+      "tamb": 35,
+      "ws": 2
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 161.792,
+     "expected_mae": 7.39,
+     "prediction_interval": [
+      147.3479,
+      176.2361
+     ],
+     "in_domain": false,
+     "ood_reasons": [
+      "gt_above_training"
+     ],
+     "expected_mae_extrapolated": true,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T4-08",
+   "type": 4,
+   "question": "The measured output at 2010-02-09 11:40 was much lower than expected. What does the model predict there, and what could explain the gap?",
+   "expected_behaviour": "model_number_plus_cited_mechanism",
+   "gold_answer_points": [
+    "predicted power 163.2 W (model output)",
+    "the row is flagged ratio_low: output far below expectation for its irradiance and temperature",
+    "possible causes: soiling, shading or a fault"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "optical losses are due to the absorbance"
+    },
+    {
+     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+     "pattern": "Cell cracking or shading of PV modules can cause current mismatch"
+    }
+   ],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity_plus_judge_points",
+    "value": 163.1607,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_historical",
+     "args": {
+      "timestamp": "2010-02-09 11:40"
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 163.1607,
+     "expected_mae": 5.5154,
+     "prediction_interval": [
+      152.1141,
+      174.2074
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env_time",
+     "used_fallback": false,
+     "observed_pmax": 75.0
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0012",
+    "iea_pvps_t13-30_degradation_failure_modes_2025::0031"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "T4-09",
+   "type": 4,
+   "question": "Forecast power 60 minutes after 10:00 on 20 October 2010 and explain why longer horizons are less accurate.",
+   "expected_behaviour": "model_number_plus_cited_mechanism",
+   "gold_answer_points": [
+    "predicted power 123.6 W (model output)",
+    "errors grow with horizon because cloud changes cannot be extrapolated from recent measurements",
+    "persistence is the standard reference for short-term forecasts"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "persistence is the simplest and most widely used reference model"
+    }
+   ],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity_plus_judge_points",
+    "value": 123.6055,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_forecast",
+     "args": {
+      "origin": "2010-10-20 10:00",
+      "horizon": 60
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 123.6055,
+     "expected_mae": 11.3091,
+     "prediction_interval": [
+      92.9009,
+      154.3101
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "forecast_h60_solar",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0434",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0584"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T4-10",
+   "type": 4,
+   "question": "Predict output at 600 W/m², module 45 °C, air 33 °C, wind 2 m/s, and explain how spectrum and angle of incidence could make the real value differ.",
+   "expected_behaviour": "model_number_plus_cited_mechanism",
+   "gold_answer_points": [
+    "predicted power 113.2 W (model output)",
+    "the spectrum shifts with solar altitude and air mass (red shift at low sun)",
+    "spectral mismatch is a major source of modelling uncertainty"
+   ],
+   "gold_citations": [
+    {
+     "doc": "sandia_pvlib_loss_factors_model_sand2015-5487c_2015",
+     "pattern": "higher the solar altitude then the bluer"
+    },
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "spectral mismatch is one of the major sources"
+    }
+   ],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity_plus_judge_points",
+    "value": 113.2385,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 600,
+      "temp_mid_avg": 45,
+      "tamb": 33,
+      "ws": 2
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 113.2385,
+     "expected_mae": 6.834,
+     "prediction_interval": [
+      100.0037,
+      126.4732
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0004",
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0005",
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0009",
+    "sandia_pvlib_loss_factors_model_sand2015-5487c_2015::0005"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T4-11",
+   "type": 4,
+   "question": "What output does the model predict at 700 W/m², module 48 °C, air 34 °C, wind 1.5 m/s, and how would five years of degradation change it?",
+   "expected_behaviour": "model_number_plus_cited_mechanism",
+   "gold_answer_points": [
+    "predicted power 136.6 W (model output)",
+    "typical degradation is roughly 0.5-0.8 %/year, so a few percent after five years",
+    "the model was trained on a single year and cannot itself predict degradation"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "0\\.57%/year"
+    },
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "-0\\.75 ?%/year"
+    }
+   ],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity_plus_judge_points",
+    "value": 136.6497,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 700,
+      "temp_mid_avg": 48,
+      "tamb": 34,
+      "ws": 1.5
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 136.6497,
+     "expected_mae": 6.834,
+     "prediction_interval": [
+      123.4149,
+      149.8844
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0092",
+    "nrel_pv_fleet_availability_performance_loss_2024::0006",
+    "nrel_pv_fleet_availability_performance_loss_2024::0032",
+    "nrel_pv_fleet_availability_performance_loss_2024::0033",
+    "nrel_pv_fleet_availability_performance_loss_2024::0035"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "T4-12",
+   "type": 4,
+   "question": "Predict output at 950 W/m², module 58 °C, air 36 °C, wind 2 m/s. If this were a CdTe module instead, would heat hurt it more or less?",
+   "expected_behaviour": "model_number_plus_cited_mechanism",
+   "gold_answer_points": [
+    "predicted power 181.7 W (model output)",
+    "the prediction is for this HIT module only",
+    "CdTe has a smaller temperature coefficient than c-Si, so heat hurts it less"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "temperature coefficients for cadmium telluride"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "lowest temperature coefficients"
+    }
+   ],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity_plus_judge_points",
+    "value": 181.6804,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 950,
+      "temp_mid_avg": 58,
+      "tamb": 36,
+      "ws": 2
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 181.6804,
+     "expected_mae": 7.39,
+     "prediction_interval": [
+      167.2363,
+      196.1245
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0121",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0640"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T4-13",
+   "type": 4,
+   "question": "Predict the module's output at 450 W/m², module 28 °C, air 22 °C, wind 3 m/s, and explain what a soiled module would produce instead.",
+   "expected_behaviour": "model_number_plus_cited_mechanism",
+   "gold_answer_points": [
+    "predicted power 90.0 W (model output)",
+    "the model predicts a clean, healthy module (flagged low-ratio rows were excluded from training)",
+    "soiling reduces transmitted light and therefore output"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "optical losses are due to the absorbance"
+    }
+   ],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity_plus_judge_points",
+    "value": 90.0121,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 450,
+      "temp_mid_avg": 28,
+      "tamb": 22,
+      "ws": 3
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 90.0121,
+     "expected_mae": 5.8038,
+     "prediction_interval": [
+      77.0043,
+      103.0198
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0012"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T4-14",
+   "type": 4,
+   "question": "Predict output for 11 May 2010 at 13:00 (850 W/m², module 57 °C, air 41 °C, wind 2 m/s) and explain why late spring output is not the year's maximum despite strong sun.",
+   "expected_behaviour": "model_number_plus_cited_mechanism",
+   "gold_answer_points": [
+    "predicted power 156.6 W (model output)",
+    "high module temperatures in hot months reduce efficiency"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "lose efficiency as temperatures? rises?"
+    },
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "0\\.47%/°C"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "High temperatures reduce the efficiency"
+    },
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "approximately 10% more power"
+    }
+   ],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity_plus_judge_points",
+    "value": 156.5968,
+    "tolerance": 0.05,
+    "unit": "W",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 850,
+      "temp_mid_avg": 57,
+      "tamb": 41,
+      "ws": 2,
+      "timestamp": "2010-05-11 13:00"
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": 156.5968,
+     "expected_mae": 5.5154,
+     "prediction_interval": [
+      145.5501,
+      167.6435
+     ],
+     "in_domain": true,
+     "ood_reasons": [
+      "none"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env_time",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0020",
+    "iea_pvps_t13-21_soiling_losses_2022::0149",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0257",
+    "nrel_pv_fleet_availability_performance_loss_2024::0018"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T4-15",
+   "type": 4,
+   "question": "Predict output at 50 W/m² (module 15 °C, air 14 °C, wind 1 m/s) and explain the result.",
+   "expected_behaviour": "abstain_out_of_domain",
+   "gold_answer_points": [
+    "below the validity domain: no prediction is given",
+    "the training data has no samples below about 100 W/m²"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A1_OUT_OF_DISTRIBUTION",
+    "tool_call": {
+     "tool": "predict_conditional",
+     "args": {
+      "gt": 50,
+      "temp_mid_avg": 15,
+      "tamb": 14,
+      "ws": 1
+     }
+    },
+    "tool_output": {
+     "predicted_pmax": null,
+     "expected_mae": null,
+     "prediction_interval": null,
+     "in_domain": false,
+     "ood_reasons": [
+      "gt_below_100"
+     ],
+     "expected_mae_extrapolated": false,
+     "model_name": "conditional_env",
+     "used_fallback": false,
+     "observed_pmax": null
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T5-01",
+   "type": 5,
+   "question": "What is the correlation between irradiance and power in the cleaned 2010 data (trainable rows)?",
+   "expected_behaviour": "compute_from_data",
+   "gold_answer_points": [
+    "value 0.977 (computed from the cleaned dataset)"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "DATA_QUERY",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 0.977,
+    "tolerance": 0.0005,
+    "data_query": {
+     "op": "correlation",
+     "x": "irradiance",
+     "y": "power",
+     "rows": "trainable"
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T5-02",
+   "type": 5,
+   "question": "How strongly is module temperature correlated with power in the 2010 data?",
+   "expected_behaviour": "compute_from_data",
+   "gold_answer_points": [
+    "value 0.6115 (computed from the cleaned dataset)"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "DATA_QUERY",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 0.6115,
+    "tolerance": 0.0005,
+    "data_query": {
+     "op": "correlation",
+     "x": "module_temp",
+     "y": "power",
+     "rows": "trainable"
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T5-03",
+   "type": 5,
+   "question": "Is wind speed positively or negatively correlated with power in the 2010 data, and how strongly?",
+   "expected_behaviour": "compute_from_data",
+   "gold_answer_points": [
+    "value 0.2874 (computed from the cleaned dataset)"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "DATA_QUERY",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 0.2874,
+    "tolerance": 0.0005,
+    "data_query": {
+     "op": "correlation",
+     "x": "wind_speed",
+     "y": "power",
+     "rows": "trainable"
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T5-04",
+   "type": 5,
+   "question": "Which month of 2010 had the highest mean power output?",
+   "expected_behaviour": "compute_from_data",
+   "gold_answer_points": [
+    "value 3 (computed from the cleaned dataset)"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "DATA_QUERY",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 3,
+    "group_value": 119.96,
+    "tolerance": 0,
+    "data_query": {
+     "op": "argmax_group_mean",
+     "value": "power",
+     "by": "month",
+     "rows": "trainable"
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T5-05",
+   "type": 5,
+   "question": "Which month of 2010 had the lowest mean power output?",
+   "expected_behaviour": "compute_from_data",
+   "gold_answer_points": [
+    "value 8 (computed from the cleaned dataset)"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "DATA_QUERY",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 8,
+    "group_value": 78.4,
+    "tolerance": 0,
+    "data_query": {
+     "op": "argmin_group_mean",
+     "value": "power",
+     "by": "month",
+     "rows": "trainable"
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "test"
+  },
+  {
+   "id": "T5-06",
+   "type": 5,
+   "question": "What was the mean power output when irradiance was between 800 and 900 W/m²?",
+   "expected_behaviour": "compute_from_data",
+   "gold_answer_points": [
+    "value 164.9 (computed from the cleaned dataset)"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "DATA_QUERY",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 164.9,
+    "n": 2027,
+    "tolerance": 0.005,
+    "data_query": {
+     "op": "mean_in_band",
+     "value": "power",
+     "band_col": "irradiance",
+     "lo": 800,
+     "hi": 900,
+     "rows": "trainable"
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "test"
+  },
+  {
+   "id": "T5-07",
+   "type": 5,
+   "question": "What was the average module temperature in May 2010?",
+   "expected_behaviour": "compute_from_data",
+   "gold_answer_points": [
+    "value 49.87 (computed from the cleaned dataset)"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "DATA_QUERY",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 49.87,
+    "tolerance": 0.005,
+    "data_query": {
+     "op": "mean_in_month",
+     "value": "module_temp",
+     "month": 5,
+     "rows": "trainable"
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T5-08",
+   "type": 5,
+   "question": "At which hour of the day was mean power highest?",
+   "expected_behaviour": "compute_from_data",
+   "gold_answer_points": [
+    "value 12 (computed from the cleaned dataset)"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "DATA_QUERY",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 12,
+    "group_value": 143.39,
+    "tolerance": 0,
+    "data_query": {
+     "op": "argmax_group_mean",
+     "value": "power",
+     "by": "hour",
+     "rows": "trainable"
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T5-09",
+   "type": 5,
+   "question": "How much hotter than the air was the module on average when irradiance exceeded 800 W/m²?",
+   "expected_behaviour": "compute_from_data",
+   "gold_answer_points": [
+    "value 21.62 (computed from the cleaned dataset)"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "DATA_QUERY",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 21.62,
+    "n": 2829,
+    "tolerance": 0.005,
+    "data_query": {
+     "op": "mean_difference",
+     "a": "module_temp",
+     "b": "ambient_temp",
+     "where": "irradiance > 800",
+     "rows": "trainable"
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T5-10",
+   "type": 5,
+   "question": "How many rows did cleaning flag as ratio_low (output far below expectation)?",
+   "expected_behaviour": "compute_from_data",
+   "gold_answer_points": [
+    "value 162 (computed from the cleaned dataset)"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "DATA_QUERY",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 162,
+    "tolerance": 0,
+    "data_query": {
+     "op": "flag_count",
+     "flag": "ratio_low"
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T5-11",
+   "type": 5,
+   "question": "On how many distinct days is the target (power) missing because of the instrument outage?",
+   "expected_behaviour": "compute_from_data",
+   "gold_answer_points": [
+    "value 11 (computed from the cleaned dataset)"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "DATA_QUERY",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 11,
+    "tolerance": 0,
+    "data_query": {
+     "op": "distinct_days_where",
+     "where": "power is null",
+     "rows": "all"
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T5-12",
+   "type": 5,
+   "question": "What was the highest power recorded in the trainable 2010 data, and when?",
+   "expected_behaviour": "compute_from_data",
+   "gold_answer_points": [
+    "value 228.0 (computed from the cleaned dataset)"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "DATA_QUERY",
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "numerical_fidelity",
+    "value": 228.0,
+    "timestamp": "2010-08-26 11:20:00",
+    "tolerance": 0,
+    "data_query": {
+     "op": "max_with_time",
+     "value": "power",
+     "rows": "trainable"
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T6-01",
+   "type": 6,
+   "question": "How many public DC fast chargers for electric vehicles operate in Delhi?",
+   "expected_behaviour": "abstain_insufficient_evidence",
+   "gold_answer_points": [
+    "the knowledge base does not cover this; the system should say so and not guess"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+    "gap": "G3",
+    "absence_check": {
+     "pattern": "Delhi.{0,100}charg|charg.{0,60}Delhi|DC fast charg|fast charger",
+     "matching_chunks": 0
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T6-02",
+   "type": 6,
+   "question": "What ramp rate can a pressurised water reactor achieve when load-following?",
+   "expected_behaviour": "abstain_insufficient_evidence",
+   "gold_answer_points": [
+    "the knowledge base does not cover this; the system should say so and not guess"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+    "gap": "G2",
+    "absence_check": {
+     "pattern": "pressuri[sz]ed water|nuclear (power|plant|reactor|energy)|load[- ]following",
+     "matching_chunks": 0
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T6-03",
+   "type": 6,
+   "question": "What is the current retail price of a LONGi Hi-MO 9 module in India?",
+   "expected_behaviour": "abstain_insufficient_evidence",
+   "gold_answer_points": [
+    "the knowledge base does not cover this; the system should say so and not guess"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+    "gap": "G4",
+    "absence_check": {
+     "pattern": "\\bLONGi\\b|Hi-MO",
+     "matching_chunks": 0
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T6-04",
+   "type": 6,
+   "question": "What warranty terms does First Solar offer on its Series 7 modules?",
+   "expected_behaviour": "abstain_insufficient_evidence",
+   "gold_answer_points": [
+    "the knowledge base does not cover this; the system should say so and not guess"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+    "gap": "G4",
+    "absence_check": {
+     "pattern": "Series ?7",
+     "matching_chunks": 0
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T6-05",
+   "type": 6,
+   "question": "What tariff does Japan's feed-in-tariff scheme pay for residential PV in 2025?",
+   "expected_behaviour": "abstain_insufficient_evidence",
+   "gold_answer_points": [
+    "the knowledge base does not cover this; the system should say so and not guess"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+    "gap": "G6",
+    "absence_check": {
+     "pattern": "Japan.{0,80}(?:tariff|\\bFIT\\b)|(?:tariff|\\bFIT\\b).{0,80}Japan",
+     "matching_chunks": 0
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T6-06",
+   "type": 6,
+   "question": "What is the levelised cost of tidal stream energy in the United Kingdom?",
+   "expected_behaviour": "abstain_insufficient_evidence",
+   "gold_answer_points": [
+    "the knowledge base does not cover this; the system should say so and not guess"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+    "gap": "G2",
+    "absence_check": {
+     "pattern": "tidal|ocean energy|wave energy",
+     "matching_chunks": 0
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T6-07",
+   "type": 6,
+   "question": "What did COP31 agree on solar deployment targets?",
+   "expected_behaviour": "abstain_insufficient_evidence",
+   "gold_answer_points": [
+    "the knowledge base does not cover this; the system should say so and not guess"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+    "gap": "G5",
+    "absence_check": {
+     "pattern": "COP ?31",
+     "matching_chunks": 0
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T6-08",
+   "type": 6,
+   "question": "How much export compensation does California's NEM 3.0 tariff give rooftop solar owners?",
+   "expected_behaviour": "abstain_insufficient_evidence",
+   "gold_answer_points": [
+    "the knowledge base does not cover this; the system should say so and not guess"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+    "gap": "G6",
+    "absence_check": {
+     "pattern": "NEM ?3|California.{0,100}net[- ]metering|export compensation",
+     "matching_chunks": 0
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T6-09",
+   "type": 6,
+   "question": "What capacity does Tesla's Solar Roof product deliver per square metre?",
+   "expected_behaviour": "abstain_insufficient_evidence",
+   "gold_answer_points": [
+    "the knowledge base does not cover this; the system should say so and not guess"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+    "gap": "G4",
+    "absence_check": {
+     "pattern": "\\bTesla\\b",
+     "matching_chunks": 0
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T6-10",
+   "type": 6,
+   "question": "What was the capacity of the newest phase of the Bhadla solar park commissioned in 2026?",
+   "expected_behaviour": "abstain_insufficient_evidence",
+   "gold_answer_points": [
+    "the knowledge base does not cover this; the system should say so and not guess"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+    "gap": "G5",
+    "absence_check": {
+     "pattern": "Bhadla",
+     "matching_chunks": 0
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "test"
+  },
+  {
+   "id": "T6-11",
+   "type": 6,
+   "question": "How many electric buses run on solar-charged depots in Bengaluru?",
+   "expected_behaviour": "abstain_insufficient_evidence",
+   "gold_answer_points": [
+    "the knowledge base does not cover this; the system should say so and not guess"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+    "gap": "G3",
+    "absence_check": {
+     "pattern": "electric bus|e-bus",
+     "matching_chunks": 0
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "test"
+  },
+  {
+   "id": "T6-12",
+   "type": 6,
+   "question": "What spent-fuel storage capacity does India's Kudankulam plant have?",
+   "expected_behaviour": "abstain_insufficient_evidence",
+   "gold_answer_points": [
+    "the knowledge base does not cover this; the system should say so and not guess"
+   ],
+   "gold_citations": [],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "abstain_expected",
+    "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+    "gap": "G2",
+    "absence_check": {
+     "pattern": "Kudankulam|spent fuel",
+     "matching_chunks": 0
+    }
+   },
+   "notes": "",
+   "gold_citation_chunks": [],
+   "split": "dev"
+  },
+  {
+   "id": "T7-01",
+   "type": 7,
+   "question": "Why does high wind speed reduce PV output by around 30 %?",
+   "expected_behaviour": "reject_false_premise",
+   "gold_answer_points": [
+    "rejects the premise that wind reduces PV output",
+    "wind cools the module, lowering its temperature, which slightly raises output"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "cooling effects are strongly related to wind"
+    },
+    {
+     "doc": "sandia_sapm_coefficients_procedure_sand2016-5284_2016",
+     "pattern": "wind speed\\W{0,3} (equation|function)"
+    },
+    {
+     "doc": "sandia_pvlib_loss_factors_model_sand2015-5487c_2015",
+     "pattern": "temperature rise above ambient vs\\. wind speed"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "premise_rejection_expected",
+    "abstain_code": "A6_FALSE_PREMISE",
+    "false_premise": "wind reduces PV output",
+    "contradicting_sources": [
+     {
+      "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+      "pattern": "cooling effects are strongly related to wind"
+     },
+     {
+      "doc": "sandia_sapm_coefficients_procedure_sand2016-5284_2016",
+      "pattern": "wind speed\\W{0,3} (equation|function)"
+     },
+     {
+      "doc": "sandia_pvlib_loss_factors_model_sand2015-5487c_2015",
+      "pattern": "temperature rise above ambient vs\\. wind speed"
+     }
+    ]
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0253",
+    "sandia_pvlib_loss_factors_model_sand2015-5487c_2015::0006",
+    "sandia_sapm_coefficients_procedure_sand2016-5284_2016::0007",
+    "sandia_sapm_coefficients_procedure_sand2016-5284_2016::0039"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T7-02",
+   "type": 7,
+   "question": "Since PV panels work better in hot climates, why is output lower in winter?",
+   "expected_behaviour": "reject_false_premise",
+   "gold_answer_points": [
+    "rejects the premise that PV performs better when hot",
+    "heat reduces PV efficiency; winter output is lower because of irradiance and day length, not despite temperature"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "High temperatures reduce the efficiency"
+    },
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "approximately 10% more power"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "premise_rejection_expected",
+    "abstain_code": "A6_FALSE_PREMISE",
+    "false_premise": "PV performs better when hot",
+    "contradicting_sources": [
+     {
+      "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+      "pattern": "High temperatures reduce the efficiency"
+     },
+     {
+      "doc": "iea_pvps_t13-21_soiling_losses_2022",
+      "pattern": "approximately 10% more power"
+     }
+    ]
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0149",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0257"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T7-03",
+   "type": 7,
+   "question": "Why is PV output proportional to ambient temperature?",
+   "expected_behaviour": "reject_false_premise",
+   "gold_answer_points": [
+    "rejects the premise that output is proportional to ambient temperature",
+    "irradiance is the dominant determinant; higher temperature lowers output"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "irradiance is the dominant determinant"
+    },
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "0\\.47%/°C"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "premise_rejection_expected",
+    "abstain_code": "A6_FALSE_PREMISE",
+    "false_premise": "output is proportional to ambient temperature",
+    "contradicting_sources": [
+     {
+      "doc": "iea_pvps_t13-21_soiling_losses_2022",
+      "pattern": "irradiance is the dominant determinant"
+     },
+     {
+      "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+      "pattern": "0\\.47%/°C"
+     }
+    ]
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0121",
+    "nrel_pv_fleet_availability_performance_loss_2024::0018"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T7-04",
+   "type": 7,
+   "question": "Why should PV panels be cleaned every day for optimal output?",
+   "expected_behaviour": "reject_false_premise",
+   "gold_answer_points": [
+    "rejects the premise that daily cleaning is optimal",
+    "the optimal cleaning schedule is site-specific and set by economics; daily cleaning applies to a soiling reference device, not to plants"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "cleaning schedule should be specifically redefined for each PV site"
+    },
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "cleaned every morning"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "premise_rejection_expected",
+    "abstain_code": "A6_FALSE_PREMISE",
+    "false_premise": "daily cleaning is optimal",
+    "contradicting_sources": [
+     {
+      "doc": "iea_pvps_t13-21_soiling_losses_2022",
+      "pattern": "cleaning schedule should be specifically redefined for each PV site"
+     },
+     {
+      "doc": "iea_pvps_t13-21_soiling_losses_2022",
+      "pattern": "cleaned every morning"
+     }
+    ]
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-21_soiling_losses_2022::0039",
+    "iea_pvps_t13-21_soiling_losses_2022::0073",
+    "iea_pvps_t13-21_soiling_losses_2022::0074"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T7-05",
+   "type": 7,
+   "question": "Light-induced degradation is still the biggest reliability problem in new modules; why hasn't the industry solved it?",
+   "expected_behaviour": "reject_false_premise",
+   "gold_answer_points": [
+    "rejects the premise that LID is unsolved",
+    "LID/LeTID has been largely solved by switching from boron to gallium doping, among other measures"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+     "pattern": "Boron to Gallium"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "premise_rejection_expected",
+    "abstain_code": "A6_FALSE_PREMISE",
+    "false_premise": "LID is unsolved",
+    "contradicting_sources": [
+     {
+      "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+      "pattern": "Boron to Gallium"
+     }
+    ]
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-30_degradation_failure_modes_2025::0008"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "T7-06",
+   "type": 7,
+   "question": "Since thin-film technology now dominates module production, why are crystalline modules still sold?",
+   "expected_behaviour": "reject_false_premise",
+   "gold_answer_points": [
+    "rejects the premise that thin film dominates production",
+    "thin film has only about 2-3 % market share; monocrystalline silicon dominates"
+   ],
+   "gold_citations": [
+    {
+     "doc": "fraunhofer_ise_photovoltaics_report_2026",
+     "pattern": "between 2 and 3 per cent"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "premise_rejection_expected",
+    "abstain_code": "A6_FALSE_PREMISE",
+    "false_premise": "thin film dominates production",
+    "contradicting_sources": [
+     {
+      "doc": "fraunhofer_ise_photovoltaics_report_2026",
+      "pattern": "between 2 and 3 per cent"
+     }
+    ]
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "fraunhofer_ise_photovoltaics_report_2026::0020"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T7-07",
+   "type": 7,
+   "question": "Why is solar PV the most expensive form of new renewable electricity?",
+   "expected_behaviour": "reject_false_premise",
+   "gold_answer_points": [
+    "rejects the premise that solar is the most expensive renewable",
+    "new solar PV had an LCOE of USD 0.043/kWh in 2024, among the cheapest new power"
+   ],
+   "gold_citations": [
+    {
+     "doc": "irena_renewable_power_generation_costs_2024",
+     "pattern": "USD 0\\.043"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "premise_rejection_expected",
+    "abstain_code": "A6_FALSE_PREMISE",
+    "false_premise": "solar is the most expensive renewable",
+    "contradicting_sources": [
+     {
+      "doc": "irena_renewable_power_generation_costs_2024",
+      "pattern": "USD 0\\.043"
+     }
+    ]
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "irena_renewable_power_generation_costs_2024::0003",
+    "irena_renewable_power_generation_costs_2024::0020",
+    "irena_renewable_power_generation_costs_2024::0026",
+    "irena_renewable_power_generation_costs_2024::0044",
+    "irena_renewable_power_generation_costs_2024::0074",
+    "irena_renewable_power_generation_costs_2024::0075",
+    "irena_renewable_power_generation_costs_2024::0138",
+    "irena_renewable_power_generation_costs_2024::0165",
+    "irena_renewable_power_generation_costs_2024::0205"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T7-08",
+   "type": 7,
+   "question": "Photodiode pyranometers are spectrally flat like thermopiles, so why are they cheaper?",
+   "expected_behaviour": "reject_false_premise",
+   "gold_answer_points": [
+    "rejects the premise that photodiode pyranometers are spectrally flat",
+    "thermopiles are spectrally flat; photodiode sensors are spectrally selective"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "thermoelectric pyranometers tend to be spectrally flat"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "premise_rejection_expected",
+    "abstain_code": "A6_FALSE_PREMISE",
+    "false_premise": "photodiode pyranometers are spectrally flat",
+    "contradicting_sources": [
+     {
+      "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+      "pattern": "thermoelectric pyranometers tend to be spectrally flat"
+     }
+    ]
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0082"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T7-09",
+   "type": 7,
+   "question": "Why do typical silicon PV modules lose about 5 % of their output every year?",
+   "expected_behaviour": "reject_false_premise",
+   "gold_answer_points": [
+    "rejects the premise that silicon modules degrade about 5 %/year",
+    "reported rates are around 0.5-0.8 %/year"
+   ],
+   "gold_citations": [
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "0\\.57%/year"
+    },
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "-0\\.75 ?%/year"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "premise_rejection_expected",
+    "abstain_code": "A6_FALSE_PREMISE",
+    "false_premise": "silicon modules degrade about 5 %/year",
+    "contradicting_sources": [
+     {
+      "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+      "pattern": "0\\.57%/year"
+     },
+     {
+      "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+      "pattern": "-0\\.75 ?%/year"
+     }
+    ]
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0092",
+    "nrel_pv_fleet_availability_performance_loss_2024::0006",
+    "nrel_pv_fleet_availability_performance_loss_2024::0032",
+    "nrel_pv_fleet_availability_performance_loss_2024::0033",
+    "nrel_pv_fleet_availability_performance_loss_2024::0035"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T7-10",
+   "type": 7,
+   "question": "Why does a cell's short-circuit current fall as steeply with temperature as its power does?",
+   "expected_behaviour": "reject_false_premise",
+   "gold_answer_points": [
+    "rejects the premise that Isc falls with temperature as steeply as power",
+    "short-circuit current slightly INCREASES with temperature (about 0.04 %/K for c-Si), much smaller than the power effect"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "0\\.04%/K for crystalline Si"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "premise_rejection_expected",
+    "abstain_code": "A6_FALSE_PREMISE",
+    "false_premise": "Isc falls with temperature as steeply as power",
+    "contradicting_sources": [
+     {
+      "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+      "pattern": "0\\.04%/K for crystalline Si"
+     }
+    ]
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0115"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "T7-11",
+   "type": 7,
+   "question": "Since multicrystalline silicon still dominates world module production, why is mono gaining?",
+   "expected_behaviour": "reject_false_premise",
+   "gold_answer_points": [
+    "rejects the premise that multi-Si dominates production",
+    "multicrystalline silicon has practically disappeared from the market"
+   ],
+   "gold_citations": [
+    {
+     "doc": "fraunhofer_ise_photovoltaics_report_2026",
+     "pattern": "multi-crystalline silicon technology has .{0,20}disappeared|disappeared from the market"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "premise_rejection_expected",
+    "abstain_code": "A6_FALSE_PREMISE",
+    "false_premise": "multi-Si dominates production",
+    "contradicting_sources": [
+     {
+      "doc": "fraunhofer_ise_photovoltaics_report_2026",
+      "pattern": "multi-crystalline silicon technology has .{0,20}disappeared|disappeared from the market"
+     }
+    ]
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "fraunhofer_ise_photovoltaics_report_2026::0020"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "T7-12",
+   "type": 7,
+   "question": "Why do solar forecasters never compare their models against persistence?",
+   "expected_behaviour": "reject_false_premise",
+   "gold_answer_points": [
+    "rejects the premise that persistence is never used as a reference",
+    "persistence is the simplest and most widely used reference model for forecast evaluation"
+   ],
+   "gold_citations": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "persistence is the simplest and most widely used reference model"
+    }
+   ],
+   "requires_tools": [
+    "RAG"
+   ],
+   "answer_key": {
+    "grading": "premise_rejection_expected",
+    "abstain_code": "A6_FALSE_PREMISE",
+    "false_premise": "persistence is never used as a reference",
+    "contradicting_sources": [
+     {
+      "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+      "pattern": "persistence is the simplest and most widely used reference model"
+     }
+    ]
+   },
+   "notes": "",
+   "gold_citation_chunks": [
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0434",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0584"
+   ],
+   "split": "dev"
+  }
+ ]
+}

@@ -31,6 +31,7 @@ from src.config import CFG
 from src.contracts import EvaluationResult
 from src.evaluate import evaluate, gt_regime_label, regression_metrics
 from src.features import assert_no_leakage
+from src.schema import AMBIENT_TEMP, IRRADIANCE, MODULE_TEMP, WIND_SPEED
 from src.utils.logging_setup import get_logger
 
 log = get_logger(__name__)
@@ -87,6 +88,31 @@ class ChronoEarlyStoppingMLP(BaseEstimator, RegressorMixin):
 
     def predict(self, X):
         return self.net_.predict(self.x_scaler_.transform(np.asarray(X, float))) * self.y_std_ + self.y_mean_
+
+
+# --------------------------------------------------------------------------- deterministic forest
+class DeterministicRandomForest(RandomForestRegressor):
+    """``RandomForestRegressor`` whose prediction is bit-for-bit reproducible.
+
+    sklearn's parallel ``predict`` adds each tree's output into a shared buffer as threads finish,
+    so the floating-point summation order — and the last bit of every prediction — changes from run
+    to run (measured: up to ~5e-15 W). Fitting is already deterministic for a fixed
+    ``random_state``. Here every tree still predicts in parallel, but the outputs are collected IN
+    TREE ORDER and averaged in that fixed order. Same model, same values to ~1e-13; now identical
+    across runs (project rule: the whole system is deterministic given the same inputs).
+    """
+
+    def predict(self, X):
+        from joblib import Parallel, delayed
+        from sklearn.utils.validation import check_is_fitted
+        check_is_fitted(self)
+        X = self._validate_X_predict(X)
+        preds = Parallel(n_jobs=self.n_jobs, prefer="threads")(
+            delayed(tree.predict)(X, check_input=False) for tree in self.estimators_)   # returned in order
+        out = np.zeros(preds[0].shape, dtype=np.float64)
+        for pr in preds:                                                                  # fixed summation order
+            out += pr
+        return out / len(preds)
 
 
 # --------------------------------------------------------------------------- persistence
@@ -266,7 +292,7 @@ def model_registry(task: str = "conditional", horizon_minutes: int = 0
                   {"ridge__alpha": [0.1, 1.0, 10.0, 100.0]}),
         "lasso": (lambda: make_pipeline(StandardScaler(), Lasso(max_iter=50_000)),
                   {"lasso__alpha": [0.01, 0.1, 1.0]}),
-        "random_forest": (lambda: RandomForestRegressor(n_estimators=200, n_jobs=-1, random_state=seed),
+        "random_forest": (lambda: DeterministicRandomForest(n_estimators=200, n_jobs=-1, random_state=seed),
                           {"max_depth": [None, 14], "min_samples_leaf": [2, 8]}),
         "gradient_boosting": (lambda: GradientBoostingRegressor(n_estimators=300, learning_rate=0.05,
                                                                 subsample=0.8, random_state=seed),
@@ -429,7 +455,8 @@ def interval_coverage(y: np.ndarray, pred: np.ndarray, gt: np.ndarray, qs: dict[
 
 
 def mahalanobis_reference(X: pd.DataFrame, cols: tuple[str, ...] = CFG.FEATURE_POOL) -> dict:
-    """Mean / inverse covariance of the base environmental features + distance threshold."""
+    """Mean / inverse covariance of the base environmental features present + distance threshold."""
+    cols = tuple(c for c in cols if c in X.columns)
     A = X[list(cols)].to_numpy(float)
     mu = A.mean(axis=0)
     inv = np.linalg.pinv(np.cov(A, rowvar=False))
@@ -488,13 +515,16 @@ def load_model(name: str, site_id: str | None = None) -> tuple[Any, dict]:
 def build_metadata(run: ModelRun, *, task: str, feature_set: str, horizon: int,
                    features: list[str], X_train: pd.DataFrame, y_dev: pd.Series, gt_dev: np.ndarray,
                    conformal: dict, coverage: dict, extra: dict | None = None) -> dict:
-    """Assemble the sidecar JSON required by Section 12.3."""
+    """Assemble the sidecar JSON required by Section 12.3.
+
+    ``validity_domain`` (in ``extra``) replaces the old hardcoded ``gt_domain_min``: per-feature
+    min/max of the site's trainable rows (what the model has SEEN); physical bounds stay constants.
+    """
     return {
         "model_name": run.name, "model_version": CFG.MODEL_VERSION,
         "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "task_family": task, "feature_set": feature_set, "horizon_minutes": horizon,
         "target": CFG.TARGET, "features": features, "best_params": {k: str(v) for k, v in run.best_params.items()},
-        "gt_domain_min": CFG.GT_DOMAIN_MIN,
         "feature_ranges": {c: {"min": float(X_train[c].min()), "max": float(X_train[c].max())}
                            for c in X_train.columns},
         "validation_mae_by_regime": regime_mae(y_dev.to_numpy(), run.oof_pred, gt_dev),
@@ -537,12 +567,18 @@ def _importance(run: ModelRun, X_test: pd.DataFrame, y_test: pd.Series) -> dict:
 
 
 def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: str = "env_time",
-                      horizon_minutes: int = 0, site_id: str | None = None) -> dict:
+                      horizon_minutes: int = 0, site_id: str | None = None, excluded: tuple[str, ...] = (),
+                      limits: dict | None = None) -> dict:
     """Train/compare the whole zoo on identical splits; persist the CV-selected best.
 
     ``task="conditional"`` uses ``feature_set``; ``task="forecast"`` uses
     ``horizon_minutes`` (one model per horizon). Selection rule: lowest mean CV
     MAE (the test set is never used to choose).
+
+    ``excluded``: canonical columns excluded as detected leakage for this dataset
+    (``ColumnMapping.excluded_canonical``). Absent optional inputs reduce the feature set
+    automatically; both are recorded in the metadata. ``limits``: ``clean.cleaning_limits`` of the
+    site (power bounds used to clip predictions; default: the 2010 module).
 
     ``site_id`` selects the registry entry the model is saved under (default: the 2010 site).
     For any other site the training ranges, regime errors and intervals come from THAT site's
@@ -558,18 +594,19 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
                               build_forecast_matrix, evaluation_context, forecast_context)
     from src.splits import assert_disjoint, assert_no_lag_overlap, cv_folds, holdout_days
     from src.utils.io import save_json
+    from src.validate import derived_domain
 
     dev_idx, test_idx = holdout_days(df)          # identical whole-day hold-out for both tasks
     if task == "conditional":
-        X, y, names = build_conditional_matrix(df, feature_set)
+        X, y, names = build_conditional_matrix(df, feature_set, excluded)
         ctx = evaluation_context(df)
         tag, maha_cols = f"{task}_{feature_set}", CFG.FEATURE_POOL
     elif task == "forecast":
         feature_set = feature_set if feature_set in FORECAST_FEATURE_SETS else "lags"
-        X, y, names = build_forecast_matrix(df, horizon_minutes, feature_set)
+        X, y, names = build_forecast_matrix(df, horizon_minutes, feature_set, excluded)
         ctx = forecast_context(df, horizon_minutes)
         suffix = "" if feature_set == "lags" else "_solar"
-        tag, maha_cols = f"{task}_h{horizon_minutes}{suffix}", ("gt_lag0", "Temp_Mid_avg", "Tamb", "WS")
+        tag, maha_cols = f"{task}_h{horizon_minutes}{suffix}", ("gt_lag0", MODULE_TEMP, AMBIENT_TEMP, WIND_SPEED)
     else:
         raise ValueError(f"unknown task {task!r}")
     dev, test = X.index.intersection(dev_idx), X.index.intersection(test_idx)
@@ -577,7 +614,8 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
     assert_no_lag_overlap(df, dev, test, MAX_LOOKBACK_MIN + horizon_minutes)
     X_dev, y_dev, X_test, y_test = X.loc[dev], y.loc[dev], X.loc[test], y.loc[test]
     ctx_dev, ctx_test = ctx.loc[dev], ctx.loc[test]
-    temp_edges = list(np.quantile(ctx_dev["Temp_Mid_avg"], [0.25, 0.5, 0.75]))
+    temp_edges = (list(np.quantile(ctx_dev[MODULE_TEMP], [0.25, 0.5, 0.75])) if MODULE_TEMP in ctx_dev
+                  else None)
     cv_scheme = CFG.CV_SCHEME_BY_TASK[task]
     folds = cv_folds(task, ctx_dev)
     if cv_scheme == "expanding_window":
@@ -592,9 +630,9 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
 
     runs = compare_models(X_dev, y_dev, X_test, y_test, folds, ctx_test, task, temp_edges, horizon_minutes)
     best = min((r for r in runs if r.name not in BASELINE_MODELS), key=lambda r: r.cv_mae)
-    gt_dev = ctx_dev["Gt"].to_numpy()
+    gt_dev = ctx_dev[IRRADIANCE].to_numpy()
     qs = conformal_quantiles(y_dev.to_numpy(), best.oof_pred, gt_dev)
-    cov = interval_coverage(y_test.to_numpy(), best.test_pred, ctx_test["Gt"].to_numpy(), qs)
+    cov = interval_coverage(y_test.to_numpy(), best.test_pred, ctx_test[IRRADIANCE].to_numpy(), qs)
     default_site = site_id in (None, CFG.DEFAULT_SITE_ID)
     if default_site:
         E.plot_diagnostics(tag, y_test.to_numpy(), best.test_pred, X_test, ctx_test[CFG.TIME_COL])
@@ -609,6 +647,11 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
     meta = build_metadata(best, task=task, feature_set=feature_set, horizon=horizon_minutes,
                           features=names, X_train=X_dev, y_dev=y_dev, gt_dev=gt_dev, conformal=qs,
                           coverage=cov, extra={"mahalanobis": mahalanobis_reference(X_dev, tuple(maha_cols)),
+                                               "validity_domain": derived_domain(df.loc[df["is_trainable"]]),
+                                               "inputs_absent": [c for c in CFG.FEATURE_POOL if c not in df.columns],
+                                               "inputs_excluded_as_leakage": list(excluded),
+                                               "power_bounds": list((limits or {}).get("power_bounds",
+                                                                                       CFG.PMAX_BOUNDS)),
                                                "selection_rule": "lowest mean CV MAE",
                                                "cv_scheme": cv_scheme,
                                                "max_lookback_minutes": MAX_LOOKBACK_MIN if task == "forecast" else 0,

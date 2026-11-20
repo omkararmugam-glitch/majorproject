@@ -26,7 +26,7 @@ if __name__ == "__main__":
     print(f"model {name}; module-temperature model {s['temp_model']}; rows scored: "
           f"{s['n_scored_rows_test']} test-day / {s['n_scored_rows_all']} all-day; "
           f"{s['n_excluded_era5_below_domain']} excluded (ERA5 Gt < 100)")
-    for k in ("Gt_vs_instant", "Gt_vs_hour_mean", "Tamb", "WS"):
+    for k in ("Gt_vs_instant", "Gt_vs_hour_mean", "ambient_temp", "wind_speed"):
         v = w[k]
         print(f"  {k:16s} MAE {v['mae']:7.2f}  bias {v['bias']:+7.2f}  r {v['r']:.3f}  (n={v['n']})")
     for setname, d in s["decomposition"].items():

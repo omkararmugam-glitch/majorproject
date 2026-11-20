@@ -91,26 +91,36 @@ with tab_c:
     if physics_only:
         st.info("No trained model for this site: use the **Physics (no history)** tab.", icon=":material/calculate:")
     else:
-        rng = P.model_metadata("conditional_env", None if is_default else sid)["feature_ranges"]
+        _meta_env = P.model_metadata("conditional_env", None if is_default else sid)
+        rng = _meta_env["feature_ranges"]
+        used = set(_meta_env["features"])               # reduced feature set: only these inputs are asked for
 
         def rhelp(col, unit):
+            if col not in rng:
+                return None
             return (f"Training range at this site {rng[col]['min']:.1f} – {rng[col]['max']:.1f} {unit}. The slider "
                     "goes beyond it so out-of-domain behaviour can be tested.")
 
         with st.form("conditional"):
             c1, c2 = st.columns(2)
-            gt = c1.slider("Gt — plane-of-array irradiance (W/m²)", 0.0, 1600.0, 700.0, 10.0, help=rhelp("Gt", "W/m²"))
-            tm = c1.slider("Temp_Mid_avg — module temperature (°C)", -15.0, 95.0, 45.0, 0.5,
-                           help=rhelp("Temp_Mid_avg", "°C"))
-            ta = c2.slider("Tamb — air temperature (°C)", -15.0, 65.0, 30.0, 0.5, help=rhelp("Tamb", "°C"))
-            ws = c2.slider("WS — wind speed (m/s)", 0.0, 45.0, 2.0, 0.1, help=rhelp("WS", "m/s"))
+            gt = c1.slider("Irradiance (plane of array, W/m²)", 0.0, 1600.0, 700.0, 10.0, help=rhelp("irradiance", "W/m²"))
+            tm = (c1.slider("Module temperature (°C)", -15.0, 95.0, 45.0, 0.5, help=rhelp("module_temp", "°C"))
+                  if "module_temp" in used else None)
+            ta = (c2.slider("Air temperature (°C)", -15.0, 65.0, 30.0, 0.5, help=rhelp("ambient_temp", "°C"))
+                  if "ambient_temp" in used else None)
+            ws = (c2.slider("Wind speed (m/s)", 0.0, 45.0, 2.0, 0.1, help=rhelp("wind_speed", "m/s"))
+                  if "wind_speed" in used else None)
+            missing = [c for c in ("module_temp", "ambient_temp", "wind_speed") if c not in used]
+            if missing:
+                st.caption(f"This site's model was trained without {', '.join(missing)} (not in its data), so they "
+                           "are not asked for. Nothing is imputed.")
             use_ts = st.checkbox("Add a timestamp (enables the time-aware model)")
             t1, t2 = st.columns(2)
             d = t1.date_input("Date", datetime(2010, 6, 15).date(), key="cond_date")
             tt = t2.time_input("Time (site local)", time(12, 0), step=600, key="cond_time")
             go = st.form_submit_button("Predict", type="primary", icon=":material/bolt:")
-        st.caption("Try Gt = 50 (hard: below the validity floor), Gt = 1300 (soft: above training range) or "
-                   "Gt = 1550 (hard: physically implausible).")
+        st.caption("Try irradiance 50 (hard: below the validity floor), 1300 (soft: above the training range) or "
+                   "1550 (hard: physically implausible).")
         if go:
             st.session_state["cond_result"] = predict_conditional(
                 gt, tm, ta, ws, datetime.combine(d, tt) if use_ts else None, site_id=None if is_default else sid)
@@ -141,7 +151,8 @@ with tab_f:
                                      format_func=lambda m: f"{m} min", key="fc_h")
             origin = pd.Timestamp(datetime.combine(day, datetime.strptime(t_str, "%H:%M").time()))
             target = origin + pd.Timedelta(minutes=h)
-            cols = [CFG.TIME_COL, "Gt", CFG.TARGET, "Temp_Mid_avg", "Tamb", "WS", "is_trainable"]
+            cols = [c for c in (CFG.TIME_COL, "irradiance", CFG.TARGET, "module_temp", "ambient_temp", "wind_speed",
+                                "is_trainable") if c in day_rows.columns]
             history = day_rows.loc[day_rows[CFG.TIME_COL] <= origin, cols]
             try:
                 res = predict_forecast(history, h)
@@ -231,7 +242,7 @@ with tab_p:
         else:
             st.caption(f"Weather source: {attrs.get('weather_source')} · model **{attrs.get('model_name')}** · "
                        f"{attrs.get('site', '')}. {attrs.get('note', '')}")
-            plot = prof.assign(time=pd.to_datetime(prof["time"]))
+            plot = prof.assign(time=pd.to_datetime(prof[CFG.TIME_COL]))
             base = alt.Chart(plot).encode(x=alt.X("time:T", title="Site time (hour midpoint)"))
             chart = alt.layer(
                 base.mark_area(opacity=0.18, color="#2a78d6").encode(
@@ -239,7 +250,7 @@ with tab_p:
                 base.mark_line(point=True, strokeWidth=2, color="#2a78d6").encode(
                     y="predicted_pmax:Q",
                     tooltip=[alt.Tooltip("time:T", format="%H:%M"), alt.Tooltip("predicted_pmax:Q", format=".1f"),
-                             alt.Tooltip("Gt:Q", format=".0f")]),
+                             alt.Tooltip("irradiance:Q", format=".0f")]),
             ).properties(height=320)
             st.altair_chart(chart)
             st.caption("Band: the Tier 2-based interval (a lower bound on real width). Gaps are hours below "
@@ -249,11 +260,11 @@ with tab_p:
                 return f"{v:.{nd}f}" if is_number(v) else none
 
             table = pd.DataFrame({
-                "Time": pd.to_datetime(prof["time"]).dt.strftime("%H:%M"),
-                "Gt (W/m²)": [num(v, 0) for v in prof["Gt"]],
-                "Air temp (°C)": [num(v) for v in prof["Tamb"]],
-                "Wind (m/s)": [num(v) for v in prof["WS"]],
-                "Module temp est. (°C)": [num(v) for v in prof["Temp_Mid_avg"]],
+                "Time": pd.to_datetime(prof[CFG.TIME_COL]).dt.strftime("%H:%M"),
+                "Irradiance POA (W/m²)": [num(v, 0) for v in prof["irradiance"]],
+                "Air temp (°C)": [num(v) for v in prof["ambient_temp"]],
+                "Wind (m/s)": [num(v) for v in prof["wind_speed"]],
+                "Module temp est. (°C)": [num(v) for v in prof["module_temp"]],
                 "Predicted Pmax (W)": [num(v, none="no prediction") for v in prof["predicted_pmax"]],
                 "90 % interval (W)": [f"{lo:.1f} – {hi:.1f}" if is_number(lo) and is_number(hi) else "—"
                                       for lo, hi in zip(prof["interval_low"], prof["interval_high"])],

@@ -66,25 +66,29 @@ def render_cleaning_report(report: CleaningReport) -> None:
                  column_config={"what it means": st.column_config.TextColumn(width="large")})
 
     nt = _note(report, R_NULL_TARGET)
-    st.markdown(f"**Missing target:** {report.null_target_rows} rows have no Pmax"
+    outage = bool(nt.get("all_electrical_null_simultaneously")) and len(nt.get("electrical_columns_checked", [])) > 1
+    st.markdown(f"**Missing target:** {report.null_target_rows} rows have no measured power"
                 + (f" across {len(nt.get('distinct_days', []))} days in {nt.get('n_runs', '?')} contiguous runs"
                    if nt else "")
-                + ". This is an **instrument outage** of the I-V tracer — every electrical channel is missing at "
-                  "once while the weather sensors keep recording — not random missingness. Pmax is not imputed.")
+                + (". Every electrical channel is missing at once while the weather sensors keep recording: an "
+                   "**instrument outage**, not random missingness." if outage else ".")
+                + " The target is never imputed.")
 
     st.subheader("Columns dropped")
     drop = _note(report, "drop_columns")
     ev = drop.get("evidence", {})
-    why = {"module": f"constant ('{ev.get('module', {}).get('value', '?')}'): a single module",
-           "ModuleYear": f"constant ({ev.get('ModuleYear', {}).get('value', '?')}): a single year",
-           "ModuleMonth": "reproducible from the timestamp"
-                          + (" (verified equal to time.month)" if ev.get("ModuleMonth", {}).get("equals_time_month") else "")}
-    st.dataframe(pd.DataFrame([{"column": c, "reason": why.get(c, drop.get("reason", ""))}
-                               for c in report.columns_dropped]), hide_index=True)
+    def _why(c: str) -> str:
+        e = ev.get(c, {})
+        if e.get("why") == "constant":
+            return f"constant ({e.get('value', '?')!r})"
+        return e.get("why", drop.get("reason", ""))
+    st.dataframe(pd.DataFrame([{"column": c, "reason": _why(c)} for c in report.columns_dropped]), hide_index=True)
     leak = _note(report, "leakage_columns_retained_in_file")
-    if leak:
-        st.caption(f"Kept in the file for audit only, never used as features: {', '.join(leak['columns'])} "
-                   "(measured in the same I-V sweep as Pmax — leakage).")
+    if leak and leak.get("columns"):
+        st.caption("Kept in the file for audit only, never used as features (detected automatically as leakage):")
+        st.dataframe(pd.DataFrame([{"column": c, "rules": ", ".join(leak.get("detected_by", {}).get(c, [])),
+                                    "why": leak.get("reasons", {}).get(c, "")} for c in leak["columns"]]),
+                     hide_index=True, column_config={"why": st.column_config.TextColumn(width="large")})
 
     st.subheader("Monthly coverage")
     cov = pd.DataFrame({"month": [calendar.month_abbr[int(m)] for m in report.monthly_coverage],

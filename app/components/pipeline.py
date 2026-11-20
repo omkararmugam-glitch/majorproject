@@ -22,12 +22,15 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import json  # noqa: E402
+
 from src import validate as V  # noqa: E402
 from src.clean import CleaningAbort, clean, load_clean  # noqa: E402
 from src.config import CFG  # noqa: E402
 from src.contracts import CleaningReport  # noqa: E402
-from src.ingest import load_raw, parse_raw  # noqa: E402
+from src.ingest import load_raw  # noqa: E402
 from src.models import load_model  # noqa: E402
+from src.schema import IRRADIANCE, TIMESTAMP, ColumnMapping  # noqa: E402
 from src.utils.io import load_json  # noqa: E402
 
 # ---- dashboard-only settings (gating is a presentation-layer rule, not part of Part A) -----
@@ -35,6 +38,7 @@ SITE_GT_PROFILE_MIN_CORR = 0.90   # monthly mean Gt profile correlation below th
 SITE_GT_PROFILE_MIN_MONTHS = 3    # fewer overlapping months => the site cannot be confirmed
 
 # Gate tiers
+MAPPING_PENDING = "mapping_pending"     # uploaded; column mapping proposed but not confirmed
 SCHEMA_INVALID = "schema_invalid"
 DIFFERENT_SITE = "different_site"
 SAME_SITE = "same_site"
@@ -96,6 +100,11 @@ def require_dataset(need_clean: bool = True, need_same_site: bool = False) -> Op
         st.page_link("pages/1_Upload_and_Validate.py", label="Go to upload and validate",
                      icon=":material/arrow_forward:")
         return None
+    if need_clean and ds["gate"]["tier"] == MAPPING_PENDING:
+        st.warning(f"**{ds['name']}**: confirm the column mapping on the upload page first. Cleaning, EDA and "
+                   "training stay disabled until then.", icon=":material/table_edit:")
+        st.page_link("pages/1_Upload_and_Validate.py", label="Confirm the mapping", icon=":material/arrow_forward:")
+        return None
     if need_clean and ds["gate"]["tier"] == SCHEMA_INVALID:
         st.error(f"**{ds['name']}** failed validation, so this page is disabled. Fix the problems listed "
                  "on the upload page and upload the file again.", icon=":material/block:")
@@ -134,65 +143,111 @@ def data_key(df: pd.DataFrame) -> str:
     return hashlib.sha1(h.tobytes() + ",".join(map(str, df.columns)).encode()).hexdigest()[:16]
 
 
-# --------------------------------------------------------------------------- tier 1: schema
-def schema_check(df: pd.DataFrame) -> tuple[pd.DataFrame, list[dict]]:
-    """Parse timestamps (src.ingest.parse_raw) and run src.validate.check_schema.
+# --------------------------------------------------------------------------- step 0: mapping
+def _mapping_key(m: ColumnMapping) -> str:
+    return json.dumps({"c": m.columns, "u": m.units, "o": sorted(m.leakage_overrides)}, sort_keys=True)
 
-    Returns the parsed frame and a list of ``{"column", "problem"}`` failures.
-    """
+
+def propose_dataset(raw: pd.DataFrame, name: str) -> dict:
+    """Profile an uploaded frame and store the PROPOSED mapping. Nothing downstream runs until the
+    user confirms it (``confirm_dataset``)."""
+    from src.profiler import profile_dataset
+    prof = profile_dataset(raw, name=name)
+    bundle: dict[str, Any] = {"name": name, "key": data_key(raw), "raw": raw, "profile": prof,
+                              "mapping": prof.proposed_mapping(), "schema_failures": [], "clean": None,
+                              "report": None, "clean_error": None, "bundled": False, "capacity": None,
+                              "gate": {"tier": MAPPING_PENDING, "reasons": ["Column mapping not confirmed yet."]}}
+    st.session_state[STATE_KEY] = bundle
+    return bundle
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def live_leakage(key: str, mapping_key: str, _raw: pd.DataFrame, _mapping: ColumnMapping) -> dict:
+    """Leakage on the tentative canonical frame for the CURRENT (edited) mapping, keyed by source name."""
+    from src.leakage import detect_leakage
+    from src.profiler import tentative_canonical
+    from src.schema import POWER
+    if POWER not in _mapping.columns:
+        return {}
+    can = tentative_canonical(_raw, _mapping)
+    inv = {c: s for c, s in _mapping.columns.items()}
+    return {inv.get(c, c): v for c, v in detect_leakage(can, POWER).items()}
+
+
+def load_bundled_dataset() -> dict:
+    """The bundled file with its reviewed, confirmed mapping (detect_schema must reproduce it)."""
+    from src.ingest import check_bundled_mapping
+    raw = bundled_raw()
+    bundle: dict[str, Any] = {"name": f"{CFG.RAW_PATH.name} [{CFG.SHEET_NAME}]", "key": data_key(raw), "raw": raw,
+                              "profile": None, "mapping": check_bundled_mapping(raw), "bundled": True,
+                              "capacity": CFG.RATED_CAPACITY_W}
+    return confirm_dataset(bundle)
+
+
+# --------------------------------------------------------------------------- tier 1: schema
+def schema_check(df: pd.DataFrame, mapping: ColumnMapping) -> tuple[pd.DataFrame, pd.DataFrame | None, list[dict]]:
+    """Parse the mapped timestamp column, convert to canonical names (src.ingest.prepare) and run
+    src.validate.check_schema. Returns ``(parsed_raw, canonical_or_None, failures)``."""
+    from src.ingest import parse_raw, prepare
     failures: list[dict] = []
+    tcol = mapping.source(TIMESTAMP)
     parsed = df
-    if CFG.TIME_COL in df.columns:
-        had_value = df[CFG.TIME_COL].notna()
-        parsed = parse_raw(df, errors="coerce")
-        bad = int(had_value.sum() - parsed[CFG.TIME_COL].notna().sum())
+    if tcol in df.columns:
+        had_value = df[tcol].notna()
+        parsed = parse_raw(df, tcol, errors="coerce")
+        bad = int(had_value.sum() - parsed[tcol].notna().sum())
         n_null = int((~had_value).sum())
         if bad:
-            sample = df.loc[had_value & pd.to_datetime(df[CFG.TIME_COL], errors="coerce").isna(),
-                            CFG.TIME_COL].astype(str).head(3).tolist()
-            failures.append({"column": CFG.TIME_COL,
-                             "problem": f"{bad} unparseable timestamps (e.g. {', '.join(sample)})"})
+            sample = df.loc[had_value & pd.to_datetime(df[tcol], errors="coerce").isna(), tcol].astype(str).head(3).tolist()
+            failures.append({"column": tcol, "problem": f"{bad} unparseable timestamps (e.g. {', '.join(sample)})"})
         if n_null:
-            failures.append({"column": CFG.TIME_COL, "problem": f"{n_null} empty timestamps"})
-    for msg in V.check_schema(parsed):
+            failures.append({"column": tcol, "problem": f"{n_null} empty timestamps"})
+    if failures:
+        return parsed, None, failures
+    try:
+        canon, conv_log = prepare(parsed, mapping)
+    except ValueError as exc:
+        return parsed, None, [{"column": "(mapping)", "problem": str(exc)}]
+    for msg in V.check_schema(canon):
         kind, _, detail = msg.partition(":")
-        if kind.startswith("dtype mismatch on"):
-            failures.append({"column": kind.replace("dtype mismatch on", "").strip(), "problem": detail.strip()})
-        else:
-            failures.append({"column": detail.strip(), "problem": kind.strip()})
+        failures.append({"column": detail.strip() or kind, "problem": kind.strip()})
     if not failures:
-        ts = V.check_timestamps(parsed)
+        ts = V.check_timestamps(canon)
         if ts["n_duplicates"]:
-            failures.append({"column": CFG.TIME_COL, "problem": f"{ts['n_duplicates']} duplicate timestamps"})
-    return parsed, failures
-
-
-def expected_schema_table(df: pd.DataFrame) -> pd.DataFrame:
-    exp = dict(CFG.EXPECTED_SCHEMA)
-    return pd.DataFrame({"column": list(exp), "expected dtype": list(exp.values()),
-                         "found dtype": [str(df[c].dtype) if c in df.columns else "(missing)" for c in exp]})
+            failures.append({"column": tcol, "problem": f"{ts['n_duplicates']} duplicate timestamps"})
+    return parsed, (None if failures else canon), failures
 
 
 # --------------------------------------------------------------------------- tier 2: site
+def _constant_identifiers(report: Any) -> dict[str, str]:
+    notes = report["notes"] if isinstance(report, dict) else report.notes
+    drop = next((n for n in notes if n.get("rule") == "drop_columns"), {"evidence": {}})
+    return {c: str(e["value"]) for c, e in drop["evidence"].items() if e.get("why") == "constant" and "value" in e}
+
+
 @st.cache_data(show_spinner=False)
 def training_reference() -> dict:
-    """Trained module id and the training set's monthly mean Gt (from Part A outputs)."""
+    """The 2010 file's constant identifiers (e.g. the module id) and monthly mean irradiance."""
     report = load_json(CFG.CLEANING_REPORT_JSON)
-    drop = next(n for n in report["notes"] if n.get("rule") == "drop_columns")
     tr = load_clean()
-    gt = tr.groupby(tr[CFG.TIME_COL].dt.month)["Gt"].mean()
-    return {"module": drop["evidence"]["module"]["value"], "monthly_gt": {int(k): float(v) for k, v in gt.items()}}
+    gt = tr.groupby(tr[CFG.TIME_COL].dt.month)[IRRADIANCE].mean()
+    return {"identifiers": _constant_identifiers(report), "monthly_gt": {int(k): float(v) for k, v in gt.items()}}
 
 
-def site_check(parsed: pd.DataFrame) -> dict:
-    """Cheap different-site test: module identifier + monthly mean Gt profile correlation."""
+def site_check(canon: pd.DataFrame, report: CleaningReport) -> dict:
+    """Cheap different-site test: shared constant identifiers (e.g. module id) + monthly mean irradiance
+    profile correlation. Without a shared identifier the trained module cannot be confirmed."""
     ref = training_reference()
     reasons: list[str] = []
-    modules = sorted(map(str, parsed["module"].dropna().unique()))
-    module_ok = modules == [str(ref["module"])]
-    if not module_ok:
-        reasons.append(f"Module identifier {modules} differs from the trained module '{ref['module']}'.")
-    up = parsed.groupby(parsed[CFG.TIME_COL].dt.month)["Gt"].mean()
+    ups = _constant_identifiers(report)
+    shared = sorted(set(ups) & set(ref["identifiers"]))
+    mismatched = [c for c in shared if ups[c] != ref["identifiers"][c]]
+    if not shared:
+        reasons.append("No identifier column (e.g. a module id) shared with the training file, so it cannot be "
+                       "confirmed that this is the trained module.")
+    for c in mismatched:
+        reasons.append(f"Identifier '{c}' = {ups[c]!r} differs from the trained file's {ref['identifiers'][c]!r}.")
+    up = canon.groupby(canon[CFG.TIME_COL].dt.month)[IRRADIANCE].mean()
     common = sorted(set(up.index) & set(ref["monthly_gt"]))
     corr = None
     if len(common) < SITE_GT_PROFILE_MIN_MONTHS:
@@ -203,31 +258,38 @@ def site_check(parsed: pd.DataFrame) -> dict:
         b = np.array([ref["monthly_gt"][m] for m in common])
         corr = float(np.corrcoef(a, b)[0, 1]) if a.std() > 0 and b.std() > 0 else float("nan")
         if not np.isfinite(corr) or corr < SITE_GT_PROFILE_MIN_CORR:
-            reasons.append(f"Monthly mean Gt profile correlates at r = {corr:.2f} with the training site "
+            reasons.append(f"Monthly mean irradiance profile correlates at r = {corr:.2f} with the training site "
                            f"(threshold {SITE_GT_PROFILE_MIN_CORR:.2f}).")
     profile = pd.DataFrame({"month": common, "uploaded": [float(up.loc[m]) for m in common],
                             "training": [ref["monthly_gt"][m] for m in common]})
-    return {"tier": SAME_SITE if not reasons else DIFFERENT_SITE, "reasons": reasons, "modules": modules,
-            "trained_module": ref["module"], "corr": corr, "n_common_months": len(common), "profile": profile}
+    return {"tier": SAME_SITE if not reasons else DIFFERENT_SITE, "reasons": reasons,
+            "identifiers": {c: ups[c] for c in shared}, "trained_identifiers": ref["identifiers"],
+            "corr": corr, "n_common_months": len(common), "profile": profile}
 
 
 # --------------------------------------------------------------------------- cleaning
 @st.cache_data(show_spinner="Cleaning (src.clean)…", max_entries=4)
-def clean_cached(key: str, _parsed: pd.DataFrame) -> tuple[pd.DataFrame, CleaningReport]:
-    return clean(_parsed)
+def clean_cached(key: str, mapping_key: str, capacity: Optional[float], _canon: pd.DataFrame,
+                 _mapping: ColumnMapping) -> tuple[pd.DataFrame, CleaningReport]:
+    from src.clean import cleaning_limits
+    return clean(_canon, _mapping, cleaning_limits(capacity))
 
 
-def load_dataset(raw: pd.DataFrame, name: str) -> dict:
-    """Run the three-tier gate on a raw frame and store the bundle in session state."""
-    parsed, failures = schema_check(raw)
-    bundle: dict[str, Any] = {"name": name, "key": data_key(raw), "raw": parsed, "schema_failures": failures,
-                              "clean": None, "report": None, "clean_error": None}
+def confirm_dataset(bundle: dict) -> dict:
+    """Run the schema / site / full gate on a bundle whose mapping is CONFIRMED."""
+    mapping: ColumnMapping = bundle["mapping"]
+    if not mapping.ready:
+        raise ValueError("mapping not ready: " + "; ".join(mapping.blocking_reasons()))
+    parsed, canon, failures = schema_check(bundle["raw"], mapping)
+    bundle.update({"parsed": parsed, "canonical": canon, "schema_failures": failures, "clean": None,
+                   "report": None, "clean_error": None})
     if failures:
         bundle["gate"] = {"tier": SCHEMA_INVALID, "reasons": ["Schema validation failed."]}
     else:
         try:
-            bundle["clean"], bundle["report"] = clean_cached(bundle["key"], parsed)
-            bundle["gate"] = site_check(parsed)
+            bundle["clean"], bundle["report"] = clean_cached(bundle["key"], _mapping_key(mapping),
+                                                             bundle.get("capacity"), canon, mapping)
+            bundle["gate"] = site_check(canon, bundle["report"])
         except (CleaningAbort, ValueError) as exc:
             bundle["clean_error"] = str(exc)
             bundle["gate"] = {"tier": SCHEMA_INVALID, "reasons": [f"Cleaning stopped: {exc}"]}
@@ -243,11 +305,13 @@ def model_metadata(name: str, site_id: Optional[str] = None) -> dict:
     return meta
 
 
-def train_site(raw: pd.DataFrame, site_id: str, site_meta: dict) -> dict:
-    """Run src.site_training.train_site_models and refresh the caches that hold site models."""
+def train_site(raw: pd.DataFrame, site_id: str, site_meta: dict, mapping: Optional[ColumnMapping] = None) -> dict:
+    """Run src.site_training.train_site_models with the CONFIRMED mapping (stored with the site's models)
+    and refresh the caches that hold site models."""
     from src import predict
     from src.site_training import train_site_models
-    summary = train_site_models(raw, site_id, site_meta)
+    summary = train_site_models(raw, site_id, site_meta, mapping=ColumnMapping.from_dict(mapping.to_dict())
+                                if mapping is not None else None)
     predict._model.cache_clear()
     model_metadata.clear()
     st.session_state[SITE_KEY] = site_id

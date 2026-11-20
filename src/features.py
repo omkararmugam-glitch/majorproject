@@ -10,7 +10,8 @@ from typing import Iterable
 import numpy as np
 import pandas as pd
 
-from src.config import CFG, LEAKAGE_COLUMNS
+from src.config import CFG
+from src.schema import AMBIENT_TEMP, ENV_COLUMNS, IRRADIANCE, MODULE_TEMP, WIND_SPEED
 from src.utils.logging_setup import get_logger
 from src.utils.timeseries import value_at_offset
 
@@ -18,7 +19,7 @@ log = get_logger(__name__)
 
 # Feature sets for Task A. "env" needs no timestamp (pure what-if);
 # "env_time" adds cyclical time features of the observation time.
-BASE_FEATURES: tuple[str, ...] = CFG.FEATURE_POOL
+BASE_FEATURES: tuple[str, ...] = ENV_COLUMNS
 PHYSICAL_FEATURES: tuple[str, ...] = ("temp_delta", "gt_x_temp")
 CYCLICAL_FEATURES: tuple[str, ...] = ("tod_sin", "tod_cos", "doy_sin", "doy_cos")
 # Solar geometry at the observation time (pvlib, inferred site; src/solar.py). clearsky_index =
@@ -39,18 +40,51 @@ class LeakageError(AssertionError):
     """Raised when a leakage column reaches a feature matrix."""
 
 
-def assert_no_leakage(columns: Iterable[str]) -> None:
-    """Raise ``LeakageError`` if any leakage column (or the target) is among ``columns``.
+# Which canonical inputs each derived feature needs (absent input => feature dropped, never imputed).
+FEATURE_DEPENDENCIES: dict[str, tuple[str, ...]] = {
+    IRRADIANCE: (IRRADIANCE,), MODULE_TEMP: (MODULE_TEMP,), AMBIENT_TEMP: (AMBIENT_TEMP,),
+    WIND_SPEED: (WIND_SPEED,),
+    "temp_delta": (MODULE_TEMP, AMBIENT_TEMP), "gt_x_temp": (IRRADIANCE, MODULE_TEMP),
+}
 
-    Uses an explicit ``raise`` rather than ``assert`` so it cannot be disabled
-    with ``python -O``.
+
+def feature_vocabulary() -> frozenset[str]:
+    """Every feature name the pipeline can produce. Anything else in a matrix is a leak by construction
+    (auxiliary columns — including every detected leakage column — can never appear)."""
+    names = {n for fs in CONDITIONAL_FEATURE_SETS.values() for n in fs}
+    for fs in FORECAST_FEATURE_SETS:
+        names |= set(forecast_feature_names(fs))
+    return frozenset(names)
+
+
+def assert_no_leakage(columns: Iterable[str], excluded: Iterable[str] = ()) -> None:
+    """Raise ``LeakageError`` if the target, a detected leakage column, or any column outside the
+    feature vocabulary is among ``columns``.
+
+    ``excluded`` = canonical columns whose source was detected as leakage for this dataset
+    (``ColumnMapping.excluded_canonical``), or any column name the detector flagged. Uses an explicit
+    ``raise`` rather than ``assert`` so it cannot be disabled with ``python -O``.
     """
     cols = set(columns)
-    bad = sorted(cols & LEAKAGE_COLUMNS)
-    if bad:
-        raise LeakageError(f"leakage columns in feature matrix: {bad}")
     if CFG.TARGET in cols:
         raise LeakageError(f"target {CFG.TARGET!r} in feature matrix")
+    bad = sorted(cols & set(excluded))
+    if bad:
+        raise LeakageError(f"detected leakage columns in feature matrix: {bad}")
+    unknown = sorted(cols - feature_vocabulary())
+    if unknown:
+        raise LeakageError(f"non-feature (auxiliary) columns in feature matrix: {unknown}")
+
+
+def resolve_features(names: Iterable[str], available: Iterable[str], excluded: Iterable[str] = ()) -> list[str]:
+    """Keep the features whose canonical inputs are all available and not excluded as leakage."""
+    avail = set(available) - set(excluded)
+    out = []
+    for n in names:
+        deps = FEATURE_DEPENDENCIES.get(n)
+        if deps is None or all(d in avail for d in deps):
+            out.append(n)
+    return out
 
 
 def add_temporal_features(df: pd.DataFrame, time_col: str = CFG.TIME_COL) -> pd.DataFrame:
@@ -86,7 +120,7 @@ def add_solar_features(df: pd.DataFrame, site: dict | None = None) -> pd.DataFra
     t = pd.to_datetime(df[CFG.TIME_COL])
     if t.isna().any():
         raise ValueError("solar features need a timestamp for every row")
-    sf = solar_features(t.to_numpy(), gt=df["Gt"].to_numpy(float), **(site or {}))
+    sf = solar_features(t.to_numpy(), gt=df[IRRADIANCE].to_numpy(float), **(site or {}))
     out = df.copy()
     for c in SOLAR_FEATURES:
         out[c] = sf[c].to_numpy()
@@ -94,47 +128,60 @@ def add_solar_features(df: pd.DataFrame, site: dict | None = None) -> pd.DataFra
 
 
 def add_physical_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Return a copy with ``temp_delta = Temp_Mid_avg - Tamb`` and ``gt_x_temp = Gt * Temp_Mid_avg``."""
+    """Return a copy with ``temp_delta = module_temp - ambient_temp`` and
+    ``gt_x_temp = irradiance * module_temp`` — each only when its inputs exist."""
     out = df.copy()
-    out["temp_delta"] = out["Temp_Mid_avg"] - out["Tamb"]
-    out["gt_x_temp"] = out["Gt"] * out["Temp_Mid_avg"]
+    if MODULE_TEMP in out and AMBIENT_TEMP in out:
+        out["temp_delta"] = out[MODULE_TEMP] - out[AMBIENT_TEMP]
+    if MODULE_TEMP in out and IRRADIANCE in out:
+        out["gt_x_temp"] = out[IRRADIANCE] * out[MODULE_TEMP]
     return out
 
 
 def gt_ramp(df: pd.DataFrame, minutes: int = CFG.RAMP_WINDOW_MINUTES) -> pd.Series:
-    """``|Gt(t) - Gt(t - minutes)|`` by gap-safe timestamp lookup (NaN if not observed)."""
-    return (df["Gt"] - value_at_offset(df, "Gt", minutes, CFG.TIME_COL)).abs()
+    """``|irradiance(t) - irradiance(t - minutes)|`` by gap-safe timestamp lookup (NaN if not observed)."""
+    return (df[IRRADIANCE] - value_at_offset(df, IRRADIANCE, minutes, CFG.TIME_COL)).abs()
 
 
 def conditional_features(df: pd.DataFrame, feature_set: str = "env_time",
-                         site: dict | None = None) -> pd.DataFrame:
+                         site: dict | None = None, features: list[str] | None = None,
+                         excluded: Iterable[str] = ()) -> pd.DataFrame:
     """Build the Task A feature frame for any rows (training or inference).
 
-    ``df`` needs the base environmental columns and, for every set except ``env``, a
-    ``time`` column. ``site`` overrides the solar-geometry site (day-ahead elsewhere).
+    ``df`` needs the environmental columns present for this dataset and, for every set except
+    ``env``, a ``timestamp`` column. Features whose inputs are absent (or ``excluded`` as leakage)
+    are dropped — never imputed. ``features`` (a trained model's list) pins the exact columns.
+    ``site`` overrides the solar-geometry site (day-ahead elsewhere).
     Returns columns in the canonical order of the feature set.
     """
-    names = list(CONDITIONAL_FEATURE_SETS[feature_set])
-    assert_no_leakage(names)
+    if features is not None:
+        names = list(features)
+        absent = [n for n in names if any(d not in df.columns for d in FEATURE_DEPENDENCIES.get(n, ()))]
+        if absent:
+            raise ValueError(f"the model needs input(s) for {absent}, which were not supplied")
+    else:
+        names = resolve_features(CONDITIONAL_FEATURE_SETS[feature_set], df.columns, excluded)
+    assert_no_leakage(names, excluded)
     out = add_physical_features(df)
     if any(n in CYCLICAL_FEATURES for n in names):
         out = add_temporal_features(out)
     if any(n in SOLAR_FEATURES for n in names):
         out = add_solar_features(out, site)
     X = out[names].astype(float)
-    assert_no_leakage(X.columns)
+    assert_no_leakage(X.columns, excluded)
     return X
 
 
-def build_conditional_matrix(df: pd.DataFrame, feature_set: str = "env_time"
+def build_conditional_matrix(df: pd.DataFrame, feature_set: str = "env_time", excluded: Iterable[str] = ()
                              ) -> tuple[pd.DataFrame, pd.Series, list[str]]:
-    """Task A design matrix on trainable rows only.
+    """Task A design matrix on trainable rows only (reduced automatically when optional inputs are
+    absent or excluded as leakage).
 
     Returns:
         ``(X, y, feature_names)`` indexed like ``df``; leakage-checked.
     """
     sub = df.loc[df["is_trainable"]]
-    X = conditional_features(sub, feature_set)
+    X = conditional_features(sub, feature_set, excluded=excluded)
     y = sub[CFG.TARGET].astype(float)
     if y.isna().any():
         raise ValueError("null target among trainable rows — cleaning contract broken")
@@ -143,9 +190,10 @@ def build_conditional_matrix(df: pd.DataFrame, feature_set: str = "env_time"
 
 def evaluation_context(df: pd.DataFrame) -> pd.DataFrame:
     """Columns used only to stratify metrics (never model inputs)."""
-    ctx = add_temporal_features(df[[CFG.TIME_COL, "Gt", "Temp_Mid_avg"]])
+    base = [c for c in (CFG.TIME_COL, IRRADIANCE, MODULE_TEMP) if c in df.columns]
+    ctx = add_temporal_features(df[base])
     ctx["gt_ramp_30"] = gt_ramp(df)
-    return ctx[[CFG.TIME_COL, "Gt", "Temp_Mid_avg", "hour", "month", "gt_ramp_30"]]
+    return ctx[base + ["hour", "month", "gt_ramp_30"]]
 
 
 # --------------------------------------------------------------------------- Task B (forecast)
@@ -167,26 +215,30 @@ FORECAST_SOLAR_FEATURES: tuple[str, ...] = ("csi_lag0", "csi_mean30", "csi_std30
                                             "csi_persist_gt_target")
 
 
-def forecast_feature_names(feature_set: str = "lags") -> list[str]:
-    """Canonical Task B feature order (identical for every horizon)."""
+def forecast_feature_names(feature_set: str = "lags", available: Iterable[str] | None = None,
+                           excluded: Iterable[str] = ()) -> list[str]:
+    """Canonical Task B feature order (identical for every horizon). With ``available`` (the
+    dataset's columns) features of absent optional inputs are dropped."""
     names = [f"pmax_lag{k}" for k in LAG_STEPS_MIN] + [f"gt_lag{k}" for k in LAG_STEPS_MIN]
     for w in ROLL_WINDOWS_MIN:
         names += [f"pmax_mean{w}", f"pmax_std{w}", f"gt_mean{w}", f"gt_std{w}"]
-    names += ["dgt10", "dgt30", "Temp_Mid_avg", "Tamb", "WS", "temp_delta"]
+    names += ["dgt10", "dgt30", MODULE_TEMP, AMBIENT_TEMP, WIND_SPEED, "temp_delta"]
     names += [f"target_{c}" for c in CYCLICAL_FEATURES]
     if feature_set == "lags_solar":
         names += list(FORECAST_SOLAR_FEATURES)
+    if available is not None:
+        names = resolve_features(names, available, excluded)
     return names
 
 
 def forecast_features(df: pd.DataFrame, horizon_minutes: int,
-                      require_trainable_history: bool = True, feature_set: str = "lags"
-                      ) -> tuple[pd.DataFrame, pd.Series]:
+                      require_trainable_history: bool = True, feature_set: str = "lags",
+                      excluded: Iterable[str] = ()) -> tuple[pd.DataFrame, pd.Series]:
     """Build Task B features for EVERY row of ``df`` treated as forecast origin t.
 
-    Only information available at t is used: Pmax/Gt at t-k (k <= MAX_LOOKBACK_MIN),
-    current Temp_Mid_avg/Tamb/WS, and calendar features of the target time t+h
-    (known in advance). Gt(t+h) is NEVER used.
+    Only information available at t is used: power/irradiance at t-k (k <= MAX_LOOKBACK_MIN),
+    current module/ambient temperature and wind (those present), and calendar features of the
+    target time t+h (known in advance). irradiance(t+h) is NEVER used.
 
     Every lag is an exact-timestamp lookup, so a missing sample yields NaN. A row is
     *valid* only if every sample in [t - MAX_LOOKBACK_MIN, t] exists, lies on the same
@@ -204,7 +256,7 @@ def forecast_features(df: pd.DataFrame, horizon_minutes: int,
     lookup = df.assign(_day=day, _ok=df["is_trainable"] if "is_trainable" in df else True)
     for k in offsets:
         pm[k] = value_at_offset(lookup, CFG.TARGET, k, CFG.TIME_COL)
-        gt[k] = value_at_offset(lookup, "Gt", k, CFG.TIME_COL)
+        gt[k] = value_at_offset(lookup, IRRADIANCE, k, CFG.TIME_COL)
         same_day = value_at_offset(lookup, "_day", k, CFG.TIME_COL) == day
         valid &= same_day & pm[k].notna() & gt[k].notna()
         if require_trainable_history:
@@ -222,8 +274,11 @@ def forecast_features(df: pd.DataFrame, horizon_minutes: int,
         X[f"gt_mean{w}"], X[f"gt_std{w}"] = G.mean(axis=1), G.std(axis=1, ddof=0)
     X["dgt10"] = gt[0] - gt[10]
     X["dgt30"] = gt[0] - gt[30]
-    X["Temp_Mid_avg"], X["Tamb"], X["WS"] = df["Temp_Mid_avg"], df["Tamb"], df["WS"]
-    X["temp_delta"] = df["Temp_Mid_avg"] - df["Tamb"]
+    for c in (MODULE_TEMP, AMBIENT_TEMP, WIND_SPEED):
+        if c in df.columns:
+            X[c] = df[c]
+    if MODULE_TEMP in df.columns and AMBIENT_TEMP in df.columns:
+        X["temp_delta"] = df[MODULE_TEMP] - df[AMBIENT_TEMP]
     target_time = pd.DataFrame({CFG.TIME_COL: t + pd.Timedelta(minutes=horizon_minutes)}, index=df.index)
     tt = add_temporal_features(target_time)
     for c in CYCLICAL_FEATURES:
@@ -244,8 +299,8 @@ def forecast_features(df: pd.DataFrame, horizon_minutes: int,
         X["clearsky_poa_target"] = tgt["clearsky_poa"].to_numpy()
         X["solar_elevation_target"] = tgt["solar_elevation"].to_numpy()
         X["csi_persist_gt_target"] = X["csi_lag0"] * X["clearsky_poa_target"]
-    X = X[forecast_feature_names(feature_set)].astype(float)
-    assert_no_leakage(X.columns)
+    X = X[forecast_feature_names(feature_set, df.columns, excluded)].astype(float)
+    assert_no_leakage(X.columns, excluded)
     return X, valid
 
 
@@ -280,15 +335,15 @@ def forecast_target(df: pd.DataFrame, horizon_minutes: int) -> tuple[pd.Series, 
     return y, ok
 
 
-def build_forecast_matrix(df: pd.DataFrame, horizon_minutes: int, feature_set: str = "lags"
-                          ) -> tuple[pd.DataFrame, pd.Series, list[str]]:
+def build_forecast_matrix(df: pd.DataFrame, horizon_minutes: int, feature_set: str = "lags",
+                          excluded: Iterable[str] = ()) -> tuple[pd.DataFrame, pd.Series, list[str]]:
     """Task B design matrix for one horizon: rows whose whole lag window and target are
     observed, same-day and trainable.
 
     Returns:
         ``(X, y, feature_names)`` indexed by the origin row of ``df``; leakage-checked.
     """
-    X, valid_hist = forecast_features(df, horizon_minutes, feature_set=feature_set)
+    X, valid_hist = forecast_features(df, horizon_minutes, feature_set=feature_set, excluded=excluded)
     y, valid_tgt = forecast_target(df, horizon_minutes)
     keep = valid_hist & valid_tgt
     log.info("Forecast h=%d: %d / %d origins survive (history-invalid %d, target-invalid %d)",

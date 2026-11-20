@@ -4,7 +4,7 @@ from __future__ import annotations
 import pandas as pd
 
 
-def value_at_offset(df: pd.DataFrame, col: str, minutes: int, time_col: str = "time") -> pd.Series:
+def value_at_offset(df: pd.DataFrame, col: str, minutes: int, time_col: str = "timestamp") -> pd.Series:
     """Value of ``col`` exactly ``minutes`` earlier (negative = later), by timestamp lookup.
 
     Gap-safe by construction: if that timestamp was not observed the result is

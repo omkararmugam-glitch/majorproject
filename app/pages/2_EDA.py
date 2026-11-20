@@ -1,7 +1,8 @@
 import streamlit as st
 
 from app.components import pipeline as P
-from src.config import CFG, LEAKAGE_COLUMNS
+from src.clean import derived_domain_from_report
+from src.config import CFG
 
 ds = P.require_dataset(need_clean=True)
 if ds is None:
@@ -52,8 +53,10 @@ with c1:
 with c2:
     with st.container(border=True):
         st.subheader("Correlation — permitted features + target", anchor=False)
-        show("correlation", caption=f"Electrical columns ({', '.join(sorted(LEAKAGE_COLUMNS))}) are excluded: "
-                                    "they come from the same I-V sweep as Pmax, so they are leakage.")
+        leak = sorted(ds["mapping"].leakage) if ds.get("mapping") else []
+        show("correlation", caption=(f"Columns detected as leakage ({', '.join(leak)}) are excluded: they are "
+                                     "measured with the target (see the cleaning report for the rule that caught "
+                                     "each).") if leak else "Only permitted features and the target are shown.")
 
 with st.container(border=True):
     st.subheader("Average diurnal profile by month", anchor=False)
@@ -67,8 +70,9 @@ with c3:
 with c4:
     with st.container(border=True):
         st.subheader("Irradiance distribution", anchor=False)
-        show("gt_distribution", base, f"The file contains only samples with Gt ≥ {CFG.GT_DOMAIN_MIN:.0f} W/m², "
-                                      "the model's validity floor.")
+        floor = derived_domain_from_report(ds["report"]).get("irradiance", {}).get("min")
+        show("gt_distribution", base, (f"The lowest irradiance in this file is {floor:.1f} W/m²: the derived validity "
+                                       "floor (what a model trained on it has seen).") if floor is not None else None)
     with st.container(border=True):
         st.subheader("Flagged rows: ratio residuals", anchor=False)
         show("ratio_residuals", base, "Pmax/Gt against module temperature with the reference curve and the "

@@ -1,0 +1,102 @@
+"""Verification logic that does not need the NLI model or an LLM."""
+from types import SimpleNamespace
+
+from src.evidence import Evidence, EvidenceType
+from src.verify.extract_claims import Claim, claim_numbers, extract
+from src.verify.verify import CONTRADICTED, EXEMPT, SUPPORTED, UNSUPPORTED, _swap_variants, number_matches, verify_claim
+
+
+def test_number_matching_is_exact_up_to_formatting():
+    assert number_matches("162.0", ["162.0308"]) and number_matches("162", ["162.0308"])
+    assert not number_matches("162.1", ["162.0308"]) and not number_matches("165.0", ["162.0"])
+    assert number_matches("0.47", ["−0.47"]) and number_matches("1,128", ["1128"])
+    assert number_matches("0,5", ["0.5"])                      # decimal comma
+
+
+def test_question_numbers_are_not_claim_numbers_and_digits_force_numerical():
+    assert claim_numbers("At 800 W/m² the model predicts 162.0 W.", "What power at 800 W/m²?") == ["162.0"]
+    draft = SimpleNamespace(sentences=[{"text": "The model predicts 162.0 W.", "evidence_ids": ["M1"]},
+                                       {"text": "The retrieved evidence does not cover offshore wind.", "evidence_ids": []},
+                                       {"text": "Panels should be inspected regularly.", "evidence_ids": ["D1"]}])
+    cl = extract(draft, "What power?", use_llm=False)
+    assert [c.type for c in cl] == ["NUMERICAL", "META", "PROCEDURAL"]
+
+
+def test_counterfactual_variants_swap_comparable_numbers_only():
+    win = "onshore wind LCOE of USD 0.034/kWh, followed by solar PV (USD 0.043/kWh) and hydropower (USD 0.057/kWh) in 2024"
+    v = _swap_variants("Solar PV LCOE was USD 0.034/kWh.", ["0.034"], win)
+    assert v == ["Solar PV LCOE was USD 0.043/kWh.", "Solar PV LCOE was USD 0.057/kWh."]   # not "2024"
+
+
+def test_model_numbers_need_an_exact_payload_match_and_meta_is_exempt():
+    m = Evidence("M1", EvidenceType.MODEL, "Model predicts 162.0 W.", "conditional_env",
+                 raw={"predicted_pmax": 162.0, "expected_mae": 6.8})
+    ok = verify_claim(Claim("C1", "The model predicts 162.0 W.", ["M1"], "NUMERICAL", ["162.0"]), [m])
+    bad = verify_claim(Claim("C2", "The model predicts 170 W.", ["M1"], "NUMERICAL", ["170"]), [m])
+    meta = verify_claim(Claim("C3", "The evidence does not cover it.", [], "META"), [m])
+    weird = verify_claim(Claim("C4", "Something.", [], "OPINION"), [m])
+    assert (ok.verdict, ok.evidence_id, ok.cited_supports) == (SUPPORTED, "M1", True)
+    assert bad.verdict == UNSUPPORTED and meta.verdict == EXEMPT
+    assert weird.verdict == UNSUPPORTED and weird.method == "unroutable"
+
+
+def test_llm_wrapper_fails_gracefully_without_a_key(monkeypatch, tmp_path):
+    import dataclasses
+
+    import src.llm as L
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.setattr(L, "CFG", dataclasses.replace(L.CFG, LLM_CACHE_DIR=tmp_path / "c", LLM_CALL_LOG=tmp_path / "log.jsonl"))
+    L._client.cache_clear()
+    r = L.generate("hello", purpose="test")
+    assert not r.ok and r.error.startswith("no_api_key") and (tmp_path / "log.jsonl").exists()
+    assert L._cache_key("m", "s", "p", None, {"t": 0}) != L._cache_key("m", "s", "p2", None, {"t": 0})
+    L._client.cache_clear()
+
+
+# --------------------------------------------------------------------------- quoted-versus-computed regression
+IRENA_SENTENCE = ("In 2024, new utility-scale onshore wind projects remained the cheapest source of renewable "
+                  "electricity, with a global weighted average LCOE of USD 0.034/per kilowatt hour (kWh), followed by "
+                  "new solar photovoltaic (PV) (USD 0.043/kWh) and new hydropower (USD 0.057/kWh).")
+
+
+def test_misattributed_doc_number_is_rejected_and_correct_quote_passes():
+    """The dangerous class: a real figure attached to the wrong subject (wind's LCOE stated as solar's)."""
+    doc = Evidence("D1", EvidenceType.DOC, IRENA_SENTENCE, "IRENA Renewable Power Generation Costs in 2024", tier=1)
+    wrong = verify_claim(Claim("C1", "New solar PV had a global weighted average LCOE of USD 0.034/kWh in 2024.",
+                               ["D1"], "NUMERICAL", ["0.034"]), [doc])
+    right = verify_claim(Claim("C2", "New solar PV had a global weighted average LCOE of USD 0.043/kWh in 2024.",
+                               ["D1"], "NUMERICAL", ["0.043"]), [doc])
+    computed = verify_claim(Claim("C3", "Solar PV cost USD 0.009/kWh more than onshore wind in 2024.",
+                                  ["D1"], "NUMERICAL", ["0.009"]), [doc])
+    # rejected either by NLI outright (contradiction) or by the counterfactual-number probe (misattribution)
+    assert wrong.verdict in (CONTRADICTED, UNSUPPORTED)
+    assert wrong.verdict == CONTRADICTED or "misattributed" in wrong.detail
+    assert right.verdict == SUPPORTED and right.evidence_id == "D1"
+    assert computed.verdict == UNSUPPORTED                    # a derived difference is never accepted
+
+
+# --------------------------------------------------------------------------- META boundary
+def test_meta_covers_only_statements_about_evidence_coverage():
+    from src.verify.extract_claims import is_meta
+    included = ["The retrieved evidence does not address offshore wind wake losses.",
+                "The knowledge base does not cover EV charging infrastructure in Delhi.",
+                "The provided sources do not contain current module prices."]
+    excluded = ["The evidence suggests output is low because of soiling.",
+                "The evidence shows that wind cools the module.",
+                "The retrieved evidence does not cover 2026, but output was 162 W.",
+                "The evidence does not address soiling; however, heat reduces efficiency.",
+                "Output is low because the module is hot."]
+    assert all(is_meta(t) for t in included)
+    assert not any(is_meta(t) for t in excluded)
+
+
+def test_llm_meta_label_on_a_world_claim_is_overridden(monkeypatch):
+    import src.llm as L
+    fake = L.LLMResult(data={"labels": [{"index": 0, "type": "META"}, {"index": 1, "type": "META"}]})
+    monkeypatch.setattr(L, "generate", lambda *a, **k: fake)
+    draft = SimpleNamespace(sentences=[{"text": "The evidence suggests output is low because of soiling.", "evidence_ids": ["D1"]},
+                                       {"text": "The retrieved evidence does not address offshore wind.", "evidence_ids": []}])
+    c = extract(draft, "Why is output low?", use_llm=True)
+    assert c[0].type == "MECHANISTIC" and "meta_rejected" in c[0].classified_by
+    assert c[1].type == "META"

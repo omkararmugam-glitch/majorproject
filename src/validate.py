@@ -23,22 +23,24 @@ class Finding:
 
 
 def check_schema(df: pd.DataFrame) -> list[str]:
-    """Compare column names and dtypes with ``CFG.EXPECTED_SCHEMA``.
+    """Check a CANONICAL frame: required columns present, timestamp is datetime, canonical
+    numeric columns are numeric. Auxiliary columns are not checked (they are audit-only).
 
     Returns:
-        A list of human-readable schema errors (empty when the schema matches).
+        A list of human-readable schema errors (empty when the schema is usable).
     """
+    from src.schema import CANONICAL, REQUIRED, TIMESTAMP
     errors: list[str] = []
-    expected = dict(CFG.EXPECTED_SCHEMA)
-    missing = sorted(set(expected) - set(df.columns))
-    extra = sorted(set(df.columns) - set(expected))
+    missing = [c for c in REQUIRED if c not in df.columns]
     if missing:
         errors.append(f"missing columns: {missing}")
-    if extra:
-        errors.append(f"unexpected columns: {extra}")
-    for col, dtype in expected.items():
-        if col in df.columns and str(df[col].dtype) != dtype:
-            errors.append(f"dtype mismatch on {col}: expected {dtype}, got {df[col].dtype}")
+    if TIMESTAMP in df.columns and not pd.api.types.is_datetime64_any_dtype(df[TIMESTAMP]):
+        errors.append(f"dtype mismatch on {TIMESTAMP}: expected datetime64, got {df[TIMESTAMP].dtype}")
+    for col in CANONICAL:
+        if col == TIMESTAMP or col not in df.columns:
+            continue
+        if not pd.api.types.is_numeric_dtype(df[col]) or pd.api.types.is_bool_dtype(df[col]):
+            errors.append(f"dtype mismatch on {col}: expected numeric, got {df[col].dtype}")
     return errors
 
 
@@ -96,14 +98,16 @@ def detect_gaps(df: pd.DataFrame) -> list[dict[str, Any]]:
     return gaps
 
 
-def check_bounds(df: pd.DataFrame) -> dict[str, int]:
-    """Count physical-plausibility violations per column (NaNs are not violations).
+def check_bounds(df: pd.DataFrame, bounds: dict | None = None) -> dict[str, int]:
+    """Count physical-plausibility violations per column present (NaNs are not violations).
 
     Returns:
-        ``{column: n_violations}`` for every bounded column.
+        ``{column: n_violations}`` for every bounded column present in ``df``.
     """
     out: dict[str, int] = {}
-    for col, (lo, hi) in CFG.bounds_by_column().items():
+    for col, (lo, hi) in (bounds or CFG.bounds_by_column()).items():
+        if col not in df.columns:
+            continue
         s = df[col]
         out[col] = int(((s < lo) | (s > hi)).sum())
     return out
@@ -130,18 +134,43 @@ def coverage_details(df: pd.DataFrame) -> dict[str, Any]:
     }
 
 
+def derived_domain(df: pd.DataFrame) -> dict[str, dict[str, float]]:
+    """What the data has SEEN: min/max of every environmental feature present (data, not physics).
+
+    Physical bounds (``CFG.bounds_by_column``) say what CAN occur; this says what a model trained
+    on ``df`` has observed. Irradiance below the derived minimum is outside the validity domain.
+    """
+    from src.schema import ENV_COLUMNS
+    out = {}
+    for c in ENV_COLUMNS:
+        if c in df.columns and df[c].notna().any():
+            out[c] = {"min": float(df[c].min()), "max": float(df[c].max())}
+    return out
+
+
+def night_rows(df: pd.DataFrame) -> dict[str, Any]:
+    """Share of rows at night / near-zero irradiance (they inflate R^2 when present)."""
+    from src.schema import IRRADIANCE
+    n = int((df[IRRADIANCE] < CFG.NIGHT_IRRADIANCE_W).sum())
+    return {"threshold_w_m2": CFG.NIGHT_IRRADIANCE_W, "n_rows": n, "share": n / max(len(df), 1)}
+
+
 def check_domain(df: pd.DataFrame) -> Finding:
-    """Confirm the data is pre-filtered at ``Gt >= GT_DOMAIN_MIN``; warn loudly if not."""
-    gt_min = float(df["Gt"].min())
-    n_below = int((df["Gt"] < CFG.GT_DOMAIN_MIN).sum())
-    if n_below:
-        msg = (f"!!! {n_below} rows have Gt < {CFG.GT_DOMAIN_MIN} (min {gt_min:.3f}). "
-               "The model's validity domain is Gt >= 100 W/m^2; these rows are OUTSIDE it.")
+    """Report the derived irradiance domain and warn loudly about night / near-zero rows."""
+    from src.schema import IRRADIANCE
+    dom = derived_domain(df).get(IRRADIANCE, {})
+    night = night_rows(df)
+    details = {"irradiance_min": dom.get("min"), "irradiance_max": dom.get("max"), "night_rows": night}
+    if night["n_rows"]:
+        msg = (f"!!! {night['n_rows']} rows ({night['share']:.1%}) have irradiance < {CFG.NIGHT_IRRADIANCE_W:g} W/m² "
+               "(night / near-zero output). Near-zero-power rows are trivially easy to predict and INFLATE R²; "
+               "report daylight-only metrics as well.")
         log.warning(msg)
-        return Finding("domain", "warning", msg, {"gt_min": gt_min, "n_below": n_below})
-    msg = f"Gt.min() = {gt_min:.4f} >= {CFG.GT_DOMAIN_MIN}: dataset is pre-filtered at the domain floor"
+        return Finding("domain", "warning", msg, details)
+    msg = (f"irradiance.min() = {dom.get('min', float('nan')):.4f}: no night rows; the derived validity domain "
+           "starts at the lowest irradiance observed")
     log.info(msg)
-    return Finding("domain", "info", msg, {"gt_min": gt_min, "n_below": 0})
+    return Finding("domain", "info", msg, details)
 
 
 def validate(df: pd.DataFrame) -> list[Finding]:

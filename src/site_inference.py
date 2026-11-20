@@ -39,13 +39,13 @@ INFERENCE_MD = CFG.MODELS_DIR.parent / "site_inference.md"
 
 def clear_days(df: pd.DataFrame, per_month: int = 4) -> pd.DataFrame:
     """Rows of the smoothest, most complete days of each month (Gt only; Pmax not used)."""
-    d = df.loc[~df["quality_flag"].fillna("").str.contains("bound_violation:Gt"), [CFG.TIME_COL, "Gt"]].copy()
+    d = df.loc[~df["quality_flag"].fillna("").str.contains("bound_violation:irradiance"), [CFG.TIME_COL, "irradiance"]].copy()
     d["day"] = d[CFG.TIME_COL].dt.normalize()
 
     def stats(g: pd.DataFrame) -> pd.Series:
         g = g.sort_values(CFG.TIME_COL)
         regular = (g[CFG.TIME_COL].diff().dt.total_seconds().dropna() == 600).all()
-        rough = np.median(np.abs(np.diff(g["Gt"].to_numpy(), 2))) / g["Gt"].mean() if len(g) > 4 else np.inf
+        rough = np.median(np.abs(np.diff(g["irradiance"].to_numpy(), 2))) / g["irradiance"].mean() if len(g) > 4 else np.inf
         return pd.Series({"n": len(g), "rough": rough, "regular": regular})
 
     s = d.groupby("day").apply(stats)
@@ -75,7 +75,7 @@ def _objective(obs: np.ndarray, model: np.ndarray) -> tuple[float, float]:
 
 def grid_fit(cd: pd.DataFrame, lats, lons, tilts, tls, azimuth: float = 180.0) -> pd.DataFrame:
     """Evaluate every (lat, lon, tilt, TL) combination; lon is under ``REF_UTC_OFFSET``."""
-    times, obs = cd[CFG.TIME_COL], cd["Gt"].to_numpy(float)
+    times, obs = cd[CFG.TIME_COL], cd["irradiance"].to_numpy(float)
     rows = []
     for lat, lon in itertools.product(lats, lons):
         sp = solar_position(times, lat, lon, REF_UTC_OFFSET)
@@ -122,7 +122,7 @@ def fit_site(df: pd.DataFrame) -> dict:
 
 def _measured_daily(df: pd.DataFrame) -> pd.DataFrame:
     m = df.loc[df[CFG.TIME_COL].dt.hour.between(10, 14)]
-    return m.groupby(m[CFG.TIME_COL].dt.normalize()).agg(gt=("Gt", "mean"), tamb=("Tamb", "mean"))
+    return m.groupby(m[CFG.TIME_COL].dt.normalize()).agg(gt=("irradiance", "mean"), tamb=("ambient_temp", "mean"))
 
 
 def era5_agreement(meas: pd.DataFrame, lat: float, lon: float, utc_offset: float) -> dict:
@@ -186,13 +186,13 @@ def refit_tilt(df: pd.DataFrame, lat: float, lon_ref: float, tl: float) -> dict:
 def climate_signature(df: pd.DataFrame) -> dict:
     """The data's own climate indicators (for the consistency check)."""
     g = df.groupby(df[CFG.TIME_COL].dt.month)
-    return {"tamb_max": float(df["Tamb"].max()),
-            "hottest_month_mean_tamb": int(g["Tamb"].mean().idxmax()),
-            "hottest_month_mean_tamb_value": float(g["Tamb"].mean().max()),
-            "coldest_month_mean_tamb": int(g["Tamb"].mean().idxmin()),
-            "coldest_month_mean_tamb_value": float(g["Tamb"].mean().min()),
-            "lowest_mean_gt_month": int(g["Gt"].mean().idxmin()),
-            "lowest_mean_gt_value": float(g["Gt"].mean().min())}
+    return {"tamb_max": float(df["ambient_temp"].max()),
+            "hottest_month_mean_tamb": int(g["ambient_temp"].mean().idxmax()),
+            "hottest_month_mean_tamb_value": float(g["ambient_temp"].mean().max()),
+            "coldest_month_mean_tamb": int(g["ambient_temp"].mean().idxmin()),
+            "coldest_month_mean_tamb_value": float(g["ambient_temp"].mean().min()),
+            "lowest_mean_gt_month": int(g["irradiance"].mean().idxmin()),
+            "lowest_mean_gt_value": float(g["irradiance"].mean().min())}
 
 
 def envelope_plot(df: pd.DataFrame, lat: float, lon: float, tilt: float, tl: float, scale: float,
@@ -201,9 +201,9 @@ def envelope_plot(df: pd.DataFrame, lat: float, lon: float, tilt: float, tl: flo
     import matplotlib.pyplot as plt
     from src.utils.plotting import INK_MUTED, SERIES, apply_style
     apply_style()
-    d = df[[CFG.TIME_COL, "Gt"]].copy()
+    d = df[[CFG.TIME_COL, "irradiance"]].copy()
     d["month"], d["tod"] = d[CFG.TIME_COL].dt.month, d[CFG.TIME_COL].dt.hour + d[CFG.TIME_COL].dt.minute / 60
-    env = d.groupby(["month", "tod"])["Gt"].quantile(0.95)
+    env = d.groupby(["month", "tod"])["irradiance"].quantile(0.95)
     fig, axes = plt.subplots(3, 4, figsize=(14, 9), sharex=True, sharey=True)
     for m, ax in zip(range(1, 13), axes.ravel()):
         t = pd.date_range(f"2010-{m:02d}-15 05:00", f"2010-{m:02d}-15 19:50", freq="10min")
@@ -215,7 +215,7 @@ def envelope_plot(df: pd.DataFrame, lat: float, lon: float, tilt: float, tl: flo
         if m in env.index.get_level_values(0):
             e = env.loc[m]
             ax.plot(e.index, e.to_numpy(), color=SERIES[1], lw=0, marker="o", ms=2.5, label="observed Gt, 95th pct")
-        ax.axhline(CFG.GT_DOMAIN_MIN, color="#bbb", lw=0.8)
+        ax.axhline(float(df["irradiance"].min()), color="#bbb", lw=0.8)
         ax.set_title(pd.Timestamp(2010, m, 1).strftime("%B"), fontsize=10)
         ax.set_xlim(5, 20)
     axes[0, 0].legend(fontsize=7, loc="upper left")

@@ -1,5 +1,12 @@
 # data and generated artifacts are reproducible from scripts/run_pipeline.py
-data/
+data/*
+# knowledge base: track the metadata, never the documents (copyright)
+!data/knowledge_base/
+data/knowledge_base/*
+!data/knowledge_base/sources.csv
+!data/knowledge_base/known_gaps.md
+# benchmark and retrieval test set are tracked (they define the evaluation)
+!data/benchmark/
 # artifacts: ignore everything except the Part A deliverables below
 # (model binaries, results JSON and logs stay untracked)
 artifacts/*
@@ -7,6 +14,10 @@ artifacts/*
 !artifacts/site_inference.md
 !artifacts/dayahead_extension.md
 !artifacts/learning_curve.md
+!artifacts/schema_generalization.md
+!artifacts/retrieval_eval.md
+!artifacts/benchmark_summary.md
+!artifacts/phase4_walkthrough.md
 !artifacts/figures/
 *.parquet
 *.pkl

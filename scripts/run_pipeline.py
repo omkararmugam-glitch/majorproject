@@ -19,7 +19,7 @@ import _bootstrap  # noqa: F401
 
 from src.clean import clean, load_clean, save_clean
 from src.config import CFG
-from src.ingest import load_raw
+from src.ingest import check_bundled_mapping, load_raw, prepare
 from src.utils.io import load_json
 from src.utils.logging_setup import get_logger
 from src.validate import validate
@@ -28,11 +28,15 @@ log = get_logger("scripts.run_pipeline")
 
 
 def stage_clean(use_cache: bool = True) -> None:
-    """Ingest, validate and clean; persist clean parquet and report JSON."""
+    """Ingest, check the detected mapping against the confirmed one, convert to canonical names,
+    validate and clean; persist clean parquet (own column names), mapping and report JSON."""
     raw = load_raw(use_cache=use_cache)
-    validate(raw)
-    df, report = clean(raw)
-    save_clean(df, report)
+    mapping = check_bundled_mapping(raw)         # detect_schema must reproduce the reviewed mapping
+    df, _ = prepare(raw, mapping)                # canonical names + automatic leakage detection
+    log.info("leakage detected: %s", {c: v["rules"] for c, v in mapping.leakage.items()})
+    validate(df)
+    df, report = clean(df, mapping)
+    save_clean(df, report, mapping)
 
 
 def stage_eda() -> None:
@@ -104,7 +108,7 @@ def predict_cli(argv: list[str]) -> None:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("mode", choices=["conditional", "forecast", "historical"])
     p.add_argument("--gt", type=float)
-    p.add_argument("--temp", type=float, help="module temperature Temp_Mid_avg (°C)")
+    p.add_argument("--temp", type=float, help="module temperature (°C)")
     p.add_argument("--tamb", type=float)
     p.add_argument("--ws", type=float)
     p.add_argument("--time", help="timestamp (conditional: optional; historical: required)")

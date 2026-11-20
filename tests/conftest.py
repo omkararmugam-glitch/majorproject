@@ -23,11 +23,25 @@ def skip_if_not_implemented(fn):
 
 @pytest.fixture(scope="session")
 def raw_df():
+    """The bundled file in its OWN column names."""
     from src.ingest import load_raw
     return load_raw()
 
 
 @pytest.fixture(scope="session")
-def cleaned(raw_df):
+def bundled():
+    """(canonical frame, confirmed mapping with detected leakage) of the bundled file."""
+    from src.ingest import load_bundled
+    return load_bundled()
+
+
+@pytest.fixture(scope="session")
+def leakage_columns(bundled):
+    return set(bundled[1].leakage)
+
+
+@pytest.fixture(scope="session")
+def cleaned(bundled):
     from src.clean import clean
-    return clean(raw_df)
+    df, mapping = bundled
+    return clean(df, mapping)

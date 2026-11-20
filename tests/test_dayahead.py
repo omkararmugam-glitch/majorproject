@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.config import CFG, LEAKAGE_COLUMNS
+from src.config import CFG
 from src.contracts import HARD_OOD_REASONS, OODReason, PredictionMode, WeatherSource
 
 
@@ -27,15 +27,15 @@ def test_inferred_site_is_recorded_and_geometry_is_sane():
     assert dec["clearsky_poa"].iloc[0] > dec["clearsky_ghi"].iloc[0]       # tilted plane gains in winter
 
 
-def test_solar_feature_sets_are_leakage_free(cleaned):
+def test_solar_feature_sets_are_leakage_free(cleaned, leakage_columns):
     from src.features import build_conditional_matrix, build_forecast_matrix
     for fs in ("env_solar", "env_time_solar"):
         X, _, names = build_conditional_matrix(cleaned[0], fs)
-        assert not set(names) & (LEAKAGE_COLUMNS | {CFG.TARGET}) and X.notna().all().all()
+        assert not set(names) & (leakage_columns | {CFG.TARGET}) and X.notna().all().all()
     from src.utils.timeseries import value_at_offset
     df = cleaned[0]
     X, _, _ = build_forecast_matrix(df, 30, "lags_solar")
-    future_gt = value_at_offset(df, "Gt", -30).loc[X.index].to_numpy()
+    future_gt = value_at_offset(df, "irradiance", -30).loc[X.index].to_numpy()
     for c in X.columns:
         assert not np.allclose(X[c].to_numpy(), future_gt), f"{c} equals Gt(t+30)"
 
@@ -79,8 +79,8 @@ class _StubProvider:
         hrs = t.hour.to_numpy() + t.minute.to_numpy() / 60
         gt = np.clip(900 * np.sin(np.pi * (hrs - 6.5) / 12), 0, None)
         tamb, ws = np.full(len(t), 25.0), np.full(len(t), 2.0)
-        return pd.DataFrame({"time": t, "Gt": gt, "Tamb": tamb, "WS": ws,
-                             "Temp_Mid_avg": module_temperature(gt, tamb, ws), "ghi": gt * 0.8,
+        return pd.DataFrame({"timestamp": t, "irradiance": gt, "ambient_temp": tamb, "wind_speed": ws,
+                             "module_temp": module_temperature(gt, tamb, ws), "ghi": gt * 0.8,
                              "interval_end_utc": t + pd.Timedelta(minutes=30) - pd.Timedelta(hours=5.5)})
 
 
@@ -159,7 +159,8 @@ def test_day_profile_energy_carries_exclusion():
     from src.predict import format_energy, predict_day_profile
     prof = predict_day_profile(TOMORROW, provider=_StubProvider(), now=NOW)
     assert len(prof) == 24
-    low = prof["Gt"] < CFG.GT_DOMAIN_MIN
+    from src.predict import _model, domain_min
+    low = prof["irradiance"] < domain_min(_model("conditional_env_time")[1])
     assert low.any() and not prof.loc[low, "counted_in_energy"].any()
     assert prof.loc[low, "predicted_pmax"].isna().all()                  # hard OOD rows carry no number
     e = prof.attrs["energy"]

@@ -1,0 +1,386 @@
+{
+ "description": "Retrieval test set (Phase 2.7). Questions are paraphrased, not copied from the documents. A chunk is RELEVANT to a question if it comes from one of the listed doc_ids AND its text matches the listed regex (case-insensitive). Labels were identified by reading the knowledge base; they resolve to chunk ids at evaluation time, so they survive re-chunking. Author-labelled: see notes for known biases.",
+ "version": 2,
+ "questions": [
+  {
+   "id": "R01",
+   "question": "How does wind change the operating temperature of a solar module?",
+   "relevant": [
+    {
+     "doc": "sandia_sapm_coefficients_procedure_sand2016-5284_2016",
+     "pattern": "wind speed\\W{0,3} (equation|function)"
+    },
+    {
+     "doc": "sandia_pvlib_loss_factors_model_sand2015-5487c_2015",
+     "pattern": "temperature rise above ambient vs\\. wind speed"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "ambient temperature and wind speed are commonly used to model cell temperature"
+    }
+   ],
+   "relevant_pooled_additions": [
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "Modules change temperature in response to changes in the plane-of-array"
+    }
+   ]
+  },
+  {
+   "id": "R02",
+   "question": "Which power temperature coefficient is assumed for standard silicon panels when the datasheet value is not known?",
+   "relevant": [
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "0\\.47%/°C"
+    }
+   ],
+   "relevant_pooled_additions": []
+  },
+  {
+   "id": "R03",
+   "question": "Which kinds of PV modules lose the least output when they get hot?",
+   "relevant": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "lowest temperature coefficients"
+    },
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "temperature coefficients for cadmium telluride"
+    }
+   ],
+   "relevant_pooled_additions": []
+  },
+  {
+   "id": "R04",
+   "question": "What did electricity from newly built solar farms cost on average worldwide in 2024?",
+   "relevant": [
+    {
+     "doc": "irena_renewable_power_generation_costs_2024",
+     "pattern": "solar (photovoltaic )?\\(?PV\\)? (at )?\\(?USD 0\\.043|USD 0\\.043/kWh"
+    }
+   ],
+   "relevant_pooled_additions": []
+  },
+  {
+   "id": "R05",
+   "question": "When should the reference device of a soiling station be washed, and why then?",
+   "relevant": [
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "cleaned every morning"
+    }
+   ],
+   "relevant_pooled_additions": []
+  },
+  {
+   "id": "R06",
+   "question": "Why do actual dust losses exceed the figures from economic models that assume the best washing schedule?",
+   "relevant": [
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "losses are expected to be higher, as many systems do not operate at the optimal cleaning schedule"
+    }
+   ],
+   "relevant_pooled_additions": []
+  },
+  {
+   "id": "R07",
+   "question": "How fast did mono- and multi-crystalline panels degrade at the Japanese Hokuto test site?",
+   "relevant": [
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "0\\.57%/year"
+    }
+   ],
+   "relevant_pooled_additions": []
+  },
+  {
+   "id": "R08",
+   "question": "What yearly performance loss has been reported for heterojunction silicon modules?",
+   "relevant": [
+    {
+     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+     "pattern": "0\\.83%/year"
+    }
+   ],
+   "relevant_pooled_additions": [
+    {
+     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+     "pattern": "degradation rates of the SHJ modules \\(-0\\.51%/a\\)"
+    }
+   ]
+  },
+  {
+   "id": "R09",
+   "question": "What change in wafer doping fixed light-induced degradation?",
+   "relevant": [
+    {
+     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+     "pattern": "Boron to Gallium"
+    }
+   ],
+   "relevant_pooled_additions": [
+    {
+     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+     "pattern": "usage of Ga instead of B as dopant"
+    },
+    {
+     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+     "pattern": "transition from Boron- to Gallium doping"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "question": "Which modern cell designs show large losses under accelerated ultraviolet exposure?",
+   "relevant": [
+    {
+     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+     "pattern": "TOPCon, HJT, PERT,? and PERC solar cells frequently show high degradation"
+    }
+   ],
+   "relevant_pooled_additions": [
+    {
+     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
+     "pattern": "degradation was more pronounced in emerging cell technologies"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "question": "Which standard should be used to classify irradiance sensors such as pyranometers?",
+   "relevant": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "ISO 9060 \\(ISO 9060 2018\\) classification is recommended"
+    }
+   ],
+   "relevant_pooled_additions": []
+  },
+  {
+   "id": "R12",
+   "question": "Which sky model gave the most accurate tilted-plane irradiance when six transposition models were compared?",
+   "relevant": [
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "Best results were obtained with the Perez model"
+    },
+    {
+     "doc": "sandia_pvlib_loss_factors_model_sand2015-5487c_2015",
+     "pattern": "six PV_LIB anisotropic or isotropic diffuse sky models"
+    }
+   ],
+   "relevant_pooled_additions": []
+  },
+  {
+   "id": "R13",
+   "question": "What are the successive steps of a typical PV system performance model?",
+   "relevant": [
+    {
+     "doc": "sandia_increasing_prediction_accuracy_ftr_2015",
+     "pattern": "Prediction of cell temperature from measured air temperature and wind speed"
+    }
+   ],
+   "relevant_pooled_additions": [
+    {
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "follow the energy, which originates from the Sun"
+    }
+   ]
+  },
+  {
+   "id": "R14",
+   "question": "What is the usual baseline that solar forecasts are benchmarked against?",
+   "relevant": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "persistence is the simplest and most widely used reference model"
+    }
+   ],
+   "relevant_pooled_additions": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "introduces persistence as a baseline approach"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "benchmark or baseline probabilistic models"
+    }
+   ]
+  },
+  {
+   "id": "R15",
+   "question": "How do photodiode irradiance sensors differ from thermopile ones in spectral behaviour?",
+   "relevant": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "thermoelectric pyranometers tend to be spectrally flat"
+    }
+   ],
+   "relevant_pooled_additions": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "In contrast to thermopiles, common photoelectric sensors"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "broad and uniform spectral response to all solar radiation wavelengths"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "silicon photodiode sensors detect only visible and infrared radiation"
+    }
+   ]
+  },
+  {
+   "id": "R16",
+   "question": "Which statistical method stays robust when outliers are present in degradation-rate analysis?",
+   "relevant": [
+    {
+     "doc": "nrel_jordan_kurtz_degradation_rate_determination_2010",
+     "pattern": "ARIMA approach is even more robust"
+    }
+   ],
+   "relevant_pooled_additions": [
+    {
+     "doc": "nrel_jordan_kurtz_degradation_rate_determination_2010",
+     "pattern": "ARIMA is more robust against outliers"
+    }
+   ]
+  },
+  {
+   "id": "R17",
+   "question": "When does zero inverter output count as a data gap rather than lost availability?",
+   "relevant": [
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "logged merely as a data gap"
+    }
+   ],
+   "relevant_pooled_additions": []
+  },
+  {
+   "id": "R18",
+   "question": "How many PV systems were included in the US fleet performance index analysis?",
+   "relevant": [
+    {
+     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
+     "pattern": "1,128 systems"
+    }
+   ],
+   "relevant_pooled_additions": []
+  },
+  {
+   "id": "R19",
+   "question": "How is a temperature coefficient in 1/°C turned into percent per degree for a datasheet?",
+   "relevant": [
+    {
+     "doc": "sandia_sapm_coefficients_procedure_sand2016-5284_2016",
+     "pattern": "multiplying coefficients with units of 1/°C by 100"
+    }
+   ],
+   "relevant_pooled_additions": []
+  },
+  {
+   "id": "R20",
+   "question": "What share of module production does thin-film technology have today?",
+   "relevant": [
+    {
+     "doc": "fraunhofer_ise_photovoltaics_report_2026",
+     "pattern": "market share of thin film technology is .{0,20}between 2 and 3 per cent"
+    }
+   ],
+   "relevant_pooled_additions": []
+  },
+  {
+   "id": "R21",
+   "question": "Can NISE test PV modules under real outdoor conditions?",
+   "relevant": [
+    {
+     "doc": "nise_annual_report_2024-25",
+     "pattern": "PV Module Outdoor Testing Facility"
+    }
+   ],
+   "relevant_pooled_additions": [
+    {
+     "doc": "nise_annual_report_2024-25",
+     "pattern": "capability of testing PV modules in outdoor conditions"
+    },
+    {
+     "doc": "nise_annual_report_2024-25",
+     "pattern": "Indoor and Outdoor Solar PV Module Testing"
+    }
+   ]
+  },
+  {
+   "id": "R22",
+   "question": "How does the colour balance of sunlight shift with the height of the sun?",
+   "relevant": [
+    {
+     "doc": "sandia_pvlib_loss_factors_model_sand2015-5487c_2015",
+     "pattern": "higher the solar altitude then the bluer"
+    }
+   ],
+   "relevant_pooled_additions": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "spectra observed under contrasting sun positions"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "referred to as .red shift. because short wavelengths are attenuated"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "appears yellow-red at sunrise and sunset"
+    }
+   ]
+  },
+  {
+   "id": "R23",
+   "question": "Why does short-circuit current depend far less on temperature than module power does?",
+   "relevant": [
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "0\\.04%/K for crystalline Si"
+    }
+   ],
+   "relevant_pooled_additions": [
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "short-circuit current decreases slightly at lower temperatures due to bandgap widening"
+    }
+   ]
+  },
+  {
+   "id": "R24",
+   "question": "What was the installed cost per kilowatt of utility solar PV in 2024?",
+   "relevant": [
+    {
+     "doc": "irena_renewable_power_generation_costs_2024",
+     "pattern": "USD 691/kW"
+    }
+   ],
+   "relevant_pooled_additions": []
+  },
+  {
+   "id": "R25",
+   "question": "What outreach did India run to promote the PM-KUSUM scheme among farmers?",
+   "relevant": [
+    {
+     "doc": "nise_annual_report_2024-25",
+     "pattern": "PM-KUSUM awareness workshops"
+    }
+   ],
+   "relevant_pooled_additions": []
+  }
+ ],
+ "notes": [
+  "Author-labelled: the same person wrote the questions and identified the relevant passages after reading the corpus. Questions were deliberately paraphrased (e.g. 'washed' for 'cleaned', 'colour balance' for 'spectrum') to avoid favouring lexical matching, but some keep a distinctive term (ISO, PM-KUSUM, Hokuto, NISE) that BM25 can exploit.",
+  "Each question has one or a few relevant passages, so Recall@k is close to a hit-rate and MRR is the most informative metric.",
+  "Relevance is passage-level (the chunk must contain the answering statement), not document-level.",
+  "v2 label audit (TREC-style pooling): after the first evaluation run, the union of the top-5 results of all four configurations (dense, BM25, hybrid, hybrid+rerank; 264 chunk judgements) was judged against one rule — the chunk itself states the answer. 18 additional relevant passage patterns for 11 questions were found (field 'relevant_pooled_additions'). Pooling treats all configurations equally; chunks no configuration retrieved in its top 5 are not judged, so recall is relative to the pool. Results are reported for both label sets."
+ ]
+}

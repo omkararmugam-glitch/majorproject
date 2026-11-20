@@ -21,6 +21,11 @@ from src.utils import plotting as P  # noqa: E402
 from src.utils.logging_setup import get_logger  # noqa: E402
 
 log = get_logger(__name__)
+
+
+def _floor(df: pd.DataFrame) -> float:
+    """Derived validity floor of this dataset: the lowest irradiance observed (data, not a constant)."""
+    return float(df["irradiance"].min())
 OUT = CFG.FIGURES_DIR
 MONTH_ABBR = [calendar.month_abbr[m] for m in range(1, 13)]
 
@@ -33,11 +38,11 @@ def monthly_efficiency(df: pd.DataFrame) -> pd.DataFrame:
     """Monthly mean Pmax/Gt on trainable rows and on all rows with Pmax, plus mean module temp."""
     t = df[CFG.TIME_COL].dt.month
     has_p = df[CFG.TARGET].notna()
-    ratio = df[CFG.TARGET] / df["Gt"]
+    ratio = df[CFG.TARGET] / df["irradiance"]
     out = pd.DataFrame({
         "ratio_trainable": ratio[df["is_trainable"]].groupby(t[df["is_trainable"]]).mean(),
         "ratio_all": ratio[has_p].groupby(t[has_p]).mean(),
-        "temp_mid_mean": df.loc[df["is_trainable"], "Temp_Mid_avg"].groupby(t[df["is_trainable"]]).mean(),
+        "temp_mid_mean": df.loc[df["is_trainable"], "module_temp"].groupby(t[df["is_trainable"]]).mean(),
         "days": df[CFG.TIME_COL].dt.date.groupby(t).nunique(),
     })
     out.index.name = "month"
@@ -47,15 +52,16 @@ def monthly_efficiency(df: pd.DataFrame) -> pd.DataFrame:
 def plot_pmax_vs_gt(df: pd.DataFrame) -> Path:
     """Fig 1: Pmax vs Gt scatter coloured by Temp_Mid_avg. Returns the saved path."""
     P.apply_style()
-    d = _trainable(df).sort_values("Temp_Mid_avg")
+    d = _trainable(df).sort_values("module_temp")
     fig, ax = plt.subplots(figsize=(8, 5.5))
-    sc = ax.scatter(d["Gt"], d[CFG.TARGET], c=d["Temp_Mid_avg"], cmap=P.SEQ_BLUE, s=4, alpha=0.7,
+    sc = ax.scatter(d["irradiance"], d[CFG.TARGET], c=d["module_temp"], cmap=P.SEQ_BLUE, s=4, alpha=0.7,
                     linewidths=0, rasterized=True)
     cb = fig.colorbar(sc, ax=ax, pad=0.01)
     cb.set_label("Module temperature Temp_Mid_avg (°C)", color=P.INK_SECONDARY)
     cb.outline.set_visible(False)
-    ax.axvline(CFG.GT_DOMAIN_MIN, color=P.INK_MUTED, lw=1, ls="--")
-    ax.text(CFG.GT_DOMAIN_MIN + 10, ax.get_ylim()[1] * 0.97, "validity floor\nGt = 100 W/m²",
+    floor = _floor(df)
+    ax.axvline(floor, color=P.INK_MUTED, lw=1, ls="--")
+    ax.text(floor + 10, ax.get_ylim()[1] * 0.97, f"validity floor\n{floor:.0f} W/m²",
             va="top", fontsize=8, color=P.INK_SECONDARY)
     ax.set(xlabel="Plane-of-array irradiance Gt (W/m²)", ylabel="Pmax (W)",
            title=f"Pmax vs irradiance, coloured by module temperature (n = {len(d):,} trainable rows)")
@@ -122,7 +128,7 @@ def plot_diurnal_profiles(df: pd.DataFrame) -> list[Path]:
     return [
         _small_multiples(df, CFG.TARGET, "Pmax (W)", "Mean diurnal Pmax profile by month (trainable rows)",
                          P.SERIES[0], "03a_diurnal_pmax_by_month.png"),
-        _small_multiples(df, "Gt", "Gt (W/m²)", "Mean diurnal irradiance Gt profile by month (trainable rows)",
+        _small_multiples(df, "irradiance", "Gt (W/m²)", "Mean diurnal irradiance Gt profile by month (trainable rows)",
                          P.SERIES[1], "03b_diurnal_gt_by_month.png"),
     ]
 
@@ -190,13 +196,14 @@ def plot_gt_distribution(df: pd.DataFrame) -> Path:
     """Fig 6: Gt histogram with the 100 W/m² floor annotated. Returns the saved path."""
     P.apply_style()
     fig, ax = plt.subplots(figsize=(8, 4.2))
-    ax.hist(df["Gt"], bins=np.arange(0, 1150, 25), color=P.SERIES[0], edgecolor=P.SURFACE, linewidth=1)
-    ax.axvspan(0, CFG.GT_DOMAIN_MIN, color=P.NEUTRAL, zorder=0)
-    ax.axvline(CFG.GT_DOMAIN_MIN, color=P.CRITICAL, lw=1.5)
-    ax.text(CFG.GT_DOMAIN_MIN / 2, ax.get_ylim()[1] * 0.6, "outside validity\ndomain:\nno data",
+    ax.hist(df["irradiance"], bins=np.arange(0, 1150, 25), color=P.SERIES[0], edgecolor=P.SURFACE, linewidth=1)
+    floor = _floor(df)
+    ax.axvspan(0, floor, color=P.NEUTRAL, zorder=0)
+    ax.axvline(floor, color=P.CRITICAL, lw=1.5)
+    ax.text(floor / 2, ax.get_ylim()[1] * 0.6, "outside validity\ndomain:\nno data",
             ha="center", fontsize=8.5, color=P.INK_SECONDARY)
-    ax.text(CFG.GT_DOMAIN_MIN + 12, ax.get_ylim()[1] * 0.93,
-            f"Gt ≥ {CFG.GT_DOMAIN_MIN:.0f} W/m² (min observed {df['Gt'].min():.2f})",
+    ax.text(floor + 12, ax.get_ylim()[1] * 0.93,
+            f"irradiance ≥ {floor:.0f} W/m² (min observed {df['irradiance'].min():.2f})",
             fontsize=8.5, color=P.INK_PRIMARY)
     ax.set(xlim=(0, 1125), xlabel="Gt (W/m²)", ylabel="Rows",
            title="Irradiance distribution — the file is pre-filtered at 100 W/m²")
@@ -214,14 +221,14 @@ def plot_ratio_residuals(df: pd.DataFrame, report: CleaningReport) -> Path:
     ymax = 0.45
     fig, ax = plt.subplots(figsize=(9, 5.5))
     ok = ~high & ~low
-    ax.scatter(d.loc[ok, "Temp_Mid_avg"], d.loc[ok, "ratio"], s=3, color=P.INK_MUTED, alpha=0.35,
+    ax.scatter(d.loc[ok, "module_temp"], d.loc[ok, "ratio"], s=3, color=P.INK_MUTED, alpha=0.35,
                linewidths=0, rasterized=True, label=f"not ratio-flagged ({int(ok.sum()):,})")
-    ax.scatter(d.loc[high, "Temp_Mid_avg"], d.loc[high, "ratio"].clip(upper=ymax - 0.003), s=12,
+    ax.scatter(d.loc[high, "module_temp"], d.loc[high, "ratio"].clip(upper=ymax - 0.003), s=12,
                color=P.SERIES[1], edgecolor=P.SURFACE, linewidths=0.5, label=f"ratio_high ({int(high.sum())})")
-    ax.scatter(d.loc[low, "Temp_Mid_avg"], d.loc[low, "ratio"], s=12, color=P.SERIES[0],
+    ax.scatter(d.loc[low, "module_temp"], d.loc[low, "ratio"], s=12, color=P.SERIES[0],
                edgecolor=P.SURFACE, linewidths=0.5, label=f"ratio_low ({int(low.sum())})")
     knots = pd.DataFrame(note["reference_knots"])
-    tt = np.linspace(d["Temp_Mid_avg"].min(), d["Temp_Mid_avg"].max(), 200)
+    tt = np.linspace(d["module_temp"].min(), d["module_temp"].max(), 200)
     ref = np.interp(tt, knots["temp_knot"], knots["ratio_knot"])
     ax.plot(tt, ref, color=P.INK_PRIMARY, lw=2, label="reference: binned median vs temperature")
     ax.plot(tt, ref + zthr * sigma, color=P.INK_SECONDARY, lw=1, ls="--", label=f"±{zthr:g} robust σ")
@@ -249,8 +256,8 @@ def write_findings(df: pd.DataFrame, report: CleaningReport) -> Path:
         "",
         f"- Rows: {report.rows_in:,}; trainable: {report.rows_trainable:,}; flagged/untrainable: "
         f"{report.rows_in - report.rows_trainable:,} ({100 * (1 - report.rows_trainable / report.rows_in):.2f}%).",
-        f"- Gt range {df['Gt'].min():.4f}–{df['Gt'].max():.2f} W/m²: the file contains no rows below "
-        f"{CFG.GT_DOMAIN_MIN:.0f} W/m² (Fig 6).",
+        f"- Gt range {df['irradiance'].min():.4f}–{df['irradiance'].max():.2f} W/m²: the file contains no rows below "
+        f"{_floor(df):.0f} W/m² (Fig 6).",
         f"- Distinct days observed: {sum(report.monthly_coverage.values())}. Missing-date runs: "
         + "; ".join(f"{g['start']}→{g['end']} ({g['duration']})" for g in gaps_days) + " (Fig 5).",
         "",

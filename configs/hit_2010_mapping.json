@@ -1,0 +1,195 @@
+{
+  "columns": {
+    "timestamp": "time",
+    "power": "Pmax",
+    "irradiance": "Gt",
+    "module_temp": "Temp_Mid_avg",
+    "ambient_temp": "Tamb",
+    "wind_speed": "WS"
+  },
+  "units": {
+    "timestamp": "datetime",
+    "power": "W",
+    "irradiance": "W/m\u00b2",
+    "module_temp": "\u00b0C",
+    "ambient_temp": "\u00b0C",
+    "wind_speed": "m/s"
+  },
+  "conversions": [],
+  "evidence": {
+    "timestamp": {
+      "source": "time",
+      "matched_alias": "time",
+      "reason": "parseable timestamps",
+      "stats": {
+        "parseable_frac": 1.0,
+        "min": "2010-01-01 08:10:00",
+        "max": "2010-12-31 16:40:00"
+      }
+    },
+    "power": {
+      "source": "Pmax",
+      "matched_alias": "pmax",
+      "reason": "values consistent with watts (observed min 3, max 247, mean 98.85)",
+      "stats": {
+        "n": 18410,
+        "min": 3.0,
+        "max": 247.0,
+        "mean": 98.84709397066811
+      }
+    },
+    "irradiance": {
+      "source": "Gt",
+      "matched_alias": "gt",
+      "reason": "values consistent with W/m\u00b2 (observed min 100, max 1100, mean 498.8)",
+      "stats": {
+        "n": 18581,
+        "min": 100.0113,
+        "max": 1099.88,
+        "mean": 498.84483377105647
+      }
+    },
+    "module_temp": {
+      "source": "Temp_Mid_avg",
+      "matched_alias": "tempmidavg",
+      "reason": "values consistent with \u00b0C (observed min -0.286, max 71.31, mean 42.07)",
+      "stats": {
+        "n": 18581,
+        "min": -0.286,
+        "max": 71.31,
+        "mean": 42.066246865077225
+      }
+    },
+    "ambient_temp": {
+      "source": "Tamb",
+      "matched_alias": "tamb",
+      "reason": "values consistent with \u00b0C (observed min 3.989, max 46.79, mean 28.52)",
+      "stats": {
+        "n": 18581,
+        "min": 3.989,
+        "max": 46.79,
+        "mean": 28.520246703621982
+      }
+    },
+    "wind_speed": {
+      "source": "WS",
+      "matched_alias": "ws",
+      "reason": "values consistent with m/s (observed min 0, max 8.4, mean 1.712)",
+      "stats": {
+        "n": 18581,
+        "min": 0.0,
+        "max": 8.4,
+        "mean": 1.712048920940746
+      }
+    }
+  },
+  "ambiguities": {},
+  "choices": {},
+  "rejected": [],
+  "auxiliary": [
+    "ModuleYear",
+    "ModuleMonth",
+    "module",
+    "Isc",
+    "Voc",
+    "Ipmax",
+    "Vpmax"
+  ],
+  "leakage": {
+    "Isc": {
+      "rules": [
+        "corr",
+        "nulls"
+      ],
+      "rule_names": [
+        "rule 1 (correlation)",
+        "rule 4 (simultaneous missingness)"
+      ],
+      "reason": "correlates r = 0.9974 with power (threshold 0.99): it is effectively the same signal as the target; missing in exactly the same 171 rows as power: the same instrument records both, so it is measured together with the target and unavailable whenever the target is",
+      "evidence": {
+        "corr": {
+          "r": 0.9974021488169047,
+          "n": 18410
+        },
+        "nulls": {
+          "shared_null_rows": 171
+        }
+      }
+    },
+    "Ipmax": {
+      "rules": [
+        "corr",
+        "product",
+        "nulls"
+      ],
+      "rule_names": [
+        "rule 1 (correlation)",
+        "rule 2 (multiplicative reconstruction)",
+        "rule 4 (simultaneous missingness)"
+      ],
+      "reason": "correlates r = 0.9979 with power (threshold 0.99): it is effectively the same signal as the target; Ipmax \u00d7 Vpmax reconstructs power (r = 0.99998, median error 0.25 %; e.g. current \u00d7 voltage at the power point); missing in exactly the same 171 rows as power: the same instrument records both, so it is measured together with the target and unavailable whenever the target is",
+      "evidence": {
+        "corr": {
+          "r": 0.9978634953684684,
+          "n": 18410
+        },
+        "product": {
+          "pair": [
+            "Ipmax",
+            "Vpmax"
+          ],
+          "r": 0.999983733928993,
+          "median_rel_err": 0.002532188741574086,
+          "max_abs_err": 0.5,
+          "n": 18410
+        },
+        "nulls": {
+          "shared_null_rows": 171
+        }
+      }
+    },
+    "Vpmax": {
+      "rules": [
+        "product",
+        "nulls"
+      ],
+      "rule_names": [
+        "rule 2 (multiplicative reconstruction)",
+        "rule 4 (simultaneous missingness)"
+      ],
+      "reason": "Ipmax \u00d7 Vpmax reconstructs power (r = 0.99998, median error 0.25 %; e.g. current \u00d7 voltage at the power point); missing in exactly the same 171 rows as power: the same instrument records both, so it is measured together with the target and unavailable whenever the target is",
+      "evidence": {
+        "product": {
+          "pair": [
+            "Ipmax",
+            "Vpmax"
+          ],
+          "r": 0.999983733928993,
+          "median_rel_err": 0.002532188741574086,
+          "max_abs_err": 0.5,
+          "n": 18410
+        },
+        "nulls": {
+          "shared_null_rows": 171
+        }
+      }
+    },
+    "Voc": {
+      "rules": [
+        "nulls"
+      ],
+      "rule_names": [
+        "rule 4 (simultaneous missingness)"
+      ],
+      "reason": "missing in exactly the same 171 rows as power: the same instrument records both, so it is measured together with the target and unavailable whenever the target is",
+      "evidence": {
+        "nulls": {
+          "shared_null_rows": 171
+        }
+      }
+    }
+  },
+  "leakage_overrides": [],
+  "confirmed": true,
+  "source_name": "Solar PV HIT-data.xlsx"
+}

@@ -170,7 +170,7 @@ def tier2_md() -> str:
     ]
     for k, lab in (("Gt_vs_instant", "Gt (W/m²) vs instantaneous sample"),
                    ("Gt_vs_hour_mean", "Gt (W/m²) vs measured hour mean"),
-                   ("Tamb", "Tamb (°C) vs 2-m temperature"), ("WS", "WS (m/s) vs 10-m wind")):
+                   ("ambient_temp", "Tamb (°C) vs 2-m temperature"), ("wind_speed", "WS (m/s) vs 10-m wind")):
         v = w[k]
         lines.append(f"| {lab} | {v['n']} | {_f(v['mae'])} | {v['bias']:+.2f} | {_f(v['rmse'])} | {_f(v['r'], 3)} | "
                      f"{_f(v['mean_measured'])} | {_f(v['mean_gridded'])} |")

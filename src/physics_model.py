@@ -10,8 +10,10 @@ Model chain (every step reuses the pvlib wrappers in ``src.solar``)::
 
 With ``irradiance_is_poa=True`` the transposition is skipped (the input already is plane-of-array).
 
-Domain rule identical to the trained models: Gt (plane-of-array) < 100 W/m² -> ``in_domain=False``,
-``GT_BELOW_DOMAIN``, ``predicted_pmax=None``; physically impossible inputs -> ``PHYSICALLY_INCONSISTENT``.
+Domain rule identical to the trained models: plane-of-array irradiance below the lowest irradiance
+the physics model was VALIDATED on (derived from the 2010 validation rows, 100.0113 W/m²; stored as
+``validity_domain`` in the sidecar) -> ``in_domain=False``, ``GT_BELOW_DOMAIN``,
+``predicted_pmax=None``; physically impossible inputs -> ``PHYSICALLY_INCONSISTENT``.
 
 ``expected_mae`` and the interval come from the validation on the 2010 record (:func:`validate`),
 stored per irradiance band in ``artifacts/models/<default site>/pvwatts_physics.json``. They are
@@ -32,6 +34,7 @@ from src.config import CFG
 from src.contracts import (HARD_OOD_REASONS, FeatureVector, OODReason, PredictionMode, PredictionResult,
                            WeatherSource)
 from src.evaluate import gt_regime_label
+from src.schema import AMBIENT_TEMP, IRRADIANCE, MODULE_TEMP, WIND_SPEED
 from src.utils.logging_setup import get_logger
 
 log = get_logger(__name__)
@@ -69,6 +72,16 @@ def physics_metadata() -> Optional[dict]:
     from src.utils.io import load_json
     p = metadata_path()
     return load_json(p) if p.exists() else None
+
+
+def physics_domain_min() -> Optional[float]:
+    """Lowest plane-of-array irradiance in the physics validation (None if not yet validated)."""
+    meta = physics_metadata()
+    dom = ((meta or {}).get("validity_domain") or {}).get(IRRADIANCE)
+    if dom:
+        return float(dom["min"])
+    legacy = (meta or {}).get("gt_domain_min")
+    return None if legacy is None else float(legacy)
 
 
 def _is_validated_site(lat: float, lon: float, tilt: float, azimuth: float) -> bool:
@@ -140,10 +153,12 @@ def predict_physics(gt_or_ghi: float, tamb: float, ws: float, timestamp: Optiona
 
     from src.predict import physical_inconsistencies, result_regime
     reasons: list[OODReason] = []
-    if not np.isfinite(poa) or poa < CFG.GT_DOMAIN_MIN:
+    floor = physics_domain_min()
+    if not np.isfinite(poa) or (floor is not None and poa < floor):
         reasons.append(OODReason.GT_BELOW_DOMAIN)
-        notes.append(f"Plane-of-array irradiance {poa:g} W/m² is below the validity domain "
-                     f"(Gt ≥ {CFG.GT_DOMAIN_MIN:g}), the same rule as the trained models.")
+        notes.append(f"Plane-of-array irradiance {poa:g} W/m² is below the validated domain "
+                     f"(irradiance ≥ {floor:g} W/m², the lowest value in the physics validation), the same "
+                     "rule as the trained models.")
     phys = physical_inconsistencies(poa, t_cell, float(tamb), float(ws))
     if phys:
         reasons.append(OODReason.PHYSICALLY_INCONSISTENT)
@@ -207,11 +222,11 @@ def validate(capacity_w: float = CFG.RATED_CAPACITY_W) -> dict:
     ctx = evaluation_context(tr)
     y = tr[CFG.TARGET].to_numpy(float)
     is_test = tr.index.isin(test_idx)
-    temp_edges = list(np.quantile(tr.loc[~is_test, "Temp_Mid_avg"], [0.25, 0.5, 0.75]))
+    temp_edges = list(np.quantile(tr.loc[~is_test, MODULE_TEMP], [0.25, 0.5, 0.75]))
     mean_y = float(y.mean())
 
     def run(cap: float, label: str) -> dict:
-        pred, _ = pvwatts_power(tr["Gt"], tr["Tamb"], tr["WS"], cap)
+        pred, _ = pvwatts_power(tr[IRRADIANCE], tr[AMBIENT_TEMP], tr[WIND_SPEED], cap)
         out = {"rated_capacity_w": cap}
         for name, m in (("all", np.ones(len(tr), bool)), ("test", is_test)):
             res = evaluate(label, y[m], pred[m], ctx.loc[m], temp_edges=temp_edges)
@@ -221,12 +236,12 @@ def validate(capacity_w: float = CFG.RATED_CAPACITY_W) -> dict:
 
     base, pred = run(capacity_w, PHYSICS_MODEL_NAME)
     sens = {f"{f:.0%}": run(capacity_w * f, f"{PHYSICS_MODEL_NAME}@{f:.0%}")[0] for f in CFG.PHYSICS_CAPACITY_SENSITIVITY}
-    measured_t = pvlib.pvsystem.pvwatts_dc(tr["Gt"].to_numpy(float), tr["Temp_Mid_avg"].to_numpy(float),
+    measured_t = pvlib.pvsystem.pvwatts_dc(tr[IRRADIANCE].to_numpy(float), tr[MODULE_TEMP].to_numpy(float),
                                            capacity_w, CFG.PHYSICS_TEMP_COEFF)
     diag_measured_temp = regression_metrics(y, np.asarray(measured_t, float))
     implied_scale = float(np.sum(y * pred) / np.sum(pred * pred))      # least-squares, diagnostic only
 
-    lab = gt_regime_label(tr["Gt"]).to_numpy()
+    lab = gt_regime_label(tr[IRRADIANCE]).to_numpy()
     err = np.abs(pred - y)
     rel = {"global": {"mae": float(err.mean()), "q90_abs_error": float(np.quantile(err, 0.9)), "n": int(len(err))}}
     for b in np.unique(lab):
@@ -250,9 +265,10 @@ def validate(capacity_w: float = CFG.RATED_CAPACITY_W) -> dict:
         "reliability_by_band": rel,
     }
     save_json(summary, RESULTS_DIR / "physics_validation.json")
+    from src.validate import derived_domain
     sidecar = {"model_name": PHYSICS_MODEL_NAME, "model_version": pvlib.__version__, "task_family": "physics",
                "rated_capacity_w": capacity_w, "rated_capacity_assumed": True,
-               "temp_coefficient": CFG.PHYSICS_TEMP_COEFF, "gt_domain_min": CFG.GT_DOMAIN_MIN,
+               "temp_coefficient": CFG.PHYSICS_TEMP_COEFF, "validity_domain": derived_domain(tr),
                "reliability_by_band": rel, "validated_site": CFG.DEFAULT_SITE_ID,
                "error_source": "all 2010 trainable rows, measured weather (no training, so no leakage)",
                "test_metrics": {"mae": base["test"]["result"].mae, "rmse": base["test"]["result"].rmse,

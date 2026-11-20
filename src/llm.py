@@ -1,0 +1,133 @@
+"""One thin LLM wrapper, one provider (Gemini, via google-genai). Language only — never numbers.
+
+* Temperature 0 and a fixed seed on every call.
+* EVERY call is cached on disk (``CFG.LLM_CACHE_DIR``), keyed by sha256 of (model, system prompt,
+  prompt, response schema, generation settings): evaluation is reproducible and re-runs are free.
+* Token counts, latency and cache hits are appended to ``CFG.LLM_CALL_LOG`` (JSON lines) for the
+  Phase 7 cost / latency metrics.
+* Failures (no key, network, quota, malformed JSON) return an ``LLMResult`` with ``error`` set —
+  never an exception — so the pipeline can abstain instead of crashing.
+
+The API key is read from the ``GEMINI_API_KEY`` (or ``GOOGLE_API_KEY``) environment variable and is
+never logged or cached.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import time
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from functools import lru_cache
+from typing import Any, Optional
+
+from src.config import CFG
+from src.utils.logging_setup import get_logger
+
+log = get_logger(__name__)
+
+
+@dataclass
+class LLMResult:
+    text: str = ""
+    data: Optional[Any] = None                 # parsed JSON when a schema was requested
+    model: str = ""
+    tokens_in: int = 0
+    tokens_out: int = 0
+    tokens_thinking: int = 0
+    latency_s: float = 0.0
+    cached: bool = False
+    error: Optional[str] = None
+    key: str = ""
+    meta: dict = field(default_factory=dict)
+
+    @property
+    def ok(self) -> bool:
+        return self.error is None
+
+
+def _cache_key(model: str, system: str, prompt: str, schema: Optional[dict], settings: dict) -> str:
+    blob = json.dumps({"model": model, "system": system, "prompt": prompt, "schema": schema, "settings": settings},
+                      sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def _log_call(res: LLMResult, purpose: str) -> None:
+    CFG.LLM_CALL_LOG.parent.mkdir(parents=True, exist_ok=True)
+    rec = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"), "purpose": purpose, "model": res.model,
+           "key": res.key[:16], "cached": res.cached, "tokens_in": res.tokens_in, "tokens_out": res.tokens_out,
+           "tokens_thinking": res.tokens_thinking, "latency_s": round(res.latency_s, 3), "error": res.error}
+    with CFG.LLM_CALL_LOG.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(rec) + "\n")
+
+
+@lru_cache(maxsize=1)
+def _client():
+    from google import genai
+    key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    if not key:
+        return None
+    return genai.Client(api_key=key)
+
+
+def generate(prompt: str, *, system: str = "", schema: Optional[dict] = None, model: Optional[str] = None,
+             purpose: str = "generic", max_output_tokens: int = CFG.LLM_MAX_OUTPUT_TOKENS) -> LLMResult:
+    """Generate text (or JSON matching ``schema``) at temperature 0 with disk caching."""
+    model = model or CFG.LLM_MODEL
+    settings = {"temperature": 0.0, "seed": CFG.RANDOM_SEED, "max_output_tokens": max_output_tokens,
+                "thinking_budget": CFG.LLM_THINKING_BUDGET}
+    key = _cache_key(model, system, prompt, schema, settings)
+    path = CFG.LLM_CACHE_DIR / f"{key}.json"
+    if path.exists():
+        res = LLMResult(**{**json.loads(path.read_text(encoding="utf-8")), "cached": True, "latency_s": 0.0})
+        _log_call(res, purpose)
+        return res
+    client = _client()
+    if client is None:
+        res = LLMResult(model=model, key=key, error="no_api_key: set GEMINI_API_KEY to enable LLM calls")
+        _log_call(res, purpose)
+        return res
+    from google.genai import types
+    cfg = types.GenerateContentConfig(
+        temperature=0.0, seed=CFG.RANDOM_SEED, max_output_tokens=max_output_tokens,
+        system_instruction=system or None,
+        response_mime_type="application/json" if schema else None,
+        response_json_schema=schema,
+        thinking_config=types.ThinkingConfig(thinking_budget=CFG.LLM_THINKING_BUDGET))
+    t0 = time.perf_counter()
+    last_err = None
+    for attempt in range(CFG.LLM_RETRIES + 1):
+        try:
+            resp = client.models.generate_content(model=model, contents=prompt, config=cfg)
+            break
+        except Exception as exc:                        # quota, network, server: structured error, bounded retry
+            last_err = f"{type(exc).__name__}: {exc}"
+            if attempt < CFG.LLM_RETRIES and any(s in str(exc) for s in ("429", "503", "500", "UNAVAILABLE", "RESOURCE_EXHAUSTED")):
+                time.sleep(CFG.LLM_RETRY_BACKOFF_S * (attempt + 1))
+                continue
+            res = LLMResult(model=model, key=key, latency_s=time.perf_counter() - t0, error=last_err[:500])
+            _log_call(res, purpose)
+            return res
+    um = resp.usage_metadata
+    text = resp.text or ""
+    res = LLMResult(text=text, model=model, key=key, latency_s=time.perf_counter() - t0,
+                    tokens_in=int(getattr(um, "prompt_token_count", 0) or 0),
+                    tokens_out=int(getattr(um, "candidates_token_count", 0) or 0),
+                    tokens_thinking=int(getattr(um, "thoughts_token_count", 0) or 0))
+    if schema:
+        try:
+            res.data = json.loads(text)
+        except json.JSONDecodeError as exc:
+            res.error = f"malformed_json: {exc}"
+    if res.ok:                                          # only successful calls are cached
+        CFG.LLM_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        d = asdict(res)
+        d.pop("cached", None)
+        path.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    _log_call(res, purpose)
+    return res
+
+
+def available() -> bool:
+    return _client() is not None

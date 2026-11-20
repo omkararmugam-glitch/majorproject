@@ -55,19 +55,22 @@ def gt_regime_label(gt: pd.Series | np.ndarray) -> pd.Series:
 
 def strata(ctx: pd.DataFrame, temp_edges: list[float] | None = None) -> dict[str, pd.Series]:
     """Return ``{dimension: label Series}`` for the stratified metric breakdowns."""
+    from src.schema import IRRADIANCE, MODULE_TEMP
     ctx = ctx.reset_index(drop=True)
-    if temp_edges is None:
-        temp_edges = list(np.quantile(ctx["Temp_Mid_avg"], [0.25, 0.5, 0.75]))
-    tb = [-np.inf] + temp_edges + [np.inf]
-    tlabels = [f"Q{i + 1}" for i in range(4)]
-    temp = pd.cut(ctx["Temp_Mid_avg"], bins=tb, labels=tlabels).astype(str)
-    temp = temp + temp.map({f"Q{i + 1}": f" ({tb[i]:.0f}..{tb[i + 1]:.0f}C)" for i in range(4)})
-    temp = temp.str.replace("-inf", "min").str.replace("inf", "max")
+    out: dict[str, pd.Series] = {"gt": gt_regime_label(ctx[IRRADIANCE])}
+    if MODULE_TEMP in ctx.columns:          # temperature strata only when the dataset has module temperature
+        if temp_edges is None:
+            temp_edges = list(np.quantile(ctx[MODULE_TEMP], [0.25, 0.5, 0.75]))
+        tb = [-np.inf] + temp_edges + [np.inf]
+        tlabels = [f"Q{i + 1}" for i in range(4)]
+        temp = pd.cut(ctx[MODULE_TEMP], bins=tb, labels=tlabels).astype(str)
+        temp = temp + temp.map({f"Q{i + 1}": f" ({tb[i]:.0f}..{tb[i + 1]:.0f}C)" for i in range(4)})
+        out["temp"] = temp.str.replace("-inf", "min").str.replace("inf", "max")
     a, b = CFG.TOD_EDGES_HOURS
     tod = pd.Series(np.select([ctx["hour"] < a, ctx["hour"] < b], ["morning", "midday"], "afternoon"))
     ramp = pd.Series(np.where(ctx["gt_ramp_30"].isna(), "unknown",
                               np.where(ctx["gt_ramp_30"] > CFG.RAMP_THRESHOLD_WM2, "ramping", "stable")))
-    return {"gt": gt_regime_label(ctx["Gt"]), "temp": temp, "tod": tod, "ramp": ramp}
+    return {**out, "tod": tod, "ramp": ramp}
 
 
 def evaluate(model_name: str, y_true: np.ndarray, y_pred: np.ndarray, context: pd.DataFrame,

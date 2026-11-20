@@ -13,9 +13,10 @@ from typing import Mapping
 
 PROJECT_ROOT: Path = Path(__file__).resolve().parents[1]
 
-# RULE 1 — measured in the same I-V sweep as Pmax; never usable as features.
-# Module-level frozen constant so it cannot be reassigned through CFG.
-LEAKAGE_COLUMNS: frozenset[str] = frozenset({"Isc", "Voc", "Ipmax", "Vpmax"})
+# Column vocabulary: every module below ingestion uses the CANONICAL names of src/schema.py.
+# A dataset's own column names exist only in the alias table (src/schema.py) and in that
+# dataset's persisted ColumnMapping (for the bundled 2010 file: DATASET_MAPPING_JSON).
+# Leakage columns are no longer listed here: src/leakage.py detects them from the data.
 
 
 @dataclass(frozen=True)
@@ -31,31 +32,34 @@ class Settings:
     MODELS_DIR: Path = PROJECT_ROOT / "artifacts" / "models"
     FIGURES_DIR: Path = PROJECT_ROOT / "artifacts" / "figures"
     MODEL_COMPARISON_MD: Path = PROJECT_ROOT / "artifacts" / "model_comparison.md"
+    # reviewed, versioned confirmation of the bundled file's column mapping (detect_schema must
+    # reproduce it exactly, otherwise the pipeline stops)
+    DATASET_MAPPING_JSON: Path = PROJECT_ROOT / "configs" / "hit_2010_mapping.json"
+    CLEAN_MAPPING_JSON: Path = PROJECT_ROOT / "data" / "processed" / "column_mapping.json"
 
-    # ---- schema -------------------------------------------------------------
-    TIME_COL: str = "time"
-    TARGET: str = "Pmax"
-    FEATURE_POOL: tuple[str, ...] = ("Gt", "Temp_Mid_avg", "Tamb", "WS")
-    LEAKAGE_COLUMNS: frozenset[str] = LEAKAGE_COLUMNS
-    DROP_COLUMNS: tuple[str, ...] = ("module", "ModuleYear", "ModuleMonth")
-    EXPECTED_SCHEMA: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({
-        "time": "datetime64[ns]",
-        "ModuleYear": "int64",
-        "ModuleMonth": "int64",
-        "module": "object",
-        "Isc": "float64",
-        "Voc": "float64",
-        "Ipmax": "float64",
-        "Vpmax": "float64",
-        "Pmax": "float64",
-        "Temp_Mid_avg": "float64",
-        "Gt": "float64",
-        "WS": "float64",
-        "Tamb": "float64",
-    }))
+    # ---- schema (canonical names, src/schema.py) -------------------------------
+    TIME_COL: str = "timestamp"
+    TARGET: str = "power"
+    FEATURE_POOL: tuple[str, ...] = ("irradiance", "module_temp", "ambient_temp", "wind_speed")
+
+    # ---- automatic leakage detection (src/leakage.py) ---------------------------
+    LEAKAGE_CORR_THRESHOLD: float = 0.99   # rule 1: |r| with the target
+    LEAKAGE_RECON_MIN_R: float = 0.999     # rules 2/3: reconstruction must track the target...
+    LEAKAGE_RECON_RTOL: float = 0.02       # ...AND match it (median relative error), not just scale
+    LEAKAGE_MIN_SHARED_NULLS: int = 10     # rule 4 needs at least this many missing target rows
+    LEAKAGE_MIN_ROWS: int = 30             # minimum overlapping rows for any statistic
+    LEAKAGE_MAX_PAIR_COLUMNS: int = 60     # pair search cap (C(60,2) = 1770 pairs)
 
     # ---- validity domain (RULE 3) ------------------------------------------
-    GT_DOMAIN_MIN: float = 100.0
+    # Two different things, deliberately kept apart:
+    #  * PHYSICAL bounds (below, *_BOUNDS) say what CAN occur. Constants: physics, not data.
+    #    They drive bound_violation flags and PHYSICALLY_INCONSISTENT (hard OOD).
+    #  * The DERIVED domain says what the model has SEEN: per-feature min/max of a site's
+    #    trainable rows, computed at cleaning/training time and stored in the cleaning report and
+    #    model metadata. Irradiance below the derived minimum is GT_BELOW_DOMAIN (hard OOD). For
+    #    the 2010 file (pre-filtered at Gt >= 100 W/m^2) it derives to 100.0113 W/m^2.
+    # Rows at night / near-zero irradiance inflate R^2; cleaning warns when a dataset has them.
+    NIGHT_IRRADIANCE_W: float = 20.0
     SAMPLING_MINUTES: int = 10
     FORECAST_HORIZONS: tuple[int, ...] = (10, 30, 60)
 
@@ -81,14 +85,20 @@ class Settings:
     RATIO_HARD_MAX: float = 0.30         # efficiency above any silicon limit
     RAMP_LOOKBACK_STEPS: int = 2         # |dGt| over previous two steps
     RAMP_DGT_THRESHOLD: float = 100.0    # W/m^2 over the lookback = fast-changing cloud
-    MAX_FLAGGED_FRACTION: float = 0.05   # cleaning aborts above this
+    # Flag-rate guard. Above MAX_FLAGGED_FRACTION the report carries a WARNING (rate reviewed by a person);
+    # above ABORT_FLAGGED_FRACTION cleaning aborts. The guard exists to catch a broken rule (wrong units,
+    # wrong capacity, mis-mapped column), which flags a large share of rows. A full year of the 2010 file
+    # flags 3.4 %, but short winter subsets of the same file flag 5.1-5.7 % (the MAD reference is fitted on
+    # fewer, narrower-temperature rows); a single 5 % abort made a few months of history uncleanable.
+    MAX_FLAGGED_FRACTION: float = 0.05   # warn above this
+    ABORT_FLAGGED_FRACTION: float = 0.15  # abort above this
 
     # ---- cleaning: temperature inversion (step 6) --------------------------
     INVERSION_LEGIT_HOURS: tuple[int, ...] = (6, 7, 8)
     INVERSION_MIDDAY_HOURS: tuple[int, ...] = (10, 11, 12, 13, 14, 15, 16)
 
     # ---- cleaning: stuck sensor (step 7) -----------------------------------
-    STUCK_SENSOR_COLUMNS: tuple[str, ...] = ("Gt", "Tamb", "WS", "Temp_Mid_avg")
+    STUCK_SENSOR_COLUMNS: tuple[str, ...] = ("irradiance", "ambient_temp", "wind_speed", "module_temp")
     STUCK_SENSOR_MIN_COLUMNS: int = 3
 
     # ---- quantisation ------------------------------------------------------
@@ -192,13 +202,66 @@ class Settings:
 
     RANDOM_SEED: int = 42
 
+    # ---- Part B: knowledge base & retrieval (src/rag/) ------------------------
+    KB_DIR: Path = PROJECT_ROOT / "data" / "knowledge_base"
+    KB_PAGES_PARQUET: Path = PROJECT_ROOT / "data" / "processed" / "kb_pages.parquet"     # extraction cache
+    KB_CHUNKS_PARQUET: Path = PROJECT_ROOT / "data" / "processed" / "kb_chunks.parquet"
+    KB_EMBED_CACHE: Path = PROJECT_ROOT / "data" / "processed" / "kb_embeddings.parquet"  # keyed by chunk hash
+    KB_INDEX_NPY: Path = PROJECT_ROOT / "data" / "processed" / "kb_index.npy"           # normalised float32 rows
+    KB_INDEX_IDS: Path = PROJECT_ROOT / "data" / "processed" / "kb_index_ids.json"      # chunk id per row
+    KB_INDEX_META: Path = PROJECT_ROOT / "data" / "processed" / "kb_index_meta.json"
+    KB_REJECTED_JSON: Path = PROJECT_ROOT / "data" / "processed" / "kb_rejected.json"
+    KB_MAX_DOCUMENTS: int = 40                 # scope cap (retrieval quality falls with low-relevance bulk)
+    KB_MIN_CHARS_PER_PAGE: float = 200.0       # below this a PDF is treated as scanned -> rejected loudly
+    KB_HEADER_FOOTER_SHARE: float = 0.5        # a top/bottom line on >= this share of pages is boilerplate
+    KB_HEADER_FOOTER_MIN_PAGES: int = 4
+    KB_TWO_COLUMN_MIN_SHARE: float = 0.10      # docs with >= this share of gutter pages get column-aware extraction
+    EMBED_MODEL: str = "BAAI/bge-small-en-v1.5"
+    EMBED_QUERY_PREFIX: str = "Represent this sentence for searching relevant passages: "   # bge query instruction
+    # Default reranker: MiniLM. On the 25-question retrieval eval (column-aware index, 1,654 chunks) it is
+    # statistically indistinguishable from bge-reranker-base (MRR 0.609 vs 0.583 original labels; bge-minus-MiniLM
+    # 95% CI -0.150..+0.092) and ~6x faster (rerank p50 1.1 s vs 7.0 s per query, 20 candidates, CPU; an earlier
+    # machine state measured 0.6 s vs 3.8 s). bge stays evaluated as the alternative.
+    RERANK_MODEL: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    CHUNK_TOKENS: int = 512                    # embedding-tokenizer tokens, heading included
+    CHUNK_OVERLAP_TOKENS: int = 64
+    CHUNK_MIN_TOKENS_BEFORE_HEADING: int = 120  # a new section heading starts a new chunk once this is filled
+    RETRIEVE_K: int = 20                       # top-k from dense and from BM25, and fused candidates reranked
+    RRF_K: int = 60                            # reciprocal rank fusion constant
+    RERANK_KEEP: int = 5
+
+    # ---- Part B: LLM synthesis, verification (src/llm.py, src/synthesize.py, src/verify/) -----
+    LLM_MODEL: str = "gemini-2.5-flash"         # one provider (Gemini, free tier); temperature 0, seed RANDOM_SEED
+    LLM_THINKING_BUDGET: int = 0                # no hidden reasoning tokens: deterministic, cheap, auditable
+    LLM_MAX_OUTPUT_TOKENS: int = 2048
+    LLM_RETRIES: int = 2                        # transient 429/5xx only
+    LLM_RETRY_BACKOFF_S: float = 20.0
+    LLM_CACHE_DIR: Path = PROJECT_ROOT / "data" / "processed" / "llm_cache"
+    LLM_CALL_LOG: Path = PROJECT_ROOT / "data" / "processed" / "llm_calls.jsonl"
+    NLI_MODEL: str = "cross-encoder/nli-deberta-v3-base"   # local entailment model for DOC claims
+    NLI_ENTAIL_MIN: float = 0.5                 # entailment probability to count as SUPPORTED
+    # Two contradiction thresholds, because the two decisions have INVERTED error costs:
+    #  * VERIFICATION (a draft claim vs evidence): a false positive strips a TRUE claim from an answer, so require
+    #    strong contradiction. At 0.5 a window merely mentioning wind in a temperature model "contradicted" the true
+    #    claim that wind lowers module temperature (p = 0.69); the false opposite scored 0.99.
+    #  * A6 FALSE-PREMISE DETECTION (the question's presupposition vs evidence): a MISS means the system explains a
+    #    phenomenon that does not exist — the failure this project exists to prevent — while flagging a sound premise
+    #    only costs a clarifying rejection. So the bar is lower. Phase 7 sweeps it and reports precision/recall.
+    VERIFY_CONTRADICTION_THRESHOLD: float = 0.8
+    A6_CONTRADICTION_THRESHOLD: float = 0.6
+    NLI_WINDOW_SENTENCES: int = 3               # premise windows (sentences) scanned per DOC chunk
+    PROCEDURAL_MAX_TIER: int = 2                # procedural claims need Tier 1-2 support
+    MAX_UNSUPPORTED_SHARE: float = 0.25         # crude decision rule: above this share -> re-synthesise once
+    RERANK_BATCH: int = 32                     # >= RETRIEVE_K: all candidate pairs in one forward pass
+    RERANK_ALT_MODEL: str = "BAAI/bge-reranker-base"   # larger alternative, evaluated side by side
+
     def bounds_by_column(self) -> dict[str, tuple[float, float]]:
-        """Return physical plausibility bounds keyed by raw column name."""
+        """Physical plausibility bounds keyed by canonical column name (power: the 2010 module's)."""
         return {
-            "Gt": self.GT_BOUNDS,
-            "Tamb": self.TAMB_BOUNDS,
-            "Temp_Mid_avg": self.TEMP_MID_BOUNDS,
-            "WS": self.WS_BOUNDS,
+            "irradiance": self.GT_BOUNDS,
+            "ambient_temp": self.TAMB_BOUNDS,
+            "module_temp": self.TEMP_MID_BOUNDS,
+            "wind_speed": self.WS_BOUNDS,
             self.TARGET: self.PMAX_BOUNDS,
         }
 

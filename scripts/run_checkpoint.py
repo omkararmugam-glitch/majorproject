@@ -11,13 +11,14 @@ from src.utils.io import load_json
 
 def checkpoint_1() -> None:
     """Section 14 CHECKPOINT 1: cleaning summary plus hard assertions."""
+    import hashlib
     from run_pipeline import stage_clean
-    import pandas as pd
+    from src.clean import derived_domain_from_report, load_clean
     from src.ingest import load_raw
 
     stage_clean()
     rep = load_json(CFG.CLEANING_REPORT_JSON)
-    df = pd.read_parquet(CFG.CLEAN_PARQUET)
+    df = load_clean()
     raw = load_raw()
 
     bar = "=" * 72
@@ -64,9 +65,12 @@ def checkpoint_1() -> None:
     print(f"quantization: Pmax integer={q['pmax_all_integer']}, MAE floor ~{q['irreducible_mae_floor_w']} W")
 
     print(f"\n{bar}\nASSERTIONS\n{bar}")
-    gt_min = float(raw["Gt"].min())
-    assert gt_min >= CFG.GT_DOMAIN_MIN
-    print(f"[PASS] Gt.min() = {gt_min:.4f} >= {CFG.GT_DOMAIN_MIN}")
+    dom = derived_domain_from_report(rep)["irradiance"]
+    assert dom["min"] == float(df.loc[df["is_trainable"], "irradiance"].min())
+    print(f"[PASS] derived validity domain: irradiance {dom['min']:.4f} .. {dom['max']:.2f} W/m² "
+          "(min/max of trainable rows; no hardcoded floor)")
+    md5 = hashlib.md5(CFG.CLEAN_PARQUET.read_bytes()).hexdigest()
+    print(f"[INFO] clean parquet md5 = {md5}")
     assert rep["null_target_rows"] == 171
     print(f"[PASS] null-target rows = {rep['null_target_rows']} == 171")
     frac = rep["flagged_counts"]["any_flag_total"] / rep["rows_out"]
@@ -75,7 +79,7 @@ def checkpoint_1() -> None:
           f"({frac:.2%}) < {CFG.MAX_FLAGGED_FRACTION:.0%}")
     assert len(df) == len(raw) == rep["rows_in"]
     print(f"[PASS] row count preserved: {len(raw)} -> {len(df)}")
-    assert not df.loc[df["Pmax"].isna(), "is_trainable"].any()
+    assert not df.loc[df[CFG.TARGET].isna(), "is_trainable"].any()
     print("[PASS] no null-target row is trainable")
     assert (df["is_trainable"] == (df["quality_flag"] == "")).all()
     print("[PASS] is_trainable == (quality_flag empty)")
@@ -87,7 +91,7 @@ def checkpoint_2() -> None:
 
     Reads the cached results written by ``run_pipeline.py train-a`` (does not retrain).
     """
-    from src.config import LEAKAGE_COLUMNS
+    from src.clean import clean_mapping
     from src.evaluate import comparison_table_md, result_from_dict, stratified_table_md
     from src.features import assert_no_leakage
     from src.models import RESULTS_DIR, load_model
@@ -122,13 +126,16 @@ def checkpoint_2() -> None:
         print(stratified_table_md(top, "mae"))
 
     print(f"\n{bar}\nLEAKAGE CHECK\n{bar}")
-    print(f"LEAKAGE_COLUMNS = {sorted(LEAKAGE_COLUMNS)}")
+    mapping = clean_mapping()
+    detected_leakage = set(mapping.leakage)
+    print("detected leakage (src/leakage.py): "
+          + ", ".join(f"{c} [{', '.join(v['rules'])}]" for c, v in sorted(mapping.leakage.items())))
     for fs in ("env_time", "env"):
         try:
             _, meta = load_model(f"conditional_{fs}")
         except FileNotFoundError:
             continue
-        overlap = set(meta["features"]) & (LEAKAGE_COLUMNS | {CFG.TARGET})
+        overlap = set(meta["features"]) & (detected_leakage | {CFG.TARGET})
         assert_no_leakage(meta["features"])
         assert not overlap
         print(f"[PASS] conditional_{fs} ({meta['model_name']}): persisted feature list "
@@ -141,7 +148,8 @@ def checkpoint_3() -> None:
 
     Reads cached results written by ``run_pipeline.py train-b`` (does not retrain).
     """
-    from src.config import LEAKAGE_COLUMNS
+    from src.clean import clean_mapping
+    detected_leakage = set(clean_mapping().leakage)
     from src.evaluate import (baseline_diagnostics_md, censoring_md, comparison_table_md, forecast_summary_md,
                               persistence_verdict_md, result_from_dict, stratified_table_md, ALL_BASELINES,
                               REF_BASELINES)
@@ -197,7 +205,7 @@ def checkpoint_3() -> None:
         except FileNotFoundError:
             continue
         assert_no_leakage(meta["features"])
-        bad = set(meta["features"]) & (LEAKAGE_COLUMNS | {CFG.TARGET, "Gt"})
+        bad = set(meta["features"]) & (detected_leakage | {CFG.TARGET, "irradiance"})
         assert not bad
         print(f"[PASS] forecast_h{h} ({meta['model_name']}): no leakage column, no raw Pmax, no Gt(t+h) among "
               f"{len(meta['features'])} features")
@@ -398,7 +406,7 @@ def checkpoint_5() -> None:
 
     t2 = load_json(RESULTS_DIR / "tier2.json")
     print("\n[3] ERA5 vs measured weather (bias = ERA5 - measured)")
-    for k in ("Gt_vs_instant", "Gt_vs_hour_mean", "Tamb", "WS"):
+    for k in ("Gt_vs_instant", "Gt_vs_hour_mean", "ambient_temp", "wind_speed"):
         v = t2["weather"][k]
         print(f"  {k:16s} MAE {v['mae']:7.2f}  bias {v['bias']:+7.2f}  r {v['r']:.3f}  n={v['n']}")
     print("\n[4] Module-temperature estimate vs measured Temp_Mid_avg (chosen on dev days)")
@@ -464,8 +472,9 @@ def checkpoint_5() -> None:
         print("  forecast unavailable:", prof.attrs.get("error"))
     else:
         show = prof.copy()
-        show["time"] = pd.to_datetime(show["time"]).dt.strftime("%H:%M")
-        print(show[["time", "Gt", "Tamb", "WS", "Temp_Mid_avg", "predicted_pmax", "in_domain", "expected_mae",
+        show[CFG.TIME_COL] = pd.to_datetime(show[CFG.TIME_COL]).dt.strftime("%H:%M")
+        print(show[[CFG.TIME_COL, "irradiance", "ambient_temp", "wind_speed", "module_temp", "predicted_pmax",
+                    "in_domain", "expected_mae",
                     "counted_in_energy", "ood_reasons"]].round(1).to_string(index=False))
     print("  " + format_energy(prof))
     assert "EXCLUDES" in format_energy(prof)

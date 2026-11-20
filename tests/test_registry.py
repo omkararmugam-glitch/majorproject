@@ -16,6 +16,11 @@ def tmp_registry(tmp_path, monkeypatch):
     return R
 
 
+def bundled_time_col() -> str:
+    from src.ingest import bundled_mapping
+    return bundled_mapping().source("timestamp")
+
+
 def test_2010_site_is_registered_and_existing_load_paths_work():
     from src.models import load_model
     from src.registry import list_sites, site_metadata
@@ -67,7 +72,7 @@ def test_minimum_volume_guard_refuses_and_says_why(raw_df, tmp_registry):
     from src.site_training import InsufficientHistory, train_site_models
     meta = {"latitude": 20.0, "longitude": 80.0, "tilt": 20.0, "azimuth": 180.0, "rated_capacity_w": 205.0}
     with pytest.raises(InsufficientHistory, match=str(CFG.MIN_TRAIN_DAYS)):
-        train_site_models(raw_df[raw_df["time"] < "2010-01-08"], "tiny_plant", meta)
+        train_site_models(raw_df[raw_df[bundled_time_col()] < "2010-01-08"], "tiny_plant", meta)
     assert not tmp_registry.site_dir("tiny_plant").exists()              # nothing registered on refusal
     with pytest.raises(ValueError):
         train_site_models(raw_df, CFG.DEFAULT_SITE_ID, meta)             # never overwrite the 2010 site

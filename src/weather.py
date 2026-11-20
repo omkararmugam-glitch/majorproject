@@ -45,7 +45,7 @@ from src.utils.logging_setup import get_logger
 
 log = get_logger(__name__)
 
-WEATHER_COLUMNS = ("Gt", "Tamb", "WS", "Temp_Mid_avg")
+WEATHER_COLUMNS = ("irradiance", "ambient_temp", "wind_speed", "module_temp")
 HOURLY_VARS = ("shortwave_radiation", "diffuse_radiation", "direct_normal_irradiance",
                "temperature_2m", "wind_speed_10m")
 
@@ -58,7 +58,7 @@ class WeatherUnavailable(RuntimeError):
 class WeatherProvider(Protocol):
     source: WeatherSource
 
-    def get(self, start, end) -> pd.DataFrame:  # columns: time, Gt, Tamb, WS, Temp_Mid_avg
+    def get(self, start, end) -> pd.DataFrame:  # columns: timestamp, irradiance, ambient_temp, wind_speed, module_temp
         ...
 
 
@@ -188,10 +188,10 @@ class _OpenMeteoProvider:
                             dhi=dhi if have_split else None, dni=dni if have_split else None,
                             utc_offset_hours=self.utc_offset, sp=sp)
         out = pd.DataFrame({CFG.TIME_COL: hf[CFG.TIME_COL],
-                            "Gt": poa,
-                            "Tamb": hf["temperature_2m"].to_numpy(float),
-                            "WS": hf["wind_speed_10m"].to_numpy(float)})
-        out["Temp_Mid_avg"] = module_temperature(out["Gt"], out["Tamb"], out["WS"], self.temp_model)
+                            "irradiance": poa,
+                            "ambient_temp": hf["temperature_2m"].to_numpy(float),
+                            "wind_speed": hf["wind_speed_10m"].to_numpy(float)})
+        out["module_temp"] = module_temperature(out["irradiance"], out["ambient_temp"], out["wind_speed"], self.temp_model)
         out["ghi"], out["solar_elevation"] = ghi, sp["elevation"].to_numpy()
         out["interval_end_utc"] = hf["interval_end_utc"].to_numpy()
         out.attrs.update(source=self.source.value, transposition="isotropic" if have_split else "erbs+isotropic",

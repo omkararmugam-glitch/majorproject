@@ -37,7 +37,11 @@ Conventions:
     forecast could not apply the trained model and returned persistence.
   * HISTORICAL only: ``in_sample`` (True if the day was used for training),
     ``measured_actual_available`` and ``observed_pmax``.
-  * Predictions are clipped to ``CFG.PMAX_BOUNDS``; clipping is noted.
+  * Predictions are clipped to the site's power bounds (``meta["power_bounds"]``; the 2010
+    module: ``CFG.PMAX_BOUNDS``); clipping is noted.
+  * Validity domain: irradiance below the site's DERIVED minimum (``meta["validity_domain"]``,
+    the lowest irradiance in its training data; 100.0113 W/m² for 2010) is ``GT_BELOW_DOMAIN``.
+    Physical bounds (constants) are a different thing: what can occur at all.
   * ``regime``: "low_irradiance" (< 300), "mid" (300–600), "high_irradiance" (≥ 600 W/m²).
 
 Model variants (extension): the ACTIVE conditional models are the non-solar ones
@@ -83,11 +87,12 @@ from src.contracts import (HARD_OOD_REASONS, FeatureVector, OODReason, Predictio
 from src.evaluate import gt_regime_label
 from src.features import conditional_features, forecast_features
 from src.models import load_model
+from src.schema import AMBIENT_TEMP, ENV_COLUMNS, IRRADIANCE, MODULE_TEMP, WIND_SPEED
 from src.utils.logging_setup import get_logger
 
 log = get_logger(__name__)
 
-BASE_COLS = ("Gt", "Temp_Mid_avg", "Tamb", "WS")
+BASE_COLS = ENV_COLUMNS
 RECONSTRUCTED_CSV = CFG.CLEAN_PARQUET.parent / "reconstructed_pmax.csv"
 FALLBACK_INSUFFICIENT_HISTORY = "insufficient_history"
 FALLBACK_WEATHER_UNAVAILABLE = "weather_unavailable"
@@ -192,9 +197,29 @@ def result_regime(gt: float) -> str:
     return "low_irradiance" if gt < lo else ("mid" if gt < hi else "high_irradiance")
 
 
-_RANGE_REASON = {"Gt": OODReason.GT_ABOVE_RANGE, "gt_lag": OODReason.GT_ABOVE_RANGE,
-                 "gt_mean": OODReason.GT_ABOVE_RANGE, "Temp_Mid_avg": OODReason.TEMP_OUT_OF_RANGE,
-                 "Tamb": OODReason.TEMP_OUT_OF_RANGE, "WS": OODReason.WS_OUT_OF_RANGE}
+def domain_min(meta: dict) -> Optional[float]:
+    """Lowest irradiance the model has seen (derived from the site's training data)."""
+    dom = (meta.get("validity_domain") or {}).get(IRRADIANCE)
+    if dom:
+        return float(dom["min"])
+    legacy = meta.get("gt_domain_min")            # models trained before the derived domain existed
+    return None if legacy is None else float(legacy)
+
+
+def power_bounds(meta: Optional[dict]) -> tuple[float, float]:
+    """The site's physical power bounds (used for clipping); the 2010 module's when not recorded."""
+    b = (meta or {}).get("power_bounds")
+    return (float(b[0]), float(b[1])) if b else CFG.PMAX_BOUNDS
+
+
+def _num(v) -> float:
+    """Record an input value in FeatureVector (NaN = not supplied for this site; never fed to a model)."""
+    return float("nan") if v is None else float(v)
+
+
+_RANGE_REASON = {"irradiance": OODReason.GT_ABOVE_RANGE, "gt_lag": OODReason.GT_ABOVE_RANGE,
+                 "gt_mean": OODReason.GT_ABOVE_RANGE, "module_temp": OODReason.TEMP_OUT_OF_RANGE,
+                 "ambient_temp": OODReason.TEMP_OUT_OF_RANGE, "wind_speed": OODReason.WS_OUT_OF_RANGE}
 
 
 def _reason_for(feature: str) -> Optional[OODReason]:
@@ -212,17 +237,20 @@ def physical_inconsistencies(gt: float, temp_mid_avg: float, tamb: float, ws: fl
     Gt below the domain floor is handled separately (``GT_BELOW_DOMAIN``).
     """
     out: list[str] = []
-    vals = {"Gt": gt, "Temp_Mid_avg": temp_mid_avg, "Tamb": tamb, "WS": ws}
+    vals = {IRRADIANCE: gt, MODULE_TEMP: temp_mid_avg, AMBIENT_TEMP: tamb, WIND_SPEED: ws}
     for col, v in vals.items():
+        if v is None:
+            continue                          # optional input not used at this site
         lo, hi = CFG.bounds_by_column()[col]
         if not np.isfinite(v):
             out.append(f"{col} is not a finite number.")
-        elif col == "Gt" and v < lo:
+        elif col == "irradiance" and v < lo:
             out.append(f"Gt = {v:g} W/m² is negative.")
-        elif (col != "Gt" and v < lo) or v > hi:
+        elif (col != "irradiance" and v < lo) or v > hi:
             out.append(f"{col} = {v:g} is outside the physical plausibility bounds [{lo:g}, {hi:g}] "
                        "used by cleaning.")
-    if np.isfinite(gt) and gt >= CFG.PHYS_INVERSION_MIN_GT and temp_mid_avg < tamb:
+    if (np.isfinite(gt) and gt >= CFG.PHYS_INVERSION_MIN_GT and temp_mid_avg is not None and tamb is not None
+            and temp_mid_avg < tamb):
         out.append(f"Module temperature {temp_mid_avg:g} °C is below ambient {tamb:g} °C at Gt = {gt:g} W/m²: "
                    "a sunlit module cannot be colder than the air (no trainable row shows this at "
                    f"Gt ≥ {CFG.PHYS_INVERSION_MIN_GT:g}).")
@@ -232,20 +260,21 @@ def physical_inconsistencies(gt: float, temp_mid_avg: float, tamb: float, ws: fl
 def detect_ood(x: pd.Series, base: dict[str, float], meta: dict) -> tuple[list[OODReason], list[str]]:
     """Run the domain, physical-consistency, per-feature range and multivariate checks.
 
-    ``base`` holds the raw environmental inputs (Gt, Temp_Mid_avg, Tamb, WS) at
-    the prediction (or forecast-origin) time.
+    ``base`` holds the raw environmental inputs present (canonical names) at the prediction (or
+    forecast-origin) time; irradiance is always present.
 
     Returns:
         ``(reasons, notes)``; reasons is empty when in domain.
     """
     reasons: list[OODReason] = []
     notes: list[str] = []
-    gt = base["Gt"]
-    if not np.isfinite(gt) or gt < CFG.GT_DOMAIN_MIN:
+    gt = base[IRRADIANCE]
+    floor = domain_min(meta)
+    if not np.isfinite(gt) or (floor is not None and gt < floor):
         reasons.append(OODReason.GT_BELOW_DOMAIN)
-        notes.append(f"Gt = {gt:g} W/m² is below the validity domain (Gt ≥ {CFG.GT_DOMAIN_MIN:g}); "
-                     "the training data contains no such conditions.")
-    phys = physical_inconsistencies(gt, base["Temp_Mid_avg"], base["Tamb"], base["WS"])
+        notes.append(f"Irradiance {gt:g} W/m² is below the validity domain (irradiance ≥ {floor:g} W/m², the "
+                     "lowest value in this site's training data); the model has never seen such conditions.")
+    phys = physical_inconsistencies(gt, base.get(MODULE_TEMP), base.get(AMBIENT_TEMP), base.get(WIND_SPEED))
     if phys:
         reasons.append(OODReason.PHYSICALLY_INCONSISTENT)
         notes += phys
@@ -291,7 +320,7 @@ def _reliability(gt: float, pred: float, meta: dict) -> tuple[float, tuple, list
     mae = meta["validation_mae_by_regime"][fine]
     halves = meta["conformal"]["half_width_by_regime"]
     half = halves.get(fine, halves["global"])
-    lo, hi = CFG.PMAX_BOUNDS
+    lo, hi = power_bounds(meta)
     note = (f"{100 * (1 - meta['conformal']['alpha']):.0f}% split-conformal interval and CV MAE for Gt regime "
             f"'{fine}' (half-width {half:.2f} W).")
     return float(mae), (max(lo, pred - half), min(hi, pred + half)), [note]
@@ -310,7 +339,7 @@ def _reliability_tier2(gt: float, pred: float, meta: dict, site_unvalidated: boo
     rel = t2["reliability_by_input_regime"]
     fine = _nearest_validated_regime(gt, {"validation_mae_by_regime": rel})
     r = rel[fine]
-    lo, hi = CFG.PMAX_BOUNDS
+    lo, hi = power_bounds(meta)
     mae, half = float(r["mae"]), float(r["q90_abs_error"])
     note = (f"expected_mae is the TIER 2 MAE (model on ERA5 reanalysis inputs, held-out 2010 days) for input Gt "
             f"regime '{fine}' = {mae:.1f} W; interval = ±{half:.1f} W (90th percentile of "
@@ -335,7 +364,7 @@ def _finish(raw_pred: float, *, mode: PredictionMode, horizon: int, inputs: Feat
     For gridded weather (``weather_source != MEASURED``) the error figures come from the
     Tier 2 experiment and are always flagged ``expected_mae_extrapolated=True`` when given.
     """
-    lo, hi = CFG.PMAX_BOUNDS
+    lo, hi = power_bounds(meta)
     hard = bool(set(reasons) & HARD_OOD_REASONS)
     pred = float(np.clip(raw_pred, lo, hi)) if np.isfinite(raw_pred) else float("nan")
     if not hard and np.isfinite(raw_pred) and pred != raw_pred:
@@ -369,8 +398,9 @@ def _finish(raw_pred: float, *, mode: PredictionMode, horizon: int, inputs: Feat
 
 
 # --------------------------------------------------------------------------- public API
-def predict_conditional(gt: float, temp_mid_avg: float, tamb: float, ws: float,
-                        timestamp: Optional[datetime] = None, site_id: Optional[str] = None) -> PredictionResult:
+def predict_conditional(gt: float, temp_mid_avg: Optional[float] = None, tamb: Optional[float] = None,
+                        ws: Optional[float] = None, timestamp: Optional[datetime] = None,
+                        site_id: Optional[str] = None) -> PredictionResult:
     """Predict Pmax from environmental inputs (Task A, what-if).
 
     With ``timestamp`` the time-aware model (``timed_conditional_model()``: the incumbent
@@ -380,16 +410,20 @@ def predict_conditional(gt: float, temp_mid_avg: float, tamb: float, ws: float,
     ``site_id`` selects a registered site's own model (default: the 2010 site); the result's
     ``model_name`` is then ``name@site_id`` and the OOD ranges are that site's.
 
+    Optional inputs (module/ambient temperature, wind) may be ``None`` only when the site's model
+    was trained without them (reduced feature set); otherwise ``ValueError`` names the missing input.
+
     Returns:
         ``PredictionResult`` with ``mode=CONDITIONAL`` and ``horizon_minutes=0``.
     """
     name = timed_conditional_model() if timestamp is not None else "conditional_env"
     model, meta = _model(name, site_id)
     fs = meta["feature_set"]
-    base = {"Gt": float(gt), "Temp_Mid_avg": float(temp_mid_avg), "Tamb": float(tamb), "WS": float(ws)}
+    supplied = {IRRADIANCE: gt, MODULE_TEMP: temp_mid_avg, AMBIENT_TEMP: tamb, WIND_SPEED: ws}
+    base = {k: float(v) for k, v in supplied.items() if v is not None}
     row = pd.DataFrame({**{k: [v] for k, v in base.items()},
                         CFG.TIME_COL: [pd.Timestamp(timestamp) if timestamp else pd.NaT]})
-    X = conditional_features(row, fs)[meta["features"]]          # same code path as training
+    X = conditional_features(row, fs, features=meta["features"])  # same code path as training
     reasons, notes = detect_ood(X.iloc[0], base, meta)
     raw = float(model.predict(X)[0])
     if timestamp is None:
@@ -397,18 +431,18 @@ def predict_conditional(gt: float, temp_mid_avg: float, tamb: float, ws: float,
     if site_id not in (None, CFG.DEFAULT_SITE_ID):
         notes.insert(0, f"Site model: '{site_id}' (trained on that site's own history; validity domain from "
                         "that site's data).")
-    inputs = FeatureVector(gt=base["Gt"], temp_mid_avg=base["Temp_Mid_avg"], tamb=base["Tamb"], ws=base["WS"],
-                           timestamp=timestamp,
+    inputs = FeatureVector(gt=base[IRRADIANCE], temp_mid_avg=_num(base.get(MODULE_TEMP)),
+                           tamb=_num(base.get(AMBIENT_TEMP)), ws=_num(base.get(WIND_SPEED)), timestamp=timestamp,
                            extras={c: float(X.iloc[0][c]) for c in X.columns if c not in BASE_COLS})
     return _finish(raw, mode=PredictionMode.CONDITIONAL, horizon=0, inputs=inputs, meta=meta,
-                   model_name=_site_label(name, site_id), gt_for_regime=base["Gt"], reasons=reasons, notes=notes)
+                   model_name=_site_label(name, site_id), gt_for_regime=base[IRRADIANCE], reasons=reasons, notes=notes)
 
 
 def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int) -> PredictionResult:
     """Predict ``Pmax(t + horizon)`` from history up to t = the last timestamp of ``history_df``.
 
-    ``history_df`` needs columns time, Gt, Pmax, Temp_Mid_avg, Tamb, WS (and
-    optionally is_trainable). If the 50-minute lag window before t is incomplete,
+    ``history_df`` needs canonical columns timestamp, irradiance, power and the environmental
+    inputs the model uses (and optionally is_trainable). If the 50-minute lag window before t is incomplete,
     crosses midnight or touches a flagged row, the trained model cannot be applied:
     ``Pmax(t)`` (plain persistence) is returned with ``used_fallback=True``,
     ``fallback_reason="insufficient_history"``, ``model_name="persistence"`` and
@@ -429,18 +463,19 @@ def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int) -> Predicti
                                      feature_set=meta["feature_set"])
     last = hist.index[-1]
     x, origin = X_all.loc[last], hist.loc[last]
-    base = {c: float(origin[c]) for c in BASE_COLS}
+    base = {c: float(origin[c]) for c in BASE_COLS if c in hist.columns}
     target_time = origin[CFG.TIME_COL] + pd.Timedelta(minutes=horizon_minutes)
     notes = [f"Forecast origin t = {origin[CFG.TIME_COL]}, target t+h = {target_time}."]
     if not has_flags:
         notes.append("history_df has no is_trainable column: lag rows were not quality-checked.")
-    inputs = FeatureVector(gt=base["Gt"], temp_mid_avg=base["Temp_Mid_avg"], tamb=base["Tamb"], ws=base["WS"],
+    inputs = FeatureVector(gt=base[IRRADIANCE], temp_mid_avg=_num(base.get(MODULE_TEMP)),
+                           tamb=_num(base.get(AMBIENT_TEMP)), ws=_num(base.get(WIND_SPEED)),
                            timestamp=origin[CFG.TIME_COL].to_pydatetime(),
                            extras={c: float(x[c]) for c in X_all.columns if c not in BASE_COLS})
 
     if not bool(valid.loc[last]):
         missing = [c for c in X_all.columns if not np.isfinite(x[c])]
-        fine = gt_regime_label([base["Gt"]]).iloc[0]
+        fine = gt_regime_label([base["irradiance"]]).iloc[0]
         p_mae = _persistence_by_regime(horizon_minutes).get(fine)
         notes.insert(0, "Trained forecaster not applied: the lag window [t-50 min, t] is incomplete, crosses "
                         "midnight or contains a flagged row; plain persistence Pmax(t) returned. "
@@ -451,12 +486,13 @@ def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int) -> Predicti
         if not np.isfinite(raw):
             notes.insert(1, "Pmax(t) is also missing: no forecast can be produced (predicted_pmax is None).")
         reasons = []
-        if not base["Gt"] >= CFG.GT_DOMAIN_MIN:
+        floor = domain_min(meta)
+        if not (np.isfinite(base[IRRADIANCE]) and (floor is None or base[IRRADIANCE] >= floor)):
             reasons.append(OODReason.GT_BELOW_DOMAIN)
-        if physical_inconsistencies(gt=base["Gt"], temp_mid_avg=base["Temp_Mid_avg"], tamb=base["Tamb"],
-                                    ws=base["WS"]):
+        if physical_inconsistencies(gt=base[IRRADIANCE], temp_mid_avg=base.get(MODULE_TEMP),
+                                    tamb=base.get(AMBIENT_TEMP), ws=base.get(WIND_SPEED)):
             reasons.append(OODReason.PHYSICALLY_INCONSISTENT)
-        lo, hi = CFG.PMAX_BOUNDS
+        lo, hi = power_bounds(meta)
         if reasons:
             notes.append("Hard out-of-domain at the origin: predicted_pmax is None.")
         value = float(np.clip(raw, lo, hi)) if (np.isfinite(raw) and not reasons) else None
@@ -465,17 +501,19 @@ def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int) -> Predicti
             mode=PredictionMode.FORECAST, horizon_minutes=horizon_minutes, inputs=inputs,
             model_name="persistence", model_version=meta["model_version"], in_domain=False,
             ood_reasons=reasons, expected_mae=None, prediction_interval=None,
-            regime=result_regime(base["Gt"]), feature_contributions=None, notes=notes,
+            regime=result_regime(base["irradiance"]), feature_contributions=None, notes=notes,
             used_fallback=True, fallback_reason=FALLBACK_INSUFFICIENT_HISTORY)
 
     X = X_all.loc[[last], meta["features"]]
     reasons, ood_notes = detect_ood(X.iloc[0], base, meta)
     notes += ood_notes
-    notes.append("Gt at the target time is unknown and NOT used; the model trained only on targets with "
-                 "Gt ≥ 100 W/m², so a target falling at dusk/dawn is outside what it has seen.")
+    floor = domain_min(meta)
+    notes.append("Irradiance at the target time is unknown and NOT used; the model trained only on targets "
+                 f"with irradiance ≥ {floor:g} W/m², so a target falling at dusk/dawn is outside what it has seen."
+                 if floor is not None else "Irradiance at the target time is unknown and NOT used.")
     raw = float(model.predict(X)[0])
     return _finish(raw, mode=PredictionMode.FORECAST, horizon=horizon_minutes, inputs=inputs, meta=meta,
-                   model_name=name, gt_for_regime=base["Gt"], reasons=reasons, notes=notes)
+                   model_name=name, gt_for_regime=base["irradiance"], reasons=reasons, notes=notes)
 
 
 def predict_historical(timestamp: datetime) -> PredictionResult:
@@ -494,7 +532,8 @@ def predict_historical(timestamp: datetime) -> PredictionResult:
     if hit.empty:
         raise LookupError(f"{ts} is not in the dataset (10-min daylight samples with Gt ≥ 100 only)")
     r = hit.iloc[0]
-    base = predict_conditional(float(r["Gt"]), float(r["Temp_Mid_avg"]), float(r["Tamb"]), float(r["WS"]),
+    opt = {c: (float(r[c]) if c in r.index else None) for c in (MODULE_TEMP, AMBIENT_TEMP, WIND_SPEED)}
+    base = predict_conditional(float(r[IRRADIANCE]), opt[MODULE_TEMP], opt[AMBIENT_TEMP], opt[WIND_SPEED],
                                timestamp=ts.to_pydatetime())
     notes = list(base.notes)
     actual = r[CFG.TARGET]
@@ -602,8 +641,8 @@ def _weather_head(w: pd.Series, site: _DayAheadSite, target_utc: pd.Timestamp, l
             f"its midpoint {wall} site time). Lead time {lead} min ({lead / 60:.1f} h) from issue to target "
             f"{site.site_clock(site.tau(target_utc))} (site time, UTC+{CFG.SITE_UTC_OFFSET_HOURS:g}).",
             f"Gt = forecast GHI {float(w.get('ghi', np.nan)):.0f} W/m² transposed to the plane (tilt "
-            f"{site.tilt:.0f}°, azimuth {site.azimuth:.0f}°) = {base['Gt']:.0f} W/m²; module temperature ESTIMATED "
-            f"({CFG.MODULE_TEMP_MODEL}) = {base['Temp_Mid_avg']:.1f} °C.",
+            f"{site.tilt:.0f}°, azimuth {site.azimuth:.0f}°) = {base['irradiance']:.0f} W/m²; module temperature ESTIMATED "
+            f"({CFG.MODULE_TEMP_MODEL}) = {base['module_temp']:.1f} °C.",
             "Day-ahead accuracy is UNVALIDATED on historical data; the Tier 2 (ERA5 reanalysis) error is "
             "its lower bound."]
 
@@ -626,11 +665,11 @@ def _dayahead_core(w: pd.Series, site: _DayAheadSite, target_utc: pd.Timestamp, 
     head = _weather_head(w, site, target_utc, lead, base)
     if site_id not in (None, CFG.DEFAULT_SITE_ID):
         head.insert(0, f"Site model: '{site_id}' (trained on that site's own history).")
-    inputs = FeatureVector(gt=base["Gt"], temp_mid_avg=base["Temp_Mid_avg"], tamb=base["Tamb"], ws=base["WS"],
+    inputs = FeatureVector(gt=base["irradiance"], temp_mid_avg=base["module_temp"], tamb=base["ambient_temp"], ws=base["wind_speed"],
                            timestamp=wall.to_pydatetime(),
                            extras={c: float(X.iloc[0][c]) for c in X.columns if c not in BASE_COLS})
     return _finish(raw, mode=PredictionMode.FORECAST, horizon=lead, inputs=inputs, meta=meta,
-                   model_name=_site_label(name, site_id), gt_for_regime=base["Gt"], reasons=reasons,
+                   model_name=_site_label(name, site_id), gt_for_regime=base["irradiance"], reasons=reasons,
                    notes=head + extra_notes + notes, weather_source=WeatherSource.FORECAST)
 
 
@@ -666,7 +705,7 @@ def _physics_core(w: pd.Series, site: _DayAheadSite, target_utc: pd.Timestamp, l
              f"PHYSICS FALLBACK: no trained model is registered for {site.describe()}, so the PVWatts physics "
              "model (no training data) is used instead of a trained model.")
     notes = [first] + _weather_head(w, site, target_utc, lead, base) + extra_notes
-    return predict_physics(base["Gt"], base["Tamb"], base["WS"], wall.to_pydatetime(), site.lat, site.lon,
+    return predict_physics(base["irradiance"], base["ambient_temp"], base["wind_speed"], wall.to_pydatetime(), site.lat, site.lon,
                            site.tilt, site.azimuth, rated_capacity_w, temp_coefficient, irradiance_is_poa=True,
                            utc_offset_hours=site.offset, weather_source=WeatherSource.FORECAST,
                            mode=PredictionMode.FORECAST, horizon_minutes=lead,
@@ -768,7 +807,7 @@ def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optio
     day = pd.Timestamp(date).normalize()
     now_utc = _to_utc(now) if now is not None else pd.Timestamp.now(tz="UTC")
     start_utc, end_utc = _to_utc(day), _to_utc(day + pd.Timedelta(hours=23, minutes=59))
-    cols = ["time", "Gt", "Tamb", "WS", "Temp_Mid_avg", "predicted_pmax", "in_domain", "ood_reasons",
+    cols = [CFG.TIME_COL, "irradiance", "ambient_temp", "wind_speed", "module_temp", "predicted_pmax", "in_domain", "ood_reasons",
             "expected_mae", "interval_low", "interval_high", "lead_minutes", "counted_in_energy"]
     try:
         w = prov.get(site.tau(start_utc), site.tau(end_utc))
@@ -793,8 +832,8 @@ def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optio
         res = _dayahead_row(r, site, sid, name, model, meta, tgt_utc, lead, [], rated_capacity_w, temp_coefficient)
         hard = bool(set(res.ood_reasons) & HARD_OOD_REASONS)
         lo, hi = res.prediction_interval if res.prediction_interval else (None, None)
-        rows.append({"time": res.inputs.timestamp, "Gt": res.inputs.gt, "Tamb": res.inputs.tamb, "WS": res.inputs.ws,
-                     "Temp_Mid_avg": res.inputs.temp_mid_avg,
+        rows.append({CFG.TIME_COL: res.inputs.timestamp, "irradiance": res.inputs.gt, "ambient_temp": res.inputs.tamb, "wind_speed": res.inputs.ws,
+                     "module_temp": res.inputs.temp_mid_avg,
                      # hard out-of-domain hours (night, Gt < 100) carry no usable prediction
                      "predicted_pmax": float("nan") if res.predicted_pmax is None else res.predicted_pmax,
                      "in_domain": res.in_domain, "ood_reasons": "|".join(x.value for x in res.ood_reasons),
@@ -840,8 +879,8 @@ def reconstruct_null_targets(path: Path = RECONSTRUCTED_CSV) -> pd.DataFrame:
     for ts in null_ts:
         r = predict_historical(ts.to_pydatetime())
         lo, hi = r.prediction_interval if r.prediction_interval else (None, None)
-        rows.append({"timestamp": ts, "Gt": r.inputs.gt, "Temp_Mid_avg": r.inputs.temp_mid_avg,
-                     "Tamb": r.inputs.tamb, "WS": r.inputs.ws, **r.inputs.extras,
+        rows.append({"timestamp": ts, "irradiance": r.inputs.gt, "module_temp": r.inputs.temp_mid_avg,
+                     "ambient_temp": r.inputs.tamb, "wind_speed": r.inputs.ws, **r.inputs.extras,
                      "reconstructed_pmax": r.predicted_pmax, "interval_low": lo, "interval_high": hi,
                      "expected_mae": r.expected_mae, "in_domain": r.in_domain,
                      "ood_reasons": "|".join(x.value for x in r.ood_reasons), "in_sample_day": r.in_sample,

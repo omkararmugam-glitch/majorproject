@@ -3,8 +3,12 @@ import pandas as pd
 import streamlit as st
 
 from app.components import pipeline as P
+from src.clean import derived_domain_from_report as _ddr
 from src.config import CFG
 from src.predict import forecast_model, timed_conditional_model
+from src.utils.io import load_json as _lj
+
+_FLOOR = _ddr(_lj(CFG.CLEANING_REPORT_JSON)).get("irradiance", {}).get("min", float("nan"))  # derived (2010 site)
 
 ART = CFG.MODELS_DIR.parent
 COMPARISON = P.read_md(CFG.MODEL_COMPARISON_MD)
@@ -180,7 +184,7 @@ with tabs[5]:
 with tabs[6]:
     lookback = P.model_metadata(forecast_model(CFG.FORECAST_HORIZONS[0])).get("max_lookback_minutes", 50)
     st.markdown(f"""
-- **Gt ≥ {CFG.GT_DOMAIN_MIN:.0f} W/m² only.** The source file contains no samples below this, so the models have no
+- **Irradiance ≥ {_FLOOR:.0f} W/m² only.** The source file contains no samples below this, so the models have no
   validity there: such inputs are rejected with no number, and daily energy totals exclude those hours (true energy
   is higher).
 - **One module at one site.** Everything was trained on a single HIT module at one location in one year. Another
@@ -188,7 +192,7 @@ with tabs[6]:
 - **Forecasting needs {lookback} minutes of prior clean data.** Without a complete, unflagged window the trained
   forecaster is not applied and plain persistence is returned, marked as a fallback.
 - **The final *h* minutes of each day cannot be forecast.** The target would fall in the late-afternoon decline
-  below {CFG.GT_DOMAIN_MIN:.0f} W/m², which the data never contains; absolute forecast errors are optimistic for the
+  below {_FLOOR:.0f} W/m², which the data never contains; absolute forecast errors are optimistic for the
   same reason (censoring).
 - **Day-ahead accuracy is unvalidated.** It cannot be measured on 2010 data. Tier 2 (the model on ERA5 reanalysis
   weather) is its lower bound, and day-ahead error figures are always marked extrapolated.

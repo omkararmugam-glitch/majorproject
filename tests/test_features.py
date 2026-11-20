@@ -1,29 +1,36 @@
 """THE LOUDEST TEST IN THE PROJECT: no leakage column may ever reach a feature matrix."""
 import pytest
 
-from src.config import CFG, LEAKAGE_COLUMNS
+from src.config import CFG
 from src.features import (LeakageError, assert_no_leakage, build_conditional_matrix,
                           build_forecast_matrix)
 from tests.conftest import skip_if_not_implemented
 
 
-@pytest.mark.parametrize("col", sorted(LEAKAGE_COLUMNS) + [CFG.TARGET])
-def test_leakage_guard_rejects_every_leakage_column(col):
+def test_leakage_guard_rejects_every_detected_leakage_column(leakage_columns):
+    assert leakage_columns == {"Isc", "Voc", "Ipmax", "Vpmax"}
+    for col in sorted(leakage_columns) + [CFG.TARGET]:
+        with pytest.raises(LeakageError):
+            assert_no_leakage(["irradiance", col])
+
+
+def test_leakage_guard_rejects_excluded_canonical_column():
+    """A canonical input the detector flagged for THIS dataset is refused too."""
     with pytest.raises(LeakageError):
-        assert_no_leakage(["Gt", col])
+        assert_no_leakage(["irradiance", "module_temp"], excluded=["module_temp"])
 
 
 @skip_if_not_implemented
-def test_no_leakage_in_conditional_matrix(cleaned):
+def test_no_leakage_in_conditional_matrix(cleaned, leakage_columns):
     X, _, names = build_conditional_matrix(cleaned[0])
-    assert not (set(X.columns) | set(names)) & (LEAKAGE_COLUMNS | {CFG.TARGET})
+    assert not (set(X.columns) | set(names)) & (leakage_columns | {CFG.TARGET})
 
 
 @skip_if_not_implemented
-def test_no_leakage_in_forecast_matrices(cleaned):
+def test_no_leakage_in_forecast_matrices(cleaned, leakage_columns):
     for h in CFG.FORECAST_HORIZONS:
         X, _, names = build_forecast_matrix(cleaned[0], h)
-        assert not (set(X.columns) | set(names)) & (LEAKAGE_COLUMNS | {CFG.TARGET})
+        assert not (set(X.columns) | set(names)) & (leakage_columns | {CFG.TARGET})
 
 
 def test_forecast_lags_never_cross_day_gap_or_flag(cleaned):
@@ -50,6 +57,6 @@ def test_forecast_never_uses_future_irradiance(cleaned):
     df = cleaned[0]
     for h in CFG.FORECAST_HORIZONS:
         X, _, _ = build_forecast_matrix(df, h)
-        future_gt = value_at_offset(df, "Gt", -h).loc[X.index].to_numpy()
+        future_gt = value_at_offset(df, "irradiance", -h).loc[X.index].to_numpy()
         for c in X.columns:
             assert not np.allclose(X[c].to_numpy(), future_gt), f"{c} equals Gt(t+{h})"

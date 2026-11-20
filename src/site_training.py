@@ -1,7 +1,9 @@
 """Per-site training flow: give a plant with history its own validated model.
 
-``train_site_models`` runs the EXISTING pipeline for an arbitrary dataset — ingest parsing
-(``ingest.parse_raw``), schema check (``validate.check_schema``), cleaning (``clean.clean``),
+``train_site_models`` runs the EXISTING pipeline for an arbitrary dataset — a confirmed column
+mapping (``schema.ColumnMapping``; proposed by ``schema.detect_schema``, never auto-accepted),
+canonical conversion with logged unit conversions and leakage detection (``ingest.prepare``),
+schema check (``validate.check_schema``), cleaning (``clean.clean``),
 features + whole-day hold-out + per-task CV + model comparison + evaluation + persistence
 (``models.train_and_compare``) — and stores the result under the site's registry entry. No step
 is re-implemented here; this module only adds the volume guards and the registry bookkeeping.
@@ -58,7 +60,7 @@ def volume_assessment(n_days: int) -> dict:
 
 def train_site_models(df: pd.DataFrame, site_id: str, site_metadata: dict,
                       feature_sets: tuple[str, ...] = DEFAULT_FEATURE_SETS,
-                      horizons: Optional[tuple[int, ...]] = None) -> dict:
+                      horizons: Optional[tuple[int, ...]] = None, mapping=None) -> dict:
     """Clean, guard, train, evaluate and register models for one site.
 
     Args:
@@ -68,6 +70,9 @@ def train_site_models(df: pd.DataFrame, site_id: str, site_metadata: dict,
             (optional: utc_offset_hours, module, name).
         feature_sets: conditional feature sets to train (default ``env`` and ``env_time``).
         horizons: optional short-horizon forecast horizons to train as well.
+        mapping: the CONFIRMED ``ColumnMapping`` for ``df``. Without one, ``detect_schema`` proposes a
+            mapping and training proceeds only if nothing needs a human decision (no ambiguity, no unit
+            conversion, all required columns found) — the acceptance is recorded as automatic.
 
     Returns:
         A summary dict: volume verdict (with any warning), cleaning counts, and per-model
@@ -79,21 +84,32 @@ def train_site_models(df: pd.DataFrame, site_id: str, site_metadata: dict,
     import re
 
     from src import validate as V
-    from src.clean import clean
-    from src.ingest import parse_raw
+    from src.clean import clean, cleaning_limits
+    from src.ingest import parse_raw, prepare
     from src.models import train_and_compare
     from src.registry import register_site, site_dir
+    from src.schema import TIMESTAMP, detect_schema
     from src.utils.io import save_json
 
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", site_id or ""):
         raise ValueError(f"invalid site_id {site_id!r}: use letters, digits, '_' or '-'")
     if site_id == CFG.DEFAULT_SITE_ID:
         raise ValueError(f"{site_id!r} is the 2010 reference site; retrain it with scripts/run_pipeline.py")
-    raw = parse_raw(df)                       # parse + sort + 0-based index, exactly as the bundled file
-    errors = V.check_schema(raw)
+    if mapping is None:
+        mapping = detect_schema(df, source_name=site_metadata.get("source_file"))
+        if mapping.ambiguities or mapping.conversions or mapping.missing_required:
+            raise ValueError("column mapping needs a decision before training: "
+                             + "; ".join(mapping.blocking_reasons()[:-1]))
+        mapping.confirm()
+        mapping.choices["_acceptance"] = {"chosen": "automatic", "candidates": [],
+                                          "why": "unambiguous aliases, plausible values, no unit conversion"}
+    raw = parse_raw(df, mapping.source(TIMESTAMP))    # parse + sort + 0-based index, as the bundled file
+    canon, conv_log = prepare(raw, mapping)          # rename, convert units (confirmed), detect leakage
+    errors = V.check_schema(canon)
     if errors:
         raise ValueError(f"schema errors: {errors}")
-    clean_df, report = clean(raw)
+    limits = cleaning_limits(site_metadata.get("rated_capacity_w"))
+    clean_df, report = clean(canon, mapping, limits)
     verdict = volume_assessment(history_days(clean_df))
     if not verdict["allowed"]:
         raise InsufficientHistory(verdict["refusal"])
@@ -101,24 +117,35 @@ def train_site_models(df: pd.DataFrame, site_id: str, site_metadata: dict,
         log.warning("[%s] %s", site_id, verdict["warning"])
 
     t = clean_df.loc[clean_df["is_trainable"], CFG.TIME_COL]
+    from src.clean import derived_domain_from_report
     meta = {**site_metadata, "training_days": verdict["n_days"],
             "training_span": [t.min().isoformat(), t.max().isoformat()],
+            "validity_domain": derived_domain_from_report(report),
+            "inputs_absent": mapping.missing_optional, "inputs_excluded_as_leakage": mapping.excluded_canonical,
+            "power_bounds": list(limits["power_bounds"]),
             "volume_warning": verdict["warning"], "coordinates_inferred": site_metadata.get("coordinates_inferred", False)}
     register_site(site_id, meta)
     save_json(report, site_dir(site_id) / "cleaning_report.json")
+    mapping.save(site_dir(site_id) / "column_mapping.json")
+    if conv_log:
+        save_json(conv_log, site_dir(site_id) / "unit_conversions.json")
+    excluded = tuple(mapping.excluded_canonical)
 
     models = {}
     for fs in feature_sets:
-        s = train_and_compare(clean_df, "conditional", fs, site_id=site_id)
+        s = train_and_compare(clean_df, "conditional", fs, site_id=site_id, excluded=excluded, limits=limits)
         sel = next(r for r in s["runs"] if r["name"] == s["selected_model"])
         models[f"conditional_{fs}"] = {"selected": s["selected_model"], "cv_mae": sel["cv_mae"],
                                        "test_mae": sel["result"].mae, "n_test_days": s["n_test_days"]}
     for h in horizons or ():
-        s = train_and_compare(clean_df, "forecast", horizon_minutes=h, site_id=site_id)
+        s = train_and_compare(clean_df, "forecast", horizon_minutes=h, site_id=site_id, excluded=excluded,
+                              limits=limits)
         sel = next(r for r in s["runs"] if r["name"] == s["selected_model"])
         models[f"forecast_h{h}"] = {"selected": s["selected_model"], "cv_mae": sel["cv_mae"],
                                     "test_mae": sel["result"].mae, "n_test_days": s["n_test_days"]}
     summary = {"site_id": site_id, "volume": verdict, "warning": verdict["warning"],
+               "mapping": mapping.columns, "unit_conversions": conv_log,
+               "leakage_excluded": mapping.excluded_columns, "inputs_absent": mapping.missing_optional,
                "cleaning": {"rows_in": report.rows_in, "rows_trainable": report.rows_trainable,
                             "flagged": report.rows_out - report.rows_trainable},
                "models": models}

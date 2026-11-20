@@ -26,10 +26,10 @@
 
 ## Correlation with Pmax — permitted features only, trainable rows (Fig 4)
 
-- Gt: 0.9770
-- Temp_Mid_avg: 0.6115
-- WS: 0.2874
-- Tamb: 0.1423
+- irradiance: 0.9770
+- module_temp: 0.6115
+- wind_speed: 0.2874
+- ambient_temp: 0.1423
 
 ## Diurnal shape (Fig 3a/3b)
 
