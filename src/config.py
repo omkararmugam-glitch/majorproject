@@ -231,7 +231,7 @@ class Settings:
     RERANK_KEEP: int = 5
 
     # ---- Part B: LLM synthesis, verification (src/llm.py, src/synthesize.py, src/verify/) -----
-    LLM_MODEL: str = "gemini-2.5-flash"         # one provider (Gemini, free tier); temperature 0, seed RANDOM_SEED
+    LLM_MODEL: str = "gemini-3.8-flash"         # one provider (Gemini); temperature 0, seed RANDOM_SEED
     LLM_THINKING_BUDGET: int = 0                # no hidden reasoning tokens: deterministic, cheap, auditable
     LLM_MAX_OUTPUT_TOKENS: int = 2048
     LLM_RETRIES: int = 2                        # transient 429/5xx only

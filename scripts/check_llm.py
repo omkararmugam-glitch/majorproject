@@ -39,10 +39,11 @@ def main() -> int:
     key = os.environ[var]
     print(f"[OK]   {var} is set: length {len(key)}, starts with {key[:4]!r}")
     if key != key.strip():
-        print("[WARN] the key has leading/trailing whitespace — the API will likely reject it")
+        print(f"[INFO] stripped leading/trailing whitespace from the key ({len(key) - len(key.strip())} characters)")
+    key = key.strip()
 
     from google import genai
-    client = genai.Client(api_key=key.strip())
+    client = genai.Client(api_key=key)
 
     # 2. live model listing: the only reliable validity check
     try:

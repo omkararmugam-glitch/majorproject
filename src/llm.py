@@ -8,8 +8,8 @@
 * Failures (no key, network, quota, malformed JSON) return an ``LLMResult`` with ``error`` set —
   never an exception — so the pipeline can abstain instead of crashing.
 
-The API key is read from the ``GEMINI_API_KEY`` (or ``GOOGLE_API_KEY``) environment variable and is
-never logged or cached.
+The API key is read from the ``GEMINI_API_KEY`` (or ``GOOGLE_API_KEY``) environment variable, stripped of
+surrounding whitespace, and never logged or cached. Structured output uses ``response_schema``.
 """
 from __future__ import annotations
 
@@ -65,10 +65,27 @@ def _log_call(res: LLMResult, purpose: str) -> None:
 @lru_cache(maxsize=1)
 def _client():
     from google import genai
-    key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
     if not key:
         return None
     return genai.Client(api_key=key)
+
+
+def to_gemini_schema(schema: dict) -> dict:
+    """JSON-schema dict -> Gemini ``response_schema`` (OpenAPI subset: upper-case type enum values)."""
+    if not isinstance(schema, dict):
+        return schema
+    out = {}
+    for k, v in schema.items():
+        if k == "type" and isinstance(v, str):
+            out[k] = v.upper()
+        elif k == "properties" and isinstance(v, dict):
+            out[k] = {name: to_gemini_schema(sub) for name, sub in v.items()}
+        elif k == "items":
+            out[k] = to_gemini_schema(v)
+        else:
+            out[k] = v
+    return out
 
 
 def generate(prompt: str, *, system: str = "", schema: Optional[dict] = None, model: Optional[str] = None,
@@ -93,7 +110,7 @@ def generate(prompt: str, *, system: str = "", schema: Optional[dict] = None, mo
         temperature=0.0, seed=CFG.RANDOM_SEED, max_output_tokens=max_output_tokens,
         system_instruction=system or None,
         response_mime_type="application/json" if schema else None,
-        response_json_schema=schema,
+        response_schema=to_gemini_schema(schema) if schema else None,
         thinking_config=types.ThinkingConfig(thinking_budget=CFG.LLM_THINKING_BUDGET))
     t0 = time.perf_counter()
     last_err = None
