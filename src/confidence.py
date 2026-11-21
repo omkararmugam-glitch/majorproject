@@ -108,9 +108,10 @@ def compute(evidence: list[Evidence], verdicts: list[dict], supporting_ids: Opti
         put("supporting_breadth", None, "no document evidence used")
         put("source_quality", None, "no document evidence used")
 
+    # a FAILED tool leaves no evidence item behind, so tool_ok=False must count even without tool evidence
     has_tools = any(e.type in (EvidenceType.MODEL, EvidenceType.DATA, EvidenceType.TOOL) for e in evidence)
-    put("tool_success", (1.0 if tool_ok is not False else 0.0) if has_tools else None,
-        "" if has_tools else "no tool used")
+    put("tool_success", 0.0 if tool_ok is False else (1.0 if has_tools else None),
+        "a tool call failed" if tool_ok is False else ("" if has_tools else "no tool used"))
 
     w = dict(CFG.CONFIDENCE_WEIGHTS)
     used = {k: w[k] for k, c in comp.items() if c["applies"]}

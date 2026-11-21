@@ -20,3 +20,6 @@ sentence-transformers==5.7.0
 transformers==5.16.1
 torch==2.6.0             # CPU build
 huggingface-hub==1.33.0
+# Part B — orchestration (Phase 6)
+langgraph==1.2.20
+langchain-core==1.8.4   # installed by langgraph; pinned for reproducibility

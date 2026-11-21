@@ -39,10 +39,11 @@ class Policy:
     premise_from_llm: bool = True     # A6, the draft's own premise rejection (prompt rule 5)
     retrieval_gate: bool = True       # A2 before synthesis
     conflict_check: bool = True       # A3
+    partial_answers: bool = True      # verified content + a stated gap is answered (partial), not abstained A2
 
     @classmethod
     def phase4(cls) -> "Policy":
-        return cls(False, False, False, False, False, False)
+        return cls(False, False, False, False, False, False, False)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -67,6 +68,8 @@ class Answer:
     abstain_reason: str = ""
     abstention: Optional[dict] = None              # full structured abstention (src.abstain.Abstention)
     premise_contradicted: bool = False
+    partial: bool = False                          # answered with verified content AND a stated gap
+    missing: str = ""                              # the stated gap of a partial answer
     premise: Optional[dict] = None                 # A6 detector record (every presupposition and its scores)
     gates: dict = field(default_factory=dict)      # what each pre-synthesis gate saw
     confidence: dict = field(default_factory=dict)
@@ -253,10 +256,15 @@ def answer(question: str, evidence: list[Evidence], policy: Policy = Policy(), t
                                            partial_evidence=AB.partial(evidence, [s["supported_by"] for s in supported_world]),
                                            needed=AB.NEEDED[AB.A6]))
     if ans.status == "answered" and draft.insufficient_evidence:
-        _set_abstention(ans, AB.Abstention(AB.A2, "the synthesis reports that the evidence does not cover the question",
-                                           draft.missing or "The evidence does not cover the question.", route="synthesis",
-                                           partial_evidence=AB.partial(evidence), needed=AB.NEEDED[AB.A2]))
-        ans.abstention["explanation"] = ans.abstain_reason
+        if supported_world and policy.partial_answers:
+            # verified content plus a stated gap is a PARTIAL answer (dev Phase 6 run: 5/12 Type 4 questions had a
+            # verified model number and were abstained as A2 only because the mechanism was not covered)
+            ans.partial, ans.missing = True, draft.missing
+        else:
+            _set_abstention(ans, AB.Abstention(AB.A2, "the synthesis reports that the evidence does not cover the question",
+                                               draft.missing or "The evidence does not cover the question.",
+                                               route="synthesis", partial_evidence=AB.partial(evidence),
+                                               needed=AB.NEEDED[AB.A2]))
     if ans.status == "answered" and policy.conflict_check:
         tc = time.perf_counter()
         found = AB.conflicts(claims, verdicts, evidence, pool)

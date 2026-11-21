@@ -287,6 +287,11 @@ class Settings:
     CONFIDENCE_BUCKETS: tuple[tuple[str, float], ...] = (("High", 0.75), ("Medium", 0.50), ("Low", 0.0))
     TIER_SCORE: tuple[tuple[int, float], ...] = ((1, 1.0), (2, 0.6), (3, 0.3))
 
+    # ---- Part B Phase 6: orchestration (src/agents/) -----------------------------------------------
+    SHAP_BACKGROUND_N: int = 200                # background rows for exact Shapley attribution (src/attribution.py)
+    GRAPH_MAX_RETRIES: int = 1                  # decision node: one retry, then abstain
+    RETRY_QUERIES_MAX: int = 2                  # retry -> RAG: extra retrieval for at most this many failed claims
+
     def bounds_by_column(self) -> dict[str, tuple[float, float]]:
         """Physical plausibility bounds keyed by canonical column name (power: the 2010 module's)."""
         return {

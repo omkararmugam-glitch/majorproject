@@ -80,11 +80,12 @@ def from_chunk(hit: dict, idx: int) -> Evidence:
                          "scores": hit["scores"], "ranks": hit["ranks"]})
 
 
-def from_prediction(r, idx: int, call: dict) -> Evidence:
+def from_prediction(r, idx: int, call: dict, attribution: Optional[dict] = None) -> Evidence:
     """A Part A ``PredictionResult`` -> MODEL evidence (numbers exactly as returned).
 
     The statement names the INPUTS the prediction was made for: without them the LLM cannot link
-    "162.0 W" to the question's "800 W/m²" (observed: it declared the prediction missing)."""
+    "162.0 W" to the question's "800 W/m²" (observed: it declared the prediction missing).
+    ``attribution`` (src.attribution.shapley_conditional) is appended as one sentence when given (Phase 6)."""
     import math
 
     def _fmt(v, unit):
@@ -121,6 +122,12 @@ def from_prediction(r, idx: int, call: dict) -> Evidence:
                       "wind_speed": r.inputs.ws, "timestamp": str(r.inputs.timestamp) if r.inputs.timestamp else None},
            "notes": list(r.notes), "used_fallback": r.used_fallback, "mode": r.mode.value,
            "horizon_minutes": r.horizon_minutes}
+    if attribution is not None:
+        from src.attribution import describe
+        stmt += " " + describe(attribution)
+        raw["attribution"] = {k: (round(v, 1) if isinstance(v, float) else v) for k, v in attribution.items()
+                              if k != "attributions"} | {"attributions": {k: round(v, 1) for k, v in
+                                                                          attribution["attributions"].items()}}
     return Evidence(evidence_id=f"M{idx}", type=EvidenceType.MODEL, content=cond + stmt,
                     source_ref=f"{r.model_name} v{r.model_version} ({r.mode.value})", raw=raw)
 

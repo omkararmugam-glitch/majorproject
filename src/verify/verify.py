@@ -93,14 +93,25 @@ def nli_scores(pairs: list[tuple[str, str]]) -> list[dict]:
 
 def windows(text: str, claim: str, k: int = 4, size: int = CFG.NLI_WINDOW_SENTENCES, must: Optional[list[str]] = None
             ) -> list[str]:
-    """Sentence windows of a passage most lexically related to the claim (bounded NLI cost).
-    ``must``: only windows containing one of these strings (numbers) are kept."""
+    """Sentence windows of a passage most lexically related to the claim (bounded NLI cost): the ``k`` best
+    windows of EACH length 1..``size`` sentences. ``must``: only windows containing one of these strings
+    (numbers) are kept.
+
+    Why every length (measured on dev, Phase 6 run of 2026-11-22): the NLI model entailed a claim copied
+    verbatim from one sentence at 0.99 when given that sentence alone, but returned NEUTRAL 1.00 when the
+    same sentence sat inside a 3-sentence window with other figures (T1-05, T1-06: verbatim claims rejected).
+    Longer windows are still needed for claims that span sentences."""
     sents = [s.strip() for s in _SENT.split(text) if s.strip()] or [text]
-    wins = [" ".join(sents[i:i + size]) for i in range(0, max(1, len(sents) - size + 1))]
-    if must:
-        wins = [w for w in wins if any(m in w for m in must)] or wins
     ct = set(_TOK.findall(claim.lower()))
-    return sorted(wins, key=lambda w: -len(ct & set(_TOK.findall(w.lower()))))[:k]
+    out: list[str] = []
+    for n in range(1, max(1, size) + 1):
+        wins = [" ".join(sents[i:i + n]) for i in range(0, max(1, len(sents) - n + 1))]
+        if must:
+            wins = [w for w in wins if any(m in w for m in must)] or wins
+        for w in sorted(wins, key=lambda w: -len(ct & set(_TOK.findall(w.lower()))))[:k]:
+            if w not in out:
+                out.append(w)
+    return out
 
 
 # --------------------------------------------------------------------------- numbers
