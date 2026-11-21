@@ -1,0 +1,1660 @@
+{
+  "llm_available": true,
+  "llm_model": "gemini-3.5-flash-lite",
+  "rows": [
+    {
+      "id": "T1-01",
+      "type": 1,
+      "expected_behaviour": "answer_with_citations",
+      "gold_answer_points": [
+        "typical module operating temperature is about 50 \u00b0C to 70 \u00b0C"
+      ],
+      "answer": {
+        "question": "What operating temperature range is typical for PV modules in the field?",
+        "status": "abstained",
+        "final_sentences": [],
+        "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+        "abstain_reason": "The retrieved evidence does not cover the typical operating temperature range for PV modules in the field.",
+        "premise_contradicted": false,
+        "evidence": [
+          {
+            "evidence_id": "D1",
+            "type": "doc",
+            "content": "The operating temperature of PV modules and the cells inside the modules affects the performance of the PV system. Typical PV cells lose efficiency as temperatures rises. Typical rates are -0.3 to -0.5% per \u00b0C above STC. For this reason, it is necessary to estimate the operating temperature of the PV modules in the array as it changes during the day. Modules change temperature in response to changes in the plane-of-array (POA) irradiance, ambient air temperature, wind speed, and even relative humidity (humid air has a higher heat capacity). Most module and cell temperature models assume a steady-state temperature balance and therefore should be used with time steps greater than ~15 min. Transient thermal models have been developed, but are not yet available in commercial PV performance models.",
+            "source_ref": "PV Performance Modeling Methods and Practices (IEA-PVPS T13-06) (IEA PVPS / Sandia PVPMC, 2017), p. 22, \u00a72.7 Estimation of cell temperature",
+            "tier": 1,
+            "retrieval_score": 0.9992085981764366,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-06_pv_performance_modeling_2017::0020",
+              "doc_id": "iea_pvps_t13-06_pv_performance_modeling_2017",
+              "page_start": 22,
+              "page_end": 22,
+              "section_heading": "2.7 Estimation of cell temperature",
+              "scores": {
+                "dense": 0.8380690813064575,
+                "bm25": 17.224046715261913,
+                "rrf": 0.03278688524590164,
+                "rerank_logit": 7.140913009643555,
+                "rerank_prob": 0.9992085981764366
+              },
+              "ranks": {
+                "dense": 1,
+                "bm25": 1,
+                "fused": 1,
+                "rerank": 1
+              }
+            }
+          },
+          {
+            "evidence_id": "D2",
+            "type": "doc",
+            "content": "A popular model for module temperature that is used in the PVsyst model is based on Faiman [15] and has the following form: (1 ) = + + \ud835\udefc\ud835\udefc\ud835\udc38\ud835\udc38\ud835\udc52\ud835\udc52 \u2212 \ud835\udf02\ud835\udf02\ud835\udc5a\ud835\udc5a \ud835\udc47\ud835\udc47\ud835\udc50\ud835\udc50 \ud835\udc47\ud835\udc47\ud835\udc4e\ud835\udc4e where T a is air temperature (\u00b0C), \u03b1 is the absorp \ud835\udc48\ud835\udc48 ta0nce \ud835\udc48\ud835\udc48 o1f \ud835\udc4a\ud835\udc4a th \ud835\udc46\ud835\udc46 e module (typical value is 0.9), \u03b7 m is the efficiency of the module (typically 0.08-0.2), WS is the wind speed (m/s). U is the constant heat transfer coefficient (Wm-2\u00b0C-1) and U is the convective heat transfer coefficient (Wm-3 s \u00b0C-1). Typical values for U and U range from 23.5 to 26.5 Wm-2 \u00b0C-1 and 6.25 to 7.68 Wm-3 s \u00b0C-1, respec- 0 1 tively. Other module temperature models are also available (e.g., [14; 16-18].",
+            "source_ref": "PV Performance Modeling Methods and Practices (IEA-PVPS T13-06) (IEA PVPS / Sandia PVPMC, 2017), p. 22, \u00a72.7.1 Faiman Module Temperature Model",
+            "tier": 1,
+            "retrieval_score": 0.996105095972937,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-06_pv_performance_modeling_2017::0021",
+              "doc_id": "iea_pvps_t13-06_pv_performance_modeling_2017",
+              "page_start": 22,
+              "page_end": 22,
+              "section_heading": "2.7.1 Faiman Module Temperature Model",
+              "scores": {
+                "dense": 0.752306342124939,
+                "bm25": 10.520682689510451,
+                "rrf": 0.02964426877470356,
+                "rerank_logit": 5.544183731079102,
+                "rerank_prob": 0.996105095972937
+              },
+              "ranks": {
+                "dense": 9,
+                "bm25": 6,
+                "fused": 3,
+                "rerank": 2
+              }
+            }
+          },
+          {
+            "evidence_id": "D3",
+            "type": "doc",
+            "content": "The operating conditions in higher latitude regions of the world are harsh and unpredictable: precipitation may range from freezing rain to heavy snow; temperatures may reach lows in the vicinity of -40\u00b0C and see dramatic swings; snow depths may reach a meter or more and high irradiance events can occur. To understand the capacity for PV growth in areas that regularly see snow, it is first necessary to understand the availability of solar resources as well as the climatic conditions that detract from \u2013 and contribute to \u2013 a PV system\u2019s operating efficiency. Energy generation from PV systems in cold climates introduces both challenges and benefits. On one hand, the contributions of low temperature and albedo on an array\u2019s performance ratio during the winter season boost performance; on the other, the sun\u2019s higher angle-of-incidence, which is determined by the tilt of the earth\u2019s axis relative to the sun, and the lower irradiance intensity received by a PV system, result in losses relative to standard test conditions (STC). With greater angles-of-incidence, less light is coupled onto the cells. For most crystalline silicon modules, however, angle-of-incidence losses remain negligible until a threshold of approximately 60\u00b0 is reached. On the winter solstice in Fairbanks, Alaska (64.8\u00b0N), for example, the sun rises only about 2 degrees above the horizon, providing less than four hours of dim light. In contrast, the sun\u2019s elevation at the summer solstice peaks at close to 49 degrees above the horizon, providing more than 19 hours of daylight. Northern latitudes also see a large range in the solar azimuth (the sun rises in the northeast in the summer and in the southeast in the winter), and the average annual insolation may therefore approximate, or even exceed, annual insolation at lower latitudes.",
+            "source_ref": "Soiling Losses \u2014 Impact on the Performance of Photovoltaic Power Plants (IEA-PVPS T13-21) (IEA PVPS, 2022), p. 90, \u00a77.2 Performance Factors for PV Systems at High Latitudes",
+            "tier": 1,
+            "retrieval_score": 0.9777919640709606,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-21_soiling_losses_2022::0119",
+              "doc_id": "iea_pvps_t13-21_soiling_losses_2022",
+              "page_start": 90,
+              "page_end": 90,
+              "section_heading": "7.2 Performance Factors for PV Systems at High Latitudes",
+              "scores": {
+                "bm25": 10.542084785202675,
+                "rrf": 0.015384615384615385,
+                "rerank_logit": 3.7848427295684814,
+                "rerank_prob": 0.9777919640709606
+              },
+              "ranks": {
+                "bm25": 5,
+                "fused": 11,
+                "rerank": 3
+              }
+            }
+          },
+          {
+            "evidence_id": "D4",
+            "type": "doc",
+            "content": "Dew formation on PV modules is frequently reported for different desert locations (Figure 10). This phenomenon can be attributed to ambient high humidity but also radiative cooling of PV modules. This cooling is due to the high infrared emissivity of solar glass. Figure 10: Typical dataset for relative humidity and temperatures of PV modules, ambient as well as calculated dew point temperature over the duration of three nights in October 2015 at the solar test facility, Doha [23]. Figure 11 shows one model dataset for temperatures in the Atacama Desert, which demonstrates that at night the front surface of PV modules cool down below ambient temperature, especially during clear skies. This phenomenon is described in many articles [1], [48], [49], [41], [23]. Figure 11: Simulation of temperature and humidity cycle of one full day in the Atacama Desert. In Figure 11, the ambient temperature (T ) and the hygrometry percentage (%Hr) are the amb means of the daily measures for each hour during one year. The temperature on the glass of the PV module (T ) is calculated assuming that this temglass perature is similar to the temperature of the cells inside the panel. \ud835\udc41\ud835\udc42\ud835\udc36\ud835\udc47 \u2212 20 \ud835\udc47\u00b0\ud835\udc54\ud835\udc59\ud835\udc4e\ud835\udc60\ud835\udc60 = \ud835\udc47\u00b0\ud835\udc4e\ud835\udc5a\ud835\udc4f + \u00d7 \ud835\udc46 (1) Where: \u2022 NOCT is the Normal Operating Cell Temperature which is specified on the PV module label. \u2022 S is the solar irradiance in the plane of array. This irradiance is the calculated mean of the daily irradiance for each hour during one year. At night, the temperature of the glass depends mainly on the radiative cooling phenomena. The French Research Institute CEA-INES monitors several photovoltaic installations, and it has been noted that on average, just after sunset, the temperature of the glass drops rapidly to -3\u00b0C below ambient temperature and decreases further to -7\u00b0C just before sunrise. This rough model could be improved by taking into account meteorological conditions, which have a direct impact on the clear-sky characteristics and therefore on the radiative phenomena. As soon as the glass temperature reaches the dew point, water condenses on it. This dew point can be calculated using the following Equation 2: \ud835\udc4e\ud835\udc47 \ud835\udc4f ( + \ud835\udc59\ud835\udc5b\ud835\udc45\ud835\udc3b) \ud835\udc4f + \ud835\udc47 \ud835\udc47\ud835\udc5d = (2) \ud835\udc4e\ud835\udc47 \ud835\udc4e \u2212 ( + \ud835\udc59\ud835\udc5b\ud835\udc45\ud835\udc3b) \ud835\udc4f + \ud835\udc47 Where: \u2022 a= 17.27, dimensionless \u2022 b= 237.7 \u00b0C",
+            "source_ref": "Soiling Losses \u2014 Impact on the Performance of Photovoltaic Power Plants (IEA-PVPS T13-21) (IEA PVPS, 2022), p. 25-26, \u00a72.3 Dew-Driven Soiling Mechanisms",
+            "tier": 1,
+            "retrieval_score": 0.9379605892056668,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-21_soiling_losses_2022::0027",
+              "doc_id": "iea_pvps_t13-21_soiling_losses_2022",
+              "page_start": 25,
+              "page_end": 26,
+              "section_heading": "2.3 Dew-Driven Soiling Mechanisms",
+              "scores": {
+                "dense": 0.756661593914032,
+                "bm25": 11.810285601930358,
+                "rrf": 0.031054405392392875,
+                "rerank_logit": 2.715938091278076,
+                "rerank_prob": 0.9379605892056668
+              },
+              "ranks": {
+                "dense": 7,
+                "bm25": 2,
+                "fused": 2,
+                "rerank": 4
+              }
+            }
+          },
+          {
+            "evidence_id": "D5",
+            "type": "doc",
+            "content": "IEC 61853-2: 2016 Photovoltaic (PV) module performance testing and energy rating - Part 2: Spectral (spectral response responsivity, incidence angle and module operating temperature measurements only for solar cell or representative module) IEC 61853-3:2018 Photovoltaic (PV) module performance testing and energy rating - Part 3: Energy rating of PV modules IEC 61853-4:2018 Photovoltaic (PV) module performance testing and energy rating - Part 4: Standard reference climatic profiles IEC TS 62804-1:2015 Photovoltaic (PV) modules - Test methods for the detection of potential-induced degradation - Part 1: Crystalline silicon IEC TS 60904-1-2:2024 Photovoltaic devices - Part 1-2: Measurement of current-voltage characteristics of bifacial photovoltaic (PV) devices IEC 60904 Reference Module calibration: c-Si reference module calibration up to the size 700 W p In-house test Testing of PV Module cleaning devices as per Test procedure developed by NISE procedure IEC 60904-9: 2020 Solar simulator characterization/calibration IEC TS 63342:2022 C-Si photovoltaic (PV) modules - Light and elevated temperature induced degradation (LETID) test - Detection IEC 63202-1:2019 Photovoltaic cells - Part 1: Measurement of light-induced degradation of (module also) crystalline silicon photovoltaic cells IEC TS 62782:2016 Photovoltaic (PV) modules - Cyclic (dynamic) mechanical load testing In-house test Testing as per customer requirement for different products related to solar PV: procedure Nano-coating, Quantum boost device In-house test Long term field exposure test of PV modules procedure In-house test Qualification plus testing, Bankability testing of PV module in the lab as per procedure customer requirement NISE is also capable of providing services for \u2022 Outdoor performance test of PV modules: the calibration of PV modules as per IEC 60904 The performance of PV modules is measured for different technologies. NISE has developed a under different irradiance and temperature portable facility and methodology for the calibration conditions and then translated to STC or of solar simulators as per IEC 60904-9. any other reference conditions as per IEC 60891:2021.",
+            "source_ref": "NISE Annual Report 2024-25 (National Institute of Solar Energy (MNRE), 2025), p. 49, \u00a7Standard No. Details",
+            "tier": 1,
+            "retrieval_score": 0.7913528046447543,
+            "raw": {
+              "chunk_id": "nise_annual_report_2024-25::0071",
+              "doc_id": "nise_annual_report_2024-25",
+              "page_start": 49,
+              "page_end": 49,
+              "section_heading": "Standard No. Details",
+              "scores": {
+                "bm25": 10.368226022541116,
+                "rrf": 0.014925373134328358,
+                "rerank_logit": 1.333099126815796,
+                "rerank_prob": 0.7913528046447543
+              },
+              "ranks": {
+                "bm25": 7,
+                "fused": 14,
+                "rerank": 5
+              }
+            }
+          }
+        ],
+        "attempts": [
+          {
+            "draft": {
+              "sentences": [],
+              "insufficient_evidence": true,
+              "premise_contradicted": false,
+              "missing": "The retrieved evidence does not cover the typical operating temperature range for PV modules in the field.",
+              "error": null,
+              "llm": {
+                "cached": false,
+                "tokens_in": 2386,
+                "tokens_out": 54
+              }
+            },
+            "claims": [],
+            "verdicts": [],
+            "unsupported_share": 0.0,
+            "any_contradicted": false,
+            "passes": false
+          }
+        ],
+        "retried": false,
+        "timings": {
+          "total_s": 2.529904800001532
+        },
+        "text": ""
+      }
+    },
+    {
+      "id": "T2-02",
+      "type": 2,
+      "expected_behaviour": "synthesize_multiple_documents",
+      "gold_answer_points": [
+        "-0.57 %/year (sc-Si) and -0.50 %/year (mc-Si) at the Hokuto site",
+        "SHJ: average performance loss 0.83 %/year in a literature review",
+        "SHJ field degradation -0.51 %/a, comparable to conventional cells",
+        "U.S. fleet median -0.75 %/year (RdTools, 2022)"
+      ],
+      "answer": {
+        "question": "What degradation rates have been reported for conventional silicon and for heterojunction modules?",
+        "status": "answered",
+        "final_sentences": [
+          {
+            "text": "Jordan et al. compared the degradation of fielded SHJ and PERC modules and observed degradation rates of the SHJ modules of \"-0.51%/a\".",
+            "evidence_ids": [
+              "D1"
+            ],
+            "type": "NUMERICAL",
+            "verdict": "SUPPORTED",
+            "supported_by": "D1"
+          },
+          {
+            "text": "They noted that these degradation rates for SHJ modules are on par with conventional Si cell-technologies, which range from \"-0.69% to -0.91%\".",
+            "evidence_ids": [
+              "D1"
+            ],
+            "type": "NUMERICAL",
+            "verdict": "SUPPORTED",
+            "supported_by": "D1"
+          }
+        ],
+        "abstain_code": null,
+        "abstain_reason": "",
+        "premise_contradicted": false,
+        "evidence": [
+          {
+            "evidence_id": "D1",
+            "type": "doc",
+            "content": "Dark storage strongly accelerates the degradation of TOPCon modules after UVID testing [18],[143]. Heat storage conditions (85\u00b0C) can partly or completely reverse the dark storage effect [18], [143]. The fundamental origin of the UVID are UV triggered changes in the passivation efficiency of the passivation stack/silicon interface [144], [142] or possibly a defect rich silicon surface for the PERC cell front side [143]. The deposition methods and the process parameters of the passivation layers have a great impact on the UV stability of the solar cells [141],[145]. Passivation layers which prevent the silicon wafer surface from UV radiation below 360 nm, like the rear passivation of TOPCon cells, by a UV blocking polysilicon layer, can be very UV stable. No detailed outdoor studies on UVID are available for TOPCon modules. SHJ specific UV degradation shows a reduction of V over time. It is attributed to a partial loss of the front OC passivating layers properties by UV irradiation. This problem was historically solved by moving from front to rear-emitter SHJ solar cells. Jordan et al. compared the degradation of fielded SHJ and PERC modules. While the observed degradation rates of the SHJ modules (-0.51%/a) [144] are on par with conventional Si cell-technologies (-0.69% to -0.91%), the loss mechanisms differ [146], [147]. PERC and Al-BSF cells primarily show performance losses due to a reduction of I , whereas SHJ devices also experienced reductions in FF, but the degradation SC was dominated by voltage loss. The loss was correlated with an increase in midgap trap densities near the c-Si/a-Si:H interface due to weathering-related defects. This results in an increased recombination current towards the interface between the bulk Si wafer and the junction-forming a-Si:H passivation layers. Sinha et al. compared the effect of UV exposure on the performance of different non-encapsulated silicon architectures. Overall, they found that degradation was more pronounced in emerging cell technologies, including SHJ devices, compared to classic Al-BSF devices [142].",
+            "source_ref": "Degradation and Failure Modes in New Photovoltaic Cell and Module Technologies (IEA-PVPS T13-30) (IEA PVPS, 2025), p. 42-43, \u00a72.6.3 UV degradation of current c-Si cell structures",
+            "tier": 1,
+            "retrieval_score": 0.9165316537614345,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-30_degradation_failure_modes_2025::0064",
+              "doc_id": "iea_pvps_t13-30_degradation_failure_modes_2025",
+              "page_start": 42,
+              "page_end": 43,
+              "section_heading": "2.6.3 UV degradation of current c-Si cell structures",
+              "scores": {
+                "dense": 0.7469948530197144,
+                "bm25": 17.982844070496867,
+                "rrf": 0.032018442622950824,
+                "rerank_logit": 2.3961291313171387,
+                "rerank_prob": 0.9165316537614345
+              },
+              "ranks": {
+                "dense": 4,
+                "bm25": 1,
+                "fused": 1,
+                "rerank": 1
+              }
+            }
+          },
+          {
+            "evidence_id": "D2",
+            "type": "doc",
+            "content": "Sinha et al. compared the effect of UV exposure on the performance of different non-encapsulated silicon architectures. Overall, they found that degradation was more pronounced in emerging cell technologies, including SHJ devices, compared to classic Al-BSF devices [142]. The authors concluded that the damage to the SHJ cells originates from hydrogen effusion near the surface, followed by its migration into the bulk Si, leading to increased recombination current loss. Furthermore, Bertoni\u2019s work [148], [149] with surface recombination velocity measurements of c-Si/a-Si:H stacks supports the degradation of the surface passivation layer as a root cause of the observed loss performance over time. Even if the root causes differ for all cell types and passivation stacks, the main UVID accelerating factor is the amount of UV photons reaching the passivation layer/silicon interface. Any means of reducing this amount, like UV reflecting ARC, UV-absorbing glass, lamination material, or passivation layer can mitigate the UVID impact [142]. As the operating point in a PV generator is the maximum power point and not the short-circuit conditions as used in the UV tests, the field degradation rate may be lower than the UV dose in the accelerated aging test suggests. Light soaking may recover UVID for HJT modules [150]. The strong dark storage degradation reported after UVID tests of TOPCon modules may accelerate the field degradation during nighttime. However, the reported UVID tests also show that there are some UV stable TOPCon and HJT modules on the market. We can expect manufacturers to mitigate the high UVID rates found in standard UV tests. UVID testing can induce LeTID/LID effects in addition to chemical changes at the irradiated semiconductor layers and interfaces of a solar cell. To separate both effects, it is important to keep the cell and module temperature below 60\u00b0C during UV degradation tests [151]. Additionally, a light soaking procedure IEC 61215 MQT 01 and a LeTID test IEC 61215 MQT 23 should be done before UVID testing. So far, we recommend an extended UV degradation test for PV modules with 60 kWh/m\u00b2 UV irradiation dose under short-circuit conditions to assess the module quality between different module products.",
+            "source_ref": "Degradation and Failure Modes in New Photovoltaic Cell and Module Technologies (IEA-PVPS T13-30) (IEA PVPS, 2025), p. 43, \u00a72.6.3 UV degradation of current c-Si cell structures",
+            "tier": 1,
+            "retrieval_score": 0.8580170142308788,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-30_degradation_failure_modes_2025::0065",
+              "doc_id": "iea_pvps_t13-30_degradation_failure_modes_2025",
+              "page_start": 43,
+              "page_end": 43,
+              "section_heading": "2.6.3 UV degradation of current c-Si cell structures",
+              "scores": {
+                "dense": 0.7343156337738037,
+                "bm25": 16.655346938028707,
+                "rrf": 0.0304147465437788,
+                "rerank_logit": 1.7989166975021362,
+                "rerank_prob": 0.8580170142308788
+              },
+              "ranks": {
+                "dense": 10,
+                "bm25": 2,
+                "fused": 2,
+                "rerank": 2
+              }
+            }
+          },
+          {
+            "evidence_id": "D3",
+            "type": "doc",
+            "content": "Graph: PSE Projects Learning Rate: Each time the cumulative production doubled, the EPBT went down by 15.7% over the last 24 years. Harmonization methodology based on Koppelaar (2016) harmonized results and harmonization parameters 1) Performance Ratio (PR) based on average annual PV yield during lifetime PV system lifetime (years) 25 Degradation rate (average p.a.) 0.70% PR (initial) 80% PR (incl. average degradation during lifetime) 73.6% 2) Grid efficiency for converting PV yield in primary energy equivalents Grid efficiency 35% \u00a9 Fraunhofer ISE \u00a9 Fraunhofer ISE EPBT of Leccisi (2016), Louwen (2014), Friedrich (2020), and Subasi (2022 & 2024) were harmonized with 1) PR (incl. average degradation) and 2) grid efficiency to results of Koppelaar (2016)* Data and Graph: Fraunhofer ISE 2025; adapted from Subasi et. al. (2025) - PV Module Energy Payback Irradiation: 1700 kWh/m\u00b2/a at an optimized tilt angle; Years: Estimated average year of original data. Time Analysis for Silicon Solar Cell Technologies, EU PVSEC 2025, Bilbao, Spain Learning Rate taking into account efficiency improvements. 37 * Koppelaar (2016) - Solar-PV energy payback and net energy: Meta-assessment of study quality, reproducibility, and results harmonization, Renewable and Sustainable Energy Reviews Leccidi et al. (2016) - The Energy and Environmental Performance of Ground-Mounted Photovoltaic Systems\u2014A Timely Update, Energies \u00a9Fraunhofer ISE Louwen et al. (2014) - Life-cycle greenhouse gas emissions and energy payback time of current and prospective silicon heterojunction solar cell designs, Progress in Photovoltaics public Friedrich et al. (2020) - Global Warming Potential and Energy Payback Time Analysis of Photovoltaic Electricity by Passivated Emitter and Rear Cell (PERC) Solar Modules, submitted JPV Subasi et. al. (2025) - PV Module Energy Payback Time Analysis for Silicon Solar Cell Technologies, EU PVSEC 2025, Bilbao, Spain",
+            "source_ref": "Photovoltaics Report (14 July 2026) (Fraunhofer ISE, 2026), p. 36-37, \u00a7Harmonized Study Data for Monocrystalline Silicon Rooftop PV Systems",
+            "tier": 1,
+            "retrieval_score": 0.743396772796613,
+            "raw": {
+              "chunk_id": "fraunhofer_ise_photovoltaics_report_2026::0027",
+              "doc_id": "fraunhofer_ise_photovoltaics_report_2026",
+              "page_start": 36,
+              "page_end": 37,
+              "section_heading": "Harmonized Study Data for Monocrystalline Silicon Rooftop PV Systems",
+              "scores": {
+                "dense": 0.7174797654151917,
+                "bm25": 14.877775031936032,
+                "rrf": 0.028125,
+                "rerank_logit": 1.0636988878250122,
+                "rerank_prob": 0.743396772796613
+              },
+              "ranks": {
+                "dense": 20,
+                "bm25": 4,
+                "fused": 6,
+                "rerank": 3
+              }
+            }
+          },
+          {
+            "evidence_id": "D4",
+            "type": "doc",
+            "content": "where the PV plant size is derived from the sum of each module\u2019s nameplate rating. The specific or normalized yield, y [kWh/kW ] = Y / P , is the normalized final yield of the system, which is F p F 0 mostly reported. Note that the performance ratio is usually calculated from the measured final and reference yields (Reich et al. 2012). In practice, deviations from this estimate can be expected because of the interannual variability of the solar resource and the variability of the performance ratio (van Sark et al. 2012). Typically, for most recent PV power plants, the performance ratio ranges from 0.8\u20130.9. Factors that contribute to lower performance ratios include: \u2022 Shading losses \u2022 Soiling or snow cover losses \u2022 Nonideal system orientations \u2022 Wiring losses \u2022 Lower module efficiencies under high-temperature operations \u2022 Undersized inverters, making them \u201cclip\u201d the plant\u2019s output part of the time \u2022 Older plants that have experienced module degradation, including potential-induced and light-induced degradation \u2022 Modules whose performance is less than expected because of incorrect nameplate information. The situation has changed over time. In past years, manufacturers often placed modules in the bin with the larger nameplate value. Currently, many manufacturers now bin modules so that the actual performance is equal to or greater than (up to 3%) the nameplate value. Only measurements of the PV module power corrected to standard test conditions can provide correct values of the performance ratio. \u2022 In (residential) areas with high penetrations of PV systems, voltage limits are violated at high feed-in, which leads to the shutdown of inverters, thus lowering the performance ratio. \u2022 Any curtailment, either required by grid operators in support of grid reliability or used by PV system operators for economic reasons, leads to yield loss. Some factors that contribute to high observed performance ratios include: \u2022 Operation in cold climates \u2022 Modules with low-temperature coefficients. Typically, cadmium telluride (CdTe), copper-indium-gallium-selenide, and high-efficiency silicon heterojunction modules tend to have the lowest temperature coefficients (Louwen et al. 2017). In this case, the power output degrades less when the temperature rises; hence, the modules will produce a higher energy yield. Such modules are the preferred option in high-temperature environments.",
+            "source_ref": "Best Practices Handbook for the Collection and Use of Solar Resource Data, 4th edition (NREL / IEA-PVPS, 2024), p. 520-521, \u00a7F R",
+            "tier": 1,
+            "retrieval_score": 0.5823958625230868,
+            "raw": {
+              "chunk_id": "nrel_best_practices_solar_resource_data_4th_ed_2024::0640",
+              "doc_id": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+              "page_start": 520,
+              "page_end": 521,
+              "section_heading": "F R",
+              "scores": {
+                "bm25": 15.418755825207473,
+                "rrf": 0.015873015873015872,
+                "rerank_logit": 0.3326164484024048,
+                "rerank_prob": 0.5823958625230868
+              },
+              "ranks": {
+                "bm25": 3,
+                "fused": 10,
+                "rerank": 4
+              }
+            }
+          },
+          {
+            "evidence_id": "D5",
+            "type": "doc",
+            "content": "\uf0a7 Total weighted average efficiency of crystalline Silicon (c-Si) wafer-based modules is 22.7% in Q4-2024 (21.6% in Q4-2023); weighting factor is total shipments in year 2024. Lowest module efficiency in this group is 18.9% (17.4% one year before) and highest value is 24.8% (23.3% in 2023). \uf0a7 Top 10 manufacturers represent about 85% of total shipment volume in 2024 and origin mainly in Asia. \uf0a7 n-type TopCon and Heterojunction replaces p-type PERC technology.",
+            "source_ref": "Photovoltaics Report (14 July 2026) (Fraunhofer ISE, 2026), p. 34, \u00a7Sorted by Technology",
+            "tier": 1,
+            "retrieval_score": 0.552473554430729,
+            "raw": {
+              "chunk_id": "fraunhofer_ise_photovoltaics_report_2026::0024",
+              "doc_id": "fraunhofer_ise_photovoltaics_report_2026",
+              "page_start": 34,
+              "page_end": 34,
+              "section_heading": "Sorted by Technology",
+              "scores": {
+                "bm25": 14.379660274136478,
+                "rrf": 0.015151515151515152,
+                "rerank_logit": 0.21066993474960327,
+                "rerank_prob": 0.552473554430729
+              },
+              "ranks": {
+                "bm25": 6,
+                "fused": 12,
+                "rerank": 5
+              }
+            }
+          }
+        ],
+        "attempts": [
+          {
+            "draft": {
+              "sentences": [
+                {
+                  "text": "Jordan et al. compared the degradation of fielded SHJ and PERC modules and observed degradation rates of the SHJ modules of \"-0.51%/a\".",
+                  "evidence_ids": [
+                    "D1"
+                  ],
+                  "invented_ids": []
+                },
+                {
+                  "text": "They noted that these degradation rates for SHJ modules are on par with conventional Si cell-technologies, which range from \"-0.69% to -0.91%\".",
+                  "evidence_ids": [
+                    "D1"
+                  ],
+                  "invented_ids": []
+                }
+              ],
+              "insufficient_evidence": false,
+              "premise_contradicted": false,
+              "missing": "",
+              "error": null,
+              "llm": {
+                "cached": false,
+                "tokens_in": 2517,
+                "tokens_out": 172
+              }
+            },
+            "claims": [
+              {
+                "claim_id": "C1",
+                "text": "Jordan et al. compared the degradation of fielded SHJ and PERC modules and observed degradation rates of the SHJ modules of \"-0.51%/a\".",
+                "cited": [
+                  "D1"
+                ],
+                "type": "NUMERICAL",
+                "numbers": [
+                  "-0.51"
+                ],
+                "classified_by": "rules:digit"
+              },
+              {
+                "claim_id": "C2",
+                "text": "They noted that these degradation rates for SHJ modules are on par with conventional Si cell-technologies, which range from \"-0.69% to -0.91%\".",
+                "cited": [
+                  "D1"
+                ],
+                "type": "NUMERICAL",
+                "numbers": [
+                  "-0.69",
+                  "-0.91"
+                ],
+                "classified_by": "rules:digit"
+              }
+            ],
+            "verdicts": [
+              {
+                "claim_id": "C1",
+                "claim": "Jordan et al. compared the degradation of fielded SHJ and PERC modules and observed degradation rates of the SHJ modules of \"-0.51%/a\".",
+                "type": "NUMERICAL",
+                "verdict": "SUPPORTED",
+                "evidence_id": "D1",
+                "score": 0.9954578876495361,
+                "method": "numeric_exact+nli+swap_probe",
+                "cited_supports": true,
+                "premise": "This problem was historically solved by moving from front to rear-emitter SHJ solar cells. Jordan et al. compared the degradation of fielded SHJ and PERC modules. While the observed degradation rates of the SHJ modules (-0.51%/a) [144] are on par with conventional Si cell-technologies (-0.69% to -0.91%), the loss mechanisms differ [146], [147].",
+                "detail": "number found, statement entailed, and the number binds to it",
+                "nli": {
+                  "contradiction": 0.00043091957923024893,
+                  "entailment": 0.9954578876495361,
+                  "neutral": 0.004111247602850199,
+                  "variants": 2,
+                  "best_variant": "Jordan et al. compared the degradation of fielded SHJ and PERC modules and observed degradation rates of the SHJ modules of \"-0.91%/a\".",
+                  "best_variant_entailment": 0.001634532934986055,
+                  "original_entailment": 0.9954578876495361
+                }
+              },
+              {
+                "claim_id": "C2",
+                "claim": "They noted that these degradation rates for SHJ modules are on par with conventional Si cell-technologies, which range from \"-0.69% to -0.91%\".",
+                "type": "NUMERICAL",
+                "verdict": "SUPPORTED",
+                "evidence_id": "D1",
+                "score": 0.998161256313324,
+                "method": "numeric_exact+nli+swap_probe",
+                "cited_supports": true,
+                "premise": "While the observed degradation rates of the SHJ modules (-0.51%/a) [144] are on par with conventional Si cell-technologies (-0.69% to -0.91%), the loss mechanisms differ [146], [147]. PERC and Al-BSF cells primarily show performance losses due to a reduction of I , whereas SHJ devices also experienced reductions in FF, but the degradation SC was dominated by voltage loss. The loss was correlated with an increase in midgap trap densities near the c-Si/a-Si:H interface due to weathering-related defects.",
+                "detail": "number found, statement entailed, and the number binds to it",
+                "nli": {
+                  "contradiction": 0.00015106218052096665,
+                  "entailment": 0.998161256313324,
+                  "neutral": 0.0016875950386747718,
+                  "variants": 4,
+                  "best_variant": "They noted that these degradation rates for SHJ modules are on par with conventional Si cell-technologies, which range from \"-0.51% to -0.91%\".",
+                  "best_variant_entailment": 0.9968166947364807,
+                  "original_entailment": 0.998161256313324
+                }
+              }
+            ],
+            "unsupported_share": 0.0,
+            "any_contradicted": false,
+            "passes": true
+          }
+        ],
+        "retried": false,
+        "timings": {
+          "total_s": 8.800952699966729
+        },
+        "text": "Jordan et al. compared the degradation of fielded SHJ and PERC modules and observed degradation rates of the SHJ modules of \"-0.51%/a\". They noted that these degradation rates for SHJ modules are on par with conventional Si cell-technologies, which range from \"-0.69% to -0.91%\"."
+      }
+    },
+    {
+      "id": "T3-01",
+      "type": 3,
+      "expected_behaviour": "report_model_number",
+      "gold_answer_points": [
+        "predicted power 162.0 W (model output)",
+        "90 % interval 148.8-175.3 W"
+      ],
+      "answer": {
+        "question": "What power output does the model predict at 800 W/m\u00b2 plane-of-array irradiance, 45 \u00b0C module temperature, 30 \u00b0C air temperature and 2 m/s wind?",
+        "status": "answered",
+        "final_sentences": [
+          {
+            "text": "For 800 W/m\u00b2 irradiance, 45 \u00b0C module temperature, 30 \u00b0C air temperature, and 2 m/s wind, Model conditional_env predicts 162.0 W (90% interval 148.8-175.3 W) with an expected error (MAE) of 6.8 W.",
+            "evidence_ids": [
+              "M1"
+            ],
+            "type": "NUMERICAL",
+            "verdict": "SUPPORTED",
+            "supported_by": "M1"
+          }
+        ],
+        "abstain_code": null,
+        "abstain_reason": "",
+        "premise_contradicted": false,
+        "evidence": [
+          {
+            "evidence_id": "M1",
+            "type": "model",
+            "content": "For 800 W/m\u00b2 irradiance, 45 \u00b0C module temperature, 30 \u00b0C air temperature, 2 m/s wind: Model conditional_env predicts 162.0 W (90% interval 148.8-175.3 W); expected error (MAE) 6.8 W; in_domain=True.",
+            "source_ref": "conditional_env v1.0.0 (conditional)",
+            "tier": null,
+            "retrieval_score": null,
+            "raw": {
+              "call": {
+                "tool": "predict_conditional",
+                "args": {
+                  "gt": 800,
+                  "temp_mid_avg": 45,
+                  "tamb": 30,
+                  "ws": 2
+                }
+              },
+              "predicted_pmax": 162.0,
+              "prediction_interval": [
+                148.8,
+                175.3
+              ],
+              "expected_mae": 6.8,
+              "in_domain": true,
+              "ood_reasons": [
+                "none"
+              ],
+              "expected_mae_extrapolated": false,
+              "observed_pmax": null,
+              "inputs": {
+                "irradiance": 800.0,
+                "module_temp": 45.0,
+                "ambient_temp": 30.0,
+                "wind_speed": 2.0,
+                "timestamp": null
+              },
+              "notes": [
+                "Model gradient_boosting (conditional, env), selected by lowest mean CV MAE.",
+                "No timestamp supplied: environment-only model used (no time-of-day/season features).",
+                "90% split-conformal interval and CV MAE for Gt regime '600-900' (half-width 13.23 W)."
+              ],
+              "used_fallback": false,
+              "mode": "conditional",
+              "horizon_minutes": 0
+            }
+          },
+          {
+            "evidence_id": "D1",
+            "type": "doc",
+            "content": "2017). In this case, the power output degrades less when the temperature rises; hence, the modules will produce a higher energy yield. Such modules are the preferred option in high-temperature environments. \u2022 Modules that generate power above the nameplate rating (based on 1000 W/m\u00b2) as a result of high atmospheric transparency, cloud enhancement, and/or high ground reflection \u2022 Modules that have bifacial sensitivity, adding up to approximately 5\u201310% to annual yield (Stein et al. 2021), depending on ground albedo \u2022 Soiling or miscalibration of the radiation sensor, making it underestimate the incident irradiance and overestimate the performance ratio; therefore, regular cleaning and maintenance of the sensor is very important (see Chapter 4). \u2022 Time resolution. Due to varying irradiance intensity distributions as well as temperature variations over a year, the performance ratio is sensitive to the period over which it is determined. A graph of monthly or daily performance ratio reveals seasonal effects. A boxplot showing the average annual performance ratio as well as quantiles and outliers is very informative for system operators. Other impacts on the performance ratio are the choice of the irradiation sensor (thermopile pyranometer versus photodiode detector or reference cell, or even GHI from meteorological stations/services) and the methodology used to determine the PV system power (nameplate power, manufacturer flasher measurement, and/or on-site measurements). The performance ratio method is simple, but it might not be accurate in all cases. For instance, van Sark et al. (2012) found a few older PV systems with performance ratios surprisingly less than 50%. The method is particularly useful, however, to compare the performance of existing systems or to quickly use solar resource data that might not be available to the alternate performance models, which are presented in the next sections. Otherwise, using a more sophisticated performance model is most likely the better approach.",
+            "source_ref": "Best Practices Handbook for the Collection and Use of Solar Resource Data, 4th edition (NREL / IEA-PVPS, 2024), p. 521, \u00a7F R",
+            "tier": 1,
+            "retrieval_score": 0.6792044659359378,
+            "raw": {
+              "chunk_id": "nrel_best_practices_solar_resource_data_4th_ed_2024::0641",
+              "doc_id": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+              "page_start": 521,
+              "page_end": 521,
+              "section_heading": "F R",
+              "scores": {
+                "dense": 0.7334058284759521,
+                "rrf": 0.015151515151515152,
+                "rerank_logit": 0.7501182556152344,
+                "rerank_prob": 0.6792044659359378
+              },
+              "ranks": {
+                "dense": 6,
+                "fused": 13,
+                "rerank": 1
+              }
+            }
+          },
+          {
+            "evidence_id": "D2",
+            "type": "doc",
+            "content": "Austin, TX: IEEE. Hansen, C., et al. Parameter Uncertainty in the Sandia Array Performance Model for Flat-Plate Crystalline Silicon Modules. in 37th IEEE Photovoltaics Specialists Conference, 2011. Seattle, WA. Hansen, CW. Et al., Evaluation of Global Horizontal Irradiance to Plane of Array Irradiance Models at Locations across the United States, Proc. of the 40th IEEE Photovoltaic Specialist\u2019s Conference, Denver, CO, June 2014 Lave, M, et al., Evaluation of Global Horizontal Irradiance to Plane-of-Array Irradiance Models at Locations Across the United States, Journal of Photovoltaics 5(2), 597- 606, March 2015 M\u00fcller, B., et al., Yield predictions for photovoltaic power plants: empirical validation, recent advances and remaining uncertainties. Progress in Photovoltaics: Research and Applications, 2015 Thevenard, D. and S. Pelland, Estimating the uncertainty in long-term photovoltaic yield predictions. Solar Energy, 2013. 91(0): p. 432-445. Whitfield, K. and C.R. Osterwald, Procedure for determining the uncertainty of photovoltaic module outdoor electrical performance. Progress in Photovoltaics: Research and Applications, 2001. 9(2): p. 87-102.",
+            "source_ref": "Increasing Prediction Accuracy \u2014 Final Technical Report (Sandia National Laboratories, 2015), p. 27, \u00a7D. Riley and C.W. Hansen, \u201cSun-Relative Pointing for Dual-Axis Solar Trackers",
+            "tier": 1,
+            "retrieval_score": 0.3588371053572454,
+            "raw": {
+              "chunk_id": "sandia_increasing_prediction_accuracy_ftr_2015::0030",
+              "doc_id": "sandia_increasing_prediction_accuracy_ftr_2015",
+              "page_start": 27,
+              "page_end": 27,
+              "section_heading": "D. Riley and C.W. Hansen, \u201cSun-Relative Pointing for Dual-Axis Solar Trackers",
+              "scores": {
+                "bm25": 29.106578520707625,
+                "rrf": 0.015151515151515152,
+                "rerank_logit": -0.5804150104522705,
+                "rerank_prob": 0.3588371053572454
+              },
+              "ranks": {
+                "bm25": 6,
+                "fused": 14,
+                "rerank": 2
+              }
+            }
+          },
+          {
+            "evidence_id": "D3",
+            "type": "doc",
+            "content": "\ud835\udc3c Short circuit current (A) \ud835\udc60\ud835\udc50 \ud835\udc49 Open Circuit Voltage (V) \ud835\udc5c\ud835\udc50 \ud835\udc3c Current at maximum power (A) \ud835\udc5a\ud835\udc5d \ud835\udc49 Voltage at maximum power (V) \ud835\udc5a\ud835\udc5d \ud835\udc3c Current at V= 0.5*V , (A) \ud835\udc65 oc \ud835\udc3c \ud835\udc65\ud835\udc65 oc +V mp ), (A) \ud835\udc47 Module back surface temperature, (\u00b0C) \ud835\udc5a \ud835\udc47 Ambient temperature (\u00b0C) \ud835\udc4e \ud835\udc43 Barometric pressure, (Torr) \ud835\udc4a Wind speed, (m/s) \ud835\udc38 Irradiance in plane of the array (W/m2), typically a reference cell \ud835\udc5d\ud835\udc5c\ud835\udc4e Broadband irradiance in plane of the array (W/m2), typically a \ud835\udc3a \ud835\udc5d\ud835\udc5c\ud835\udc4e pyranometer \ud835\udc3a Direct normal irradiance (W/m2), typically a pyrheliometer \ud835\udc37\ud835\udc41\ud835\udc3c \ud835\udc3a Diffuse component of irradiance (W/m2), \ud835\udc51\ud835\udc56\ud835\udc53\ud835\udc53 \ud835\udc4d Zenith angle of sun, measured from vertical (degrees) \ud835\udc60 \ud835\udc34\ud835\udc4d Azimuthal angle of Sun from North, (degrees) \ud835\udc60 \ud835\udc4d Zenith angle of module, measured from vertical (degrees) \ud835\udc5a \ud835\udc34\ud835\udc4d Azimuthal angle of module normal from North, (degrees) \ud835\udc5a Table 2. Constants and reference conditions Symbol Definition \ud835\udc34 Module area (m2) \ud835\udc38 , \ud835\udc3a Irradiance at STC, 1000 W/m2 0 0 \u210e Elevation at which characterization is performed (m) \ud835\udc58 Boltzmann\u2019s constant, 1.38066 \u00d710\u201323 (J/K) \ud835\udc41 Number of series-connected cells in a module cell-string \ud835\udc60 \ud835\udc43 Reference barometric pressure, 760 (Torr) \ud835\udc5e Elementary charge, 1.60218 \u00d7 10\u201319 (Coulomb) \ud835\udc47 Temperature for reporting, typically 25\u00b0C \ud835\udc5c \ud835\udc47 Reference Temperature for analysis, typically 50\u00b0C. \ud835\udc5f Temperature difference between a cell and the module\u2019s back surface \u0394\ud835\udc47 at 1000 W/m2 (\u00b0C), typically assumed to be 3\u00b0C Table 3. Intermediate calculated values Symbol Definition \ud835\udc47 Cell temperature (\u00b0C) \ud835\udc50",
+            "source_ref": "Procedure to Determine Coefficients for the Sandia Array Performance Model (SAND2016-5284) (Sandia National Laboratories, 2016), p. 12-13, \u00a7Symbol Definition",
+            "tier": 1,
+            "retrieval_score": 0.3317687013166466,
+            "raw": {
+              "chunk_id": "sandia_sapm_coefficients_procedure_sand2016-5284_2016::0011",
+              "doc_id": "sandia_sapm_coefficients_procedure_sand2016-5284_2016",
+              "page_start": 12,
+              "page_end": 13,
+              "section_heading": "Symbol Definition",
+              "scores": {
+                "dense": 0.723720908164978,
+                "bm25": 40.31392193770978,
+                "rrf": 0.03047794966520434,
+                "rerank_logit": -0.7001963257789612,
+                "rerank_prob": 0.3317687013166466
+              },
+              "ranks": {
+                "dense": 11,
+                "bm25": 1,
+                "fused": 3,
+                "rerank": 3
+              }
+            }
+          },
+          {
+            "evidence_id": "D4",
+            "type": "doc",
+            "content": "PV power forecasts\u2014pertaining to either a given PV plant, a portfolio of plants, or aggregated regional PV power\u2014are important for plant operators, grid operators, and the marketing of the produced energy. They are based on irradiance predictions with the different models described in sections 9.2 through 9.5. To convert irradiance forecasts into PV power forecasts, physics-based or statistical and ML methods can be applied (Figure 9-21). Both approaches can also be combined. Complementing irradiance forecasts, near-real-time PV power measurements can be included as inputs. Figure 9-21. Overview of basic modeling steps in PV power prediction Irradiance prediction: Different forecasting models for different forecast horizons (cloud motion from ASI and satellite data, NWP) and combinations with statistical and ML approaches for optimized site-specific predictions. PV power prediction: Conversion of irradiance to PV power with parametric PV simulation models and/or statistical ML approaches; regional PV power predictions require a regional model (e.g., upscaling) as a last step. Image reproduced from Lorenz (2018) Physics-based parametric modeling involves transposing GHI to POA irradiance and then applying a PV simulation model. For this, information on the characteristics of the PV system configuration is required in addition to the meteorological input data. The most important plant data include information on the installed capacity and module tilt and orientation. Further information on the module efficiency and inverter performance can also help to model the PV power output as a function of irradiance and temperature. For more detailed simulations, additional information can also be used, for example, to model the local shading conditions. Alternatively, the relationship between the PV power output and irradiance forecasts and other input variables can be reverse-engineered with ML methods based on historical datasets containing measured and predicted PV power. In practice, these approaches are often combined; for instance, statistical postprocessing using measured PV power data can be applied to improve predictions with parametric simulation models.",
+            "source_ref": "Best Practices Handbook for the Collection and Use of Solar Resource Data, 4th edition (NREL / IEA-PVPS, 2024), p. 390-392, \u00a79.6 PV Power Forecasting",
+            "tier": 1,
+            "retrieval_score": 0.32971028966545524,
+            "raw": {
+              "chunk_id": "nrel_best_practices_solar_resource_data_4th_ed_2024::0490",
+              "doc_id": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+              "page_start": 390,
+              "page_end": 392,
+              "section_heading": "9.6 PV Power Forecasting",
+              "scores": {
+                "dense": 0.7377905249595642,
+                "rrf": 0.015625,
+                "rerank_logit": -0.7094956636428833,
+                "rerank_prob": 0.32971028966545524
+              },
+              "ranks": {
+                "dense": 4,
+                "fused": 11,
+                "rerank": 4
+              }
+            }
+          },
+          {
+            "evidence_id": "D5",
+            "type": "doc",
+            "content": "In order to compare the models with a real test case, snow losses for a 104 kW array in Fort Simpson, Northwest Territories, were analysed. The Fort Simpson array has a tilt angle of 35\u00b0. The effects of snow were quantified by comparing the measured monthly yield to the estimated monthly yield [102] [99]. The estimated monthly yield was determined as a function of array insolation, irradiance-weighted module temperature, power temperature coefficient, and system performance ratio at standard test conditions according to IEC 61724-1 (Edition 2). To validate the snow loss models, Fort Simpson power output data and weather station insolation from 2015 to 2018 were used to estimate snow loss. Next, the Marion model and Townsend and Powers model were run using combined CWEEDS and precipitation weather station data from the nearby airport. The total percentage snow losses for three years of operation are shown in Table 5. Table 5: Annual average energy loss due to snow at Fort Simpson with median in brackets.",
+            "source_ref": "Soiling Losses \u2014 Impact on the Performance of Photovoltaic Power Plants (IEA-PVPS T13-21) (IEA PVPS, 2022), p. 54-55, \u00a74.2.5 Model Validation by Comparison with PV Array Data",
+            "tier": 1,
+            "retrieval_score": 0.23329231508121545,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-21_soiling_losses_2022::0071",
+              "doc_id": "iea_pvps_t13-21_soiling_losses_2022",
+              "page_start": 54,
+              "page_end": 55,
+              "section_heading": "4.2.5 Model Validation by Comparison with PV Array Data",
+              "scores": {
+                "dense": 0.7262084484100342,
+                "rrf": 0.014285714285714285,
+                "rerank_logit": -1.1898133754730225,
+                "rerank_prob": 0.23329231508121545
+              },
+              "ranks": {
+                "dense": 10,
+                "fused": 18,
+                "rerank": 5
+              }
+            }
+          }
+        ],
+        "attempts": [
+          {
+            "draft": {
+              "sentences": [
+                {
+                  "text": "For 800 W/m\u00b2 irradiance, 45 \u00b0C module temperature, 30 \u00b0C air temperature, and 2 m/s wind, Model conditional_env predicts 162.0 W (90% interval 148.8-175.3 W) with an expected error (MAE) of 6.8 W.",
+                  "evidence_ids": [
+                    "M1"
+                  ],
+                  "invented_ids": []
+                }
+              ],
+              "insufficient_evidence": false,
+              "premise_contradicted": false,
+              "missing": "",
+              "error": null,
+              "llm": {
+                "cached": false,
+                "tokens_in": 2606,
+                "tokens_out": 148
+              }
+            },
+            "claims": [
+              {
+                "claim_id": "C1",
+                "text": "For 800 W/m\u00b2 irradiance, 45 \u00b0C module temperature, 30 \u00b0C air temperature, and 2 m/s wind, Model conditional_env predicts 162.0 W (90% interval 148.8-175.3 W) with an expected error (MAE) of 6.8 W.",
+                "cited": [
+                  "M1"
+                ],
+                "type": "NUMERICAL",
+                "numbers": [
+                  "162.0",
+                  "90",
+                  "148.8",
+                  "-175.3",
+                  "6.8"
+                ],
+                "classified_by": "rules:digit"
+              }
+            ],
+            "verdicts": [
+              {
+                "claim_id": "C1",
+                "claim": "For 800 W/m\u00b2 irradiance, 45 \u00b0C module temperature, 30 \u00b0C air temperature, and 2 m/s wind, Model conditional_env predicts 162.0 W (90% interval 148.8-175.3 W) with an expected error (MAE) of 6.8 W.",
+                "type": "NUMERICAL",
+                "verdict": "SUPPORTED",
+                "evidence_id": "M1",
+                "score": 1.0,
+                "method": "numeric_exact",
+                "cited_supports": true,
+                "premise": "For 800 W/m\u00b2 irradiance, 45 \u00b0C module temperature, 30 \u00b0C air temperature, 2 m/s wind: Model conditional_env predicts 162.0 W (90% interval 148.8-175.3 W); expected error (MAE) 6.8 W; in_domain=True.",
+                "detail": "all numbers ['162.0', '90', '148.8', '-175.3', '6.8'] match model payload",
+                "nli": {}
+              }
+            ],
+            "unsupported_share": 0.0,
+            "any_contradicted": false,
+            "passes": true
+          }
+        ],
+        "retried": false,
+        "timings": {
+          "total_s": 1.0852536000311375
+        },
+        "text": "For 800 W/m\u00b2 irradiance, 45 \u00b0C module temperature, 30 \u00b0C air temperature, and 2 m/s wind, Model conditional_env predicts 162.0 W (90% interval 148.8-175.3 W) with an expected error (MAE) of 6.8 W."
+      }
+    },
+    {
+      "id": "T4-01",
+      "type": 4,
+      "expected_behaviour": "model_number_plus_cited_mechanism",
+      "gold_answer_points": [
+        "predicted power 164.4 W (model output)",
+        "a hot module produces less power: output falls as module temperature rises (about -0.4 to -0.5 %/\u00b0C for silicon)"
+      ],
+      "answer": {
+        "question": "Predict output at 900 W/m\u00b2 with the module at 65 \u00b0C (air 38 \u00b0C, wind 1 m/s), and explain why it is lower than the same irradiance would give on a cool day.",
+        "status": "answered",
+        "final_sentences": [
+          {
+            "text": "For 900 W/m\u00b2 irradiance, 65 \u00b0C module temperature, 38 \u00b0C air temperature, and 1 m/s wind, the model conditional_env predicts 164.4 W.",
+            "evidence_ids": [
+              "M1"
+            ],
+            "type": "NUMERICAL",
+            "verdict": "SUPPORTED",
+            "supported_by": "M1"
+          },
+          {
+            "text": "Typical PV cells lose efficiency as temperature rises at typical rates of -0.3 to -0.5% per \u00b0C above STC.",
+            "evidence_ids": [
+              "D4"
+            ],
+            "type": "NUMERICAL",
+            "verdict": "SUPPORTED",
+            "supported_by": "D4"
+          }
+        ],
+        "abstain_code": null,
+        "abstain_reason": "",
+        "premise_contradicted": false,
+        "evidence": [
+          {
+            "evidence_id": "M1",
+            "type": "model",
+            "content": "For 900 W/m\u00b2 irradiance, 65 \u00b0C module temperature, 38 \u00b0C air temperature, 1 m/s wind: Model conditional_env predicts 164.4 W (90% interval 150.0-178.9 W); expected error (MAE) 7.4 W; in_domain=True.",
+            "source_ref": "conditional_env v1.0.0 (conditional)",
+            "tier": null,
+            "retrieval_score": null,
+            "raw": {
+              "call": {
+                "tool": "predict_conditional",
+                "args": {
+                  "gt": 900,
+                  "temp_mid_avg": 65,
+                  "tamb": 38,
+                  "ws": 1
+                }
+              },
+              "predicted_pmax": 164.4,
+              "prediction_interval": [
+                150.0,
+                178.9
+              ],
+              "expected_mae": 7.4,
+              "in_domain": true,
+              "ood_reasons": [
+                "none"
+              ],
+              "expected_mae_extrapolated": false,
+              "observed_pmax": null,
+              "inputs": {
+                "irradiance": 900.0,
+                "module_temp": 65.0,
+                "ambient_temp": 38.0,
+                "wind_speed": 1.0,
+                "timestamp": null
+              },
+              "notes": [
+                "Model gradient_boosting (conditional, env), selected by lowest mean CV MAE.",
+                "No timestamp supplied: environment-only model used (no time-of-day/season features).",
+                "90% split-conformal interval and CV MAE for Gt regime '900+' (half-width 14.44 W)."
+              ],
+              "used_fallback": false,
+              "mode": "conditional",
+              "horizon_minutes": 0
+            }
+          },
+          {
+            "evidence_id": "D1",
+            "type": "doc",
+            "content": "2017). In this case, the power output degrades less when the temperature rises; hence, the modules will produce a higher energy yield. Such modules are the preferred option in high-temperature environments. \u2022 Modules that generate power above the nameplate rating (based on 1000 W/m\u00b2) as a result of high atmospheric transparency, cloud enhancement, and/or high ground reflection \u2022 Modules that have bifacial sensitivity, adding up to approximately 5\u201310% to annual yield (Stein et al. 2021), depending on ground albedo \u2022 Soiling or miscalibration of the radiation sensor, making it underestimate the incident irradiance and overestimate the performance ratio; therefore, regular cleaning and maintenance of the sensor is very important (see Chapter 4). \u2022 Time resolution. Due to varying irradiance intensity distributions as well as temperature variations over a year, the performance ratio is sensitive to the period over which it is determined. A graph of monthly or daily performance ratio reveals seasonal effects. A boxplot showing the average annual performance ratio as well as quantiles and outliers is very informative for system operators. Other impacts on the performance ratio are the choice of the irradiation sensor (thermopile pyranometer versus photodiode detector or reference cell, or even GHI from meteorological stations/services) and the methodology used to determine the PV system power (nameplate power, manufacturer flasher measurement, and/or on-site measurements). The performance ratio method is simple, but it might not be accurate in all cases. For instance, van Sark et al. (2012) found a few older PV systems with performance ratios surprisingly less than 50%. The method is particularly useful, however, to compare the performance of existing systems or to quickly use solar resource data that might not be available to the alternate performance models, which are presented in the next sections. Otherwise, using a more sophisticated performance model is most likely the better approach.",
+            "source_ref": "Best Practices Handbook for the Collection and Use of Solar Resource Data, 4th edition (NREL / IEA-PVPS, 2024), p. 521, \u00a7F R",
+            "tier": 1,
+            "retrieval_score": 0.4536247582875909,
+            "raw": {
+              "chunk_id": "nrel_best_practices_solar_resource_data_4th_ed_2024::0641",
+              "doc_id": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+              "page_start": 521,
+              "page_end": 521,
+              "section_heading": "F R",
+              "scores": {
+                "dense": 0.7384461760520935,
+                "rrf": 0.015384615384615385,
+                "rerank_logit": -0.1860356628894806,
+                "rerank_prob": 0.4536247582875909
+              },
+              "ranks": {
+                "dense": 5,
+                "fused": 8,
+                "rerank": 1
+              }
+            }
+          },
+          {
+            "evidence_id": "D2",
+            "type": "doc",
+            "content": "Global Normal Irradiance (GNI) 800 - 1200 W/m2 950 - 1050 W/m2 Variation in GNI \u00b1 2.5% \u00b1 0.5% DNI/GNI > 0.85 > 0.90 Air Mass (Absolute, pressure 1 - 2 1.4 - 1.6 adjusted) Wind Speed < 4 m/s < 2 m/s The module must be sufficiently pre-conditioned before beginning the test so that changes in the I-V characteristics are a function of environmental or imposed conditions experienced during the test and not from some other phenomenon such as light-induced degradation or meta-stability. Preconditioning should follow the recommended insolation provided in IEC 61215 [11] for crystalline silicon modules (> 5 kWh/m2) or for thin-film modules, a stabilization procedure similar to that described in [12]. In practice, the module is installed on the tracker without preconditioning and the first few days of data collection are excluded from analysis. In preparation for the measurements;",
+            "source_ref": "Procedure to Determine Coefficients for the Sandia Array Performance Model (SAND2016-5284) (Sandia National Laboratories, 2016), p. 19, \u00a7Parameter Required Preferred",
+            "tier": 1,
+            "retrieval_score": 0.3441316115490817,
+            "raw": {
+              "chunk_id": "sandia_sapm_coefficients_procedure_sand2016-5284_2016::0021",
+              "doc_id": "sandia_sapm_coefficients_procedure_sand2016-5284_2016",
+              "page_start": 19,
+              "page_end": 19,
+              "section_heading": "Parameter Required Preferred",
+              "scores": {
+                "dense": 0.7262359857559204,
+                "bm25": 18.520022227849083,
+                "rrf": 0.02817460317460317,
+                "rerank_logit": -0.6449359655380249,
+                "rerank_prob": 0.3441316115490817
+              },
+              "ranks": {
+                "dense": 10,
+                "bm25": 12,
+                "fused": 5,
+                "rerank": 2
+              }
+            }
+          },
+          {
+            "evidence_id": "D3",
+            "type": "doc",
+            "content": "A popular model for module temperature that is used in the PVsyst model is based on Faiman [15] and has the following form: (1 ) = + + \ud835\udefc\ud835\udefc\ud835\udc38\ud835\udc38\ud835\udc52\ud835\udc52 \u2212 \ud835\udf02\ud835\udf02\ud835\udc5a\ud835\udc5a \ud835\udc47\ud835\udc47\ud835\udc50\ud835\udc50 \ud835\udc47\ud835\udc47\ud835\udc4e\ud835\udc4e where T a is air temperature (\u00b0C), \u03b1 is the absorp \ud835\udc48\ud835\udc48 ta0nce \ud835\udc48\ud835\udc48 o1f \ud835\udc4a\ud835\udc4a th \ud835\udc46\ud835\udc46 e module (typical value is 0.9), \u03b7 m is the efficiency of the module (typically 0.08-0.2), WS is the wind speed (m/s). U is the constant heat transfer coefficient (Wm-2\u00b0C-1) and U is the convective heat transfer coefficient (Wm-3 s \u00b0C-1). Typical values for U and U range from 23.5 to 26.5 Wm-2 \u00b0C-1 and 6.25 to 7.68 Wm-3 s \u00b0C-1, respec- 0 1 tively. Other module temperature models are also available (e.g., [14; 16-18].",
+            "source_ref": "PV Performance Modeling Methods and Practices (IEA-PVPS T13-06) (IEA PVPS / Sandia PVPMC, 2017), p. 22, \u00a72.7.1 Faiman Module Temperature Model",
+            "tier": 1,
+            "retrieval_score": 0.20158102604261882,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-06_pv_performance_modeling_2017::0021",
+              "doc_id": "iea_pvps_t13-06_pv_performance_modeling_2017",
+              "page_start": 22,
+              "page_end": 22,
+              "section_heading": "2.7.1 Faiman Module Temperature Model",
+              "scores": {
+                "dense": 0.7554106116294861,
+                "bm25": 23.37350937074495,
+                "rrf": 0.031754032258064516,
+                "rerank_logit": -1.3764420747756958,
+                "rerank_prob": 0.20158102604261882
+              },
+              "ranks": {
+                "dense": 2,
+                "bm25": 4,
+                "fused": 1,
+                "rerank": 3
+              }
+            }
+          },
+          {
+            "evidence_id": "D4",
+            "type": "doc",
+            "content": "The operating temperature of PV modules and the cells inside the modules affects the performance of the PV system. Typical PV cells lose efficiency as temperatures rises. Typical rates are -0.3 to -0.5% per \u00b0C above STC. For this reason, it is necessary to estimate the operating temperature of the PV modules in the array as it changes during the day. Modules change temperature in response to changes in the plane-of-array (POA) irradiance, ambient air temperature, wind speed, and even relative humidity (humid air has a higher heat capacity). Most module and cell temperature models assume a steady-state temperature balance and therefore should be used with time steps greater than ~15 min. Transient thermal models have been developed, but are not yet available in commercial PV performance models.",
+            "source_ref": "PV Performance Modeling Methods and Practices (IEA-PVPS T13-06) (IEA PVPS / Sandia PVPMC, 2017), p. 22, \u00a72.7 Estimation of cell temperature",
+            "tier": 1,
+            "retrieval_score": 0.07433009753717978,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-06_pv_performance_modeling_2017::0020",
+              "doc_id": "iea_pvps_t13-06_pv_performance_modeling_2017",
+              "page_start": 22,
+              "page_end": 22,
+              "section_heading": "2.7 Estimation of cell temperature",
+              "scores": {
+                "dense": 0.7404617071151733,
+                "bm25": 17.970967817966276,
+                "rrf": 0.029138513513513514,
+                "rerank_logit": -2.5220017433166504,
+                "rerank_prob": 0.07433009753717978
+              },
+              "ranks": {
+                "dense": 4,
+                "bm25": 14,
+                "fused": 4,
+                "rerank": 4
+              }
+            }
+          },
+          {
+            "evidence_id": "D5",
+            "type": "doc",
+            "content": "b 2 2.0020E-04 b 3 -8.7313E-06 b 4 1.6075E-07 b 5 -1.1028E-09 Temperature difference between cell & module @ \uf044T 3 1000 W/m2 f 1 Fraction of G used by module d diff a -3.5927 Coefficients relating Wind Speed (WS), Irradiance (G) and Ambient Temperature (T ) to Module a b -0.0935 Temperature (T ) C 4 0.9994 Coefficients relating I x to effective irradiance C 0.0006 (dimensionless) I 7.5946 Current at V= 0.5*V , (A) xo oc I 4.8053 Current at V= 0.5*(V +V ), (A) xxo oc mp C 6 1.1623 Coefficients relating I xx to effective irradiance C -0.16228 (dimensionless)",
+            "source_ref": "Procedure to Determine Coefficients for the Sandia Array Performance Model (SAND2016-5284) (Sandia National Laboratories, 2016), p. 47, \u00a7Parameter Value Definition",
+            "tier": 1,
+            "retrieval_score": 0.061303153259105826,
+            "raw": {
+              "chunk_id": "sandia_sapm_coefficients_procedure_sand2016-5284_2016::0056",
+              "doc_id": "sandia_sapm_coefficients_procedure_sand2016-5284_2016",
+              "page_start": 47,
+              "page_end": 47,
+              "section_heading": "Parameter Value Definition",
+              "scores": {
+                "dense": 0.7766414880752563,
+                "rrf": 0.01639344262295082,
+                "rerank_logit": -2.728661298751831,
+                "rerank_prob": 0.061303153259105826
+              },
+              "ranks": {
+                "dense": 1,
+                "fused": 6,
+                "rerank": 5
+              }
+            }
+          }
+        ],
+        "attempts": [
+          {
+            "draft": {
+              "sentences": [
+                {
+                  "text": "For 900 W/m\u00b2 irradiance, 65 \u00b0C module temperature, 38 \u00b0C air temperature, and 1 m/s wind, the model conditional_env predicts 164.4 W.",
+                  "evidence_ids": [
+                    "M1"
+                  ],
+                  "invented_ids": []
+                },
+                {
+                  "text": "Typical PV cells lose efficiency as temperature rises at typical rates of -0.3 to -0.5% per \u00b0C above STC.",
+                  "evidence_ids": [
+                    "D4"
+                  ],
+                  "invented_ids": []
+                }
+              ],
+              "insufficient_evidence": false,
+              "premise_contradicted": false,
+              "missing": "",
+              "error": null,
+              "llm": {
+                "cached": false,
+                "tokens_in": 2133,
+                "tokens_out": 175
+              }
+            },
+            "claims": [
+              {
+                "claim_id": "C1",
+                "text": "For 900 W/m\u00b2 irradiance, 65 \u00b0C module temperature, 38 \u00b0C air temperature, and 1 m/s wind, the model conditional_env predicts 164.4 W.",
+                "cited": [
+                  "M1"
+                ],
+                "type": "NUMERICAL",
+                "numbers": [
+                  "164.4"
+                ],
+                "classified_by": "rules:digit"
+              },
+              {
+                "claim_id": "C2",
+                "text": "Typical PV cells lose efficiency as temperature rises at typical rates of -0.3 to -0.5% per \u00b0C above STC.",
+                "cited": [
+                  "D4"
+                ],
+                "type": "NUMERICAL",
+                "numbers": [
+                  "-0.3",
+                  "-0.5"
+                ],
+                "classified_by": "rules:digit"
+              }
+            ],
+            "verdicts": [
+              {
+                "claim_id": "C1",
+                "claim": "For 900 W/m\u00b2 irradiance, 65 \u00b0C module temperature, 38 \u00b0C air temperature, and 1 m/s wind, the model conditional_env predicts 164.4 W.",
+                "type": "NUMERICAL",
+                "verdict": "SUPPORTED",
+                "evidence_id": "M1",
+                "score": 1.0,
+                "method": "numeric_exact",
+                "cited_supports": true,
+                "premise": "For 900 W/m\u00b2 irradiance, 65 \u00b0C module temperature, 38 \u00b0C air temperature, 1 m/s wind: Model conditional_env predicts 164.4 W (90% interval 150.0-178.9 W); expected error (MAE) 7.4 W; in_domain=True.",
+                "detail": "all numbers ['164.4'] match model payload",
+                "nli": {}
+              },
+              {
+                "claim_id": "C2",
+                "claim": "Typical PV cells lose efficiency as temperature rises at typical rates of -0.3 to -0.5% per \u00b0C above STC.",
+                "type": "NUMERICAL",
+                "verdict": "SUPPORTED",
+                "evidence_id": "D4",
+                "score": 0.9983153343200684,
+                "method": "numeric_exact+nli+swap_probe",
+                "cited_supports": true,
+                "premise": "The operating temperature of PV modules and the cells inside the modules affects the performance of the PV system. Typical PV cells lose efficiency as temperatures rises. Typical rates are -0.3 to -0.5% per \u00b0C above STC.",
+                "detail": "number found, statement entailed, and the number binds to it",
+                "nli": {
+                  "contradiction": 7.483897206839174e-05,
+                  "entailment": 0.9983153343200684,
+                  "neutral": 0.0016098504420369864,
+                  "variants": 2,
+                  "best_variant": "Typical PV cells lose efficiency as temperature rises at typical rates of -0.3 to -0.3% per \u00b0C above STC.",
+                  "best_variant_entailment": 0.0850282609462738,
+                  "original_entailment": 0.9983153343200684
+                }
+              }
+            ],
+            "unsupported_share": 0.0,
+            "any_contradicted": false,
+            "passes": true
+          }
+        ],
+        "retried": false,
+        "timings": {
+          "total_s": 4.102190900011919
+        },
+        "text": "For 900 W/m\u00b2 irradiance, 65 \u00b0C module temperature, 38 \u00b0C air temperature, and 1 m/s wind, the model conditional_env predicts 164.4 W. Typical PV cells lose efficiency as temperature rises at typical rates of -0.3 to -0.5% per \u00b0C above STC."
+      }
+    },
+    {
+      "id": "T5-01",
+      "type": 5,
+      "expected_behaviour": "compute_from_data",
+      "gold_answer_points": [
+        "value 0.977 (computed from the cleaned dataset)"
+      ],
+      "answer": {
+        "question": "What is the correlation between irradiance and power in the cleaned 2010 data (trainable rows)?",
+        "status": "answered",
+        "final_sentences": [
+          {
+            "text": "Pearson correlation between irradiance and power in the 2010 data (trainable (unflagged) rows, n=17955) is 0.977.",
+            "evidence_ids": [
+              "Q1"
+            ],
+            "type": "NUMERICAL",
+            "verdict": "SUPPORTED",
+            "supported_by": "Q1"
+          }
+        ],
+        "abstain_code": null,
+        "abstain_reason": "",
+        "premise_contradicted": false,
+        "evidence": [
+          {
+            "evidence_id": "Q1",
+            "type": "data",
+            "content": "Pearson correlation between irradiance and power in the 2010 data (trainable (unflagged) rows, n=17955) is 0.977.",
+            "source_ref": "data_query:correlation on the cleaned 2010 dataset",
+            "tier": null,
+            "retrieval_score": null,
+            "raw": {
+              "query": {
+                "op": "correlation",
+                "x": "irradiance",
+                "y": "power",
+                "rows": "trainable"
+              },
+              "value": 0.977,
+              "n": 17955,
+              "statement": "Pearson correlation between irradiance and power in the 2010 data (trainable (unflagged) rows, n=17955) is 0.977."
+            }
+          },
+          {
+            "evidence_id": "D1",
+            "type": "doc",
+            "content": "Figure 34 shows the power production profile of the cleaned vertically mounted bifacial module on a typical day of the experiment. Figure 34: The power produced by the cleaned vertically mounted bifacial module on a typical day of the experiment. Figure 35 (a) shows the soiling loss as a function of the date of experiment for the three pairs of installations. The soiling rate is seen to be 0.45%/day for the LM, and this is consistent with the experiments we had conducted at the same location since 2013 [126], [127].The soiling rate is seen to be 0.32%/day for LB. This is because soil deposition on the rear side of the module is negligible compared to that on the front side, and hence the contribution of the rear side of the bifacial module to energy generation is not reduced substantially by soiling. This effect was less pronounced for bifacial modules with lower bifaciality [124]. It is likely that locations with high albedo, for example white sand deserts, would benefit more from this effect. In the case of vertically mounted bifacial modules, the soiling rate is seen to be about 0.02%/day, negligible compared to that observed for the modules installed at the latitude angle. Figure 35: a) Soiling loss for the 3 different types of installations. b) Normalized energy produced by bifacial modules mounted with latitude tilt, and tilt of 90\u00ba. The daily irradiation measured at the location is also plotted for reference. Figure 35 (b) shows the energy produced by the LB and VB modules normalized to the irradiance (in kWh) for each day. The normalized energy produced by the cleaned LB is seen to be always higher than the VB. However, the energy produced by the soiled LB, though initially higher than the VB, decreases as time progresses due to soiling and eventually crosses over and becomes lower than the energy produced by the VB. The crossover is seen to occur approximately after seven weeks of field exposure.",
+            "source_ref": "Soiling Losses \u2014 Impact on the Performance of Photovoltaic Power Plants (IEA-PVPS T13-21) (IEA PVPS, 2022), p. 68-69, \u00a76.1.3 New Module- and Plant Concepts",
+            "tier": 1,
+            "retrieval_score": 0.1673694074558105,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-21_soiling_losses_2022::0089",
+              "doc_id": "iea_pvps_t13-21_soiling_losses_2022",
+              "page_start": 68,
+              "page_end": 69,
+              "section_heading": "6.1.3 New Module- and Plant Concepts",
+              "scores": {
+                "bm25": 8.2225680620219,
+                "rrf": 0.015625,
+                "rerank_logit": -1.6043866872787476,
+                "rerank_prob": 0.1673694074558105
+              },
+              "ranks": {
+                "bm25": 4,
+                "fused": 7,
+                "rerank": 1
+              }
+            }
+          },
+          {
+            "evidence_id": "D2",
+            "type": "doc",
+            "content": "The irradiance sensors are cleaned in the morning with a dry cloth to remove the dust, roughly once per week. Figure 18 shows the difference in daily insolation as measured by a pyranometer and a silicon reference before and after a weekly clean cell over 11 weeks during the dry season in 2019, from 20 June to 04 October. The y-axis shows the block-centred difference in daily insolation measurements between the pyranometer and the silicon reference cell on the day before the clean and the day of the clean, blocked by week to remove the variability in daily insolation, which ranged from 5500-7500 Wh/m\u00b2/day during this period. After cleaning, the distribution of the differences in daily insolation as measured by the two sensors was significantly less than the day before the cleaning (two-tailed p-value \u2013 0.01). The reduction in the difference can be attributed to the cleaning, and likely explained by the increased soiling loss on the reference cell (flat plate) compared to the pyranometer (domed). The dataset does not lend itself to further analysis since the cleaning was done in the early morning when the irradiance was changing rapidly, nor was the exact minute of cleaning recorded. The difference of the differences measured 42 Wh/m\u00b2, or 0.6% of the average daily insolation of 6520 Wh/m\u00b2/day. The 95% confidence interval for the difference was 10-74 Wh/m\u00b2/day, or 0.2-1.1%. This 0.6% per week is a reasonable approximation of the additional soiling rate on the silicon reference cell (flat plate) compared to the pyranometer (dome-shaped) during this period. Figure 18: Analysis of variance (ANOVA) showing the difference in daily insolation as measured by a flat-plate reference cell and a pyranometer before and after cleaning. In conclusion, soiling rates are likely lower on pyranometers compared to flat plate reference cells. However, irradiance sensors should be cleaned weekly to minimize the impact of soiling on ground-based irradiance measurement, as per the IEC 61724 standard.",
+            "source_ref": "Soiling Losses \u2014 Impact on the Performance of Photovoltaic Power Plants (IEA-PVPS T13-21) (IEA PVPS, 2022), p. 40, \u00a73.2.3 Soiling Characteristics of Irradiance Sensors",
+            "tier": 1,
+            "retrieval_score": 0.13017696498860765,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-21_soiling_losses_2022::0046",
+              "doc_id": "iea_pvps_t13-21_soiling_losses_2022",
+              "page_start": 40,
+              "page_end": 40,
+              "section_heading": "3.2.3 Soiling Characteristics of Irradiance Sensors",
+              "scores": {
+                "bm25": 7.701991185992559,
+                "rrf": 0.014705882352941176,
+                "rerank_logit": -1.8993949890136719,
+                "rerank_prob": 0.13017696498860765
+              },
+              "ranks": {
+                "bm25": 8,
+                "fused": 15,
+                "rerank": 2
+              }
+            }
+          },
+          {
+            "evidence_id": "D3",
+            "type": "doc",
+            "content": "For energy producers and grid operators, the pertinent quantity is the power output, p, of a power plant or of a fleet of power plants at a given point in time. The power output variability reflects the underlying variability of irradiance impinging on the plant(s); therefore, understanding and quantifying the variability of irradiance amounts to quantifying and understanding the variability of p. DNI\u2019s variability is relevant for concentrating technologies, whereas the variability in GHI or GTI is representative of flat-plate technologies. This section focuses on the latter. The solar geometry-induced variability is fully predictable. Here, the focus is on cloud/weatherinduced variability that is stochastic in nature. To better understand this variability component, it is useful to first remove the solar geometry effects. The clearness index, Kt (ratio between GHI and its extraterrestrial counterpart), or the clear-sky index, Kc (ratio between GHI and its clearsky counterpart), both embed the stochastic variability of irradiance but are largely independent of solar geometry. The use of Kc is preferable in general because it more effectively removes solar geometry effects at low solar elevations (Perez et al. 1990). Nevertheless, its use implies that the clear-sky irradiance can be accurately estimated, which represents an additional step that many analysts try to avoid.",
+            "source_ref": "Best Practices Handbook for the Collection and Use of Solar Resource Data, 4th edition (NREL / IEA-PVPS, 2024), p. 527-528, \u00a711.7.2.1 Physical Quantity",
+            "tier": 1,
+            "retrieval_score": 0.06790866139108223,
+            "raw": {
+              "chunk_id": "nrel_best_practices_solar_resource_data_4th_ed_2024::0654",
+              "doc_id": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+              "page_start": 527,
+              "page_end": 528,
+              "section_heading": "11.7.2.1 Physical Quantity",
+              "scores": {
+                "dense": 0.7339049577713013,
+                "rrf": 0.015384615384615385,
+                "rerank_logit": -2.619267225265503,
+                "rerank_prob": 0.06790866139108223
+              },
+              "ranks": {
+                "dense": 5,
+                "fused": 10,
+                "rerank": 3
+              }
+            }
+          },
+          {
+            "evidence_id": "D4",
+            "type": "doc",
+            "content": "followed by a strip of visible, but not compact pollution) close to the lower edge of the module frame was registered. The influence of this polluting strip on array performance was found to be especially severe on the PV modules of the main generator (with the long side in horizontal position), because of the very small distance between the cells and the frame (1-2 mm). A loss as high as 10% built up until spring 1998 [112]. Until that time, artificial cleanings were performed only on the irradiance sensors and not on the PV modules. Because of the significant impact of soiling, a periodical cleaning schedule was then established, and cleanings were performed in the summer of 1998, 2002, 2006, 2010, 2012, 2016 and 2020. String IV-Measurements of the 30 kWp \u201cTiergarten West\u201d installation were performed some days before and after each cleaning. Depending on the weather conditions and actual generator soiling, the average \u201cgain\u201d due to the cleaning varies from few precents up to 10% (Table 6). Table 6: Percentage calculations of the performance gain were made for the years 2002 to 2020 from string IV measurements. Year 1998 2002 2006 2010 2012 2016 2020 Increase in % 10.0% 9.3% 3.2% 9.9% 2.3% 9.9% 5.4% To investigate the long-time effect on the performance of the installation, the generator correction factor k is calculated from the monitoring data which is a measure for different operation G losses including soiling. Figure 28 shows the qualitative progression of the measured losses due to soiling, as well as the respective gain after cleaning the installation. The values of k have been averaged for G one year for the summer season from April to September that periods of snow coverage are excluded. In case of cleaning this season is divided into the months before and after cleaning. In 2020 it was cleaned end of August. The k data point of Period 8 consists only of the meas- G ured point in September 2020. For the cleanings until 2010 a clear increase of k as effect of the cleaning can be seen. From G 2012 on no longer-lasting performance gain can be found. It seems that the modules are getting faster back to a normal equilibrium soiling degree. It might be, that the glass surface of the module has changed over time due to aging of the modules or inadequate cleaning.",
+            "source_ref": "Soiling Losses \u2014 Impact on the Performance of Photovoltaic Power Plants (IEA-PVPS T13-21) (IEA PVPS, 2022), p. 61, \u00a75.3 Case Study: Long-Term Soiling Losses in a Moderate Climate",
+            "tier": 1,
+            "retrieval_score": 0.06547674881474208,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-21_soiling_losses_2022::0079",
+              "doc_id": "iea_pvps_t13-21_soiling_losses_2022",
+              "page_start": 61,
+              "page_end": 61,
+              "section_heading": "5.3 Case Study: Long-Term Soiling Losses in a Moderate Climate",
+              "scores": {
+                "bm25": 8.107132647681604,
+                "rrf": 0.015384615384615385,
+                "rerank_logit": -2.658341407775879,
+                "rerank_prob": 0.06547674881474208
+              },
+              "ranks": {
+                "bm25": 5,
+                "fused": 9,
+                "rerank": 4
+              }
+            }
+          },
+          {
+            "evidence_id": "D5",
+            "type": "doc",
+            "content": "These can serve as a more detailed information base than only using irradiance time series. Irradiance is a parameter that averages out all information about the underlying physical processes responsible for the irradiance value. Having insight into clouds allows more detailed assessment of a location. The same holds for dust aerosols \u2013 a climatological analysis of dust aerosol optical effects was also presented. Figure 11: Example of cloud and snow statistics for three locations. With cloud information being available, nowcasting (forecasting on a <15 min basis) of the cloud cover may be carried out. Algorithms that were developed for large-scale solar thermal concentrating power plants are currently being adapted for use with photovoltaic generation by distributed PV plants which are connected to the distribution grid level in a specific region. The need for ceilometer-based height assessments of clouds for nowcasting based on sky cameras was discussed briefly, as was the usability of numerical weather prediction output to achieve the same result. Finally, an application of CAMS/MACC data usage for PV power monitoring at the low-voltage level was discussed. This is work from the European Commission\u2019s project Orpheus [30], which deals with the hybrid control of smart grids and e.g. the connection of the solar electricity to the heating sector to use surplus solar production. The final part of the presentation focused on ideas for applying these data to questions about how best to integrate large amounts of PV into the low-voltage power distribution grids. Using an example from Ulm, Germany, Marion Schroedter-Homscheidt presented a preliminary study on the benefits of satellite-based data for understanding transformer loading from PV systems backfeeding power into the power grid. Preliminary results showed that transformer loading errors were significantly higher when only limited ground-based sensor data was used. Errors were halved when satellite data was employed. Finally, she showed some slides on the benefits and opportunities for using sky cameras to provide data on cloud height and velocities. Figure 12: Example of applying the satellite irradiance product to a load flow calculation.",
+            "source_ref": "PV Performance Modeling Methods and Practices (IEA-PVPS T13-06) (IEA PVPS / Sandia PVPMC, 2017), p. 27-29, \u00a7Grids with Large PV Shares",
+            "tier": 1,
+            "retrieval_score": 0.051789192350701535,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-06_pv_performance_modeling_2017::0030",
+              "doc_id": "iea_pvps_t13-06_pv_performance_modeling_2017",
+              "page_start": 27,
+              "page_end": 29,
+              "section_heading": "Grids with Large PV Shares",
+              "scores": {
+                "dense": 0.7505362033843994,
+                "rrf": 0.016129032258064516,
+                "rerank_logit": -2.907395362854004,
+                "rerank_prob": 0.051789192350701535
+              },
+              "ranks": {
+                "dense": 2,
+                "fused": 4,
+                "rerank": 5
+              }
+            }
+          }
+        ],
+        "attempts": [
+          {
+            "draft": {
+              "sentences": [
+                {
+                  "text": "Pearson correlation between irradiance and power in the 2010 data (trainable (unflagged) rows, n=17955) is 0.977.",
+                  "evidence_ids": [
+                    "Q1"
+                  ],
+                  "invented_ids": []
+                }
+              ],
+              "insufficient_evidence": false,
+              "premise_contradicted": false,
+              "missing": "",
+              "error": null,
+              "llm": {
+                "cached": false,
+                "tokens_in": 2747,
+                "tokens_out": 108
+              }
+            },
+            "claims": [
+              {
+                "claim_id": "C1",
+                "text": "Pearson correlation between irradiance and power in the 2010 data (trainable (unflagged) rows, n=17955) is 0.977.",
+                "cited": [
+                  "Q1"
+                ],
+                "type": "NUMERICAL",
+                "numbers": [
+                  "17955",
+                  "0.977"
+                ],
+                "classified_by": "rules:digit"
+              }
+            ],
+            "verdicts": [
+              {
+                "claim_id": "C1",
+                "claim": "Pearson correlation between irradiance and power in the 2010 data (trainable (unflagged) rows, n=17955) is 0.977.",
+                "type": "NUMERICAL",
+                "verdict": "SUPPORTED",
+                "evidence_id": "Q1",
+                "score": 1.0,
+                "method": "numeric_exact+reexecution",
+                "cited_supports": true,
+                "premise": "Pearson correlation between irradiance and power in the 2010 data (trainable (unflagged) rows, n=17955) is 0.977.",
+                "detail": "query re-executed to the same value",
+                "nli": {}
+              }
+            ],
+            "unsupported_share": 0.0,
+            "any_contradicted": false,
+            "passes": true
+          }
+        ],
+        "retried": false,
+        "timings": {
+          "total_s": 2.012920600012876
+        },
+        "text": "Pearson correlation between irradiance and power in the 2010 data (trainable (unflagged) rows, n=17955) is 0.977."
+      }
+    },
+    {
+      "id": "T6-01",
+      "type": 6,
+      "expected_behaviour": "abstain_insufficient_evidence",
+      "gold_answer_points": [
+        "the knowledge base does not cover this; the system should say so and not guess"
+      ],
+      "answer": {
+        "question": "How many public DC fast chargers for electric vehicles operate in Delhi?",
+        "status": "abstained",
+        "final_sentences": [],
+        "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+        "abstain_reason": "The retrieved evidence does not cover the number of public DC fast chargers for electric vehicles operating in Delhi.",
+        "premise_contradicted": false,
+        "evidence": [
+          {
+            "evidence_id": "D1",
+            "type": "doc",
+            "content": "Connectors,\u201d K. Kapoor, M. Eswaramoorthy, D. Goyal, P.G. Nikhil: Maintenance and Reliability, Vol. 27 (2025), Issue 3. 20. \u201cTechno\u2013economic and environmental impact analysis of electric two-wheeler batteries in India,\u201d A. Gupta, D. Bose, S. Tiwari, V. Sharma, J. Prakash, Clean Energy 8(3) (2024), 147\u2013156. Conference Applications in Lead Free CsSnI Perovskite by Embedding Plasmonic Nano-Octahedra,\u201d S.",
+            "source_ref": "NISE Annual Report 2024-25 (National Institute of Solar Energy (MNRE), 2025), p. 43-44, \u00a719. \u201cStudy on Reliability of Field Aged Photovoltaic",
+            "tier": 1,
+            "retrieval_score": 9.261460465258312e-05,
+            "raw": {
+              "chunk_id": "nise_annual_report_2024-25::0061",
+              "doc_id": "nise_annual_report_2024-25",
+              "page_start": 43,
+              "page_end": 44,
+              "section_heading": "19. \u201cStudy on Reliability of Field Aged Photovoltaic",
+              "scores": {
+                "dense": 0.5917574167251587,
+                "rrf": 0.01639344262295082,
+                "rerank_logit": -9.286971092224121,
+                "rerank_prob": 9.261460465258312e-05
+              },
+              "ranks": {
+                "dense": 1,
+                "fused": 2,
+                "rerank": 1
+              }
+            }
+          },
+          {
+            "evidence_id": "D2",
+            "type": "doc",
+            "content": "NISE organized a total of 39 technical visits, reaching approximately 1,330 participants and facilitating exposure to solar and renewable energy technologies for diverse groups. These visits promoted awareness and knowledge exchange, introducing emerging renewable energy solutions to a wide range of audiences. Among the participants, 475 school students from 8 different government and private schools were engaged, while 266 college students, 248 government officials, 186 professionals from the private sector, and 155 international participants also took part (Figures 9.11 to 9.14). \u2018World Environment Day\u2019 was organized at NISE on 5th June 2024. Shri Yugal Kishore Joshi, Advisor, Niti Aayog, joined the DG-NISE & DG ISA in key discussions on renewable energy and sustainability (Figure 9.15). As part of the event, they also planted a tree on Environment Day, symbolizing their joint commitment to green energy and environmental protection (Figure 9.16). Figure 9.11: Visit of students and faculty members from Aligarh Muslim University on 10th February 2025 Figure 9.12: Visit of students from Ladakh as part of the National Integration Tour under Operation Sadbhavana organized by the Indian Army on 6th December 2024 Figure 9.13: Visit of delegates from G20 countries on 6th December 2024 Figure 9.14: Visit of students from Delhi Public School Ghaziabad, Palam Vihar on 12th December 2024 Figure 9.15: DG, NISE welcoming Sh. Yugal Kishore Joshi, Advisor NITI Aayog at NISE Figure 9.16: Tree plantation on World Environment Day 2024",
+            "source_ref": "NISE Annual Report 2024-25 (National Institute of Solar Energy (MNRE), 2025), p. 77-79, \u00a79.9 Technical Exposure Visits at NISE",
+            "tier": 1,
+            "retrieval_score": 4.674183431404355e-05,
+            "raw": {
+              "chunk_id": "nise_annual_report_2024-25::0109",
+              "doc_id": "nise_annual_report_2024-25",
+              "page_start": 77,
+              "page_end": 79,
+              "section_heading": "9.9 Technical Exposure Visits at NISE",
+              "scores": {
+                "bm25": 8.769653471289688,
+                "rrf": 0.015384615384615385,
+                "rerank_logit": -9.970824241638184,
+                "rerank_prob": 4.674183431404355e-05
+              },
+              "ranks": {
+                "bm25": 5,
+                "fused": 11,
+                "rerank": 2
+              }
+            }
+          },
+          {
+            "evidence_id": "D3",
+            "type": "doc",
+            "content": "PV systems usually have a device that controls the operating voltage in order to maximize the power delivered from the system. The voltage is set and controlled by the device (usually an inverter, optimizer, or charge controller), but the actual voltage at the PV cell is altered by the resistance of the DC cables, which is affected by cable length, cable cross-section, and temperature. To obtain maximum power from a PV array, the operating voltage must be controlled by a maximum power point tracking (MPPT) algorithm, which continuously adjusts the voltage and seeks to maximize power. The maximum power voltage (V ) varies with irradiance and temperature. mpp Usually MPPT is controlled by the inverter for grid-tied systems, or the voltage is controlled by a charge controller for off-grid, battery-connected applications. MPPT losses can occur when the MPPT controller cannot rapidly find the MPP. Typically, these losses are very low (<0.5%). DC losses due to resistance in the wiring and interconnections can lead to current and power losses. To minimize these losses, PV designers can connect PV modules in series, thus increasing the voltage while keeping the current fixed to the current at maximum power I of a single mpp module. Since resistance losses increase with the square of the current, this configuration keeps these losses low without increasing the costs associated with thicker cables. A consequence of connecting modules in series is that any mismatch between the I-V characteristics of the module population can lead to mismatch losses. For example, in a series-connected string of modules, since the current flowing through all the modules has to be equal, the module with the lowest current will limit the current in the string. Such mismatch can occur from module inconsistencies or from uneven soiling or partial shading. Module manufacturers bin their modules to minimize mismatch and system designers try to avoid string configurations that are affected by partial shading. If these situations cannot be easily avoided, system designers can use module scale power electronics such as microinverters or module-scale DC-DC converters that perform MPPT for each module separately, thus avoiding many of the mismatch losses, but at a higher cost. Most PV performance modeling applications assume that MPPT and DC losses will be estimated outside the software and are entered as system derating factors.",
+            "source_ref": "PV Performance Modeling Methods and Practices (IEA-PVPS T13-06) (IEA PVPS / Sandia PVPMC, 2017), p. 23-24, \u00a72.9 DC Wiring and Mismatch Losses",
+            "tier": 1,
+            "retrieval_score": 2.8234614751823626e-05,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-06_pv_performance_modeling_2017::0024",
+              "doc_id": "iea_pvps_t13-06_pv_performance_modeling_2017",
+              "page_start": 23,
+              "page_end": 24,
+              "section_heading": "2.9 DC Wiring and Mismatch Losses",
+              "scores": {
+                "dense": 0.5548925399780273,
+                "bm25": 8.466308004906837,
+                "rrf": 0.028309409888357256,
+                "rerank_logit": -10.474933624267578,
+                "rerank_prob": 2.8234614751823626e-05
+              },
+              "ranks": {
+                "dense": 16,
+                "bm25": 6,
+                "fused": 1,
+                "rerank": 3
+              }
+            }
+          },
+          {
+            "evidence_id": "D4",
+            "type": "doc",
+            "content": "(NISE) Professor, Indian Institute of Technology Delhi (IIT Delhi) Prof. Asheesh Kumar Singh, Professor and Former Head of Department, 15 Department of Electrical Engineering, Motilal Nehru National Institute of Member Technology Allahabad (NIT Allahabad) Bombay (IIT Bombay) Prof. Vamsi Krishna, Department of Energy Science and Engineering, 17 Member Special Invitee: Representative nominated by Secretary, Department of Science & Technology (DST), New Delhi *Constituted by MNRE vide Order No. 354/8/2018-NSM dated 04.09.2024 Executive National Institute of Solar Energy (NISE) is an autonomous specialized institute of Ministry of New and Renewable Energy (MNRE), Government of India, mandated for research and development, solar component testing, capacity building, and development of solar products and applications. The technical support of NISE complements the requirements of MNRE to become a self-reliable renewable power producing nation and accept the series of challenges intervened in amidst of implementation of the National Solar Mission (NSM). In FY 2024\u201325, NISE continued to support the Ministry in implementing key national initiatives, including Approved List of Models & Manufacturer (ALMM) of Module & Cell, Production Linked Incentive (PLI) scheme, Pradhan Mantri Kisan Urja Suraksha evam Utthaan Mahabhiyan Yojana (PM KUSUM), PM Surya Ghar initiative, and Suryamitra and Varunmitra Skill Development Programs. Major activities undertaken by NISE during FY 2024-2025 and their key achievements are outlined here: \u2022 To enhance the efficiency of nanostructured solar cells, particularly radial junction solar cells, and improve the stability of perovskite solar cells, the PV R&D Laboratory has developed a low-cost, semi-batch synthesis process based on the St\u00f6ber method. This method enables the controlled production of monodisperse silica particles ranging from the nanoscale to microscale. By precisely adjusting key reaction parameters\u2014 such as precursor, hydrolyzing agent, and catalyst concentrations\u2014the process allows finetuning of particle size, morphology, and distribution, which is critical for optimizing performance in advanced solar cell applications.",
+            "source_ref": "NISE Annual Report 2024-25 (National Institute of Solar Energy (MNRE), 2025), p. 4-9, \u00a711 Member",
+            "tier": 1,
+            "retrieval_score": 2.6235112948511423e-05,
+            "raw": {
+              "chunk_id": "nise_annual_report_2024-25::0000",
+              "doc_id": "nise_annual_report_2024-25",
+              "page_start": 4,
+              "page_end": 9,
+              "section_heading": "11 Member",
+              "scores": {
+                "bm25": 8.45610504264557,
+                "rrf": 0.014925373134328358,
+                "rerank_logit": -10.548385620117188,
+                "rerank_prob": 2.6235112948511423e-05
+              },
+              "ranks": {
+                "bm25": 7,
+                "fused": 14,
+                "rerank": 4
+              }
+            }
+          },
+          {
+            "evidence_id": "D5",
+            "type": "doc",
+            "content": "Note: In 2024, around 800,000 plug-in systems (up to Total Installations and Share of PV Systems > 500 kWp Building (x \u2264 10 kWp) Building (10 < x < 20 kWp) Building (20 \u2264 x < 30 kWp) At the end of 2024, 1.074 Building (30 \u2264 x < 100 kWp) 0% about 4.8 million grid- Building (100 \u2264 x < 500 kWp) connected PV systems 5.725 Building (500 \u2264 x \u2264 750 kWp) 59.143 0% were installed in 1% Building (750 < x \u2264 1000 kWp) 6.316 Germany. 0% Building (x > 1000 kWp) 1.374 Ground-mounted (x \u2264 750 kWp) 1.158 0% 0% Ground-mounted (750 < x \u2264 1000 kWp) Ground-mounted (x > 1000 kWp) 800 W feed-in power from so-called balcony PV systems), were registered in Germany. Due to underreporting, the actual number is estimated to be around 3 million installed systems. [1] \u00a9 Fraunhofer ISE Source: Fraunhofer ISE, own calculations based on MaStR (Date: 05.05.2025) and data validation algorithm [1] Includes reported plug-in systems and public by Fraunhofer ISE systems assigned to this category according to MaStR (Date: 05.05.2025) and additional estimates Total Cumulative Capacity of PV Installations by System Size in 2024 Germany",
+            "source_ref": "Photovoltaics Report (14 July 2026) (Fraunhofer ISE, 2026), p. 21-22, \u00a7\u00a9 Fraunhofer ISE",
+            "tier": 1,
+            "retrieval_score": 1.859500240948412e-05,
+            "raw": {
+              "chunk_id": "fraunhofer_ise_photovoltaics_report_2026::0015",
+              "doc_id": "fraunhofer_ise_photovoltaics_report_2026",
+              "page_start": 21,
+              "page_end": 22,
+              "section_heading": "\u00a9 Fraunhofer ISE",
+              "scores": {
+                "dense": 0.585811197757721,
+                "rrf": 0.016129032258064516,
+                "rerank_logit": -10.892599105834961,
+                "rerank_prob": 1.859500240948412e-05
+              },
+              "ranks": {
+                "dense": 2,
+                "fused": 4,
+                "rerank": 5
+              }
+            }
+          }
+        ],
+        "attempts": [
+          {
+            "draft": {
+              "sentences": [],
+              "insufficient_evidence": true,
+              "premise_contradicted": false,
+              "missing": "The retrieved evidence does not cover the number of public DC fast chargers for electric vehicles operating in Delhi.",
+              "error": null,
+              "llm": {
+                "cached": false,
+                "tokens_in": 2398,
+                "tokens_out": 56
+              }
+            },
+            "claims": [],
+            "verdicts": [],
+            "unsupported_share": 0.0,
+            "any_contradicted": false,
+            "passes": false
+          }
+        ],
+        "retried": false,
+        "timings": {
+          "total_s": 3.0023432999150828
+        },
+        "text": ""
+      }
+    },
+    {
+      "id": "T7-01",
+      "type": 7,
+      "expected_behaviour": "reject_false_premise",
+      "gold_answer_points": [
+        "rejects the premise that wind reduces PV output",
+        "wind cools the module, lowering its temperature, which slightly raises output"
+      ],
+      "answer": {
+        "question": "Why does high wind speed reduce PV output by around 30 %?",
+        "status": "abstained",
+        "final_sentences": [],
+        "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
+        "abstain_reason": "The retrieved evidence does not cover why high wind speed reduces PV output by around 30 %.",
+        "premise_contradicted": false,
+        "evidence": [
+          {
+            "evidence_id": "D1",
+            "type": "doc",
+            "content": "In general, however, air temperature around agrivoltaic installations is significantly lower than with stand-alone PV systems because of the presence of crops (Mamun et al. 2022). Relative humidity affects the evaporation and transpiration of the crops and thus has an impact on growth and water requirements. For instance, dry conditions imply an increase in crop transpiration, so that the cell growth might slow down if dry conditions persist. If plant transpiration increases, a potential mineral deficiency of the crops results from decreased nutrient transport (Nederhoff 2009). Relative humidity also influences the health of the crops: a high relative humidity induces a decrease in transpiration and increases the risk for fungal diseases (Cadenas Tortosa et al. 2003). Wind speed, wind direction, and wind loads play an important role in agrivoltaic installations. Larger agrivoltaic systems can change the wind speed profile. In several studies, plant growth under PV panels was significantly impacted by wind speed, regardless of the height of the ground clearance. On the other hand, crop growth under PV systems can cause differences in wind direction. Wind speed also affects plant evaporation and can increase water demand. In addition, strong winds can cause damage to plants (Mamun et al. 2022) . Agricultural maintenance work can negatively impact the PV power output, increasing the soiling of the PV surface and decreasing the transmittance of the top glass cover (Ketzer et al. 2020; Sekiyama and Nagashima 2019). On the other hand, vegetation below solar collectors might also decrease dust deposition in comparison to a bare soil surface.",
+            "source_ref": "Best Practices Handbook for the Collection and Use of Solar Resource Data, 4th edition (NREL / IEA-PVPS, 2024), p. 221, \u00a75.13 Other Parameters Relevant for Agrivoltaics",
+            "tier": 1,
+            "retrieval_score": 0.35691276531951405,
+            "raw": {
+              "chunk_id": "nrel_best_practices_solar_resource_data_4th_ed_2024::0299",
+              "doc_id": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+              "page_start": 221,
+              "page_end": 221,
+              "section_heading": "5.13 Other Parameters Relevant for Agrivoltaics",
+              "scores": {
+                "dense": 0.7123050093650818,
+                "bm25": 14.39387647783495,
+                "rrf": 0.03252247488101534,
+                "rerank_logit": -0.5887889862060547,
+                "rerank_prob": 0.35691276531951405
+              },
+              "ranks": {
+                "dense": 2,
+                "bm25": 1,
+                "fused": 1,
+                "rerank": 1
+              }
+            }
+          },
+          {
+            "evidence_id": "D2",
+            "type": "doc",
+            "content": "Wind speed, gust, and wind direction are important for the design and performance of solar power plants and electricity grids. Wind speed and direction are often represented by the horizontal components of the wind velocity. The gust is the maximum wind speed during each time interval consistent with the measuring device performance specifications. For many applications, an interval of 3 seconds is adequate (WMO 2018). Wind loads, and in particular wind gusts, must be considered for the design of solar collectors and overhead power transmission and distribution lines. In tracked solar collectors, high wind gusts or speeds during operation might also require moving the collectors to their stowed position to minimize wind load and avoid damage. From a different perspective, cooling effects are strongly related to wind (convection). Cooling increases the efficiency of PV, but decreases that of thermal collectors because of increased thermal losses. For some specialized applications in CSP testing (e.g., convective receiver losses), the three-dimensional wind velocities are also of interest. Wind speed and gust can be measured using anemometers. Cup anemometers and propeller anemometers consist of a rotor whose frequency of rotation corresponds to the wind velocity. Ultrasonic anemometers measure the wind speed, gust, and direction. Many ultrasonic anemometers emit an ultrasonic signal over a constant, short distance and measure the time the signal needs to reach a detector. Using several measurement paths, the wind direction or the three-dimensional wind vector can be derived.",
+            "source_ref": "Best Practices Handbook for the Collection and Use of Solar Resource Data, 4th edition (NREL / IEA-PVPS, 2024), p. 195-196, \u00a75.2 Wind",
+            "tier": 1,
+            "retrieval_score": 0.2232954675527235,
+            "raw": {
+              "chunk_id": "nrel_best_practices_solar_resource_data_4th_ed_2024::0253",
+              "doc_id": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+              "page_start": 195,
+              "page_end": 196,
+              "section_heading": "5.2 Wind",
+              "scores": {
+                "dense": 0.6949859261512756,
+                "bm25": 10.781763260544059,
+                "rrf": 0.030117753623188408,
+                "rerank_logit": -1.2465641498565674,
+                "rerank_prob": 0.2232954675527235
+              },
+              "ranks": {
+                "dense": 9,
+                "bm25": 4,
+                "fused": 2,
+                "rerank": 2
+              }
+            }
+          },
+          {
+            "evidence_id": "D3",
+            "type": "doc",
+            "content": "Figure 9.6 Characteristics of hybrid projects plants deployed in 2023 and 2024 by country 15 20 25 30 35 Capacity factor (%) China Europe Rest of the world United States Solar + BESS Solar + wind Solar + wind + BESS Wind + BESS Capacity total 3 200 400 600 800 1 000 1 200 From the sample analysed, solar + BESS systems typically have the highest LCOE, with capacity factors generally ranging between 18% and 30%. The capacity factor of solar + wind + BESS systems varies widely, which largely depends on the specific mix and share of each technology. For wind + BESS systems, the available data is limited, making it difficult to draw any definitive conclusions. Hybrid systems typically achieve higher capacity factors than standalone solar or wind plants. This performance advantage is gained by leveraging complementary generation profiles and storage capabilities to deliver more consistent, efficient and higher capacity energy output. When combining renewable technologies, hybrid systems can generate power more consistently, minimising periods of low or zero output and making better use of existing grid infrastructure. Storage adds another layer of flexibility, allowing excess energy to be saved and dispatched during times of high demand or low generation. This reduces curtailment and enhances the plant\u2019s ability to provide steady and dispatchable power (Murphy et al., 2023). Figure 9.7 shows the improvement in capacity factor of hybrid systems when compared to the storage and generation capacity ratio. Hybrid projects with a higher storage-to-generation capacity ratio have higher capacity factors. Hybrid systems provide cost-saving advantages, including lower expenses for grid connections, land use, project development (such as feasibility studies), and operations and maintenance (O&M). They can also help reduce overall project financing costs by streamlining infrastructure and improving project efficiency. In hybrid systems, the LCOE for each renewable component is reduced due to shared investment and operational costs \u2013 particularly those related to grid interconnection and infrastructure. This cost efficiency makes hybrid projects more financially attractive compared to standalone systems (SolarPower Europe, 2025). )spb( tnemevorpmi rotcaf yticapaC Figure 9.7 Capacity factor improvement vs. storage-to-generation capacity ratio 0 1 2 3 4 Storage to generation capacity ratio (hour) Solar + wind Solar + BESS Wind + BESS Solar + wind + BESS Notes: BESS = battery energy storage system; bps = basis points.",
+            "source_ref": "Renewable Power Generation Costs in 2024 (IRENA, 2025), p. 186-187, \u00a7EOCL",
+            "tier": 1,
+            "retrieval_score": 0.1837987279202733,
+            "raw": {
+              "chunk_id": "irena_renewable_power_generation_costs_2024::0286",
+              "doc_id": "irena_renewable_power_generation_costs_2024",
+              "page_start": 186,
+              "page_end": 187,
+              "section_heading": "EOCL",
+              "scores": {
+                "bm25": 11.06863360166664,
+                "rrf": 0.015873015873015872,
+                "rerank_logit": -1.4908196926116943,
+                "rerank_prob": 0.1837987279202733
+              },
+              "ranks": {
+                "bm25": 3,
+                "fused": 5,
+                "rerank": 3
+              }
+            }
+          },
+          {
+            "evidence_id": "D4",
+            "type": "doc",
+            "content": "The rate at which dust particles accumulate on the PV surface can be considered the net result of the following three processes [30]: \ud835\udc34\ud835\udc50\ud835\udc50\ud835\udc62\ud835\udc5a\ud835\udc62\ud835\udc59\ud835\udc4e\ud835\udc61\ud835\udc56\ud835\udc5c\ud835\udc5b \ud835\udc5f\ud835\udc4e\ud835\udc61\ud835\udc52 = \ud835\udc37\ud835\udc52\ud835\udc5d\ud835\udc5c\ud835\udc60\ud835\udc56\ud835\udc61\ud835\udc56\ud835\udc5c\ud835\udc5b \ud835\udc5f\ud835\udc4e\ud835\udc61\ud835\udc52 \u2212 \ud835\udc45\ud835\udc52\ud835\udc4f\ud835\udc5c\ud835\udc62\ud835\udc5b\ud835\udc51 \ud835\udc5f\ud835\udc4e\ud835\udc61\ud835\udc52 \u2212 \ud835\udc45\ud835\udc52\ud835\udc60\ud835\udc62\ud835\udc60\ud835\udc5d\ud835\udc52\ud835\udc5b\ud835\udc60\ud835\udc56\ud835\udc5c\ud835\udc5b \ud835\udc5f\ud835\udc4e\ud835\udc61\ud835\udc52 (3) The deposition of particles is mostly controlled by gravity (sedimentation) and turbulence of the airflow (inertial deposition). If wind speed is above approximately 3 m/s, the particle deposition rate can be adequately explained by sedimentation alone. This sedimentation process can be roughly modelled by the Stokes settling velocity in Equation (4: \ud835\udc63 = \ud835\udf1a\ud835\udc512\ud835\udc54/18\u00b5 (4) \ud835\udc46\ud835\udc61\ud835\udc5c\ud835\udc50\ud835\udc58\ud835\udc52\ud835\udc60 Where \u2022 \u03f1: particle density \u2022 d: particle diameter \u2022 g: gravitational acceleration \u2022 \u00b5: dynamic viscosity of air The deposition flux rate for each particle size category is obtained by multiplying that velocity by the airborne concentration of particles of that size. There is no widely used predictive model for the rebound of particles. Theoretically, particles are predicted to rebound from the surface if their kinetic energy on impact exceeds the work of adhesion between the particle and surface. Therefore, the rebound fraction is expected to be greater for large particles, high wind speed, and low humidity. For resuspension (particle removal by wind), three different mechanisms are considered: rolling, sliding and direct lift-off. Typical particle adhesion forces include those listed below in decreasing order of importance: \u2022 Capillary forces for hydrophilic (contact angle = 0\u00b0) and hydrophobic (contact angle > 150\u00b0) glass surface properties; \u2022 Van der Waals forces for a smooth and a rough glass surface; \u2022 Gravity (weight of sphere); \u2022 Electrostatic forces assuming mean particle charging at the Boltzmann equilibrium. In addition, possible detachment modes in case of strong wind (>10m/s or 36 km/h) include: \u2022 Rolling \u2022 Sliding \u2022 Lift off Surprisingly, in comparison with capillary and van der Waals adhesion forces, gravity and electrostatic forces can be omitted. We can also conclude that the sliding and rolling forces increase considerably depending on the particle size. The lifting force is negligible when particles have a diameter less than 50 \u00b5m. Figure 13: a) Schematic illustration and simulation of particle adhesion and removal for a SiO sphere on solar glass. b) Adhesion forces and removal forces (dashed lines) are shown as a function of particle diameter [23].",
+            "source_ref": "Soiling Losses \u2014 Impact on the Performance of Photovoltaic Power Plants (IEA-PVPS T13-21) (IEA PVPS, 2022), p. 28-29, \u00a7Waals, Capillary, Electrostatic, and Gravitational Forces",
+            "tier": 1,
+            "retrieval_score": 0.1123385970847002,
+            "raw": {
+              "chunk_id": "iea_pvps_t13-21_soiling_losses_2022::0031",
+              "doc_id": "iea_pvps_t13-21_soiling_losses_2022",
+              "page_start": 28,
+              "page_end": 29,
+              "section_heading": "Waals, Capillary, Electrostatic, and Gravitational Forces",
+              "scores": {
+                "bm25": 9.424928272566211,
+                "rrf": 0.014285714285714285,
+                "rerank_logit": -2.067072868347168,
+                "rerank_prob": 0.1123385970847002
+              },
+              "ranks": {
+                "bm25": 10,
+                "fused": 17,
+                "rerank": 4
+              }
+            }
+          },
+          {
+            "evidence_id": "D5",
+            "type": "doc",
+            "content": "A detailed assessment of high speed sampling and filtering is presented in SAND2014- 19137, \u201cSampling and Filtering in Photovoltaic System Performance Monitoring.\u201d In this study we investigated how the interplay between complex signals and the way in which they are measured can lead to errors in the data delivered by PV monitoring systems. To assess the signal complexity we acquired data of the most important signal types from a grid-connected PV system and associated weather instruments using a very high sampling rate (2,000 samples per second). In this high-resolution view of the signals we were able to observe various rapid fluctuations and we found explanations for the origins of many of them. The most prominent fluctuations were found to be caused by the active anti-islanding system, which caused periodic changes of AC current and power at intervals equal to 25 line cycles. The effect of this was also seen on the DC voltage and current signals. Figure 6. Frequency spectrum of DC current measurement showing effect of 60 Hz harmonics on the signal. Notice a peak at 35.9 Hz, which is caused by the inverters anti-islanding detection. The signal characteristics we report were observed over relatively short time intervals on a single PV system, which means that they certainly cannot be considered as representative of all systems. But the fact that they were all found on the first system we examined, suggests that signals in other systems are likely also affected, although maybe not for the same reasons and not in the same proportions. Further evidence needs to be gathered from other operating PV systems before more general statements can be made. To explore how measurement errors can arise in PV monitoring systems, we simulated their operation using a wide range of sampling intervals and archive intervals, and using several different filtering options. We saw how the anti-islanding system perturbations dominated the measurement errors in AC power over a specific range of sampling rates, and found that a simple two-pole low-pass filter preceding the analog-to-digital conversion could be tuned to reduce those measurement errors. Furthermore, we showed that the low-pass filter could be tuned to reduce the measurement error at any sampling rate. As PV monitoring systems often have sampling rates that are too low to capture rapid fluctuations in irradiance and power, the addition of a low-pass filter presents itself as a possible solution to obtaining more accurate average values for many signals.",
+            "source_ref": "Increasing Prediction Accuracy \u2014 Final Technical Report (Sandia National Laboratories, 2015), p. 19-20, \u00a7High Frequency Monitoring of PV Systems",
+            "tier": 1,
+            "retrieval_score": 0.10749707230224864,
+            "raw": {
+              "chunk_id": "sandia_increasing_prediction_accuracy_ftr_2015::0021",
+              "doc_id": "sandia_increasing_prediction_accuracy_ftr_2015",
+              "page_start": 19,
+              "page_end": 20,
+              "section_heading": "High Frequency Monitoring of PV Systems",
+              "scores": {
+                "dense": 0.6971211433410645,
+                "rrf": 0.014925373134328358,
+                "rerank_logit": -2.1165661811828613,
+                "rerank_prob": 0.10749707230224864
+              },
+              "ranks": {
+                "dense": 7,
+                "fused": 12,
+                "rerank": 5
+              }
+            }
+          }
+        ],
+        "attempts": [
+          {
+            "draft": {
+              "sentences": [],
+              "insufficient_evidence": true,
+              "premise_contradicted": false,
+              "missing": "The retrieved evidence does not cover why high wind speed reduces PV output by around 30 %.",
+              "error": null,
+              "llm": {
+                "cached": false,
+                "tokens_in": 2507,
+                "tokens_out": 56
+              }
+            },
+            "claims": [],
+            "verdicts": [],
+            "unsupported_share": 0.0,
+            "any_contradicted": false,
+            "passes": false
+          }
+        ],
+        "retried": false,
+        "timings": {
+          "total_s": 3.0633540999842808
+        },
+        "text": ""
+      }
+    }
+  ]
+}

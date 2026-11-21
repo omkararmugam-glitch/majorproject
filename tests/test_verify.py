@@ -155,6 +155,32 @@ def test_empty_insufficient_draft_is_an_a2_abstention_without_retry(monkeypatch)
         calls["n"] += 1
         return Draft(sentences=[], insufficient_evidence=True, missing="EV charger counts in Delhi")
     monkeypatch.setattr(A, "synthesize", fake_synth)
-    ans = A.answer("How many DC fast chargers operate in Delhi?", [])
+    # the synthesis-side A2 path (retrieval gate off)
+    ans = A.answer("How many DC fast chargers operate in Delhi?", [], policy=A.Policy(retrieval_gate=False))
     assert calls["n"] == 1 and not ans.retried
     assert ans.status == "abstained" and ans.abstain_code == "A2_INSUFFICIENT_EVIDENCE"
+    assert ans.abstention["route"] == "synthesis"
+    # with the Phase 5 retrieval gate on, no relevant passage -> A2 BEFORE synthesis: zero LLM calls
+    calls["n"] = 0
+    ans = A.answer("How many DC fast chargers operate in Delhi?", [])
+    assert calls["n"] == 0 and ans.abstain_code == "A2_INSUFFICIENT_EVIDENCE"
+    assert ans.abstention["route"] == "retrieval_gate"
+
+
+def test_premise_rejection_is_split_into_meta_and_a_verifiable_world_claim():
+    # verified whole, the sentence CONTAINS the false premise, so NLI "contradicts" a correct rejection
+    from src.verify.extract_claims import split_rejection
+    draft = SimpleNamespace(sentences=[{
+        "text": "The premise that thin-film technology dominates module production is contradicted by the evidence, "
+                "which states that the market share of thin-film technology is between 2 and 3 percent.",
+        "evidence_ids": ["D2"]}])
+    cl = extract(draft, "Since thin-film technology now dominates module production, why are crystalline modules sold?")
+    assert [c.type for c in cl] == ["META", "NUMERICAL"]
+    assert cl[0].cited == [] and cl[1].cited == ["D2"]
+    assert cl[1].text == "The market share of thin-film technology is between 2 and 3 percent."
+    assert split_rejection("The premise that X holds is not supported, as cooling raises PV efficiency.")[1] == \
+        "Cooling raises PV efficiency."
+    # a bare rejection is a statement about the evidence (META); a world claim with "but" is not split
+    assert extract(SimpleNamespace(sentences=[{"text": "The premise that PV output tracks air temperature is contradicted "
+                                                       "by the evidence.", "evidence_ids": []}]))[0].type == "META"
+    assert split_rejection("The premise is not supported by a universal requirement, but some plants clean daily.") is None

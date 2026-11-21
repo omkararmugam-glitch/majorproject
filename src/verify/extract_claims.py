@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import Optional
 
 from src.evidence import NUMBER_RE
 
@@ -32,8 +33,9 @@ TYPES = ("NUMERICAL", "MECHANISTIC", "DEFINITIONAL", "PROCEDURAL", "META")
 _META = re.compile(r"\b((provided|retrieved|available|supplied|cited) )?(evidence|documents?|passages?|sources?|"
                    r"knowledge base|context)( provided| retrieved| supplied)?\b.{0,60}"
                    r"\b(does not|do not|doesn't|don't|cannot|can't|no information|not (cover|contain|include|address))", re.I)
-# "the premise that X is not supported by the evidence" is also a coverage statement
-_META_NOT_SUPPORTED = re.compile(r"\b(is|are) not (supported|backed|confirmed|established) by the "
+# "the premise that X is not supported / is contradicted by the evidence" is also a statement about the evidence;
+# a rejection is only accepted as A6 when a separate SUPPORTED sentence says what the evidence states
+_META_NOT_SUPPORTED = re.compile(r"\b(is|are) (not (supported|backed|confirmed|established)|contradicted) by the "
                                  r"((retrieved|provided|available|supplied) )?(evidence|documents?|sources?|passages?|"
                                  r"knowledge base)\b", re.I)
 _WORLD_CONTINUATION = re.compile(r"\b(but|however|although|whereas|while|though)\b|;|:", re.I)
@@ -96,10 +98,42 @@ def classify(text: str, question: str = "") -> tuple[str, str]:
     return "DEFINITIONAL", "default"
 
 
+# A premise rejection that also says what the evidence states: "The premise that X is not supported, as Y" /
+# "... is contradicted by the evidence, which states that Y". Verified whole, the sentence CONTAINS the false
+# premise X, so NLI scores it as contradicted and a correct rejection is stripped (observed on dev T7-02 and
+# T7-06, Phase 5 run of 2026-11-22). It is split: the rejection clause is META (about the evidence), and Y is
+# the claim about the world, verified on its own.
+_REJECTION = re.compile(
+    r"^(?P<meta>(?:the |this |that )?(?:premise|assumption|claim|idea|notion|statement|suggestion)\b.{0,200}?"
+    r"\b(?:is|are) (?:not supported|contradicted|incorrect|false|wrong|not correct|not accurate|unsupported)"
+    r"(?: by (?:the )?(?:retrieved |provided |available |supplied )?(?:evidence|documents?|sources?|passages?))?)"
+    r"\s*(?:[,;:]\s*|\s+)(?:as|because|since|which (?:states|shows|indicates|says|reports|notes)(?: that)?|"
+    r"the evidence (?:states|shows|indicates|says)(?: that)?|instead|rather)\s*,?\s+(?P<rest>.{12,})$", re.I)
+
+
+def split_rejection(text: str) -> Optional[tuple[str, str]]:
+    m = _REJECTION.match(text.strip())
+    if not m:
+        return None
+    rest = m.group("rest").strip()
+    meta = m.group("meta").strip().rstrip(",;:") + "."
+    return meta[0].upper() + meta[1:], rest[0].upper() + rest[1:]
+
+
 def extract(draft, question: str = "") -> list[Claim]:
     claims = []
-    for i, s in enumerate(draft.sentences):
-        t, rule = classify(s["text"], question)
-        claims.append(Claim(claim_id=f"C{i + 1}", text=s["text"], cited=list(s.get("evidence_ids", [])), type=t,
-                            numbers=claim_numbers(s["text"], question), classified_by=f"rules:{rule}"))
+    for s in draft.sentences:
+        cited = list(s.get("evidence_ids", []))
+        parts = split_rejection(s["text"])
+        if parts:
+            meta, rest = parts
+            claims.append(Claim(claim_id=f"C{len(claims) + 1}", text=meta, cited=[], type="META",
+                                classified_by="rules:premise_rejection"))
+            texts = [rest]
+        else:
+            texts = [s["text"]]
+        for text in texts:
+            t, rule = classify(text, question)
+            claims.append(Claim(claim_id=f"C{len(claims) + 1}", text=text, cited=cited, type=t,
+                                numbers=claim_numbers(text, question), classified_by=f"rules:{rule}"))
     return claims

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import _bootstrap  # noqa: F401
 
-from src.answer import answer, gather_evidence
+from src.answer import Policy, answer, gather_evidence
 from src.config import CFG
 from src.llm import available
 from src.llm_budget import BudgetExceeded, preflight, run_context
@@ -61,7 +61,7 @@ def main() -> None:
         k = q["answer_key"]
         ev = gather_evidence(q["question"], k.get("tool_call"), k.get("data_query"))
         with run_context(run_id, q["id"]):
-            ans = answer(q["question"], ev)
+            ans = answer(q["question"], ev, Policy.phase4())   # Checkpoint D behaviour (Phase 5 gates off)
         rows.append({"id": q["id"], "type": q["type"], "expected_behaviour": q["expected_behaviour"],
                      "gold_answer_points": q["gold_answer_points"], "answer": ans.to_dict()})
         print(f"{q['id']} -> {ans.status} {ans.abstain_code or ''} | {ans.text[:160]}")

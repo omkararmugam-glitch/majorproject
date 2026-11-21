@@ -264,6 +264,29 @@ class Settings:
     RERANK_BATCH: int = 32                     # >= RETRIEVE_K: all candidate pairs in one forward pass
     RERANK_ALT_MODEL: str = "BAAI/bge-reranker-base"   # larger alternative, evaluated side by side
 
+    # ---- Part B Phase 5: confidence & abstention (src/confidence.py, src/abstain.py, src/premise.py) -----
+    # A6 premise check: NLI over the windows of the DOC evidence most similar to the presupposition (bge).
+    A6_TOP_WINDOWS: int = 6
+    # A2 retrieval gate (doc-only questions: no MODEL / DATA evidence): abstain before synthesis when the best
+    # reranker probability (MiniLM) is below this. Set on the DEV split (2026-11-22): Type 6 max 0.068 (n=10);
+    # answerable doc-only questions min 0.357 (Types 1, 2, 7; n=31). 0.15 sits in the gap (logit -1.73; the
+    # logit midpoint of the gap is -1.6). Model-specific: the reranker's logit scale differs between models.
+    A2_MIN_RERANK_PROB: float = 0.15
+    # A1: hard out-of-domain (no prediction) always abstains. Part A rule: when expected_mae approaches the
+    # prediction the number is uninformative -> abstain at expected_mae / |predicted| >= this. No benchmark
+    # question reaches it (in-domain ratios 0.03-0.10 inside the Gt >= 100 W/m² validity domain).
+    A1_MAE_RATIO_MAX: float = 0.5
+    # A3: a SUPPORTED claim also contradicted (>= VERIFY_CONTRADICTION_THRESHOLD) by a similar window of a
+    # DIFFERENT document -> conflicting sources. Numbers are exempt (figures legitimately differ by context).
+    A3_TOP_WINDOWS: int = 6
+    # Confidence weights (renormalised over the components that apply to a question). See src/confidence.py.
+    CONFIDENCE_WEIGHTS: tuple[tuple[str, float], ...] = (
+        ("verification_pass_rate", 0.25), ("citation_correctness", 0.15), ("retrieval_relevance", 0.20),
+        ("prediction_reliability", 0.15), ("supporting_breadth", 0.10), ("source_quality", 0.10),
+        ("tool_success", 0.05))
+    CONFIDENCE_BUCKETS: tuple[tuple[str, float], ...] = (("High", 0.75), ("Medium", 0.50), ("Low", 0.0))
+    TIER_SCORE: tuple[tuple[int, float], ...] = ((1, 1.0), (2, 0.6), (3, 0.3))
+
     def bounds_by_column(self) -> dict[str, tuple[float, float]]:
         """Physical plausibility bounds keyed by canonical column name (power: the 2010 module's)."""
         return {
