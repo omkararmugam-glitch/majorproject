@@ -81,7 +81,7 @@ def main() -> int:
     from google.genai import types
     cfg = types.GenerateContentConfig(            # the PIPELINE's generation settings
         temperature=0.0, seed=CFG.RANDOM_SEED, max_output_tokens=64,
-        thinking_config=types.ThinkingConfig(thinking_budget=CFG.LLM_THINKING_BUDGET))
+        thinking_config=types.ThinkingConfig(thinking_level=CFG.LLM_THINKING_LEVEL))
     from src.llm_budget import BudgetExceeded, preflight, record_attempt
     try:
         print(f"\n[OK]   budget: {preflight(1 + CFG.LLM_RETRIES, what='check_llm test call', model=model)}")
@@ -106,7 +106,7 @@ def main() -> int:
         print(f"\n[FAIL] test call to {model!r} returned an EMPTY response (thinking tokens "
               f"{getattr(um, 'thoughts_token_count', None)}, output tokens {getattr(um, 'candidates_token_count', None)})")
         return 5
-    print(f"\n[OK]   test call to {model!r} (thinking_budget={CFG.LLM_THINKING_BUDGET}, as in the pipeline)")
+    print(f"\n[OK]   test call to {model!r} (thinking_level={CFG.LLM_THINKING_LEVEL}, as in the pipeline)")
     print(f"       response: {(resp.text or '').strip()!r}")
     print(f"       tokens: prompt {getattr(um, 'prompt_token_count', None)}, output {getattr(um, 'candidates_token_count', None)}, "
           f"thinking {getattr(um, 'thoughts_token_count', None)}, total {getattr(um, 'total_token_count', None)}")

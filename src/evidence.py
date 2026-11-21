@@ -81,7 +81,22 @@ def from_chunk(hit: dict, idx: int) -> Evidence:
 
 
 def from_prediction(r, idx: int, call: dict) -> Evidence:
-    """A Part A ``PredictionResult`` -> MODEL evidence (numbers exactly as returned)."""
+    """A Part A ``PredictionResult`` -> MODEL evidence (numbers exactly as returned).
+
+    The statement names the INPUTS the prediction was made for: without them the LLM cannot link
+    "162.0 W" to the question's "800 W/m²" (observed: it declared the prediction missing)."""
+    import math
+
+    def _fmt(v, unit):
+        return None if v is None or (isinstance(v, float) and math.isnan(v)) else f"{v:g} {unit}"
+    parts = [p for p in (_fmt(r.inputs.gt, "W/m² irradiance"), _fmt(r.inputs.temp_mid_avg, "°C module temperature"),
+                         _fmt(r.inputs.tamb, "°C air temperature"), _fmt(r.inputs.ws, "m/s wind")) if p]
+    cond = "For " + ", ".join(parts) if parts else "For the given inputs"
+    if r.inputs.timestamp is not None:
+        cond += f" at {r.inputs.timestamp}"
+    if r.horizon_minutes and r.mode.value == "forecast":
+        cond += f" (forecast {r.horizon_minutes} min ahead of that origin)"
+    cond += ": "
     if r.predicted_pmax is None:
         stmt = (f"The model returned NO prediction (in_domain={r.in_domain}; reasons: "
                 f"{', '.join(x.value for x in r.ood_reasons)}).")
@@ -106,7 +121,7 @@ def from_prediction(r, idx: int, call: dict) -> Evidence:
                       "wind_speed": r.inputs.ws, "timestamp": str(r.inputs.timestamp) if r.inputs.timestamp else None},
            "notes": list(r.notes), "used_fallback": r.used_fallback, "mode": r.mode.value,
            "horizon_minutes": r.horizon_minutes}
-    return Evidence(evidence_id=f"M{idx}", type=EvidenceType.MODEL, content=stmt,
+    return Evidence(evidence_id=f"M{idx}", type=EvidenceType.MODEL, content=cond + stmt,
                     source_ref=f"{r.model_name} v{r.model_version} ({r.mode.value})", raw=raw)
 
 

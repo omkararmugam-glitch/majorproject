@@ -26,7 +26,7 @@ RULES (all mandatory):
 2. Every sentence must cite the id(s) of the evidence that supports it. A sentence you cannot support must not be written.
 3. NUMBERS ARE QUOTED, NEVER COMPUTED. You may reproduce a number exactly as it is written in any evidence item (doc, model, data or tool), attributed to the same quantity and subject the evidence attributes it to. You must never perform arithmetic, unit conversion, rounding, interpolation or any other derivation: no sums, differences, ratios, percentages, averages, re-roundings or converted units of your own.
 4. If the evidence does not cover the question (or part of it), say so plainly, e.g. "The retrieved evidence does not cover X." Prefer this over filling a gap. Set "insufficient_evidence" to true when the question cannot be answered from the evidence.
-5. If the question presupposes something the evidence contradicts, say that the premise is not supported, state what the evidence actually says, and set "premise_contradicted" to true.
+5. If the question presupposes something the evidence contradicts, say that the premise is not supported AND add at least one sentence stating what the evidence actually says, citing that evidence; set "premise_contradicted" to true. A rejection without the contradicting evidence is incomplete.
 6. If a model item says it returned NO prediction, do not give a number; explain why from that item.
 7. Be concise: at most 6 sentences. Plain language."""
 

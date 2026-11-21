@@ -6,6 +6,8 @@
 * ``preflight(n)`` raises ``BudgetExceeded`` BEFORE a run starts if its worst-case number of new calls
   would exceed what is left today — a run fails before burning quota, not halfway through.
 * ``generate`` additionally refuses any single call once the budget is reached (defence in depth).
+* ``record_attempt`` first waits until ``CFG.LLM_MIN_INTERVAL_S`` has passed since the previous attempt
+  (timestamp persisted in the budget file, so the spacing holds across processes).
 * ``run_context(run_id, question_id)`` tags every logged call, so calls and tokens per question
   (the primary efficiency metrics) can be computed from ``CFG.LLM_CALL_LOG``.
 
@@ -48,8 +50,24 @@ def remaining(model: Optional[str] = None) -> int:
     return max(0, CFG.LLM_DAILY_CALL_LIMIT - calls_today(model))
 
 
+def wait_for_slot() -> float:
+    """Sleep until ``CFG.LLM_MIN_INTERVAL_S`` has passed since the previous API attempt (any process).
+    Returns the seconds slept."""
+    import time
+    last = float(_load().get("_last_attempt_epoch", 0.0))
+    gap = last + CFG.LLM_MIN_INTERVAL_S - time.time()
+    if gap > 0:
+        time.sleep(gap)
+        return gap
+    return 0.0
+
+
 def record_attempt(model: Optional[str] = None) -> int:
+    """Wait for the minimum interval, then count one API attempt (call immediately before the request)."""
+    import time
+    wait_for_slot()
     data = _load()
+    data["_last_attempt_epoch"] = time.time()
     day = data.setdefault(quota_day(), {})
     m = model or CFG.LLM_MODEL
     day[m] = int(day.get(m, 0)) + 1

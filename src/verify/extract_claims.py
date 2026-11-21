@@ -32,6 +32,10 @@ TYPES = ("NUMERICAL", "MECHANISTIC", "DEFINITIONAL", "PROCEDURAL", "META")
 _META = re.compile(r"\b((provided|retrieved|available|supplied|cited) )?(evidence|documents?|passages?|sources?|"
                    r"knowledge base|context)( provided| retrieved| supplied)?\b.{0,60}"
                    r"\b(does not|do not|doesn't|don't|cannot|can't|no information|not (cover|contain|include|address))", re.I)
+# "the premise that X is not supported by the evidence" is also a coverage statement
+_META_NOT_SUPPORTED = re.compile(r"\b(is|are) not (supported|backed|confirmed|established) by the "
+                                 r"((retrieved|provided|available|supplied) )?(evidence|documents?|sources?|passages?|"
+                                 r"knowledge base)\b", re.I)
 _WORLD_CONTINUATION = re.compile(r"\b(but|however|although|whereas|while|though)\b|;|:", re.I)
 # affirmative evidential verb = a claim about the world in disguise; "does not state" is NOT affirmative
 _EVIDENTIAL = re.compile(r"(?<!not )(?<!n't )\b(suggests?|shows?|indicates?|confirms?|demonstrates?|states?|"
@@ -70,17 +74,18 @@ def claim_numbers(text: str, question: str = "") -> list[str]:
     return out
 
 
-def is_meta(text: str) -> bool:
-    """True only for a pure statement about the evidence set's coverage."""
-    return (bool(_META.search(text)) and not NUMBER_RE.search(text) and not _WORLD_CONTINUATION.search(text)
-            and not _EVIDENTIAL.search(text))
+def is_meta(text: str, question: str = "") -> bool:
+    """True only for a pure statement about the evidence set's coverage. Numbers echoed from the question
+    (e.g. a premise's "30 %") do not disqualify it; any other number does."""
+    return (bool(_META.search(text) or _META_NOT_SUPPORTED.search(text)) and not claim_numbers(text, question)
+            and not _WORLD_CONTINUATION.search(text) and not _EVIDENTIAL.search(text))
 
 
 def classify(text: str, question: str = "") -> tuple[str, str]:
     """Local rule-based type and the rule that fired."""
     if claim_numbers(text, question):
         return "NUMERICAL", "digit"
-    if is_meta(text):
+    if is_meta(text, question):
         return "META", "meta_coverage"
     if _PROC.search(text) or _IMPERATIVE.search(text):
         return "PROCEDURAL", "procedural"

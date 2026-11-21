@@ -11,7 +11,7 @@ def L(monkeypatch, tmp_path):
     import src.llm_budget as B
     cfg = dataclasses.replace(llm.CFG, LLM_CACHE_DIR=tmp_path / "cache", LLM_CALL_LOG=tmp_path / "calls.jsonl",
                               LLM_BUDGET_FILE=tmp_path / "budget.json", LLM_DAILY_CALL_LIMIT=3, LLM_RETRIES=1,
-                              LLM_RETRY_BACKOFF_S=0.0)
+                              LLM_RETRY_BACKOFF_S=0.0, LLM_MIN_INTERVAL_S=0.0)
     monkeypatch.setattr(llm, "CFG", cfg)
     monkeypatch.setattr(B, "CFG", cfg)
     return llm, B, tmp_path
@@ -74,3 +74,15 @@ def test_per_day_quota_error_is_not_retried_but_transient_error_is(L, monkeypatc
     monkeypatch.setattr(llm, "_client", lambda: client2)
     r2 = llm.generate("b", purpose="t")
     assert r2.ok and calls2["n"] == 2 and B.calls_today() == 3                         # 1 + 2 attempts counted
+
+
+def test_minimum_interval_spaces_attempts(L, monkeypatch):
+    import dataclasses
+    import time
+    llm, B, _ = L
+    monkeypatch.setattr(B, "CFG", dataclasses.replace(B.CFG, LLM_MIN_INTERVAL_S=0.3))
+    t0 = time.perf_counter()
+    B.record_attempt()
+    B.record_attempt()
+    B.record_attempt()
+    assert time.perf_counter() - t0 >= 0.6 - 0.02          # two enforced gaps of 0.3 s

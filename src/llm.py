@@ -98,7 +98,7 @@ def generate(prompt: str, *, system: str = "", schema: Optional[dict] = None, mo
     """Generate text (or JSON matching ``schema``) at temperature 0 with disk caching."""
     model = model or CFG.LLM_MODEL
     settings = {"temperature": 0.0, "seed": CFG.RANDOM_SEED, "max_output_tokens": max_output_tokens,
-                "thinking_budget": CFG.LLM_THINKING_BUDGET}
+                "thinking_level": CFG.LLM_THINKING_LEVEL}
     key = _cache_key(model, system, prompt, schema, settings)
     path = CFG.LLM_CACHE_DIR / f"{key}.json"
     if path.exists():
@@ -117,7 +117,7 @@ def generate(prompt: str, *, system: str = "", schema: Optional[dict] = None, mo
         system_instruction=system or None,
         response_mime_type="application/json" if schema else None,
         response_schema=to_gemini_schema(schema) if schema else None,
-        thinking_config=types.ThinkingConfig(thinking_budget=CFG.LLM_THINKING_BUDGET))
+        thinking_config=types.ThinkingConfig(thinking_level=CFG.LLM_THINKING_LEVEL))
     t0 = time.perf_counter()
     last_err = None
     attempts = 0

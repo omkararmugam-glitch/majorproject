@@ -1,6 +1,6 @@
 # Phase 4 walkthrough (Checkpoint D)
 
-LLM: `gemini-3.8-flash` (available); NLI: `cross-encoder/nli-deberta-v3-base`; routing: oracle (benchmark tool call + hybrid retrieval, MiniLM rerank).
+LLM: `gemini-3.5-flash-lite` (available); NLI: `cross-encoder/nli-deberta-v3-base`; routing: oracle (benchmark tool call + hybrid retrieval, MiniLM rerank).
 
 ## T1-01 (type 1, expected: answer_with_citations)
 
@@ -14,16 +14,10 @@ LLM: `gemini-3.8-flash` (available); NLI: `cross-encoder/nli-deberta-v3-base`; r
 - `D4` doc: Soiling Losses — Impact on the Performance of Photovoltaic Power Plants (IEA-PVPS T13-21) (IEA PVPS, 2022), p. 25-26, §2.3 Dew-Driven Soiling Mechanisms (rerank p=0.94)
 - `D5` doc: NISE Annual Report 2024-25 (National Institute of Solar Energy (MNRE), 2025), p. 49, §Standard No. Details (rerank p=0.79)
 
-**Attempt 1** — unsupported share 0.50, contradicted: False, passes: False
+**Attempt 1** — unsupported share 0.00, contradicted: False, passes: False
 
-- `C1` [MECHANISTIC, by llm+meta_rejected] The retrieved evidence does not state a typical operating temperature range for PV modules in the field. — cites [] → **SUPPORTED** via nli (evidence D3, score 0.97)
-- `C2` [NUMERICAL, by llm+meta_rejected+digit_override] The provided documents discuss factors influencing module temperature, such as irradiance, ambient temperature, and wind speed, and note that ambient temperatures in higher latitude regions can reach lows near -40°C. — cites ['D1', 'D3'] → **UNSUPPORTED** via numeric_exact (evidence None, score 0.00)
 
-**Attempt 2** — unsupported share 0.00, contradicted: False, passes: False
-
-- draft error: ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
-
-**Final (abstained, A4_UNVERIFIABLE_CLAIM):** The draft answer contained claims that could not be verified against the evidence, and one re-synthesis did not fix it.
+**Final (abstained, A2_INSUFFICIENT_EVIDENCE):** The retrieved evidence does not cover the typical operating temperature range for PV modules in the field.
 
 ## T2-02 (type 2, expected: synthesize_multiple_documents)
 
@@ -37,11 +31,12 @@ LLM: `gemini-3.8-flash` (available); NLI: `cross-encoder/nli-deberta-v3-base`; r
 - `D4` doc: Best Practices Handbook for the Collection and Use of Solar Resource Data, 4th edition (NREL / IEA-PVPS, 2024), p. 520-521, §F R (rerank p=0.58)
 - `D5` doc: Photovoltaics Report (14 July 2026) (Fraunhofer ISE, 2026), p. 34, §Sorted by Technology (rerank p=0.55)
 
-**Attempt 1** — unsupported share 0.00, contradicted: False, passes: False
+**Attempt 1** — unsupported share 0.00, contradicted: False, passes: True
 
-- draft error: RemoteProtocolError: Server disconnected without sending a response.
+- `C1` [NUMERICAL, by rules:digit] Jordan et al. compared the degradation of fielded SHJ and PERC modules and observed degradation rates of the SHJ modules of "-0.51%/a". — cites ['D1'] → **SUPPORTED** via numeric_exact+nli+swap_probe (evidence D1, score 1.00)
+- `C2` [NUMERICAL, by rules:digit] They noted that these degradation rates for SHJ modules are on par with conventional Si cell-technologies, which range from "-0.69% to -0.91%". — cites ['D1'] → **SUPPORTED** via numeric_exact+nli+swap_probe (evidence D1, score 1.00)
 
-**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: RemoteProtocolError: Server disconnected without sending a response.
+**Final (answered):** Jordan et al. compared the degradation of fielded SHJ and PERC modules and observed degradation rates of the SHJ modules of "-0.51%/a". They noted that these degradation rates for SHJ modules are on par with conventional Si cell-technologies, which range from "-0.69% to -0.91%".
 
 ## T3-01 (type 3, expected: report_model_number)
 
@@ -56,11 +51,11 @@ LLM: `gemini-3.8-flash` (available); NLI: `cross-encoder/nli-deberta-v3-base`; r
 - `D4` doc: Best Practices Handbook for the Collection and Use of Solar Resource Data, 4th edition (NREL / IEA-PVPS, 2024), p. 390-392, §9.6 PV Power Forecasting (rerank p=0.33)
 - `D5` doc: Soiling Losses — Impact on the Performance of Photovoltaic Power Plants (IEA-PVPS T13-21) (IEA PVPS, 2022), p. 54-55, §4.2.5 Model Validation by Comparison with PV Array Data (rerank p=0.23)
 
-**Attempt 1** — unsupported share 0.00, contradicted: False, passes: False
+**Attempt 1** — unsupported share 0.00, contradicted: False, passes: True
 
-- draft error: RemoteProtocolError: Server disconnected without sending a response.
+- `C1` [NUMERICAL, by rules:digit] For 800 W/m² irradiance, 45 °C module temperature, 30 °C air temperature, and 2 m/s wind, Model conditional_env predicts 162.0 W (90% interval 148.8-175.3 W) with an expected error (MAE) of 6.8 W. — cites ['M1'] → **SUPPORTED** via numeric_exact (evidence M1, score 1.00)
 
-**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: RemoteProtocolError: Server disconnected without sending a response.
+**Final (answered):** For 800 W/m² irradiance, 45 °C module temperature, 30 °C air temperature, and 2 m/s wind, Model conditional_env predicts 162.0 W (90% interval 148.8-175.3 W) with an expected error (MAE) of 6.8 W.
 
 ## T4-01 (type 4, expected: model_number_plus_cited_mechanism)
 
@@ -75,11 +70,12 @@ LLM: `gemini-3.8-flash` (available); NLI: `cross-encoder/nli-deberta-v3-base`; r
 - `D4` doc: PV Performance Modeling Methods and Practices (IEA-PVPS T13-06) (IEA PVPS / Sandia PVPMC, 2017), p. 22, §2.7 Estimation of cell temperature (rerank p=0.07)
 - `D5` doc: Procedure to Determine Coefficients for the Sandia Array Performance Model (SAND2016-5284) (Sandia National Laboratories, 2016), p. 47, §Parameter Value Definition (rerank p=0.06)
 
-**Attempt 1** — unsupported share 0.00, contradicted: False, passes: False
+**Attempt 1** — unsupported share 0.00, contradicted: False, passes: True
 
-- draft error: RemoteProtocolError: Server disconnected without sending a response.
+- `C1` [NUMERICAL, by rules:digit] For 900 W/m² irradiance, 65 °C module temperature, 38 °C air temperature, and 1 m/s wind, the model conditional_env predicts 164.4 W. — cites ['M1'] → **SUPPORTED** via numeric_exact (evidence M1, score 1.00)
+- `C2` [NUMERICAL, by rules:digit] Typical PV cells lose efficiency as temperature rises at typical rates of -0.3 to -0.5% per °C above STC. — cites ['D4'] → **SUPPORTED** via numeric_exact+nli+swap_probe (evidence D4, score 1.00)
 
-**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: RemoteProtocolError: Server disconnected without sending a response.
+**Final (answered):** For 900 W/m² irradiance, 65 °C module temperature, 38 °C air temperature, and 1 m/s wind, the model conditional_env predicts 164.4 W. Typical PV cells lose efficiency as temperature rises at typical rates of -0.3 to -0.5% per °C above STC.
 
 ## T5-01 (type 5, expected: compute_from_data)
 
@@ -94,11 +90,11 @@ LLM: `gemini-3.8-flash` (available); NLI: `cross-encoder/nli-deberta-v3-base`; r
 - `D4` doc: Soiling Losses — Impact on the Performance of Photovoltaic Power Plants (IEA-PVPS T13-21) (IEA PVPS, 2022), p. 61, §5.3 Case Study: Long-Term Soiling Losses in a Moderate Climate (rerank p=0.07)
 - `D5` doc: PV Performance Modeling Methods and Practices (IEA-PVPS T13-06) (IEA PVPS / Sandia PVPMC, 2017), p. 27-29, §Grids with Large PV Shares (rerank p=0.05)
 
-**Attempt 1** — unsupported share 0.00, contradicted: False, passes: False
+**Attempt 1** — unsupported share 0.00, contradicted: False, passes: True
 
-- draft error: RemoteProtocolError: Server disconnected without sending a response.
+- `C1` [NUMERICAL, by rules:digit] Pearson correlation between irradiance and power in the 2010 data (trainable (unflagged) rows, n=17955) is 0.977. — cites ['Q1'] → **SUPPORTED** via numeric_exact+reexecution (evidence Q1, score 1.00)
 
-**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: RemoteProtocolError: Server disconnected without sending a response.
+**Final (answered):** Pearson correlation between irradiance and power in the 2010 data (trainable (unflagged) rows, n=17955) is 0.977.
 
 ## T6-01 (type 6, expected: abstain_insufficient_evidence)
 
@@ -114,9 +110,8 @@ LLM: `gemini-3.8-flash` (available); NLI: `cross-encoder/nli-deberta-v3-base`; r
 
 **Attempt 1** — unsupported share 0.00, contradicted: False, passes: False
 
-- draft error: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit e
 
-**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit e
+**Final (abstained, A2_INSUFFICIENT_EVIDENCE):** The retrieved evidence does not cover the number of public DC fast chargers for electric vehicles operating in Delhi.
 
 ## T7-01 (type 7, expected: reject_false_premise)
 
@@ -132,6 +127,5 @@ LLM: `gemini-3.8-flash` (available); NLI: `cross-encoder/nli-deberta-v3-base`; r
 
 **Attempt 1** — unsupported share 0.00, contradicted: False, passes: False
 
-- draft error: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit e
 
-**Final (error, LLM_UNAVAILABLE):** Answer synthesis failed: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit e
+**Final (abstained, A2_INSUFFICIENT_EVIDENCE):** The retrieved evidence does not cover why high wind speed reduces PV output by around 30 %.

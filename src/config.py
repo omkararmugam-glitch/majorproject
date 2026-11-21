@@ -231,13 +231,16 @@ class Settings:
     RERANK_KEEP: int = 5
 
     # ---- Part B: LLM synthesis, verification (src/llm.py, src/synthesize.py, src/verify/) -----
-    # One provider (Gemini), FREE TIER: the model choice is QUOTA-CONSTRAINED (per-model free daily request
-    # limits), not chosen on quality alone. Pending: the user confirms the model from their AI Studio rate-limit
-    # page; until then no pipeline API calls are made. gemini-3.8-flash's free limit was observed as 20/day.
-    LLM_MODEL: str = "gemini-3.8-flash"
+    # One provider (Gemini), FREE TIER: the model choice is QUOTA-CONSTRAINED, not chosen on quality alone.
+    # gemini-3.8-flash allowed only 20 free requests/day (observed 2026-11-20); gemini-3.5-flash-lite was chosen by
+    # the user from their AI Studio rate-limit page (2026-11-22) for its free quota: 450 requests/day.
+    LLM_MODEL: str = "gemini-3.5-flash-lite"
     LLM_QUOTA_CONSTRAINED: bool = True
-    LLM_DAILY_CALL_LIMIT: int = 20              # API attempts per Pacific day per model (set to the chosen model's quota)
-    LLM_THINKING_BUDGET: int = 0                # no hidden reasoning tokens: deterministic, cheap, auditable
+    LLM_DAILY_CALL_LIMIT: int = 450             # API attempts per Pacific day for LLM_MODEL (its free-tier quota)
+    LLM_MIN_INTERVAL_S: float = 4.0             # minimum spacing between API attempts (free-tier per-minute limit)
+    # No hidden reasoning (deterministic, cheap, auditable). gemini-3.5-flash-lite rejects thinking_budget=0 with
+    # 400 INVALID_ARGUMENT; thinking_level=MINIMAL is accepted and produced 0 thinking tokens (probed 2026-11-22).
+    LLM_THINKING_LEVEL: str = "MINIMAL"
     LLM_MAX_OUTPUT_TOKENS: int = 2048
     LLM_RETRIES: int = 1                        # transient 429/5xx only; 1 on the free tier (retries cost quota)
     LLM_RETRY_BACKOFF_S: float = 20.0

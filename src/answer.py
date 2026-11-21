@@ -124,6 +124,15 @@ def answer(question: str, evidence: list[Evidence]) -> Answer:
         ans.abstain_reason = f"Answer synthesis failed: {draft.error}"
         ans.timings["total_s"] = time.perf_counter() - t0
         return ans
+    if draft.insufficient_evidence and all(v.verdict == EXEMPT for v in verdicts):
+        # the draft says the evidence does not cover the question and makes no world claim: that is an A2
+        # abstention, not a failed draft — no re-synthesis
+        ans.status, ans.abstain_code = "abstained", "A2_INSUFFICIENT_EVIDENCE"
+        ans.abstain_reason = draft.missing or "The evidence does not cover the question."
+        ans.final_sentences = [{"text": c.text, "evidence_ids": c.cited, "type": c.type, "verdict": EXEMPT,
+                                "supported_by": None} for c in claims]
+        ans.timings["total_s"] = time.perf_counter() - t0
+        return ans
     if not att.passes:
         ans.retried = True
         draft, claims, verdicts, att = _attempt(question, evidence, _feedback(verdicts))

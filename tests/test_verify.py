@@ -135,3 +135,26 @@ def test_llm_failure_on_retry_is_an_error_not_an_abstention(monkeypatch):
     ans = A.answer("What power?", [m])
     assert ans.retried and ans.status == "error" and ans.abstain_code == "LLM_UNAVAILABLE"
     assert ans.final_sentences == []
+
+
+def test_premise_rejection_wording_and_echoed_numbers_are_meta():
+    from src.verify.extract_claims import classify
+    q = "Why does high wind speed reduce PV output by around 30 %?"
+    assert classify("The provided evidence does not state that high wind speed reduces PV output by around 30 %.", q)[0] == "META"
+    assert classify("The premise that high wind speed reduces PV output by around 30 % is not supported by the evidence.", q)[0] == "META"
+    assert classify("Wind reduces output by 12 %.", q)[0] == "NUMERICAL"             # a NEW number is still a claim
+    assert classify("Cooling effects are strongly related to wind, and cooling increases PV efficiency.", q)[0] == "MECHANISTIC"
+
+
+def test_empty_insufficient_draft_is_an_a2_abstention_without_retry(monkeypatch):
+    import src.answer as A
+    from src.synthesize import Draft
+    calls = {"n": 0}
+
+    def fake_synth(question, evidence, feedback=""):
+        calls["n"] += 1
+        return Draft(sentences=[], insufficient_evidence=True, missing="EV charger counts in Delhi")
+    monkeypatch.setattr(A, "synthesize", fake_synth)
+    ans = A.answer("How many DC fast chargers operate in Delhi?", [])
+    assert calls["n"] == 1 and not ans.retried
+    assert ans.status == "abstained" and ans.abstain_code == "A2_INSUFFICIENT_EVIDENCE"
