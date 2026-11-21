@@ -19,6 +19,7 @@ import _bootstrap  # noqa: F401
 from src.answer import answer, gather_evidence
 from src.config import CFG
 from src.llm import available
+from src.llm_budget import BudgetExceeded, preflight, run_context
 from src.utils.io import save_json
 
 BENCH = Path(__file__).resolve().parents[1] / "data" / "benchmark" / "benchmark.json"
@@ -45,11 +46,22 @@ def main() -> None:
     ap.add_argument("--ids", nargs="*")
     a = ap.parse_args()
     bench = json.loads(BENCH.read_text(encoding="utf-8"))
+    qs = pick(bench["questions"], a.ids)
+    # worst case per question: 2 synthesis calls (draft + one re-synthesis) x (1 + retries) attempts each;
+    # claim typing is local (0 calls). Refuse BEFORE starting if today's remaining budget cannot cover it.
+    worst = len(qs) * 2 * (1 + CFG.LLM_RETRIES)
+    try:
+        status = preflight(worst, what=f"walkthrough of {len(qs)} questions")
+    except BudgetExceeded as exc:
+        raise SystemExit(f"REFUSED: {exc}")
+    print(f"budget: {status}")
+    run_id = "phase4_walkthrough"
     rows = []
-    for q in pick(bench["questions"], a.ids):
+    for q in qs:
         k = q["answer_key"]
         ev = gather_evidence(q["question"], k.get("tool_call"), k.get("data_query"))
-        ans = answer(q["question"], ev)
+        with run_context(run_id, q["id"]):
+            ans = answer(q["question"], ev)
         rows.append({"id": q["id"], "type": q["type"], "expected_behaviour": q["expected_behaviour"],
                      "gold_answer_points": q["gold_answer_points"], "answer": ans.to_dict()})
         print(f"{q['id']} -> {ans.status} {ans.abstain_code or ''} | {ans.text[:160]}")

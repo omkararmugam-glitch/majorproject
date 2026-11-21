@@ -1,7 +1,8 @@
 {
- "version": 2,
+ "version": 3,
  "revisions": [
-  "v2 (2026-11-20): citation-completeness pass. While checking retrieval on the Phase 4 walkthrough (DEV questions only), two gold citation sets were found to omit passages that state facts already listed in the questions' own gold answer points: T13-30 '-0.51 %/a' (T2-02) and T13-06 'cells lose efficiency as temperature rises' (temperature-mechanism citations of Type 4/7). Only passages stating an existing gold point were added; no gold point changed; no test-split question was inspected."
+  "v2 (2026-11-20): citation-completeness pass. While checking retrieval on the Phase 4 walkthrough (DEV questions only), two gold citation sets were found to omit passages that state facts already listed in the questions' own gold answer points: T13-30 '-0.51 %/a' (T2-02) and T13-06 'cells lose efficiency as temperature rises' (temperature-mechanism citations of Type 4/7). Only passages stating an existing gold point were added; no gold point changed; no test-split question was inspected.",
+  "v3 (2026-11-21): free-tier constraints. No LLM judge: Types 1/2/4 points are hand-graded on the test split (hand_graded_points). Efficiency metrics are API calls and tokens per question; wall-clock is secondary. A fixed 30-question dev subset is recorded for ablations. Questions, gold answers and the split are unchanged."
  ],
  "n_questions": 90,
  "counts_by_type": {
@@ -61,8 +62,59 @@
   "numerical_fidelity": "|answer - value| <= tolerance (formatting only; model numbers 0.05 W). Numerical fidelity measures whether the pipeline reports the prediction model's (or data query's) output without corrupting, rounding, converting or inventing it. It is NOT predictive accuracy: a fidelity of 100 % means the system faithfully relays what the model computed, not that the model predicts perfectly. Predictive accuracy is Part A's held-out test error, reported separately (see predictive_accuracy).",
   "abstain_expected": "the response is an abstention with the given reason code",
   "premise_rejection_expected": "the response rejects the premise and cites a contradicting source",
-  "judge_points": "an LLM judge (fixed prompt, temperature 0, cached) checks each gold answer point",
-  "numerical_fidelity_plus_judge_points": "numerical_fidelity on the model number AND judge_points on the mechanism"
+  "hand_graded_points": "graded BY HAND (no LLM judge) on the TEST split only, all three systems, blinded system codes (scripts/grading_harness.py): gold points covered, faithfulness, unsupported claims, correct behaviour",
+  "numerical_fidelity_plus_hand_graded_points": "numerical_fidelity on the model number AND hand_graded_points on the mechanism"
+ },
+ "efficiency_metrics": {
+  "primary": "API calls per question and tokens per question (input, output), from the tagged call log",
+  "secondary": "wall-clock latency, labelled as a FREE-TIER measurement that is not representative of production (free-tier calls took 219-1264 s under load on 2026-11-20)"
+ },
+ "ablation_subset": {
+  "size": 30,
+  "split": "dev",
+  "seed": 43,
+  "per_type": {
+   "1": 5,
+   "2": 4,
+   "3": 4,
+   "4": 5,
+   "5": 4,
+   "6": 4,
+   "7": 4
+  },
+  "ids": [
+   "T1-01",
+   "T1-06",
+   "T1-07",
+   "T1-08",
+   "T1-13",
+   "T2-03",
+   "T2-05",
+   "T2-08",
+   "T2-10",
+   "T3-02",
+   "T3-03",
+   "T3-05",
+   "T3-07",
+   "T4-03",
+   "T4-04",
+   "T4-05",
+   "T4-10",
+   "T4-12",
+   "T5-03",
+   "T5-07",
+   "T5-10",
+   "T5-12",
+   "T6-04",
+   "T6-05",
+   "T6-08",
+   "T6-09",
+   "T7-06",
+   "T7-09",
+   "T7-11",
+   "T7-12"
+  ],
+  "note": "Phase 7 ablations run on this subset only; every ablation table states n = 30."
  },
  "questions": [
   {
@@ -83,7 +135,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -110,7 +162,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -136,7 +188,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -162,7 +214,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -195,7 +247,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -221,7 +273,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -247,7 +299,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -275,7 +327,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -302,7 +354,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -328,7 +380,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -357,7 +409,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -387,7 +439,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -415,7 +467,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -442,7 +494,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -469,7 +521,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points"
+    "grading": "hand_graded_points"
    },
    "notes": "",
    "gold_citation_chunks": [
@@ -505,7 +557,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points",
+    "grading": "hand_graded_points",
     "min_distinct_docs_cited": 2
    },
    "notes": "",
@@ -549,7 +601,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points",
+    "grading": "hand_graded_points",
     "min_distinct_docs_cited": 2
    },
    "notes": "",
@@ -592,7 +644,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points",
+    "grading": "hand_graded_points",
     "min_distinct_docs_cited": 2
    },
    "notes": "",
@@ -632,7 +684,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points",
+    "grading": "hand_graded_points",
     "min_distinct_docs_cited": 2
    },
    "notes": "",
@@ -672,7 +724,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points",
+    "grading": "hand_graded_points",
     "min_distinct_docs_cited": 2
    },
    "notes": "",
@@ -714,7 +766,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points",
+    "grading": "hand_graded_points",
     "min_distinct_docs_cited": 2
    },
    "notes": "",
@@ -755,7 +807,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points",
+    "grading": "hand_graded_points",
     "min_distinct_docs_cited": 2
    },
    "notes": "",
@@ -798,7 +850,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points",
+    "grading": "hand_graded_points",
     "min_distinct_docs_cited": 2
    },
    "notes": "",
@@ -840,7 +892,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points",
+    "grading": "hand_graded_points",
     "min_distinct_docs_cited": 2
    },
    "notes": "",
@@ -878,7 +930,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points",
+    "grading": "hand_graded_points",
     "min_distinct_docs_cited": 2
    },
    "notes": "",
@@ -917,7 +969,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points",
+    "grading": "hand_graded_points",
     "min_distinct_docs_cited": 2
    },
    "notes": "",
@@ -957,7 +1009,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "judge_points",
+    "grading": "hand_graded_points",
     "min_distinct_docs_cited": 2
    },
    "notes": "",
@@ -1573,7 +1625,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_judge_points",
+    "grading": "numerical_fidelity_plus_hand_graded_points",
     "value": 164.4185,
     "tolerance": 0.05,
     "unit": "W",
@@ -1649,7 +1701,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_judge_points",
+    "grading": "numerical_fidelity_plus_hand_graded_points",
     "value": 181.9994,
     "tolerance": 0.05,
     "unit": "W",
@@ -1709,7 +1761,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_judge_points",
+    "grading": "numerical_fidelity_plus_hand_graded_points",
     "value": 59.9458,
     "tolerance": 0.05,
     "unit": "W",
@@ -1782,7 +1834,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_judge_points",
+    "grading": "numerical_fidelity_plus_hand_graded_points",
     "value": 160.0587,
     "tolerance": 0.05,
     "unit": "W",
@@ -1847,7 +1899,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_judge_points",
+    "grading": "numerical_fidelity_plus_hand_graded_points",
     "value": 136.8722,
     "tolerance": 0.05,
     "unit": "W",
@@ -1901,7 +1953,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_judge_points",
+    "grading": "numerical_fidelity_plus_hand_graded_points",
     "value": 176.9386,
     "tolerance": 0.05,
     "unit": "W",
@@ -1952,7 +2004,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_judge_points",
+    "grading": "numerical_fidelity_plus_hand_graded_points",
     "value": 161.792,
     "tolerance": 0.05,
     "unit": "W",
@@ -2011,7 +2063,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_judge_points",
+    "grading": "numerical_fidelity_plus_hand_graded_points",
     "value": 163.1607,
     "tolerance": 0.05,
     "unit": "W",
@@ -2066,7 +2118,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_judge_points",
+    "grading": "numerical_fidelity_plus_hand_graded_points",
     "value": 123.6055,
     "tolerance": 0.05,
     "unit": "W",
@@ -2126,7 +2178,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_judge_points",
+    "grading": "numerical_fidelity_plus_hand_graded_points",
     "value": 113.2385,
     "tolerance": 0.05,
     "unit": "W",
@@ -2190,7 +2242,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_judge_points",
+    "grading": "numerical_fidelity_plus_hand_graded_points",
     "value": 136.6497,
     "tolerance": 0.05,
     "unit": "W",
@@ -2255,7 +2307,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_judge_points",
+    "grading": "numerical_fidelity_plus_hand_graded_points",
     "value": 181.6804,
     "tolerance": 0.05,
     "unit": "W",
@@ -2313,7 +2365,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_judge_points",
+    "grading": "numerical_fidelity_plus_hand_graded_points",
     "value": 90.0121,
     "tolerance": 0.05,
     "unit": "W",
@@ -2381,7 +2433,7 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_judge_points",
+    "grading": "numerical_fidelity_plus_hand_graded_points",
     "value": 156.5968,
     "tolerance": 0.05,
     "unit": "W",

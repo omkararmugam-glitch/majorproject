@@ -231,13 +231,19 @@ class Settings:
     RERANK_KEEP: int = 5
 
     # ---- Part B: LLM synthesis, verification (src/llm.py, src/synthesize.py, src/verify/) -----
-    LLM_MODEL: str = "gemini-3.8-flash"         # one provider (Gemini); temperature 0, seed RANDOM_SEED
+    # One provider (Gemini), FREE TIER: the model choice is QUOTA-CONSTRAINED (per-model free daily request
+    # limits), not chosen on quality alone. Pending: the user confirms the model from their AI Studio rate-limit
+    # page; until then no pipeline API calls are made. gemini-3.8-flash's free limit was observed as 20/day.
+    LLM_MODEL: str = "gemini-3.8-flash"
+    LLM_QUOTA_CONSTRAINED: bool = True
+    LLM_DAILY_CALL_LIMIT: int = 20              # API attempts per Pacific day per model (set to the chosen model's quota)
     LLM_THINKING_BUDGET: int = 0                # no hidden reasoning tokens: deterministic, cheap, auditable
     LLM_MAX_OUTPUT_TOKENS: int = 2048
-    LLM_RETRIES: int = 2                        # transient 429/5xx only
+    LLM_RETRIES: int = 1                        # transient 429/5xx only; 1 on the free tier (retries cost quota)
     LLM_RETRY_BACKOFF_S: float = 20.0
     LLM_CACHE_DIR: Path = PROJECT_ROOT / "data" / "processed" / "llm_cache"
     LLM_CALL_LOG: Path = PROJECT_ROOT / "data" / "processed" / "llm_calls.jsonl"
+    LLM_BUDGET_FILE: Path = PROJECT_ROOT / "data" / "processed" / "llm_budget.json"
     NLI_MODEL: str = "cross-encoder/nli-deberta-v3-base"   # local entailment model for DOC claims
     NLI_ENTAIL_MIN: float = 0.5                 # entailment probability to count as SUPPORTED
     # Two contradiction thresholds, because the two decisions have INVERTED error costs:

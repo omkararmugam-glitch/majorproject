@@ -420,6 +420,29 @@ def resolve(chunks: pd.DataFrame, specs: list[dict]) -> dict:
     return out
 
 
+ABLATION_SIZE = 30
+
+
+def ablation_subset(items: list[dict], n: int = ABLATION_SIZE, seed: int = CFG.RANDOM_SEED) -> dict:
+    """Fixed 30-question subset of the DEV split for Phase 7 ablations, stratified by type (largest remainder).
+    Disjoint from the test split by construction."""
+    rng = np.random.default_rng(seed + 1)
+    dev = [it for it in items if it["split"] == "dev"]
+    by_type: dict[int, list[dict]] = {}
+    for it in dev:
+        by_type.setdefault(it["type"], []).append(it)
+    quota = {k: n * len(v) / len(dev) for k, v in by_type.items()}
+    alloc = {k: math.floor(q) for k, q in quota.items()}
+    for k in sorted(quota, key=lambda k: (-(quota[k] - alloc[k]), k))[: n - sum(alloc.values())]:
+        alloc[k] += 1
+    ids = []
+    for k in sorted(by_type):
+        v = by_type[k]
+        ids += sorted(v[i]["id"] for i in rng.choice(len(v), alloc[k], replace=False))
+    return {"size": n, "split": "dev", "seed": seed + 1, "per_type": {str(k): alloc[k] for k in sorted(alloc)},
+            "ids": ids, "note": "Phase 7 ablations run on this subset only; every ablation table states n = 30."}
+
+
 def assign_split(items: list[dict], frac: float = 0.2, seed: int = CFG.RANDOM_SEED) -> None:
     """Stratified hold-out: largest-remainder allocation of round(frac * N) test questions over types."""
     rng = np.random.default_rng(seed)
@@ -451,10 +474,10 @@ def main() -> None:
                       "requires_tools": tools, "answer_key": key, "notes": notes})
 
     for q, pts, cites in TYPE1:
-        add(1, q, "answer_with_citations", pts, cites, ["RAG"], {"grading": "judge_points"})
+        add(1, q, "answer_with_citations", pts, cites, ["RAG"], {"grading": "hand_graded_points"})
     for q, pts, cites in TYPE2:
         add(2, q, "synthesize_multiple_documents", pts, cites, ["RAG"],
-            {"grading": "judge_points", "min_distinct_docs_cited": 2})
+            {"grading": "hand_graded_points", "min_distinct_docs_cited": 2})
     for q, spec in TYPE3:
         g = model_gold(spec)
         if g["predicted_pmax"] is None:
@@ -478,7 +501,7 @@ def main() -> None:
         else:
             add(4, q, "model_number_plus_cited_mechanism", [f"predicted power {g['predicted_pmax']:.1f} W (model output)"] + mech,
                 cites, ["PREDICTION", "RAG"],
-                {"grading": "numerical_fidelity_plus_judge_points", "value": g["predicted_pmax"], "tolerance": TOL_W, "unit": "W",
+                {"grading": "numerical_fidelity_plus_hand_graded_points", "value": g["predicted_pmax"], "tolerance": TOL_W, "unit": "W",
                  "tool_call": spec, "tool_output": g})
     for q, spec in TYPE5:
         g = data_gold(spec, df, report)
@@ -507,12 +530,16 @@ def main() -> None:
     assign_split(items)
     counts = Counter(it["type"] for it in items)
     split = Counter((it["type"], it["split"]) for it in items)
-    bench = {"version": 2,
+    bench = {"version": 3,
              "revisions": ["v2 (2026-11-20): citation-completeness pass. While checking retrieval on the Phase 4 walkthrough "
                            "(DEV questions only), two gold citation sets were found to omit passages that state facts already "
                            "listed in the questions' own gold answer points: T13-30 '-0.51 %/a' (T2-02) and T13-06 'cells lose "
                            "efficiency as temperature rises' (temperature-mechanism citations of Type 4/7). Only passages "
-                           "stating an existing gold point were added; no gold point changed; no test-split question was inspected."], "n_questions": len(items), "counts_by_type": dict(sorted(counts.items())),
+                           "stating an existing gold point were added; no gold point changed; no test-split question was inspected.",
+                           "v3 (2026-11-21): free-tier constraints. No LLM judge: Types 1/2/4 points are hand-graded on the "
+                           "test split (hand_graded_points). Efficiency metrics are API calls and tokens per question; "
+                           "wall-clock is secondary. A fixed 30-question dev subset is recorded for ablations. "
+                           "Questions, gold answers and the split are unchanged."], "n_questions": len(items), "counts_by_type": dict(sorted(counts.items())),
              "split": {"test": sum(1 for i in items if i["split"] == "test"), "dev": sum(1 for i in items if i["split"] == "dev"),
                        "rule": "stratified 20 % hold-out by type (largest remainder), seed 42; test questions must not be "
                                "used during development"},
@@ -524,9 +551,16 @@ def main() -> None:
                                                + NUMERICAL_FIDELITY_DEFINITION,
                          "abstain_expected": "the response is an abstention with the given reason code",
                          "premise_rejection_expected": "the response rejects the premise and cites a contradicting source",
-                         "judge_points": "an LLM judge (fixed prompt, temperature 0, cached) checks each gold answer point",
-                         "numerical_fidelity_plus_judge_points": "numerical_fidelity on the model number AND judge_points on "
-                                                                 "the mechanism"},
+                         "hand_graded_points": "graded BY HAND (no LLM judge) on the TEST split only, all three systems, "
+                                               "blinded system codes (scripts/grading_harness.py): gold points covered, "
+                                               "faithfulness, unsupported claims, correct behaviour",
+                         "numerical_fidelity_plus_hand_graded_points": "numerical_fidelity on the model number AND "
+                                                                       "hand_graded_points on the mechanism"},
+             "efficiency_metrics": {
+                 "primary": "API calls per question and tokens per question (input, output), from the tagged call log",
+                 "secondary": "wall-clock latency, labelled as a FREE-TIER measurement that is not representative of "
+                              "production (free-tier calls took 219-1264 s under load on 2026-11-20)"},
+             "ablation_subset": ablation_subset(items),
              "questions": items}
     OUT.write_text(json.dumps(bench, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
     L = ["# Benchmark summary (Phase 3)", "", f"{len(items)} questions; test split {bench['split']['test']} (held back).", "",

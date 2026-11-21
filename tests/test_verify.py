@@ -18,7 +18,7 @@ def test_question_numbers_are_not_claim_numbers_and_digits_force_numerical():
     draft = SimpleNamespace(sentences=[{"text": "The model predicts 162.0 W.", "evidence_ids": ["M1"]},
                                        {"text": "The retrieved evidence does not cover offshore wind.", "evidence_ids": []},
                                        {"text": "Panels should be inspected regularly.", "evidence_ids": ["D1"]}])
-    cl = extract(draft, "What power?", use_llm=False)
+    cl = extract(draft, "What power?")
     assert [c.type for c in cl] == ["NUMERICAL", "META", "PROCEDURAL"]
 
 
@@ -91,15 +91,31 @@ def test_meta_covers_only_statements_about_evidence_coverage():
     assert not any(is_meta(t) for t in excluded)
 
 
-def test_llm_meta_label_on_a_world_claim_is_overridden(monkeypatch):
+def test_claim_typing_is_local_and_world_claims_are_never_meta(monkeypatch):
+    """Typing makes no API call; an evidential world claim is verified, a negated coverage statement is META."""
     import src.llm as L
-    fake = L.LLMResult(data={"labels": [{"index": 0, "type": "META"}, {"index": 1, "type": "META"}]})
-    monkeypatch.setattr(L, "generate", lambda *a, **k: fake)
-    draft = SimpleNamespace(sentences=[{"text": "The evidence suggests output is low because of soiling.", "evidence_ids": ["D1"]},
-                                       {"text": "The retrieved evidence does not address offshore wind.", "evidence_ids": []}])
-    c = extract(draft, "Why is output low?", use_llm=True)
-    assert c[0].type == "MECHANISTIC" and "meta_rejected" in c[0].classified_by
-    assert c[1].type == "META"
+
+    def boom(*a, **k):
+        raise AssertionError("claim typing must not call the LLM")
+    monkeypatch.setattr(L, "generate", boom)
+    draft = SimpleNamespace(sentences=[
+        {"text": "The evidence suggests output is low because of soiling.", "evidence_ids": ["D1"]},
+        {"text": "The retrieved evidence does not state a typical operating temperature range.", "evidence_ids": []},
+        {"text": "The documents note that ambient temperatures can reach -40°C.", "evidence_ids": ["D2"]}])
+    c = extract(draft, "Why is output low?")
+    assert [x.type for x in c] == ["MECHANISTIC", "META", "NUMERICAL"]
+    assert all(x.classified_by.startswith("rules:") for x in c)
+
+
+def test_local_typing_routes_every_hand_labelled_claim_correctly():
+    import json
+    from pathlib import Path
+    from src.verify.extract_claims import classify
+    route = {"NUMERICAL": "numeric", "META": "exempt", "PROCEDURAL": "nli_tier12", "MECHANISTIC": "nli", "DEFINITIONAL": "nli"}
+    ts = json.loads((Path(__file__).resolve().parents[1] / "data" / "benchmark" / "claim_typing_testset.json")
+                    .read_text(encoding="utf-8"))
+    wrong = [it["text"] for it in ts["items"] if route[classify(it["text"], ts["question_context"])[0]] != route[it["label"]]]
+    assert not wrong, wrong
 
 
 def test_llm_failure_on_retry_is_an_error_not_an_abstention(monkeypatch):
@@ -114,7 +130,7 @@ def test_llm_failure_on_retry_is_an_error_not_an_abstention(monkeypatch):
             return Draft(sentences=[{"text": "The model predicts 999.0 W.", "evidence_ids": ["M1"]}])
         return Draft(error="ServerError: 503 UNAVAILABLE")
     monkeypatch.setattr(A, "synthesize", fake_synth)
-    monkeypatch.setattr(A, "extract", lambda d, q: extract(d, q, use_llm=False))
+    monkeypatch.setattr(A, "extract", lambda d, q: extract(d, q))
     m = Evidence("M1", EvidenceType.MODEL, "Model predicts 162.0 W.", "conditional_env", raw={"predicted_pmax": 162.0})
     ans = A.answer("What power?", [m])
     assert ans.retried and ans.status == "error" and ans.abstain_code == "LLM_UNAVAILABLE"

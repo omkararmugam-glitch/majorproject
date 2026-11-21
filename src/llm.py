@@ -7,6 +7,9 @@
   Phase 7 cost / latency metrics.
 * Failures (no key, network, quota, malformed JSON) return an ``LLMResult`` with ``error`` set —
   never an exception — so the pipeline can abstain instead of crashing.
+* Every API attempt (retries included) is counted against the daily budget (``src.llm_budget``); once
+  it is reached, calls are refused with ``error="daily_budget_exhausted"``. A per-DAY quota error (429
+  ... "per day") is never retried — retrying it only burns attempts.
 
 The API key is read from the ``GEMINI_API_KEY`` (or ``GOOGLE_API_KEY``) environment variable, stripped of
 surrounding whitespace, and never logged or cached. Structured output uses ``response_schema``.
@@ -54,10 +57,12 @@ def _cache_key(model: str, system: str, prompt: str, schema: Optional[dict], set
 
 
 def _log_call(res: LLMResult, purpose: str) -> None:
+    from src.llm_budget import current_tags
     CFG.LLM_CALL_LOG.parent.mkdir(parents=True, exist_ok=True)
     rec = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"), "purpose": purpose, "model": res.model,
-           "key": res.key[:16], "cached": res.cached, "tokens_in": res.tokens_in, "tokens_out": res.tokens_out,
-           "tokens_thinking": res.tokens_thinking, "latency_s": round(res.latency_s, 3), "error": res.error}
+           "key": res.key[:16], "cached": res.cached, "api_attempts": int(res.meta.get("api_attempts", 0)),
+           "tokens_in": res.tokens_in, "tokens_out": res.tokens_out, "tokens_thinking": res.tokens_thinking,
+           "latency_s": round(res.latency_s, 3), "error": res.error, **current_tags()}
     with CFG.LLM_CALL_LOG.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(rec) + "\n")
 
@@ -105,6 +110,7 @@ def generate(prompt: str, *, system: str = "", schema: Optional[dict] = None, mo
         res = LLMResult(model=model, key=key, error="no_api_key: set GEMINI_API_KEY to enable LLM calls")
         _log_call(res, purpose)
         return res
+    from src.llm_budget import record_attempt, remaining
     from google.genai import types
     cfg = types.GenerateContentConfig(
         temperature=0.0, seed=CFG.RANDOM_SEED, max_output_tokens=max_output_tokens,
@@ -114,16 +120,28 @@ def generate(prompt: str, *, system: str = "", schema: Optional[dict] = None, mo
         thinking_config=types.ThinkingConfig(thinking_budget=CFG.LLM_THINKING_BUDGET))
     t0 = time.perf_counter()
     last_err = None
+    attempts = 0
     for attempt in range(CFG.LLM_RETRIES + 1):
+        if remaining(model) <= 0:
+            res = LLMResult(model=model, key=key, latency_s=time.perf_counter() - t0, meta={"api_attempts": attempts},
+                            error=f"daily_budget_exhausted: {CFG.LLM_DAILY_CALL_LIMIT} API calls/day for {model} reached")
+            _log_call(res, purpose)
+            return res
+        attempts += 1
+        record_attempt(model)
         try:
             resp = client.models.generate_content(model=model, contents=prompt, config=cfg)
             break
         except Exception as exc:                        # quota, network, server: structured error, bounded retry
             last_err = f"{type(exc).__name__}: {exc}"
-            if attempt < CFG.LLM_RETRIES and any(s in str(exc) for s in ("429", "503", "500", "UNAVAILABLE", "RESOURCE_EXHAUSTED")):
+            msg = str(exc)
+            per_day = "per day" in msg.lower() or "PerDay" in msg
+            transient = any(s in msg for s in ("429", "503", "500", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "disconnected"))
+            if attempt < CFG.LLM_RETRIES and transient and not per_day:
                 time.sleep(CFG.LLM_RETRY_BACKOFF_S * (attempt + 1))
                 continue
-            res = LLMResult(model=model, key=key, latency_s=time.perf_counter() - t0, error=last_err[:500])
+            res = LLMResult(model=model, key=key, latency_s=time.perf_counter() - t0, error=last_err[:800],
+                            meta={"api_attempts": attempts})
             _log_call(res, purpose)
             return res
     um = resp.usage_metadata
@@ -131,7 +149,7 @@ def generate(prompt: str, *, system: str = "", schema: Optional[dict] = None, mo
     res = LLMResult(text=text, model=model, key=key, latency_s=time.perf_counter() - t0,
                     tokens_in=int(getattr(um, "prompt_token_count", 0) or 0),
                     tokens_out=int(getattr(um, "candidates_token_count", 0) or 0),
-                    tokens_thinking=int(getattr(um, "thoughts_token_count", 0) or 0))
+                    tokens_thinking=int(getattr(um, "thoughts_token_count", 0) or 0), meta={"api_attempts": attempts})
     if schema:
         try:
             res.data = json.loads(text)

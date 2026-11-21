@@ -82,8 +82,15 @@ def main() -> int:
     cfg = types.GenerateContentConfig(            # the PIPELINE's generation settings
         temperature=0.0, seed=CFG.RANDOM_SEED, max_output_tokens=64,
         thinking_config=types.ThinkingConfig(thinking_budget=CFG.LLM_THINKING_BUDGET))
+    from src.llm_budget import BudgetExceeded, preflight, record_attempt
+    try:
+        print(f"\n[OK]   budget: {preflight(1 + CFG.LLM_RETRIES, what='check_llm test call', model=model)}")
+    except BudgetExceeded as exc:
+        print(f"\n[FAIL] {exc}")
+        return 6
     resp = None
     for attempt in range(CFG.LLM_RETRIES + 1):
+        record_attempt(model)
         try:
             resp = client.models.generate_content(model=model, contents="Reply with exactly the word: ready", config=cfg)
             break
