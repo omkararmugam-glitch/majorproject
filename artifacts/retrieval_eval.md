@@ -2,7 +2,7 @@
 
 25 questions, passage-level relevance labels (`data/benchmark/retrieval_testset.json`). Index: 12 documents, 1654 chunks, `BAAI/bge-small-en-v1.5`, exact numpy cosine search. Rerankers: `hybrid+rerank` = `BAAI/bge-reranker-base`, `hybrid+rerank_minilm` = `cross-encoder/ms-marco-MiniLM-L-6-v2` (pipeline default: `cross-encoder/ms-marco-MiniLM-L-6-v2`). Top-20 per ranker, RRF k = 60.
 
-### Original labels (v1: one passage per answer, written before any retrieval run)
+### Original labels, AI-judged (v1: one passage per answer, written before any retrieval run)
 
 | Configuration | Recall@5 | Recall@10 | Hit@5 | MRR | p50 latency (ms) |
 |---|---:|---:|---:|---:|---:|
@@ -12,7 +12,7 @@
 | hybrid+rerank | 0.770 | 0.905 | 0.840 | 0.583 | 4763 |
 | hybrid+rerank_minilm | 0.772 | 0.817 | 0.880 | 0.609 | 774 |
 
-### Pooled labels (v2: + passages found by judging the union of all configurations' top 5)
+### Pooled labels, AI-judged (v2: + passages found by judging the union of all configurations' top 5)
 
 | Configuration | Recall@5 | Recall@10 | Hit@5 | MRR |
 |---|---:|---:|---:|---:|
@@ -92,9 +92,9 @@ First relevant rank per question, original labels (blank = not in top 20):
 
 Dense retrieval originally used Chroma, whose HNSW index is approximate. On 4 of the 25 questions (R04, R18, R19, R20) Chroma's top 20 dropped a true nearest neighbour near the cutoff (e.g. a chunk at cosine 0.653 replaced by one at 0.627); an exact numpy search agreed with an independent brute-force computation on all 25 questions and Chroma did not. At about 1.6k chunks x 384 dimensions (2.5 MB) an approximate index was both unnecessary and degrading, so the index is now a normalised numpy matrix searched by one exact mat-vec, with ties broken by chunk id.
 
-## Known pending step (before the Phase 7 final evaluation)
+## Re-pooled in Phase 7
 
-The pooled relevance labels were judged on the index built BEFORE column-aware extraction. Relevant chunks that only became retrievable after the re-extraction are therefore missing from the pool, so current post-fix pooled numbers are understated. Before the final evaluation: re-pool by judging the union of the top 5 of every configuration on the CURRENT index and add anything newly relevant.
+The v1 and v2 labels above are AI-judged, and v2 was pooled on the index built BEFORE column-aware extraction. The AI-judged re-pool on the current index (Phase 7) is in `artifacts/retrieval_repool.md`; use that table for reporting.
 
 ## Notes
 
@@ -102,4 +102,4 @@ The pooled relevance labels were judged on the index built BEFORE column-aware e
 - AI-labelled (wording corrected 2026-11-22; this said 'author-labelled'): the AI assistant that developed the system made every relevance judgement, the pooled ones included, and the same assistant wrote the questions and identified the relevant passages after reading the corpus. Questions were deliberately paraphrased (e.g. 'washed' for 'cleaned', 'colour balance' for 'spectrum') to avoid favouring lexical matching, but some keep a distinctive term (ISO, PM-KUSUM, Hokuto, NISE) that BM25 can exploit.
 - Each question has one or a few relevant passages, so Recall@k is close to a hit-rate and MRR is the most informative metric.
 - Relevance is passage-level (the chunk must contain the answering statement), not document-level.
-- v2 label audit (TREC-style pooling): after the first evaluation run, the union of the top-5 results of all four configurations (dense, BM25, hybrid, hybrid+rerank; 264 chunk judgements) was judged against one rule — the chunk itself states the answer. 18 additional relevant passage patterns for 11 questions were found (field 'relevant_pooled_additions'). Pooling treats all configurations equally; chunks no configuration retrieved in its top 5 are not judged, so recall is relative to the pool. Results are reported for both label sets.
+- v2 label audit (TREC-style pooling): after the first evaluation run, the union of the top-5 results of all four configurations (dense, BM25, hybrid, hybrid+rerank; 264 chunk judgements) was judged by the AI assistant against one rule — the chunk itself states the answer. 18 additional relevant passage patterns for 11 questions were found (field 'relevant_pooled_additions'). Pooling treats all configurations equally; chunks no configuration retrieved in its top 5 are not judged, so recall is relative to the pool. Results are reported for both label sets.

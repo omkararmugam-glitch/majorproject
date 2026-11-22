@@ -101,9 +101,9 @@ def require_dataset(need_clean: bool = True, need_same_site: bool = False) -> Op
                      icon=":material/arrow_forward:")
         return None
     if need_clean and ds["gate"]["tier"] == MAPPING_PENDING:
-        st.warning(f"**{ds['name']}**: confirm the column mapping on the upload page first. Cleaning, EDA and "
-                   "training stay disabled until then.", icon=":material/table_edit:")
-        st.page_link("pages/1_Upload_and_Validate.py", label="Confirm the mapping", icon=":material/arrow_forward:")
+        st.warning(f"**{ds['name']}**: one thing could not be detected; answer it on the upload page. Cleaning, EDA "
+                   "and training stay disabled until then.", icon=":material/table_edit:")
+        st.page_link("pages/1_Upload_and_Validate.py", label="Complete the detection", icon=":material/arrow_forward:")
         return None
     if need_clean and ds["gate"]["tier"] == SCHEMA_INVALID:
         st.error(f"**{ds['name']}** failed validation, so this page is disabled. Fix the problems listed "
@@ -149,8 +149,7 @@ def _mapping_key(m: ColumnMapping) -> str:
 
 
 def propose_dataset(raw: pd.DataFrame, name: str) -> dict:
-    """Profile an uploaded frame and store the PROPOSED mapping. Nothing downstream runs until the
-    user confirms it (``confirm_dataset``)."""
+    """Profile an uploaded frame and store the PROPOSED mapping (``detect_and_proceed`` acts on it)."""
     from src.profiler import profile_dataset
     prof = profile_dataset(raw, name=name)
     bundle: dict[str, Any] = {"name": name, "key": data_key(raw), "raw": raw, "profile": prof,
@@ -159,6 +158,42 @@ def propose_dataset(raw: pd.DataFrame, name: str) -> dict:
                               "gate": {"tier": MAPPING_PENDING, "reasons": ["Column mapping not confirmed yet."]}}
     st.session_state[STATE_KEY] = bundle
     return bundle
+
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def detected_mapping(key: str, _raw: pd.DataFrame) -> dict:
+    """What detection proposes for this file: the base of every correction, whatever is applied now."""
+    from src.profiler import profile_dataset
+    return profile_dataset(_raw).proposed_mapping().to_dict()
+
+
+def assumed_capacity(raw: pd.DataFrame, mapping: ColumnMapping) -> tuple[float, str]:
+    """Rated capacity cannot be detected. What is assumed is always shown, and is editable."""
+    from src.profiler import tentative_canonical
+    from src.schema import POWER
+    try:
+        top = float(pd.to_numeric(tentative_canonical(raw, mapping)[POWER], errors="coerce").quantile(0.999))
+    except (KeyError, ValueError):
+        top = float("nan")
+    if np.isfinite(top) and top > 0 and not 0.5 * CFG.RATED_CAPACITY_W <= top <= CFG.PMAX_BOUNDS[1]:
+        return round(top, 1), "assumed from the highest observed power (99.9th percentile); the nameplate may be higher"
+    return float(CFG.RATED_CAPACITY_W), "assumed equal to the 2010 module's, whose power range this file matches"
+
+
+def detect_and_proceed(raw: pd.DataFrame, name: str) -> dict:
+    """Act on an unambiguous detection and show it for correction. What cannot be detected (an ambiguous
+    or missing required column) is asked, never guessed. The automatic acceptance is recorded in the mapping."""
+    bundle = propose_dataset(raw, name)
+    m = ColumnMapping.from_dict(bundle["mapping"].to_dict())
+    if m.missing_required or m.ambiguities:
+        return bundle
+    m.confirm_conversions()
+    m.leakage = live_leakage(bundle["key"], _mapping_key(m), raw, m)
+    m.choices["accepted"] = {"chosen": "automatic: detected, shown to the user for correction", "candidates": []}
+    m.confirm()
+    bundle["capacity"], bundle["capacity_source"] = assumed_capacity(raw, m)
+    bundle["mapping"] = m
+    return confirm_dataset(bundle)
 
 
 @st.cache_data(show_spinner=False, max_entries=16)
@@ -180,7 +215,8 @@ def load_bundled_dataset() -> dict:
     raw = bundled_raw()
     bundle: dict[str, Any] = {"name": f"{CFG.RAW_PATH.name} [{CFG.SHEET_NAME}]", "key": data_key(raw), "raw": raw,
                               "profile": None, "mapping": check_bundled_mapping(raw), "bundled": True,
-                              "capacity": CFG.RATED_CAPACITY_W}
+                              "capacity": CFG.RATED_CAPACITY_W,
+                              "capacity_source": "from the reviewed configuration of the bundled dataset"}
     return confirm_dataset(bundle)
 
 

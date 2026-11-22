@@ -1,0 +1,134 @@
+"""Bridge between the dashboard and the frozen agent: it CALLS ``src.agents.graph.run`` and changes nothing.
+
+* Live calls need a key and enough of today's quota for one worst-case question; otherwise only cached
+  questions are answered. A rehearsed question is served from the cache for free.
+* Calls are tagged ``run_id="demo"``. Evaluation numbers come from saved traces, which the demo cannot write
+  (``app.components.demo_guard``).
+* Until the grading sheet is scored, held-out test questions are refused: showing the system's answer to one
+  would unblind the grader.
+"""
+from __future__ import annotations
+
+import difflib
+import json
+import re
+import time
+from functools import lru_cache
+from typing import Optional
+
+import streamlit as st
+
+from app.components import pipeline as P  # puts the project root on sys.path
+from src.config import CFG, PROJECT_ROOT
+
+EVALUATION = PROJECT_ROOT / "artifacts" / "evaluation"
+BENCH = PROJECT_ROOT / "data" / "benchmark" / "benchmark.json"
+TURNS_KEY = "agent_turns"
+REHEARSAL_KEY = "agent_rehearsal"
+RUN_ID = "demo"
+NEAR_DUPLICATE = 0.95
+
+# DEV questions of the ablation subset and the hard out-of-domain example: rehearsed, so served from the cache
+EXAMPLE_IDS = {"T1-06": "Look up a fact", "T3-03": "Predict", "T4-10": "Predict and explain", "T5-10": "Query the data",
+               "T6-04": "Not covered", "T7-06": "False premise", "T3-10": "Outside the domain"}
+
+
+def scored() -> bool:
+    return (EVALUATION / "hand_grading_scores.json").exists()
+
+
+@lru_cache(maxsize=1)
+def _questions() -> list[dict]:
+    return json.loads(BENCH.read_text(encoding="utf-8"))["questions"]
+
+
+def examples() -> list[tuple[str, str]]:
+    dev = {q["id"]: q["question"] for q in _questions() if q["split"] == "dev"}
+    return [(label, dev[i]) for i, label in EXAMPLE_IDS.items() if i in dev]
+
+
+def _norm(text: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9.]+", text.lower())).rstrip(". ")
+
+
+def held_out_while_grading(question: str) -> bool:
+    if scored():
+        return False
+    q = _norm(question)
+    qs = _questions()
+    if any(q == _norm(x["question"]) for x in qs if x["split"] == "dev"):
+        return False                                  # several dev questions closely resemble test questions
+    return any(difflib.SequenceMatcher(None, q, _norm(x["question"]), autojunk=False).ratio() >= NEAR_DUPLICATE
+               for x in qs if x["split"] == "test")
+
+
+def worst_case_attempts() -> int:
+    """One question: the router, a synthesis and one re-synthesis, each with its retry."""
+    return (2 + CFG.GRAPH_MAX_RETRIES) * (1 + CFG.LLM_RETRIES)
+
+
+def quota() -> dict:
+    from src.llm import available
+    from src.llm_budget import quota_day, remaining
+    left = remaining()
+    return {"left": left, "limit": CFG.LLM_DAILY_CALL_LIMIT, "day": quota_day(), "key": available(),
+            "enough": left >= worst_case_attempts()}
+
+
+def can_go_live(q: Optional[dict] = None) -> bool:
+    q = q or quota()
+    return q["key"] and q["enough"] and not st.session_state.get(REHEARSAL_KEY, False)
+
+
+def ask(question: str, live: bool) -> dict:
+    """One question through the agent. Never raises: an infrastructure failure is reported as a failure, never
+    shown as an abstention."""
+    turn: dict = {"question": question, "kind": "ok", "out": None, "calls": [], "error": "", "at": time.time()}
+    if held_out_while_grading(question):
+        turn["kind"] = "held_out"
+        return turn
+    try:
+        from contextlib import nullcontext
+
+        from src.agents.graph import run
+        from src.llm import CACHE_MISS, cache_only, capture
+        from src.llm_budget import run_context
+
+        with (nullcontext() if live else cache_only()), run_context(RUN_ID, None), capture() as calls:
+            out = run(question)
+        turn["out"], turn["calls"] = out, list(calls)
+        if any(c["error"] == CACHE_MISS for c in calls):
+            turn["kind"] = "not_cached"
+        elif out["answer"]["status"] == "error":
+            turn.update(kind="llm_error", error=out["answer"]["abstain_reason"])
+    except Exception as exc:
+        turn.update(kind="failure", error=f"{type(exc).__name__}: {exc}")
+    return turn
+
+
+def turns() -> list[dict]:
+    return st.session_state.setdefault(TURNS_KEY, [])
+
+
+def last_traced() -> Optional[dict]:
+    return next((t for t in reversed(turns()) if t["out"]), None)
+
+
+def api_attempts(turn: dict) -> int:
+    return sum(c["api_attempts"] for c in turn["calls"])
+
+
+def sidebar_status() -> None:
+    q = quota()
+    st.progress(min(1.0, q["left"] / q["limit"]), text=f"LLM quota left today: **{q['left']} / {q['limit']}**")
+    if not q["key"]:
+        st.caption(":material/key_off: No API key in this process: chat answers cached questions only.")
+    elif not q["enough"]:
+        st.caption(f":material/data_usage: Under {worst_case_attempts()} calls left: chat answers cached questions only.")
+    else:
+        st.toggle("Cached answers only", key=REHEARSAL_KEY,
+                  help="Guarantees that no API call is made. Questions asked before cost nothing either way.")
+    st.caption(f"Quota day {q['day']} (Pacific). Demo traffic cannot write to the evaluation results.")
+
+
+__all__ = ["P", "ask", "can_go_live", "examples", "last_traced", "quota", "scored", "sidebar_status", "turns"]

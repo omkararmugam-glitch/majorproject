@@ -1,0 +1,9 @@
+[server]
+# the file watcher imports every lazy transformers submodule and floods the log with tracebacks
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

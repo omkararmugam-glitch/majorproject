@@ -1,6 +1,6 @@
 # Methodology: verifier findings, grading rules and disclosures
 
-Recorded on 2026-11-22, before any Phase 7 run. The Phase 7 report includes this file verbatim.
+Recorded on 2026-11-22, before any Phase 7 run. Sections 1.1 and 1.3 were reworded and sections 1.5-1.9 added on 2026-11-23, after the run and before any grade was scored; no pipeline code, threshold, label of the evaluation or grading rule changed. The Phase 7 report includes this file verbatim.
 
 ## 1. Disclosures
 
@@ -22,7 +22,7 @@ designing components:
 
 | Kind | n | Questions | How to describe it |
 |---|---:|---|---|
-| Author-written replacements | 11 | R-T3-01..03, R-T4-01..03, R-T5-01..02, R-T6-02, R-T7-01..02 | written and received after the system was frozen at `5163341` |
+| Collaborator-written replacements | 11 | R-T3-01..03, R-T4-01..03, R-T5-01..02, R-T6-02, R-T7-01..02 | written by a collaborator of the author with knowledge of the system design; received after the system was frozen at `5163341` |
 | Original, not displayed in Phases 5-6 | 6 | the three Type 1 and three Type 2 questions | held out from execution; drafted by the assistant in Phase 3 |
 | Original, exposed | 1 | **T6-10** | exposed (question text, seen before the A2 gate was designed) |
 
@@ -33,7 +33,7 @@ corpus, four further topics all occur in it, and the author chose the exposed or
 
 * The pipeline was not changed after the questions were received. Between `5163341` and the run, the only
   change under `src/` is `src/agents/metrics.py` (scoring of two-value items).
-* The author wrote them after reading the development reports, and revised six after a build-time audit that
+* A collaborator with knowledge of the system design wrote them (as reported by the author; `benchmark.json` and the audit files say "author-written", the description at the time). Six were revised after a build-time audit that
   revealed which inputs and tools the system has, and the A2 reranker scores of the first two Type 6 drafts.
   They are independent of the system's tuning, not of knowledge of the system.
 * R-T7-02 was deliberately modelled on known failures of the A6 detector; R-T5-01 and R-T5-02 were kept
@@ -44,6 +44,10 @@ corpus, four further topics all occur in it, and the author chose the exposed or
   R-T5-01; the author approved the last two.
 * Two held-out items cannot receive a correct tool-selection score or a correct data-query result by
   construction: R-T5-02 (both) and R-T5-01 (the query). They are reported, not excluded.
+
+**Authorship of the original benchmark.** All 90 original questions, their gold points and their citation
+patterns were drafted by the AI assistant that developed the system (Phase 3). They were not written by the
+human author.
 
 ### 1.2 The router's action space was narrowed using the benchmark
 
@@ -65,7 +69,7 @@ A3 fired once in the Phase 6 dev run and it was a false positive (T2-08: contrad
   and two false positives, both on one question.
 * With jointly supported claims A3 excludes only the first supporting document from the conflict search.
 
-A3 is reported as implemented but unvalidated and is left unchanged.
+**This is a negative result.** A3 is reported as implemented but unvalidated. It was left unchanged and was **enabled in the evaluated system**; it was off only in the "minus verification" and "minus confidence-based abstention" ablations.
 
 ### 1.4 Other choices made on the dev split
 
@@ -77,6 +81,36 @@ A3 is reported as implemented but unvalidated and is left unchanged.
   The ablations also run on dev; their differences are informative, their levels are optimistic.
 * `Policy.phase4()` no longer reproduces Checkpoint D, because claim extraction and verification changed later.
   The frozen files in `artifacts/results/ablation_baselines/` are the baseline of record.
+
+### 1.5 Claim typing is rule-based
+
+Claim typing was moved from the LLM to deterministic rules. The recorded reason was the free-tier quota. The
+one recorded comparison also showed the hazard of LLM typing: of two sentences it typed, it put a factual
+claim (containing "-40 °C") into the verification-exempt META class. That is one observation, not an error
+rate. The 40-sentence validation set for the rules was labelled by the AI assistant.
+
+### 1.6 Judgements made by the AI assistant
+
+The retrieval relevance judgements (original, pooled and the Phase 7 re-pool), the claim-typing labels, the
+precision check of the verifier and its negative controls are **AI-judged or AI-written**, by the assistant
+that developed the system. A random 30 relevance judgements were exported for an independent human check.
+
+### 1.7 Blinding is partial
+
+Grading hides system names. Uncited answers are recognisably LLM-only, and abstentions use fixed wording.
+
+### 1.8 Latency is a free-tier measurement
+
+Five questions of the dev ablations failed on HTTP 503 (each after a retry) and were re-run. Their failed
+attempts are stored as errors and are **not** in the reported timings. The timings do include the pacing
+between calls, cache hits and the back-off of any call that succeeded on a retry.
+
+### 1.9 The confidence score has little room to vary
+
+Source tier (weight 0.10) barely varies, because 1,621 of 1,654 chunks are tier 1, and tool success (0.05) is
+almost always 1. Weights are renormalised over the components that apply, so this nearly constant share is
+0.15 only when all seven components apply (0.125 document-only, 0.083 prediction-only, 0.111 data-only). The
+score was frozen before the evaluation and was not re-weighted; doing so on held-out data is future work.
 
 ## 2. Verifier findings
 
@@ -131,6 +165,13 @@ The maximum over combinations accepted "conversion efficiency increases as cell 
 model returned entailment 0.97 and contradiction 1.00 for that claim on different combinations. The adopted
 rule was selected on these same 14 cases.
 
+**The window result and this result are one finding about premise length**: short, targeted premises
+outperform long concatenated ones. Whole passages recovered none of the true claims, just as a three-sentence
+window lost verbatim quotations. Two limits on that reading: one joined three-sentence window per passage
+scored the same as one sentence per passage on these 14 cases (3/4 and 0/10), so the length effect is not
+monotone here; and the false accepts of the rejected rule came from taking a maximum over many premises, not
+from their length.
+
 The number-swap probe had a separate bug: it compared "-0.3 to -0.5 %" against "-0.5 to -0.5 %" and rejected
 the true claim. Degenerate ranges are no longer generated; false accepts on the controls were unchanged.
 
@@ -171,7 +212,7 @@ Two scoring decisions, made by the author before the run:
 
 Limits: LLM-only has no abstention signal. The blinding hides system names, but the systems can often be
 inferred: an answer without citations is almost certainly LLM-only, and abstentions use fixed wording. The
-grader is also the author of the replacement questions and has read the development reports.
+grader also approved the replacement questions and has read the development reports.
 
 ## 5. Phase 7 configurations
 

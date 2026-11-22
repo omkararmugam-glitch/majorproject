@@ -1,9 +1,9 @@
-"""Solar PV prediction dashboard — entry point, navigation and shared state.
+"""Solar PV assistant and dashboard — entry point, navigation and shared state.
 
 Run from the project root:  streamlit run app/main.py
 
-Part A pages live under "Part A"; Part B adds its own section to ``PAGES`` later, reusing the
-same navigation, session state and components.
+The chat is the front door (default page). The agent's trace and evaluation pages, and the four Part A
+pages, are secondary navigation. The demo guard stops this process writing to artifacts/evaluation.
 """
 import sys
 from pathlib import Path
@@ -14,15 +14,23 @@ if str(ROOT) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
-from app.components import pipeline  # noqa: E402
+from app.components import demo_guard  # noqa: E402
 
-st.set_page_config(page_title="Solar PV prediction", page_icon=":material/solar_power:", layout="wide")
+demo_guard.install()
+
+from app.components import agent, pipeline  # noqa: E402
+
+st.set_page_config(page_title="Solar PV assistant", page_icon=":material/solar_power:", layout="wide")
 pipeline.init_state()
 
 PAGES = {
+    "Assistant": [
+        st.Page("pages/0_Ask.py", title="Ask", icon=":material/forum:", default=True),
+        st.Page("pages/5_Trace.py", title="Trace", icon=":material/account_tree:"),
+        st.Page("pages/6_Evaluation.py", title="Evaluation", icon=":material/science:"),
+    ],
     "Part A — prediction pipeline": [
-        st.Page("pages/1_Upload_and_Validate.py", title="Upload and validate", icon=":material/upload_file:",
-                default=True),
+        st.Page("pages/1_Upload_and_Validate.py", title="Upload and validate", icon=":material/upload_file:"),
         st.Page("pages/2_EDA.py", title="EDA", icon=":material/insights:"),
         st.Page("pages/3_Predict.py", title="Predict", icon=":material/bolt:"),
         st.Page("pages/4_Model_Performance.py", title="Model performance", icon=":material/leaderboard:"),
@@ -31,6 +39,7 @@ PAGES = {
 page = st.navigation(PAGES, position="sidebar")
 
 with st.sidebar:
+    agent.sidebar_status()
     pipeline.site_selector()
     ds = pipeline.current()
     if ds is None:

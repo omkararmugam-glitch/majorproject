@@ -5,6 +5,7 @@ import altair as alt
 import streamlit as st
 
 from app.components import pipeline as P
+from app.components.evidence_view import esc
 from app.components.report_tables import render_cleaning_report
 import pandas as pd
 
@@ -12,8 +13,9 @@ from src.config import CFG
 from src.schema import ColumnMapping
 from src.utils.io import _default as json_default
 
-st.caption("Upload a dataset, or use the bundled 2010 dataset. An upload first gets a PROPOSED column mapping "
-           "(you confirm it), then passes a three-tier gate: schema, then site, then the full pipeline.")
+st.caption("Upload a dataset, or use the bundled 2010 dataset. The system detects the columns, units and "
+           "leakage, proceeds, and shows what it did; every decision can be corrected. The data then passes a "
+           "three-tier gate: schema, then site, then the full pipeline.")
 
 # --------------------------------------------------------------------------- source
 with st.container(border=True):
@@ -30,15 +32,19 @@ with st.container(border=True):
             sheets = P.excel_sheets(data)
             sheet = st.selectbox("Sheet", sheets,
                                  index=sheets.index(CFG.SHEET_NAME) if CFG.SHEET_NAME in sheets else 0)
-        if st.button("Profile this file", icon=":material/fact_check:"):
+        seen = (up.file_id, sheet)
+        if st.session_state.get("last_upload") != seen:         # a new file or sheet: detect and proceed
             try:
                 raw = P.read_upload(data, up.name, sheet)
+                P.detect_and_proceed(raw, f"{up.name}" + (f" [{sheet}]" if sheet else ""))
             except Exception as exc:
                 st.error(f"Could not read the file: {exc}", icon=":material/error:")
             else:
-                P.propose_dataset(raw, f"{up.name}" + (f" [{sheet}]" if sheet else ""))
+                st.session_state["last_upload"] = seen
+                st.rerun()                  # the sidebar was drawn before the dataset existed
     if use_bundled:
         P.load_bundled_dataset()
+        st.rerun()
 
 ds = P.current()
 if ds is None:
@@ -46,38 +52,77 @@ if ds is None:
     st.stop()
 
 
-# --------------------------------------------------------------------------- step 0: column mapping
-def mapping_step(ds: dict) -> None:
-    """Editable proposed mapping, unit confirmations, leakage overrides and the profiler verdict."""
-    from src.schema import (CANONICAL, CANONICAL_UNITS, DESCRIPTIONS, REQUIRED, apply_choice_units)
-    prof = ds["profile"]
-    proposal: ColumnMapping = prof.proposed_mapping()
-    raw = ds["raw"]
-    cols = [str(c) for c in raw.columns]
-    NONE = "(not in file)"
+# --------------------------------------------------------------------------- what was detected
+def detection_summary(ds: dict) -> None:
+    """What the system did, in plain words, above everything that depends on it."""
+    from src.schema import CANONICAL_UNITS, POWER, TIMESTAMP
+    m: ColumnMapping = ds["mapping"]
+    with st.container(border=True):
+        st.markdown(f"**What the system did with {esc(ds['name'])}**")
+        st.markdown("- **Mapped** " + ", ".join(f"`{src}` → {c}" for c, src in m.columns.items()))
+        unit = m.units.get(POWER, "W")
+        named = {"W": "watts", "kW": "kilowatts", "MW": "megawatts"}.get(unit, unit)
+        others = [f"{c} {m.units[c]}" for c in m.columns if c not in (POWER, TIMESTAMP) and m.units.get(c)]
+        st.markdown(f"- **Detected {named}** for power" + (f"; {', '.join(others)}" if others else ""))
+        for c in m.conversions:
+            st.markdown(f"- :orange-badge[converted] `{c['column']}` {c['from_unit']} → "
+                        f"{CANONICAL_UNITS.get(c['canonical'], c['to_unit'])} ({esc(c['formula'])}): "
+                        f"{esc(c.get('reason', ''))}. Check it: a wrong unit is a 1000× error.")
+        if m.excluded_columns:
+            st.markdown("- **Excluded as leakage** " + ", ".join(f"`{c}`" for c in m.excluded_columns))
+            for c in m.excluded_columns:
+                v = m.leakage[c]
+                why = v.get("reason", "") if isinstance(v, dict) else v
+                st.caption(f"`{c}`: {esc(why)}")
+        else:
+            st.markdown("- **No leakage detected**")
+        if m.leakage_overrides:
+            st.markdown("- **Kept at your request** (flagged as leakage): " + ", ".join(f"`{c}`" for c in m.leakage_overrides))
+        if m.missing_optional:
+            st.markdown("- **Not in the file**: " + ", ".join(m.missing_optional) + " (never imputed)")
+        if ds.get("capacity"):
+            st.markdown(f"- **Rated capacity {ds['capacity']:g} W**, {esc(ds.get('capacity_source', 'entered by you'))}")
+    with st.expander("Correct any of this", icon=":material/edit:"):
+        corrections(ds)
 
-    st.subheader(f"Step 0 · Column mapping — {ds['name']}", anchor=False)
-    st.caption(f"{prof.n_rows:,} rows × {prof.n_columns} columns"
-               + (f" · {prof.date_range[0]} → {prof.date_range[1]}" if prof.date_range else "")
-               + (f" · sampling {prof.sampling.get('dominant_minutes'):g} min" if prof.sampling.get("dominant_minutes") else "")
-               + ". The mapping below is a proposal from column names and value ranges. Nothing runs until you confirm it.")
+
+def corrections(ds: dict) -> None:
+    """Every detected decision, editable: columns, units, leakage, capacity."""
+    from src.schema import CANONICAL, DESCRIPTIONS, REQUIRED, TIMESTAMP, apply_choice_units
+    from src.units import CONVERTERS, conversion_record
+    raw = ds["raw"]
+    proposal = ColumnMapping.from_dict(P.detected_mapping(ds["key"], raw))
+    pending = ds["gate"]["tier"] == P.MAPPING_PENDING
+    applied: ColumnMapping = proposal if pending else ds["mapping"]
+    cols = [str(c) for c in raw.columns]
+    NONE, AUTO = "(not in file)", "detect"
+    rev = f"{ds['key']}_{ds.get('revision', 0)}"
 
     rows = []
     for c in CANONICAL:
-        amb = proposal.ambiguities.get(c)
-        ev = proposal.evidence.get(c, {})
+        amb = applied.ambiguities.get(c)
+        chosen_by_user = not pending and applied.units.get(c) != proposal.units.get(c)
         rows.append({"canonical": c, "required": c in REQUIRED, "meaning": DESCRIPTIONS[c],
-                     "source column": proposal.columns.get(c, NONE),
-                     "proposal": ("AMBIGUOUS — choose: " + " / ".join(amb)) if amb else
-                                 (ev.get("reason", "") if c in proposal.columns else "no plausible column found")})
+                     "source column": applied.columns.get(c, NONE),
+                     "unit in file": (applied.units.get(c) or AUTO) if chosen_by_user else AUTO,
+                     "detected unit": proposal.units.get(c, ""),
+                     "why": ("AMBIGUOUS, choose: " + " / ".join(amb)) if amb else
+                            (proposal.evidence.get(c, {}).get("reason", "") if c in proposal.columns
+                             else "no plausible column found")})
+    all_units = list(dict.fromkeys(u for d in CONVERTERS.values() for u in d))
     edited = st.data_editor(
-        pd.DataFrame(rows), hide_index=True, key=f"map_editor_{ds['key']}", width="stretch",
-        disabled=["canonical", "required", "meaning", "proposal"],
+        pd.DataFrame(rows), hide_index=True, key=f"map_editor_{rev}", width="stretch",
+        alt="Editable column and unit detection",
+        disabled=["canonical", "required", "meaning", "detected unit", "why"],
         column_config={"source column": st.column_config.SelectboxColumn(options=[NONE] + cols, required=True),
-                       "proposal": st.column_config.TextColumn("why proposed", width="large")})
+                       "unit in file": st.column_config.SelectboxColumn(
+                           options=[AUTO] + all_units, required=True,
+                           help="'detect' keeps the detected unit. Choose a unit to override it."),
+                       "why": st.column_config.TextColumn("why detected", width="large")})
 
-    # rebuild the mapping from the edited table, recording every decision
+    # rebuild from the detection, recording every change
     m = ColumnMapping.from_dict(proposal.to_dict())
+    problems: list[str] = []
     for _, r in edited.iterrows():
         canon, chosen = r["canonical"], (None if r["source column"] == NONE else r["source column"])
         if canon in m.ambiguities and chosen is None:
@@ -85,98 +130,61 @@ def mapping_step(ds: dict) -> None:
         if canon in m.ambiguities or chosen != proposal.columns.get(canon):
             m.resolve(canon, chosen)
             apply_choice_units(m, raw, canon)
+        unit = r["unit in file"]
+        if chosen is None or canon == TIMESTAMP or unit in (AUTO, m.units.get(canon)):
+            continue
+        if unit not in CONVERTERS.get(canon, {}):
+            problems.append(f"{unit} is not a unit of {canon}")
+            continue
+        m.choices[f"unit:{canon}"] = {"chosen": unit, "candidates": [m.units.get(canon) or ""]}
+        m.units[canon] = unit
+        m.conversions = [c for c in m.conversions if c["canonical"] != canon]
+        rec = conversion_record(canon, chosen, unit, {}, True, "unit set by the user")
+        if rec:
+            m.conversions.append(rec)
     m._refresh_auxiliary(cols)
-    dupes = sorted({v for v in m.columns.values() if list(m.columns.values()).count(v) > 1})
-    if dupes:
-        st.error(f"The same file column is mapped to two slots: {dupes}.", icon=":material/error:")
-
+    used = list(m.columns.values())
+    problems += [f"`{v}` is mapped to two slots" for v in sorted({v for v in used if used.count(v) > 1})]
     if m.rejected:
-        with st.expander(f"{len(m.rejected)} name match(es) rejected on implausible values"):
-            st.dataframe(pd.DataFrame([{"column": x["column"], "looked like": x["canonical"], "why rejected": x["reason"]}
-                                       for x in m.rejected]), hide_index=True)
+        st.caption("Name matches rejected on implausible values: "
+                   + "; ".join(f"`{x['column']}` as {x['canonical']} ({esc(x['reason'])})" for x in m.rejected))
 
-    # units requiring confirmation
-    if m.conversions:
-        st.markdown("**Unit conversions — confirm each (a wrong one is a silent 1000× error).**")
-    for conv in m.conversions:
-        evd = conv["evidence"]
-        choice = st.radio(
-            f"`{conv['column']}` → {conv['canonical']}: {conv['reason']}",
-            [f"Convert {conv['from_unit']} → {conv['to_unit']} ({conv['formula']})",
-             f"No: the values are already in {CANONICAL_UNITS[conv['canonical']]}"],
-            index=None, key=f"conv_{ds['key']}_{conv['canonical']}_{conv['column']}",
-            help=f"observed min {evd.get('min')}, max {evd.get('max')}, mean {evd.get('mean')}")
-        if choice is not None and choice.startswith("Convert"):
-            conv["confirmed"] = True
-        elif choice is not None:
-            m.units[conv["canonical"]] = CANONICAL_UNITS[conv["canonical"]]
-            m.choices[f"unit:{conv['canonical']}"] = {"chosen": "no conversion", "candidates": [conv["from_unit"]]}
-            conv["confirmed"] = "rejected"
-    m.conversions = [c for c in m.conversions if c.get("confirmed") != "rejected"]
-
-    # leakage, recomputed for the current choices
+    m.confirm_conversions()
     m.leakage = P.live_leakage(ds["key"], P._mapping_key(m), raw, m)
-    if m.leakage:
-        st.markdown("**Suspected leakage — excluded from features by default.** Tick only if you are sure a column "
-                    "is NOT measured with the target; the override is recorded.")
-        for col, v in sorted(m.leakage.items()):
-            if st.checkbox(f"`{col}` is not leakage — {', '.join(v['rule_names'])}: {v['reason']}",
-                           key=f"leak_{ds['key']}_{col}"):
-                m.leakage_overrides.append(col)
-    else:
-        st.caption("No leakage detected among the auxiliary columns.")
+    for col, v in sorted(m.leakage.items()):
+        if st.checkbox(f"`{col}` is not leakage ({', '.join(v['rule_names'])}): keep it as an ordinary column",
+                       value=col in applied.leakage_overrides, key=f"leak_{rev}_{col}"):
+            m.leakage_overrides.append(col)
 
-    cap = st.number_input("Rated capacity of the plant (W)", min_value=1.0, value=None, step=5.0,
-                          key=f"cap_{ds['key']}",
-                          help="Sets the physical power bound and the efficiency hard cap used by cleaning "
-                               "(they scale from the 2010 module's 205 W). Required.")
-
-    v = prof.verdict
-    with st.container(border=True):
-        st.markdown("**Profiler verdict** (on the proposal): " + v["summary"])
-        st.dataframe(pd.DataFrame([{"capability": k, "usable": "yes" if ok else "no",
-                                    "why not": "; ".join(v["reasons"].get(k, []))}
-                                   for k, ok in v["usable_for"].items()]), hide_index=True)
-        if v.get("reduced_feature_set"):
-            r = v["reduced_feature_set"]
-            st.caption(f"Reduced feature set: absent inputs {r['absent_optional_inputs'] or 'none'}; excluded as "
-                       f"leakage {r['excluded_as_leakage'] or 'none'}. Absent columns are never imputed.")
-        if prof.night_rows.get("warning"):
-            st.warning(prof.night_rows["warning"], icon=":material/dark_mode:")
-        if prof.derived_domain:
-            st.caption("Derived domain (what a model trained on this file would have seen): "
-                       + ", ".join(f"{k} {d['min']:.4g}–{d['max']:.4g}" for k, d in prof.derived_domain.items()))
-
-    open_items = [x for x in m.blocking_reasons() if x != "mapping not yet confirmed"]
-    if dupes:
-        open_items.append("duplicate column assignment")
-    if cap is None:
-        open_items.append("enter the rated capacity")
-    for x in open_items:
-        st.caption(f"• still open: {x}")
-    if st.button("Confirm mapping and run cleaning", type="primary", icon=":material/check:",
-                 disabled=bool(open_items)):
+    default_cap = ds.get("capacity") or P.assumed_capacity(raw, m)[0]
+    cap = st.number_input("Rated capacity of the plant (W)", min_value=1.0, value=float(default_cap), step=5.0,
+                          key=f"cap_{rev}",
+                          help="Sets the power bound and efficiency cap used by cleaning; they scale from the "
+                               "2010 module's 205 W.")
+    problems += [x for x in m.blocking_reasons() if x != "mapping not yet confirmed"]
+    for x in problems:
+        st.caption(f":material/pending: still open: {x}")
+    if st.button("Apply and re-run", type="primary", icon=":material/refresh:", disabled=bool(problems),
+                 key=f"apply_{rev}"):
+        m.choices["accepted"] = {"chosen": "reviewed and applied by the user", "candidates": []}
         m.confirm()
-        ds["mapping"], ds["capacity"] = m, float(cap)
+        if cap != ds.get("capacity"):
+            ds["capacity_source"] = ("entered by you" if ds.get("capacity") else
+                                     "set by you when completing the detection")
+        ds.update(mapping=m, capacity=float(cap), bundled=False, revision=ds.get("revision", 0) + 1)
         P.confirm_dataset(ds)
         st.rerun()
 
 
 if ds["gate"]["tier"] == P.MAPPING_PENDING:
-    mapping_step(ds)
+    st.warning("**One thing could not be detected, so it is asked rather than guessed:** "
+               + "; ".join(x for x in ds["mapping"].blocking_reasons()
+                           if x != "mapping not yet confirmed" and "needs confirmation" not in x),
+               icon=":material/help:")
+    corrections(ds)
     st.stop()
 
-with st.expander("Confirmed column mapping", icon=":material/table_edit:"):
-    mp: ColumnMapping = ds["mapping"]
-    st.dataframe(pd.DataFrame([{"canonical": c, "source column": s_, "unit in file": mp.units.get(c, "")}
-                               for c, s_ in mp.columns.items()]), hide_index=True)
-    if mp.conversions:
-        st.caption("Unit conversions applied: " + "; ".join(f"{c['column']} {c['from_unit']}→{c['to_unit']}"
-                                                         for c in mp.conversions))
-    if mp.leakage:
-        st.caption("Excluded as leakage: " + ", ".join(mp.excluded_columns)
-                   + (f" · overridden (not leakage): {', '.join(mp.leakage_overrides)}" if mp.leakage_overrides else ""))
-    st.caption("Reviewed configuration file (bundled dataset)" if ds.get("bundled") else "Confirmed in this session")
+detection_summary(ds)
 
 gate = ds["gate"]
 tier = gate["tier"]

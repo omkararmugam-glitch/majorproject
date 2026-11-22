@@ -128,13 +128,13 @@ def main() -> None:
          f"Index: {out['index']['n_docs']} documents, {out['index']['n_chunks']} chunks, `{CFG.EMBED_MODEL}`, exact "
          f"numpy cosine search. Rerankers: `hybrid+rerank` = `{BGE}`, `hybrid+rerank_minilm` = `{MINILM}` "
          f"(pipeline default: `{CFG.RERANK_MODEL}`). Top-{CFG.RETRIEVE_K} per ranker, RRF k = {CFG.RRF_K}.", "",
-         "### Original labels (v1: one passage per answer, written before any retrieval run)", "",
+         "### Original labels, AI-judged (v1: one passage per answer, written before any retrieval run)", "",
          "| Configuration | Recall@5 | Recall@10 | Hit@5 | MRR | p50 latency (ms) |", "|---|---:|---:|---:|---:|---:|"]
     for c in order:
         s = summ.loc[c]
         L.append(f"| {c} | {s['recall@5']:.3f} | {s['recall@10']:.3f} | {s['hit@5']:.3f} | {s['mrr']:.3f} | "
                  f"{lat[c]['p50_ms']:.0f} |")
-    L += ["", "### Pooled labels (v2: + passages found by judging the union of all configurations' top 5)", "",
+    L += ["", "### Pooled labels, AI-judged (v2: + passages found by judging the union of all configurations' top 5)", "",
           "| Configuration | Recall@5 | Recall@10 | Hit@5 | MRR |", "|---|---:|---:|---:|---:|"]
     for c in order:
         s = summ_p.loc[c]
@@ -171,11 +171,8 @@ def main() -> None:
           "computation on all 25 questions and Chroma did not. At about 1.6k chunks x 384 dimensions (2.5 MB) an "
           "approximate index was both unnecessary and degrading, so the index is now a normalised numpy matrix "
           "searched by one exact mat-vec, with ties broken by chunk id.", "",
-          "## Known pending step (before the Phase 7 final evaluation)", "",
-          "The pooled relevance labels were judged on the index built BEFORE column-aware extraction. Relevant chunks "
-          "that only became retrievable after the re-extraction are therefore missing from the pool, so current "
-          "post-fix pooled numbers are understated. Before the final evaluation: re-pool by judging the union of the "
-          "top 5 of every configuration on the CURRENT index and add anything newly relevant.", "",
+          "## Re-pooled in Phase 7", "",
+          "The v1 and v2 labels above are AI-judged, and v2 was pooled on the index built BEFORE column-aware extraction. The AI-judged re-pool on the current index (Phase 7) is in `artifacts/retrieval_repool.md`; use that table for reporting.", "",
           "## Notes", "",
           "- **Pooling caveat.** Pooled labels were judged only on chunks that at least one of the four configurations "
           "evaluated at the time (dense, BM25, hybrid, hybrid + bge rerank) placed in its top 5. They cannot credit a "

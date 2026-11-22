@@ -1,5 +1,5 @@
 {
- "description": "Hand-labelled claim-typing set for validating local claim typing (src/verify/extract_claims.py). Labels were written by the author before the rule-based classifier was run on them. 'source' says where each sentence comes from. 'llm_label' is present only where the earlier LLM-based typing was actually run (one cached call, walkthrough T1-01); the LLM was never run on the other sentences, so no wider LLM comparison exists.",
+ "description": "Hand-labelled claim-typing set for validating local claim typing (src/verify/extract_claims.py). Labels were written by the AI assistant that developed the system (not the human author) before the rule-based classifier was run on them. 'source' says where each sentence comes from. 'llm_label' is present only where the earlier LLM-based typing was actually run (one cached call, walkthrough T1-01); the LLM was never run on the other sentences, so no wider LLM comparison exists.",
  "question_context": "What operating temperature range is typical for PV modules in the field?",
  "items": [
   {"text": "Higher wind speed lowers the module temperature.", "label": "MECHANISTIC", "source": "verifier_probe"},

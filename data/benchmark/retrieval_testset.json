@@ -1,5 +1,5 @@
 {
- "description": "Retrieval test set (Phase 2.7). Questions are paraphrased, not copied from the documents. A chunk is RELEVANT to a question if it comes from one of the listed doc_ids AND its text matches the listed regex (case-insensitive). Labels were identified by reading the knowledge base; they resolve to chunk ids at evaluation time, so they survive re-chunking. Author-labelled: see notes for known biases.",
+ "description": "Retrieval test set (Phase 2.7). Questions are paraphrased, not copied from the documents. A chunk is RELEVANT to a question if it comes from one of the listed doc_ids AND its text matches the listed regex (case-insensitive). Labels were identified by reading the knowledge base; they resolve to chunk ids at evaluation time, so they survive re-chunking. AI-judged: see notes for known biases.",
  "version": 2,
  "questions": [
   {
@@ -381,6 +381,6 @@
   "AI-labelled (wording corrected 2026-11-22; this said 'author-labelled'): the AI assistant that developed the system made every relevance judgement, the pooled ones included, and the same assistant wrote the questions and identified the relevant passages after reading the corpus. Questions were deliberately paraphrased (e.g. 'washed' for 'cleaned', 'colour balance' for 'spectrum') to avoid favouring lexical matching, but some keep a distinctive term (ISO, PM-KUSUM, Hokuto, NISE) that BM25 can exploit.",
   "Each question has one or a few relevant passages, so Recall@k is close to a hit-rate and MRR is the most informative metric.",
   "Relevance is passage-level (the chunk must contain the answering statement), not document-level.",
-  "v2 label audit (TREC-style pooling): after the first evaluation run, the union of the top-5 results of all four configurations (dense, BM25, hybrid, hybrid+rerank; 264 chunk judgements) was judged against one rule — the chunk itself states the answer. 18 additional relevant passage patterns for 11 questions were found (field 'relevant_pooled_additions'). Pooling treats all configurations equally; chunks no configuration retrieved in its top 5 are not judged, so recall is relative to the pool. Results are reported for both label sets."
+  "v2 label audit (TREC-style pooling): after the first evaluation run, the union of the top-5 results of all four configurations (dense, BM25, hybrid, hybrid+rerank; 264 chunk judgements) was judged by the AI assistant against one rule — the chunk itself states the answer. 18 additional relevant passage patterns for 11 questions were found (field 'relevant_pooled_additions'). Pooling treats all configurations equally; chunks no configuration retrieved in its top 5 are not judged, so recall is relative to the pool. Results are reported for both label sets."
  ]
 }

@@ -352,7 +352,10 @@ A presentation layer over `src/`: it imports the pipeline's functions and re-imp
 them. It needs the trained models and `data/processed/` from the CLI stages above.
 
 ```
-app/main.py                     entry point: navigation (st.navigation), shared session state
+app/main.py                     entry point: navigation (chat first), shared state, demo write guard
+app/pages/0_Ask                 chat with the evidence trail: provenance, verdicts, confidence, abstentions
+app/pages/5_Trace               the agent's path for the last question
+app/pages/6_Evaluation          reads artifacts/evaluation/; sealed until the grading sheet is scored
 app/pages/1_Upload_and_Validate upload .xlsx/.csv or use the bundled file; three-tier gate; CleaningReport
 app/pages/2_EDA                 src.eda figures regenerated for the loaded data (unflagged / all rows)
 app/pages/3_Predict             conditional, short-horizon forecast, day-ahead, day profile
@@ -372,7 +375,7 @@ app/components/                 prediction_card (every PredictionResult), report
 
 The day-profile energy total is always shown with its exclusion statement (`src.predict.format_energy`).
 
-Part B adds its pages as a new section in `PAGES` in `app/main.py`.
+The chat is the default page. Live chat needs `GEMINI_API_KEY`; cached questions cost nothing.
 
 ## Running
 
