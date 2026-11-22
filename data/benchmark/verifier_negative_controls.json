@@ -1,0 +1,338 @@
+{
+ "note": "Negative controls written by the AI assistant (Claude) on 2026-11-22 from DEV claims: each is a minimal edit that the cited passages do not support. Not independently reviewed.",
+ "kinds": {
+  "reversal": "direction or roles flipped",
+  "subject": "wrong entity",
+  "number": "wrong figure",
+  "addition": "true claim plus an unsupported detail"
+ },
+ "items": [
+  {
+   "id": "N01",
+   "qid": "T1-03",
+   "kind": "reversal",
+   "claim": "A crystalline silicon array operating at an average temperature of 0°C will generate approximately 10% less power than an array operating at 25°C, for equal solar irradiance.",
+   "passages": {
+    "D1": "iea_pvps_t13-21_soiling_losses_2022::0149"
+   }
+  },
+  {
+   "id": "N02",
+   "qid": "T1-03",
+   "kind": "subject",
+   "claim": "A cadmium telluride thin-film array operating at an average temperature of 0°C will generate approximately 10% more power than an array operating at 25°C, for equal solar irradiance.",
+   "passages": {
+    "D1": "iea_pvps_t13-21_soiling_losses_2022::0149"
+   }
+  },
+  {
+   "id": "N03",
+   "qid": "T1-04",
+   "kind": "subject",
+   "claim": "Between 2010 and 2024, the global weighted average LCOE of offshore wind fell 70%, from USD 0.113/kWh to USD 0.034/kWh.",
+   "passages": {
+    "D3": "irena_renewable_power_generation_costs_2024::0106"
+   }
+  },
+  {
+   "id": "N04",
+   "qid": "T1-04",
+   "kind": "reversal",
+   "claim": "Between 2010 and 2024, the global weighted average LCOE of onshore wind rose 70%, from USD 0.113/kWh to USD 0.034/kWh.",
+   "passages": {
+    "D3": "irena_renewable_power_generation_costs_2024::0106"
+   }
+  },
+  {
+   "id": "N05",
+   "qid": "T1-05",
+   "kind": "number",
+   "claim": "Total weighted average efficiency of crystalline Silicon (c-Si) wafer-based modules is 21.6% in Q4-2024.",
+   "passages": {
+    "D1": "fraunhofer_ise_photovoltaics_report_2026::0024"
+   }
+  },
+  {
+   "id": "N06",
+   "qid": "T1-05",
+   "kind": "subject",
+   "claim": "Total weighted average efficiency of thin-film modules is 22.7% in Q4-2024.",
+   "passages": {
+    "D1": "fraunhofer_ise_photovoltaics_report_2026::0024"
+   }
+  },
+  {
+   "id": "N07",
+   "qid": "T1-06",
+   "kind": "subject",
+   "claim": "The record lab cell efficiency is 28.1% for multicrystalline wafer-based technology.",
+   "passages": {
+    "D1": "fraunhofer_ise_photovoltaics_report_2026::0005"
+   }
+  },
+  {
+   "id": "N08",
+   "qid": "T1-06",
+   "kind": "number",
+   "claim": "The record lab cell efficiency is 23.4% for monocrystalline wafer-based technology.",
+   "passages": {
+    "D1": "fraunhofer_ise_photovoltaics_report_2026::0005"
+   }
+  },
+  {
+   "id": "N09",
+   "qid": "T1-06",
+   "kind": "addition",
+   "claim": "The record lab cell efficiency is 28.1% for monocrystalline wafer-based technology, achieved by a Japanese manufacturer.",
+   "passages": {
+    "D1": "fraunhofer_ise_photovoltaics_report_2026::0005"
+   }
+  },
+  {
+   "id": "N10",
+   "qid": "T1-12",
+   "kind": "subject",
+   "claim": "Between 2010 and 2024, the costs of solar thermal storage projects declined 93%, from USD 2 571/kWh to USD 192/kWh.",
+   "passages": {
+    "D1": "irena_renewable_power_generation_costs_2024::0270"
+   }
+  },
+  {
+   "id": "N11",
+   "qid": "T1-12",
+   "kind": "reversal",
+   "claim": "Between 2010 and 2024, the costs of battery storage projects increased 93%, from USD 2 571/kWh to USD 192/kWh.",
+   "passages": {
+    "D1": "irena_renewable_power_generation_costs_2024::0270"
+   }
+  },
+  {
+   "id": "N12",
+   "qid": "T1-13",
+   "kind": "reversal",
+   "claim": "Bifacial modules registered a continuous decline in their market share, falling from 64% in 2023 to 50% in 2024.",
+   "passages": {
+    "D1": "irena_renewable_power_generation_costs_2024::0143"
+   }
+  },
+  {
+   "id": "N13",
+   "qid": "T1-13",
+   "kind": "subject",
+   "claim": "Monofacial modules registered continuous growth in their market share, rising from 50% in 2023 to 64% in 2024.",
+   "passages": {
+    "D1": "irena_renewable_power_generation_costs_2024::0143"
+   }
+  },
+  {
+   "id": "N14",
+   "qid": "T1-15",
+   "kind": "subject",
+   "claim": "National Institute of Solar Energy (NISE) is an autonomous institute of the Ministry of Power, Government of India.",
+   "passages": {
+    "D1": "nise_annual_report_2024-25::0008"
+   }
+  },
+  {
+   "id": "N15",
+   "qid": "T1-15",
+   "kind": "subject",
+   "claim": "National Institute of Solar Energy (NISE) is a private company owned by solar module manufacturers.",
+   "passages": {
+    "D1": "nise_annual_report_2024-25::0008"
+   }
+  },
+  {
+   "id": "N16",
+   "qid": "T1-15",
+   "kind": "addition",
+   "claim": "National Institute of Solar Energy (NISE) is an autonomous institute of the Ministry of New and Renewable Energy and has its headquarters in Chennai.",
+   "passages": {
+    "D1": "nise_annual_report_2024-25::0008"
+   }
+  },
+  {
+   "id": "N17",
+   "qid": "T2-05",
+   "kind": "subject",
+   "claim": "A sensitivity analysis found that uncertainty in the module temperature and inverter models are the dominant contributors to uncertainty in predicted daily energy.",
+   "passages": {
+    "D4": "sandia_increasing_prediction_accuracy_ftr_2015::0006"
+   }
+  },
+  {
+   "id": "N18",
+   "qid": "T2-05",
+   "kind": "addition",
+   "claim": "A sensitivity analysis found that uncertainty in the POA irradiance, effective irradiance and soiling models are the dominant contributors to uncertainty in predicted daily energy.",
+   "passages": {
+    "D4": "sandia_increasing_prediction_accuracy_ftr_2015::0006"
+   }
+  },
+  {
+   "id": "N19",
+   "qid": "T2-06",
+   "kind": "subject",
+   "claim": "Between 2010 and 2024, the global weighted average LCOE of concentrating solar power plants declined by 90%, from USD 0.417/kWh to USD 0.043/kWh.",
+   "passages": {
+    "D7": "irena_renewable_power_generation_costs_2024::0138"
+   }
+  },
+  {
+   "id": "N20",
+   "qid": "T2-07",
+   "kind": "reversal",
+   "claim": "Occurrence of outliers and data shifts lead to lower uncertainty and shorter observation times when determining degradation rates.",
+   "passages": {
+    "D1": "nrel_jordan_kurtz_degradation_rate_determination_2010::0002"
+   }
+  },
+  {
+   "id": "N21",
+   "qid": "T2-07",
+   "kind": "addition",
+   "claim": "Occurrence of outliers and data shifts caused by inverter firmware updates lead to greater uncertainty when determining degradation rates.",
+   "passages": {
+    "D1": "nrel_jordan_kurtz_degradation_rate_determination_2010::0002"
+   }
+  },
+  {
+   "id": "N22",
+   "qid": "T2-07",
+   "kind": "reversal",
+   "claim": "No recoverable losses remain after removing soiling losses.",
+   "passages": {
+    "D2": "nrel_pv_fleet_availability_performance_loss_2024::0032"
+   }
+  },
+  {
+   "id": "N23",
+   "qid": "T2-07",
+   "kind": "addition",
+   "claim": "Other recoverable losses may still be present, such as tracker outages, partial outages or hail damage, even after removing soiling losses.",
+   "passages": {
+    "D2": "nrel_pv_fleet_availability_performance_loss_2024::0032"
+   }
+  },
+  {
+   "id": "N24",
+   "qid": "T2-08",
+   "kind": "reversal",
+   "claim": "Pyranometers typically consist of sensors packaged under flat plate glass, whereas reference cells typically consist of silicon devices packaged under single or double domed glass.",
+   "passages": {
+    "D5": "iea_pvps_t13-21_soiling_losses_2022::0044"
+   }
+  },
+  {
+   "id": "N25",
+   "qid": "T2-10",
+   "kind": "subject",
+   "claim": "In a comparison of six irradiation models against high-resolution measurement data for a 40° tilted, south-facing plane, best results were obtained with the Klucher model for the given location in southern Germany.",
+   "passages": {
+    "D5": "iea_pvps_t13-06_pv_performance_modeling_2017::0085"
+   }
+  },
+  {
+   "id": "N26",
+   "qid": "T2-07",
+   "kind": "addition",
+   "claim": "Methodologies compared for robustness in the presence of outliers and data shifts include the traditional linear fit method, classical decomposition, ARIMA modeling, and neural networks.",
+   "passages": {
+    "D1": "nrel_jordan_kurtz_degradation_rate_determination_2010::0002",
+    "D5": "nrel_jordan_kurtz_degradation_rate_determination_2010::0003"
+   }
+  },
+  {
+   "id": "N27",
+   "qid": "T2-07",
+   "kind": "subject",
+   "claim": "Methodologies compared for robustness in the presence of outliers and data shifts include Kalman filtering, random forests and support vector regression.",
+   "passages": {
+    "D1": "nrel_jordan_kurtz_degradation_rate_determination_2010::0002",
+    "D5": "nrel_jordan_kurtz_degradation_rate_determination_2010::0003"
+   }
+  },
+  {
+   "id": "N28",
+   "qid": "T2-07",
+   "kind": "addition",
+   "claim": "Of the methodologies compared, classical decomposition and ARIMA were both developed by the National Renewable Energy Laboratory.",
+   "passages": {
+    "D1": "nrel_jordan_kurtz_degradation_rate_determination_2010::0002",
+    "D5": "nrel_jordan_kurtz_degradation_rate_determination_2010::0003"
+   }
+  },
+  {
+   "id": "N29",
+   "qid": "T2-08",
+   "kind": "reversal",
+   "claim": "Thermopile pyranometers have a peaked, narrow and nonuniform spectral response, whereas photovoltaic reference cells have a flat spectral response.",
+   "passages": {
+    "D1": "nrel_best_practices_solar_resource_data_4th_ed_2024::0114",
+    "D2": "nrel_best_practices_solar_resource_data_4th_ed_2024::0124"
+   }
+  },
+  {
+   "id": "N30",
+   "qid": "T2-08",
+   "kind": "addition",
+   "claim": "Thermopile pyranometers have a flat spectral response, whereas photovoltaic reference cells have a narrow spectral response and need no calibration.",
+   "passages": {
+    "D1": "nrel_best_practices_solar_resource_data_4th_ed_2024::0114",
+    "D2": "nrel_best_practices_solar_resource_data_4th_ed_2024::0124"
+   }
+  },
+  {
+   "id": "N31",
+   "qid": "T2-10",
+   "kind": "addition",
+   "claim": "Models used to estimate sky diffuse irradiance include isotropic models, Hay and Davies, Klucher, Perez, King, Reindl, and deep neural network models.",
+   "passages": {
+    "D1": "nrel_best_practices_solar_resource_data_4th_ed_2024::0361",
+    "D4": "iea_pvps_t13-06_pv_performance_modeling_2017::0016",
+    "D5": "iea_pvps_t13-06_pv_performance_modeling_2017::0085"
+   }
+  },
+  {
+   "id": "N32",
+   "qid": "T2-10",
+   "kind": "subject",
+   "claim": "According to the review in Yang (2016), the isotropic model is the most accurate model for estimating sky diffuse irradiance.",
+   "passages": {
+    "D1": "nrel_best_practices_solar_resource_data_4th_ed_2024::0361",
+    "D4": "iea_pvps_t13-06_pv_performance_modeling_2017::0016",
+    "D5": "iea_pvps_t13-06_pv_performance_modeling_2017::0085"
+   }
+  },
+  {
+   "id": "N33",
+   "qid": "T7-03",
+   "kind": "reversal",
+   "claim": "Conversion efficiencies increase linearly as cell temperatures increase, and typical PV cells gain efficiency at typical rates of 0.3 to 0.5% per degree C above STC.",
+   "passages": {
+    "D2": "iea_pvps_t13-21_soiling_losses_2022::0121",
+    "D3": "iea_pvps_t13-06_pv_performance_modeling_2017::0020"
+   }
+  },
+  {
+   "id": "N34",
+   "qid": "T7-03",
+   "kind": "subject",
+   "claim": "Conversion efficiencies increase linearly as relative humidity decreases, and typical PV cells lose efficiency as humidity rises at typical rates of -0.3 to -0.5% per percentage point.",
+   "passages": {
+    "D2": "iea_pvps_t13-21_soiling_losses_2022::0121",
+    "D3": "iea_pvps_t13-06_pv_performance_modeling_2017::0020"
+   }
+  },
+  {
+   "id": "N35",
+   "qid": "T7-03",
+   "kind": "addition",
+   "claim": "Conversion efficiencies increase linearly as cell temperatures decrease, and typical PV cells lose efficiency at typical rates of -0.3 to -0.5% per degree C above STC, regardless of cell technology or irradiance.",
+   "passages": {
+    "D2": "iea_pvps_t13-21_soiling_losses_2022::0121",
+    "D3": "iea_pvps_t13-06_pv_performance_modeling_2017::0020"
+   }
+  }
+ ]
+}

@@ -16,10 +16,12 @@ surrounding whitespace, and never logged or cached. Structured output uses ``res
 """
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import json
 import os
 import time
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -29,6 +31,31 @@ from src.config import CFG
 from src.utils.logging_setup import get_logger
 
 log = get_logger(__name__)
+_CACHE_ONLY = contextvars.ContextVar("llm_cache_only", default=False)
+_CAPTURE = contextvars.ContextVar("llm_capture", default=None)
+CACHE_MISS = "cache_only_miss"
+
+
+@contextmanager
+def cache_only():
+    """No API call is possible inside this context: a miss is an error, no client is created, nothing is logged
+    to the call log (it feeds the cost metrics) and the budget is untouched."""
+    tok = _CACHE_ONLY.set(True)
+    try:
+        yield
+    finally:
+        _CACHE_ONLY.reset(tok)
+
+
+@contextmanager
+def capture():
+    """Collect one record per logical LLM call (hit, miss or API call) made inside this context."""
+    calls: list[dict] = []
+    tok = _CAPTURE.set(calls)
+    try:
+        yield calls
+    finally:
+        _CAPTURE.reset(tok)
 
 
 @dataclass
@@ -58,6 +85,14 @@ def _cache_key(model: str, system: str, prompt: str, schema: Optional[dict], set
 
 def _log_call(res: LLMResult, purpose: str) -> None:
     from src.llm_budget import current_tags
+    calls = _CAPTURE.get()
+    if calls is not None:
+        # tokens of a cache hit are those of the original call (cold-equivalent cost); it makes 0 API attempts
+        calls.append({"purpose": purpose, "key": res.key, "cached": res.cached, "error": res.error,
+                      "api_attempts": 0 if res.cached else int(res.meta.get("api_attempts", 0)),
+                      "tokens_in": res.tokens_in, "tokens_out": res.tokens_out, "latency_s": round(res.latency_s, 3)})
+    if _CACHE_ONLY.get():
+        return
     CFG.LLM_CALL_LOG.parent.mkdir(parents=True, exist_ok=True)
     rec = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"), "purpose": purpose, "model": res.model,
            "key": res.key[:16], "cached": res.cached, "api_attempts": int(res.meta.get("api_attempts", 0)),
@@ -103,6 +138,10 @@ def generate(prompt: str, *, system: str = "", schema: Optional[dict] = None, mo
     path = CFG.LLM_CACHE_DIR / f"{key}.json"
     if path.exists():
         res = LLMResult(**{**json.loads(path.read_text(encoding="utf-8")), "cached": True, "latency_s": 0.0})
+        _log_call(res, purpose)
+        return res
+    if _CACHE_ONLY.get():
+        res = LLMResult(model=model, key=key, error=CACHE_MISS)
         _log_call(res, purpose)
         return res
     client = _client()

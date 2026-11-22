@@ -15,30 +15,24 @@
 - **Call budget:** `src/llm_budget.py` counts every API attempt per Pacific day per model and
   refuses to start a run whose worst case exceeds what is left (`CFG.LLM_DAILY_CALL_LIMIT`).
 
-## Revised Phase 7 call estimate (logical calls; each may cost up to 2 attempts with 1 retry)
+## Phase 7 call estimate (dry run of 2026-11-22, no API call)
 
-Per question: LLM-only 1; RAG + LLM 1; proposed = router 1 + synthesis 1 + at most 1 re-synthesis = 1-3.
-Claim typing, verification, A6 premise detection and confidence are local (0 calls). Identical prompts
-are served from the cache (0 calls).
+`python scripts/run_phase7.py` recomputes this; `--execute` refuses if the worst case does not fit today's quota.
 
-| Part | Worst case | Expected (re-synthesis on half the questions) |
-|---|---:|---:|
-| Main comparison, 18 test questions: LLM-only | 18 | 18 |
-| RAG + LLM | 18 | 18 |
-| Proposed | 54 | 45 |
-| Ablation baseline: proposed on the 30-question subset | 90 | 75 |
-| − verification (first draft identical → cached; no re-synthesis) | 0 | 0 |
-| − confidence-based abstention (same drafts and feedback → cached) | 0 | 0 |
-| − claim-type routing (one verifier): re-synthesis feedback differs | 30 | 15 |
-| − reranking (different evidence → new drafts) | 60 | 45 |
-| − hybrid retrieval, dense only (different evidence) | 60 | 45 |
-| A6 threshold sweep, calibration (local) | 0 | 0 |
-| **Total** | **330** | **261** |
+| Split | Configuration | questions | expected | worst (logical) |
+|---|---|---:|---:|---:|
+| test | LLM-only | 18 | 18 | 18 |
+| test | RAG + LLM | 18 | 18 | 18 |
+| test | proposed | 18 | 34 | 54 |
+| dev | full system (ablation reference) | 30 | 10 | 15 |
+| dev | minus verification | 30 | 0 | 0 |
+| dev | minus reranking | 30 | 29 | 49 |
+| dev | minus hybrid retrieval (dense only) | 30 | 18 | 31 |
+| dev | minus claim-type routing | 30 | 4 | 9 |
+| dev | minus confidence-based abstention | 30 | 1 | 2 |
+| | **Total** | | **131** | **196** |
 
-At the observed `gemini-3.8-flash` free limit of 20 calls/day that is 17 days worst case, 13 expected,
-before transient retries. Not included: Phase 5/6 development runs (Checkpoint F routing accuracy alone
-is one router call per dev question, 72). The single largest saving would be a LOCAL router (rules,
-like claim typing): −48 calls in Phase 7 and −72 in Phase 6.
+Every worst-case call retried once = 392 API attempts, inside the 450/day limit.
 
 ## To-do
 
@@ -51,3 +45,8 @@ like claim typing): −48 calls in Phase 7 and −72 in Phase 6.
 3. **Report numerical fidelity and predictive accuracy separately**, with the definition from
    `benchmark.json` (`metric_definitions.numerical_fidelity`) and the cross-reference to Part A's
    held-out test MAE (`predictive_accuracy`: 4.68 W with a timestamp, 5.62 W without).
+4. **Decide how to describe the test split before running**: 12 of the 18 questions were exposed during
+   development (`docs/methodology.md`, 1.1).
+5. **After grading**: calibration (reliability diagram, ECE, risk-coverage, per-component correlation) and
+   the failure analysis. Known cases for the latter: T2-11 (the synthesis wrote "a specified percentage" in
+   place of the figure), T4-05 / T4-14 (router drops inputs beside a timestamp), T7-03, T2-08 (A3).

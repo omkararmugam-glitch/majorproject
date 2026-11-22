@@ -49,6 +49,8 @@ from src.verify.verify import CONTRADICTED, EXEMPT, SUPPORTED, UNSUPPORTED
 class AgentState(TypedDict, total=False):
     question: str
     policy: dict
+    retrieval: str                                         # src.rag.rerank.MODES (ablations)
+    verifier: str                                          # src.verify.verify.VERIFIERS (ablations)
     routing: dict                                          # Routing.to_dict()
     evidence: Annotated[list, operator.add]                # Evidence objects (parallel branches merge)
     tool_errors: Annotated[list, operator.add]
@@ -133,7 +135,11 @@ def data_query_node(state: AgentState) -> dict:
 
 @_timed("rag")
 def rag_node(state: AgentState) -> dict:
-    from src.rag.rerank import search
+    from functools import partial
+
+    from src.rag import rerank
+    mode = state.get("retrieval", "hybrid_rerank")
+    search = rerank.search if mode == "hybrid_rerank" else partial(rerank.search, mode=mode)
     if not state.get("retries"):
         hits = search(state["question"])
         return {"evidence": [from_chunk(h, i + 1) for i, h in enumerate(hits)], "_trace": {"chunks": len(hits)}}
@@ -202,16 +208,17 @@ def synthesis_node(state: AgentState) -> dict:
 @_timed("verification")
 def verification_node(state: AgentState) -> dict:
     from src.verify.extract_claims import extract
-    from src.verify.verify import verify_all
+    from src.verify.verify import VERIFIERS
     if state.get("pre_abstention") or state["draft"].error:
         return {"claims": [], "verdicts": [], "_trace": {"skipped": True}}
     d, ev = state["draft"], state.get("evidence", [])
     claims = extract(d, state["question"])
-    verdicts = verify_all(claims, ev) if claims else []
+    verifier = state.get("verifier", "typed")
+    verdicts = VERIFIERS[verifier](claims, ev) if claims else []
     counted = [v for v in verdicts if v.verdict != EXEMPT]
     share = (sum(v.verdict == UNSUPPORTED for v in counted) / len(counted)) if counted else 0.0
     contradicted = any(v.verdict == CONTRADICTED for v in verdicts)
-    passes = bool(claims) and not contradicted and share <= CFG.MAX_UNSUPPORTED_SHARE
+    passes = verifier == "off" or (bool(claims) and not contradicted and share <= CFG.MAX_UNSUPPORTED_SHARE)
     att = Attempt(draft={"sentences": d.sentences, "insufficient_evidence": d.insufficient_evidence,
                          "premise_contradicted": d.premise_contradicted, "missing": d.missing, "error": d.error,
                          "llm": None if d.llm is None else {"cached": d.llm.cached, "tokens_in": d.llm.tokens_in,
@@ -362,13 +369,14 @@ def build():
 _GRAPH = None
 
 
-def run(question: str, policy: Policy = Policy()) -> dict:
+def run(question: str, policy: Policy = Policy(), retrieval: str = "hybrid_rerank", verifier: str = "typed") -> dict:
     """Run the graph once. Returns {"answer", "routing", "trace", "tool_errors"} (all JSON-serialisable)."""
     global _GRAPH
     if _GRAPH is None:
         _GRAPH = build()
     t = time.perf_counter()
-    s = _GRAPH.invoke({"question": question, "policy": policy.to_dict()}, {"recursion_limit": 25})
+    s = _GRAPH.invoke({"question": question, "policy": policy.to_dict(), "retrieval": retrieval, "verifier": verifier},
+                      {"recursion_limit": 25})
     return {"answer": s["answer"], "routing": s["routing"], "trace": s.get("trace", []),
             "tool_errors": s.get("tool_errors", []), "retries": s.get("retries", 0),
             "total_s": round(time.perf_counter() - t, 3)}

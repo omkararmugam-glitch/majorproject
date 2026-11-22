@@ -132,6 +132,8 @@ def retrieval_gate(question: str, evidence: list[Evidence]) -> Optional[Abstenti
     if not doc_only(evidence):
         return None
     st = retrieval_stats(evidence)
+    if not st["n_docs"] and any(e.type is EvidenceType.DOC for e in evidence):
+        return None             # passages without reranker scores (the no-reranking ablation): the gate cannot apply
     if st["max_rerank_prob"] >= CFG.A2_MIN_RERANK_PROB:
         return None
     return Abstention(A2, f"best reranker probability {st['max_rerank_prob']:.3f} < {CFG.A2_MIN_RERANK_PROB}",

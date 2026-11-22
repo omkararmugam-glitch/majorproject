@@ -74,7 +74,8 @@ def from_chunk(hit: dict, idx: int) -> Evidence:
     return Evidence(evidence_id=f"D{idx}", type=EvidenceType.DOC, content=hit["text"],
                     source_ref=f"{hit['title']} ({hit['publisher']}, {hit['year']}), {pages}"
                                + (f", §{hit['section_heading']}" if hit.get("section_heading") else ""),
-                    tier=int(hit["tier"]), retrieval_score=float(hit["scores"].get("rerank_prob", 0.0)),
+                    tier=int(hit["tier"]),
+                    retrieval_score=None if hit["scores"].get("rerank_prob") is None else float(hit["scores"]["rerank_prob"]),
                     raw={"chunk_id": hit["chunk_id"], "doc_id": hit["doc_id"], "page_start": int(hit["page_start"]),
                          "page_end": int(hit["page_end"]), "section_heading": hit.get("section_heading", ""),
                          "scores": hit["scores"], "ranks": hit["ranks"]})

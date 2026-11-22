@@ -57,7 +57,8 @@ def compute(evidence: list[Evidence], verdicts: list[dict], supporting_ids: Opti
     by_id = {e.evidence_id: e for e in evidence}
     counted = [v for v in verdicts if v.get("verdict") != "EXEMPT"]
     if supporting_ids is None:
-        supporting_ids = [v["evidence_id"] for v in counted if v.get("verdict") == "SUPPORTED" and v.get("evidence_id")]
+        supporting_ids = [i for v in counted if v.get("verdict") == "SUPPORTED"
+                          for i in (v.get("support_ids") or [v.get("evidence_id")]) if i]   # joint support: every passage
     sup_docs = [by_id[i] for i in dict.fromkeys(supporting_ids) if i in by_id and by_id[i].type is EvidenceType.DOC]
     docs = [e for e in evidence if e.type is EvidenceType.DOC]
     doc_only = not any(e.type in (EvidenceType.MODEL, EvidenceType.DATA, EvidenceType.TOOL) for e in evidence)

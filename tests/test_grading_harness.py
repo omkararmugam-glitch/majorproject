@@ -50,3 +50,19 @@ def test_export_is_blinded_and_score_unblinds(gh, tmp_path):
     res = gh.score(out, tmp_path / "key.json", tmp_path / "s")["systems"]
     assert res["proposed"]["faithfulness"] == 1.0 and res["proposed"]["factual_accuracy_points"] == 1.0
     assert res["llm_only"]["hallucination_rate"] == 1.0 and (tmp_path / "s.md").exists()
+
+
+def test_partial_is_its_own_outcome_with_a_rule_fixed_before_grading(gh, tmp_path):
+    row = {"outcome": "partial", "grading_rule": f"{gh.RULE_VERSION}: {gh.RULES['partial']}", "n_gold_points": "3",
+           "points_covered": "2", "faithful": "Y", "unsupported_claims": "0", "correct_behaviour": "N",
+           "expected_behaviour": "model_number_plus_cited_mechanism"}
+    assert gh._validate(row) == []
+    assert gh._validate({**row, "correct_behaviour": "Y"})                       # not all points: never Y
+    assert gh._validate({**row, "points_covered": "3", "correct_behaviour": "Y"}) == []
+    assert gh._validate({**row, "points_covered": "3", "correct_behaviour": "Y",
+                         "expected_behaviour": "abstain_insufficient_evidence"})
+    assert gh._validate({**row, "grading_rule": "changed during grading"})
+    assert gh.outcome_of({"status": "answered", "partial": True}) == "partial"
+    _fake_answers(gh, tmp_path / "answers")
+    gh.export(tmp_path / "answers", tmp_path / "g.csv", tmp_path / "key.json")
+    assert gh.RULES["partial"] in (tmp_path / "g_INSTRUCTIONS.md").read_text(encoding="utf-8")

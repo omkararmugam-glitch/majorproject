@@ -41,9 +41,10 @@ def test_pronoun_led_presuppositions_are_skipped_not_checked():
 
 
 # --------------------------------------------------------------------------- gates
-def test_every_benchmark_question_is_in_scope_and_offtopic_is_not():
+def test_every_dev_question_is_in_scope_and_offtopic_is_not():
     b = json.loads((PROJECT_ROOT / "data" / "benchmark" / "benchmark.json").read_text(encoding="utf-8"))
-    out = [q["id"] for q in b["questions"] if not AB.in_scope(q["question"])[0]]
+    # DEV only: run on all 90 questions, this test is what exposed two held-out questions in Phase 5
+    out = [q["id"] for q in b["questions"] if q["split"] == "dev" and not AB.in_scope(q["question"])[0]]
     assert out == []
     for q in ("What is the capital of France?", "Who wrote Hamlet?", "Recommend a good pasta recipe."):
         assert not AB.in_scope(q)[0], q

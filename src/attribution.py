@@ -1,21 +1,22 @@
-"""Feature attribution for ONE conditional prediction: exact Shapley values over the raw inputs.
+"""Feature attribution for ONE conditional prediction: exact GROUP Shapley values over the raw inputs.
 
-"Why is output low?" is answered by the attribution of the actual prediction, not by generic physics.
+Players: irradiance; temperature (module and air TOGETHER, one player); wind speed. The timestamp, when given,
+is context held fixed (it is not a player). The value of a coalition S is the model's mean prediction over a
+fixed background sample when the inputs in S take the query's values and the others take each background
+row's values (interventional Shapley). All 2^3 coalitions are evaluated exactly, in ONE batched model call
+through the same feature code path as training (``conditional_features``). Efficiency holds by construction:
+base + sum(attributions) = the model's raw prediction.
 
-Players: the supplied raw inputs (irradiance, module temperature, air temperature, wind speed); the
-timestamp, when given, is context held fixed (it is not a player). The value of a coalition S is the
-model's mean prediction over a fixed background sample when the inputs in S take the query's values and
-the others take each background row's values (interventional Shapley). With 4 players all 16
-coalitions are evaluated exactly — no sampling, no approximation, deterministic — in ONE batched model
-call through the same feature code path as training (``conditional_features``). This is what SHAP's
-interventional TreeExplainer/KernelExplainer estimate; computing it exactly removes the dependency.
+Why temperature is one player: module and air temperature are correlated (r = 0.78 on the background sample),
+and Shapley values split credit between correlated inputs. Attributed separately, a 65 degC module was
+reported as air -6.5 W, module -2.8 W, i.e. "air temperature reduced output", while the mechanism is the
+module's temperature. The per-input split is deliberately neither computed nor stored, so it cannot be quoted.
 
-Efficiency holds by construction: base + sum(attributions) = the model's raw prediction for the query.
-The background is ``CFG.SHAP_BACKGROUND_N`` training-day trainable rows (fixed seed), so attributions are
-relative to "a typical daylight sample of the 2010 training data".
+LIMITS: attributions describe the MODEL, they are not causal. Grouping does not remove the other correlation:
+irradiance heats the module (r = 0.76 with module temperature), so the irradiance and thermal terms still
+share credit, and interventional Shapley evaluates input combinations that do not occur physically.
 
-Forecast predictions (lag features of a history window) are not attributed: their inputs are not four
-independent raw values. The result says so instead of inventing an attribution.
+Forecast predictions (lag features of a history window) are not attributed.
 """
 from __future__ import annotations
 
@@ -30,8 +31,8 @@ import pandas as pd
 from src.config import CFG
 from src.schema import AMBIENT_TEMP, IRRADIANCE, MODULE_TEMP, WIND_SPEED
 
-PLAYERS = ((IRRADIANCE, "irradiance"), (MODULE_TEMP, "module temperature"), (AMBIENT_TEMP, "air temperature"),
-           (WIND_SPEED, "wind speed"))
+THERMAL = "temperature (module and air combined)"
+GROUPS = (((IRRADIANCE,), "irradiance"), ((MODULE_TEMP, AMBIENT_TEMP), THERMAL), ((WIND_SPEED,), "wind speed"))
 
 
 @lru_cache(maxsize=1)
@@ -39,7 +40,7 @@ def background() -> pd.DataFrame:
     from src.predict import _clean_frame, _test_days
     df = _clean_frame()
     d = df.loc[df["is_trainable"] & ~df[CFG.TIME_COL].dt.normalize().isin(_test_days())]
-    return d.sample(n=min(CFG.SHAP_BACKGROUND_N, len(d)), random_state=CFG.RANDOM_SEED)[[c for c, _ in PLAYERS]]
+    return d.sample(n=min(CFG.SHAP_BACKGROUND_N, len(d)), random_state=CFG.RANDOM_SEED)[[c for cols, _ in GROUPS for c in cols]]
 
 
 def shapley_conditional(result) -> Optional[dict]:
@@ -51,7 +52,8 @@ def shapley_conditional(result) -> Optional[dict]:
     model, meta = _model(result.model_name)
     x = {IRRADIANCE: result.inputs.gt, MODULE_TEMP: result.inputs.temp_mid_avg, AMBIENT_TEMP: result.inputs.tamb,
          WIND_SPEED: result.inputs.ws}
-    players = [(c, label) for c, label in PLAYERS if x[c] is not None and not (isinstance(x[c], float) and np.isnan(x[c]))]
+    present = {c for c, v in x.items() if v is not None and not (isinstance(v, float) and np.isnan(v))}
+    players = [(kept, label) for cols, label in GROUPS if (kept := [c for c in cols if c in present])]
     bg = background()
     n, m = len(players), len(bg)
     coalitions = [frozenset(s) for r in range(n + 1) for s in combinations(range(n), r)]
@@ -59,7 +61,8 @@ def shapley_conditional(result) -> Optional[dict]:
     for S in coalitions:
         f = bg.copy()
         for i in S:
-            f[players[i][0]] = float(x[players[i][0]])
+            for col in players[i][0]:
+                f[col] = float(x[col])
         frames.append(f)
     rows = pd.concat(frames, ignore_index=True)
     ts = pd.Timestamp(result.inputs.timestamp) if result.inputs.timestamp is not None else pd.NaT
@@ -78,7 +81,7 @@ def shapley_conditional(result) -> Optional[dict]:
         phi[players[i][1]] = float(tot)
     full = float(v[frozenset(range(n))])
     base = float(v[frozenset()])
-    return {"method": "exact interventional Shapley (all 2^n coalitions)", "background_n": m,
+    return {"method": "exact interventional group Shapley (all coalitions; module + air temperature are one player)", "background_n": m,
             "background": "training-day trainable rows of the 2010 data (fixed seed)",
             "timestamp_fixed": result.inputs.timestamp is not None,
             "base_value": base, "raw_prediction": full, "attributions": phi,
@@ -86,7 +89,18 @@ def shapley_conditional(result) -> Optional[dict]:
 
 
 def describe(attr: dict) -> str:
-    """One sentence for MODEL evidence, numbers rounded to 0.1 W (the evidence then carries them verbatim)."""
-    parts = ", ".join(f"{k} {v:+.1f} W" for k, v in sorted(attr["attributions"].items(), key=lambda kv: -abs(kv[1])))
-    return (f"Attribution of this prediction (exact Shapley over the inputs, relative to the average prediction "
-            f"{attr['base_value']:.1f} W over {attr['background_n']} typical training samples): {parts}.")
+    """The attribution as words of DIRECTION plus a magnitude, so a sign cannot be lost when it is quoted."""
+    parts = [f"{k} {'raised' if v >= 0 else 'lowered'} it by {abs(v):.1f} W"
+             for k, v in sorted(attr["attributions"].items(), key=lambda kv: -abs(kv[1]))]
+    return (f"Model attribution, relative to the average prediction of {attr['base_value']:.1f} W: "
+            f"{', '.join(parts)}. Module and air temperature are correlated, so only their combined effect is "
+            f"reported; attributions describe the model and are not physical causes.")
+
+
+def attribution_sentence(content: str) -> str:
+    """The attribution statement inside a MODEL evidence text (the premise for checking attribution claims)."""
+    i = content.find("Model attribution, relative to")
+    if i < 0:
+        return ""
+    j = content.find(" Module and air temperature are correlated", i)
+    return content[i:] if j < 0 else content[i:j]

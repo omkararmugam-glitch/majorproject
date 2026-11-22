@@ -43,9 +43,19 @@ def rerank(query: str, hits: list[Hit], retriever: HybridRetriever, keep: int | 
     return out
 
 
-def search(query: str, retriever: HybridRetriever | None = None) -> list[dict]:
-    """Full pipeline: hybrid top-20 -> rerank -> top-5 chunk records with all scores attached."""
+MODES = ("hybrid_rerank", "hybrid", "dense_rerank")
+
+
+def search(query: str, retriever: HybridRetriever | None = None, mode: str = "hybrid_rerank") -> list[dict]:
+    """Full pipeline: hybrid top-20 -> rerank -> top-5 chunk records with all scores attached.
+
+    Ablation modes: ``hybrid`` (no reranker: fused top-5, NO rerank_prob) and ``dense_rerank`` (no BM25 fusion)."""
     from src.rag.retrieve import default_retriever
+    if mode not in MODES:
+        raise ValueError(f"unknown retrieval mode {mode!r} (allowed: {MODES})")
     r = retriever or default_retriever()
-    hits = rerank(query, r.hybrid(query), r)
+    if mode == "hybrid":
+        hits = r.hybrid(query)[:CFG.RERANK_KEEP]
+    else:
+        hits = rerank(query, r.dense(query) if mode == "dense_rerank" else r.hybrid(query), r)
     return [{**r.chunk(h.chunk_id), "rank": h.rank, "ranks": h.ranks, "scores": h.scores} for h in hits]

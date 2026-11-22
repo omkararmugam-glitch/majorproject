@@ -37,7 +37,7 @@ the draft itself cited is what supports the claim (citation correctness).
 from __future__ import annotations
 
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from functools import lru_cache
 from typing import Optional
 
@@ -50,6 +50,7 @@ from src.verify.extract_claims import Claim
 SUPPORTED, UNSUPPORTED, CONTRADICTED, EXEMPT = "SUPPORTED", "UNSUPPORTED", "CONTRADICTED", "EXEMPT"
 _SENT = re.compile(r"(?<=[.!?;])\s+(?=[A-Z0-9(•\-])")
 _TOK = re.compile(r"[a-z0-9]+")
+_DEGENERATE_RANGE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*%?\s*(?:to|–)\s*[-−]?\1(?!\.?\d)")
 
 
 @dataclass
@@ -65,6 +66,7 @@ class Verdict:
     premise: str = ""
     detail: str = ""
     nli: dict = field(default_factory=dict)
+    support_ids: list = field(default_factory=list)    # >1 id when a claim is supported JOINTLY by several passages
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -163,7 +165,10 @@ def _swap_variants(claim: str, claim_nums: list[str], window: str) -> list[str]:
                 continue
             same_format = _decimals(w) == dec and (abs(_parse(w)) < 1) == (abs(_parse(base)) < 1)
             if same_format and re.search(rf"(?<![\d.]){re.escape(base)}(?![\d])", claim):
-                out.append(re.sub(rf"(?<![\d.]){re.escape(base)}(?![\d])", w, claim, count=1))
+                variant = re.sub(rf"(?<![\d.]){re.escape(base)}(?![\d])", w, claim, count=1)
+                if _DEGENERATE_RANGE.search(variant) and not _DEGENERATE_RANGE.search(claim):
+                    continue            # "-0.3 to -0.5" -> "-0.5 to -0.5" is no competing reading of the passage
+                out.append(variant)
     return sorted(set(out))
 
 
@@ -182,6 +187,95 @@ def _order(evidence: list[Evidence], cited: list[str]) -> list[Evidence]:
     return sorted(evidence, key=lambda e: (e.evidence_id not in cited, e.evidence_id))
 
 
+# --------------------------------------------------------------------------- model-attribution claims
+_ONE_THERMAL = re.compile(r"\b(air|ambient|module|cell) temperatures?\b", re.I)
+_JOINT_THERMAL = re.compile(r"\b(combined|jointly|together)\b|\bmodule and (air|ambient)\b|\b(air|ambient) and module\b", re.I)
+_EFFECT = re.compile(r"\b(lower(ed|s|ing)|reduc\w+|rais\w+|increas\w+|decreas\w+|account\w*|contribut\w+|attribut\w+|"
+                     r"responsible|cut(s|ting)?|add(ed|s)|subtract\w*)\b", re.I)
+
+
+def attribution_error(c: Claim, e: Evidence) -> str:
+    """Why a claim misreports this MODEL evidence's attribution ('' = it does not).
+
+    An exact magnitude match cannot protect an attribution: before this check "air temperature lowered it by
+    9.3 W", the same with the sign flipped, and "wind lowered it by 79.0 W" were all SUPPORTED.
+      1. a single thermal input must not be named as a model effect: the two are only reported jointly
+         (a mechanism sentence citing a document is a claim about physics, not about the attribution);
+      2. a quoted attribution value must be entailed, input and direction, by the attribution sentence.
+    """
+    attr = e.raw.get("attribution")
+    if e.type is not EvidenceType.MODEL or not attr:
+        return ""
+    r = e.raw
+    other = [x for x in (r.get("predicted_pmax"), r.get("expected_mae"), *(r.get("prediction_interval") or []))
+             if x is not None]
+    # a value that also is the prediction, its error or a bound is ambiguous and not treated as an attribution quote
+    values = [f"{abs(v):.1f}" for v in attr["attributions"].values() if all(abs(abs(v) - abs(x)) > 0.05 for x in other)]
+    quoted = any(re.search(rf"(?<![\d.]){re.escape(v)}\s*W\b", c.text) for v in values)
+    single = _ONE_THERMAL.search(c.text) and _EFFECT.search(c.text) and not _JOINT_THERMAL.search(c.text)
+    if single and (quoted or not any(i.startswith("D") for i in c.cited)):
+        return "names one thermal input: module and air temperature are attributed only jointly"
+    if quoted:
+        from src.attribution import attribution_sentence
+        premise = attribution_sentence(e.content)
+        if not premise or nli_scores([(premise, c.text)])[0].get("entailment", 0) < CFG.NLI_ENTAIL_MIN:
+            return "quotes an attribution value with a different input or direction"
+    return ""
+
+
+# --------------------------------------------------------------------------- multi-document claims
+def _cited_docs(c: Claim, evidence: list[Evidence]) -> list[Evidence]:
+    by_id = {e.evidence_id: e for e in evidence}
+    return [by_id[i] for i in dict.fromkeys(c.cited) if i in by_id and by_id[i].type is EvidenceType.DOC]
+
+
+def joint_premise(c: Claim, docs: list[Evidence], must: Optional[list[str]] = None) -> str:
+    """THE premise of a claim that cites several passages: the most related SENTENCE of each cited passage (one
+    holding the claim's number, where the passage has it), concatenated in citation order.
+
+    One premise, deliberately. Measured on 4 true and 10 hand-written false multi-document dev claims (2026-11-22):
+      * whole passages concatenated         0/4 true recovered, 0/10 false accepted (truncation + long-premise effect)
+      * max over 9 window combinations      4/4 true recovered, 3/10 false accepted (the model gave entailment 0.97
+                                            and contradiction 1.00 for one false claim on different combinations)
+      * one sentence per passage (this)     3/4 true recovered, 0/10 false accepted
+    The rule was chosen on those same 14 cases, so these figures are not an independent estimate."""
+    parts = []
+    for e in docs:
+        m = [n for n in (must or []) if n in e.content] or None
+        parts.append(windows(e.content, c.text, k=1, size=1, must=m)[0])
+    return " ".join(parts)
+
+
+def _verify_joint(c: Claim, docs: list[Evidence], numbers: Optional[list[str]] = None) -> Verdict:
+    """Verdict of a multi-document claim against the JOINT premise of its cited passages. Contradiction is
+    taken only from the joint premise: a single passage cannot contradict a claim that combines sources
+    (observed on dev: T7-03, a D2 + D3 claim scored contradicted by D3 alone)."""
+    ids = [e.evidence_id for e in docs]
+    method = "joint_nli" if numbers is None else "numeric_exact+joint_nli+swap_probe"
+    if numbers is not None:
+        union = [n for e in docs for n in e.numbers()]
+        if not all(number_matches(n, union) for n in numbers):
+            return Verdict(c.claim_id, c.text, c.type, UNSUPPORTED, ids[0], 0.0, method, False, "",
+                           f"the cited passages together do not contain all of {numbers}", support_ids=ids)
+    prem = joint_premise(c, docs, must=[n.lstrip("-") for n in numbers] if numbers else None)
+    s = nli_scores([(prem, c.text)])[0]
+    ent, con = s.get("entailment", 0), s.get("contradiction", 0)
+    if ent >= CFG.NLI_ENTAIL_MIN:
+        if numbers:
+            bound, probe = number_binding(c.text, numbers, prem, ent)
+            if not bound:
+                return Verdict(c.claim_id, c.text, c.type, UNSUPPORTED, ids[0], ent, method, True, prem,
+                               f"misattributed number: '{probe['best_variant']}' is entailed more strongly",
+                               {**s, **probe}, support_ids=ids)
+        return Verdict(c.claim_id, c.text, c.type, SUPPORTED, ids[0], ent, method, True, prem,
+                       f"entailed jointly by {'+'.join(ids)}", s, support_ids=ids)
+    if con >= CFG.VERIFY_CONTRADICTION_THRESHOLD:
+        return Verdict(c.claim_id, c.text, c.type, CONTRADICTED, ids[0], con, method, True, prem,
+                       f"contradicted by the joint premise of {'+'.join(ids)}", s, support_ids=ids)
+    return Verdict(c.claim_id, c.text, c.type, UNSUPPORTED, ids[0], ent, method, False, prem,
+                   f"neutral: the joint premise of {'+'.join(ids)} does not entail the claim", s, support_ids=ids)
+
+
 def _verify_numerical(c: Claim, evidence: list[Evidence]) -> Verdict:
     v = Verdict(c.claim_id, c.text, c.type, UNSUPPORTED, method="numeric_exact")
     for e in _order(evidence, c.cited):
@@ -189,6 +283,10 @@ def _verify_numerical(c: Claim, evidence: list[Evidence]) -> Verdict:
         if not all(number_matches(n, nums) for n in c.numbers):
             continue
         if e.type in (EvidenceType.MODEL, EvidenceType.TOOL):
+            err = attribution_error(c, e)
+            if err:
+                return Verdict(c.claim_id, c.text, c.type, UNSUPPORTED, e.evidence_id, 0.0, "numeric_exact+attribution",
+                               e.evidence_id in c.cited, e.content[:600], err)
             return Verdict(c.claim_id, c.text, c.type, SUPPORTED, e.evidence_id, 1.0, "numeric_exact",
                            e.evidence_id in c.cited, e.content[:400], f"all numbers {c.numbers} match {e.type.value} payload")
         if e.type is EvidenceType.DATA:
@@ -219,6 +317,13 @@ def _verify_numerical(c: Claim, evidence: list[Evidence]) -> Verdict:
             v = Verdict(c.claim_id, c.text, c.type, CONTRADICTED, e.evidence_id, worst["contradiction"], "numeric_exact+nli",
                         e.evidence_id in c.cited, wins[scores.index(worst)],
                         "number found but the passage contradicts the statement (wrong attribution?)", worst)
+    cited_docs = _cited_docs(c, evidence)
+    if len(cited_docs) >= 2:
+        # a claim combining several cited passages: judged on their JOINT premise (replaces single-passage verdicts)
+        jv = _verify_joint(c, cited_docs, numbers=c.numbers)
+        if v.verdict == CONTRADICTED and jv.verdict != CONTRADICTED:
+            jv.detail += f"; single-passage contradiction by {v.evidence_id} ignored (the claim combines sources)"
+        return jv
     if v.verdict == UNSUPPORTED and not v.detail:
         v.detail = f"no evidence item contains all of {c.numbers} with an entailed statement"
     return v
@@ -247,8 +352,17 @@ def _verify_nli(c: Claim, evidence: list[Evidence]) -> Verdict:
         i = max(cited_ok, key=lambda j: ent[j])
     if ent[i] >= CFG.NLI_ENTAIL_MIN:
         o = owners[i]
+        err = attribution_error(c, o)
+        if err:
+            return Verdict(c.claim_id, c.text, c.type, UNSUPPORTED, o.evidence_id, 0.0, "nli+attribution",
+                           o.evidence_id in c.cited, pairs[i][0], err, scores[i])
         return Verdict(c.claim_id, c.text, c.type, SUPPORTED, o.evidence_id, ent[i], "nli", o.evidence_id in c.cited,
                        pairs[i][0], "entailed", scores[i])
+    cited_docs = [e for e in _cited_docs(c, evidence) if e in docs]
+    if len(cited_docs) >= 2:
+        # no single window entails it and it cites several passages: the joint premise decides, including
+        # whether it is contradicted (a single passage cannot contradict a claim that combines sources)
+        return _verify_joint(c, cited_docs)
     con = [s.get("contradiction", 0) for s in scores]
     j = int(np.argmax(con))
     if con[j] >= CFG.VERIFY_CONTRADICTION_THRESHOLD:
@@ -274,3 +388,22 @@ def verify_claim(c: Claim, evidence: list[Evidence]) -> Verdict:
 
 def verify_all(claims: list[Claim], evidence: list[Evidence]) -> list[Verdict]:
     return [verify_claim(c, evidence) for c in claims]
+
+
+def verify_uniform(claims: list[Claim], evidence: list[Evidence]) -> list[Verdict]:
+    """ABLATION "minus claim-type routing": one NLI verifier for every claim, every evidence item as a passage
+    (no exact number match, re-execution, swap probe, attribution check or tier rule). META stays exempt: it is
+    not a claim about the world."""
+    as_passages = [replace(e, type=EvidenceType.DOC) for e in evidence]
+    return [verify_claim(c, evidence) if c.type == "META"
+            else _verify_nli(replace(c, type="MECHANISTIC"), as_passages) for c in claims]
+
+
+def verify_off(claims: list[Claim], evidence: list[Evidence]) -> list[Verdict]:
+    """ABLATION "minus verification": every claim is accepted as drafted."""
+    return [verify_claim(c, evidence) if c.type == "META"
+            else Verdict(c.claim_id, c.text, c.type, SUPPORTED, c.cited[0] if c.cited else None, 1.0, "disabled", True)
+            for c in claims]
+
+
+VERIFIERS = {"typed": verify_all, "uniform": verify_uniform, "off": verify_off}
