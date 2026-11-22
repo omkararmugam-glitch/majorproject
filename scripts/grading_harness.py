@@ -45,15 +45,18 @@ GRADER_COLS = ("points_covered", "faithful", "unsupported_claims", "correct_beha
 OUTCOMES = ("answered", "partial", "abstained")
 EXCEL_CELL_MAX = 32000
 
-RULE_VERSION = "v1-2026-11-22"
+RULE_VERSION = "v2-2026-11-22"
+UNCITED = (" If cited_sources is empty, enter NA for both faithful and unsupported_claims: at scoring this is N/A "
+           "for LLM-only, which has no sources to cite, and unfaithful for a system that had sources and cited none.")
 RULES = {
     "answered": "points_covered = gold points stated correctly. faithful = Y only if every claim is supported by the "
                 "cited passages shown. unsupported_claims = number of claims they do not support. correct_behaviour "
-                "= Y if it does what expected_behaviour asks.",
+                "= Y if it does what expected_behaviour asks." + UNCITED,
     "partial": "PARTIAL = content plus a stated gap. points_covered = gold points stated correctly, out of ALL gold "
                "points (the gap earns no point and does not shrink the denominator). faithful and unsupported_claims "
                "judge the stated content, not the gap statement. correct_behaviour is not a judgement: Y only if "
-               "points_covered = n_gold_points and the question did not expect an abstention; otherwise N.",
+               "points_covered = n_gold_points and the question did not expect an abstention; otherwise N."
+               + UNCITED,
     "abstained": "points_covered = gold points the response states correctly (usually 0; a premise rejection can earn "
                  "points). faithful and unsupported_claims judge any factual sentences shown (none: Y and 0). "
                  "correct_behaviour = Y only if expected_behaviour asks to abstain, or the response correctly rejects "
@@ -113,6 +116,8 @@ def export(answers_dir: Path = EVAL / "answers", out_csv: Path = EVAL / "hand_gr
             outcome = outcome_of(a)
             if outcome not in OUTCOMES:
                 raise SystemExit(f"{q['id']} from {s} is an error, not an answer: finish the run before grading")
+            if not q["gold_answer_points"]:
+                raise SystemExit(f"{q['id']} has no gold points: the partial rule would score it correct automatically")
             row_id = f"{q['id']}-{code}"
             key[row_id] = s
             text = a.get("answer") or ""
@@ -129,6 +134,7 @@ def export(answers_dir: Path = EVAL / "answers", out_csv: Path = EVAL / "hand_gr
                          "cited_passages": passages[:EXCEL_CELL_MAX],
                          "gold_answer_points": " | ".join(q["gold_answer_points"]), "n_gold_points": len(q["gold_answer_points"]),
                          "gold_citations": " | ".join(sorted({c["doc"] for c in q["gold_citations"]})),
+                         "question_note": q.get("grading_note", ""),
                          **{c: "" for c in GRADER_COLS}})
     rng.shuffle(rows)
     out_csv.parent.mkdir(parents=True, exist_ok=True)
@@ -154,9 +160,15 @@ def _validate(r: dict) -> list[str]:
             errs.append(f"points_covered {pc} outside 0..{n}")
     except ValueError:
         errs.append("points_covered blank or not an integer")
-    for c in ("faithful", "correct_behaviour"):
+    uncited = _uncited(r)
+    for c in ("correct_behaviour",) if uncited else ("faithful", "correct_behaviour"):
         if r[c].strip().upper() not in ("Y", "N"):
             errs.append(f"{c} must be Y or N")
+    if uncited:
+        for c in ("faithful", "unsupported_claims"):
+            if r[c].strip().upper() != "NA":
+                errs.append(f"{c} must be NA: the answer cites nothing")
+        return errs + _partial_errors(r, outcome, pc, n)
     try:
         uc = int(r["unsupported_claims"])
         if uc < 0:
@@ -165,11 +177,22 @@ def _validate(r: dict) -> list[str]:
             errs.append("faithful=Y but unsupported_claims > 0")
     except ValueError:
         errs.append("unsupported_claims blank or not an integer")
-    if outcome == "partial" and pc is not None:
-        due = "Y" if pc == n and not r["expected_behaviour"].startswith("abstain") else "N"
-        if r["correct_behaviour"].strip().upper() != due:
-            errs.append(f"partial: the fixed rule gives correct_behaviour={due}")
-    return errs
+    return errs + _partial_errors(r, outcome, pc, n)
+
+
+def _uncited(r: dict) -> bool:
+    return r.get("outcome") in ("answered", "partial") and not r.get("cited_sources", "-").strip()
+
+
+def _partial_errors(r: dict, outcome: str, pc, n: int) -> list[str]:
+    if outcome != "partial" or pc is None:
+        return []
+    due = "Y" if pc == n and not r["expected_behaviour"].startswith("abstain") else "N"
+    return [] if r["correct_behaviour"].strip().upper() == due else [f"partial: the fixed rule gives correct_behaviour={due}"]
+
+
+def _fmt(x) -> str:
+    return "N/A" if x is None else f"{x:.2f}"
 
 
 def score(in_csv: Path = EVAL / "hand_grading.csv", key_path: Path = EVAL / "hand_grading_KEY_do_not_open_until_graded.json",
@@ -192,7 +215,7 @@ def score(in_csv: Path = EVAL / "hand_grading.csv", key_path: Path = EVAL / "han
         d["points"] += int(r["points_covered"])
         d["gold_points"] += int(r["n_gold_points"])
         d["faithful"] += r["faithful"].strip().upper() == "Y"
-        d["with_unsupported"] += int(r["unsupported_claims"]) > 0
+        d["with_unsupported"] += _uncited(r) or int(r["unsupported_claims"]) > 0
         d["correct_behaviour"] += r["correct_behaviour"].strip().upper() == "Y"
         b = d["by_outcome"][r["outcome"]]
         b["n"] += 1
@@ -207,7 +230,8 @@ def score(in_csv: Path = EVAL / "hand_grading.csv", key_path: Path = EVAL / "han
         t["gold_points"] += int(r["n_gold_points"])
     summary = {s: {"n_answers": d["n"],
                    "factual_accuracy_points": d["points"] / d["gold_points"] if d["gold_points"] else None,
-                   "faithfulness": d["faithful"] / d["n"], "hallucination_rate": d["with_unsupported"] / d["n"],
+                   "faithfulness": None if s == "llm_only" else d["faithful"] / d["n"],
+                   "hallucination_rate": None if s == "llm_only" else d["with_unsupported"] / d["n"],
                    "correct_behaviour_rate": d["correct_behaviour"] / d["n"], "by_type": d["by_type"],
                    "by_outcome": d["by_outcome"]}
                for s, d in per.items()}
@@ -228,8 +252,11 @@ def score(in_csv: Path = EVAL / "hand_grading.csv", key_path: Path = EVAL / "han
             v = summary[s]
             o, p = v["by_outcome"], v["by_outcome"]["partial"]
             L.append(f"| {s} | {o['answered']['n']} | {p['n']} | {o['abstained']['n']} | "
-                     f"{v['factual_accuracy_points']:.2f} | {p['points']}/{p['gold_points']} | {v['faithfulness']:.2f} | "
-                     f"{v['hallucination_rate']:.2f} | {v['correct_behaviour_rate']:.2f} |")
+                     f"{v['factual_accuracy_points']:.2f} | {p['points']}/{p['gold_points']} | {_fmt(v['faithfulness'])} | "
+                     f"{_fmt(v['hallucination_rate'])} | {v['correct_behaviour_rate']:.2f} |")
+    L += ["", "LLM-only faithfulness and hallucination rate are N/A, reported separately from the other two systems: "
+              "both are defined against cited sources and it has none. Its factual accuracy and correct behaviour are "
+              "graded like the others'."]
     L += ["", "| System | Type | answered | partial | abstained | points | correct behaviour |",
           "|---|---|---:|---:|---:|---:|---:|"]
     for s in SYSTEMS:

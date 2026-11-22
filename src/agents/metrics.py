@@ -13,6 +13,9 @@ OUTCOMES = ("answered", "partial", "abstained")
 def numerical_fidelity(q: dict, answer: str) -> Optional[bool]:
     """Does the answer report the tool's value? None when the question has no expected value."""
     key = q.get("answer_key") or {}
+    if key.get("values"):                                    # several values: ALL required, each in any accepted form
+        return all(any(numerical_fidelity({**q, "answer_key": {**form, "unit": key.get("unit")}}, answer)
+                       for form in forms) for forms in key["values"])
     value = key.get("value")
     if value is None:
         return None

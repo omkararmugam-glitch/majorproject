@@ -149,3 +149,15 @@ def test_runner_stops_on_exhausted_quota(rp, tmp_path, monkeypatch):
         "outcome": "error", "error": "daily_budget_exhausted: limit"})
     q = {"id": "X", "type": 1, "question": "synthetic", "expected_behaviour": "answer", "requires_tools": []}
     assert not rp.run_all(tmp_path, [q], [], "abc") and len(n) == 1
+
+
+def test_two_value_items_need_both_values_and_accept_either_form_of_a_share():
+    from src.agents.metrics import numerical_fidelity
+    q = {"question": "Share below 300 W/m², and mean?", "answer_key": {"values": [
+        [{"value": 28.63, "tolerance": 0.005}, {"value": 0.2863, "tolerance": 0.00005}],
+        [{"value": 38.44, "tolerance": 0.005}]]}}
+    assert numerical_fidelity(q, "28.63% of records; the mean is 38.44 W.")
+    assert numerical_fidelity(q, "A share of 0.2863; the mean is 38.44 W.")
+    assert not numerical_fidelity(q, "28.63% of records.")
+    assert not numerical_fidelity(q, "The mean is 38.44 W.")
+    assert not numerical_fidelity(q, "About 0.29; the mean is 38.44 W.")

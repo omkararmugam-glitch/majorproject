@@ -528,9 +528,12 @@ def main() -> None:
         if it["type"] == 7 and not it["gold_citations"]:
             raise SystemExit(f"{it['id']} has no contradicting source")
     assign_split(items)
+    subset = ablation_subset(items)
+    import benchmark_replacements
+    benchmark_replacements.apply(items, chunks, df, CFG.TIME_COL, model_gold, resolve, TOL_W)      # v4
     counts = Counter(it["type"] for it in items)
     split = Counter((it["type"], it["split"]) for it in items)
-    bench = {"version": 3,
+    bench = {"version": 4,
              "revisions": ["v2 (2026-11-20): citation-completeness pass. While checking retrieval on the Phase 4 walkthrough "
                            "(DEV questions only), two gold citation sets were found to omit passages that state facts already "
                            "listed in the questions' own gold answer points: T13-30 '-0.51 %/a' (T2-02) and T13-06 'cells lose "
@@ -539,7 +542,11 @@ def main() -> None:
                            "v3 (2026-11-21): free-tier constraints. No LLM judge: Types 1/2/4 points are hand-graded on the "
                            "test split (hand_graded_points). Efficiency metrics are API calls and tokens per question; "
                            "wall-clock is secondary. A fixed 30-question dev subset is recorded for ablations. "
-                           "Questions, gold answers and the split are unchanged."], "n_questions": len(items), "counts_by_type": dict(sorted(counts.items())),
+                           "Questions, gold answers and the split are unchanged.",
+                           "v4 (2026-11-22): 11 held-out questions exposed during development were replaced by "
+                           "author-written questions after the system freeze (5163341); T6-10 is retained, exposed. "
+                           "The dev split, the ablation subset and the six Type 1/2 test questions are unchanged. "
+                           "See docs/methodology.md 1.1."], "n_questions": len(items), "counts_by_type": dict(sorted(counts.items())),
              "split": {"test": sum(1 for i in items if i["split"] == "test"), "dev": sum(1 for i in items if i["split"] == "dev"),
                        "rule": "stratified 20 % hold-out by type (largest remainder), seed 42; test questions must not be "
                                "used during development"},
@@ -547,7 +554,8 @@ def main() -> None:
              "requires_tools_vocabulary": ["PREDICTION", "RAG", "DATA_QUERY"],
              "predictive_accuracy": predictive_accuracy(),
              "metric_definitions": {"numerical_fidelity": NUMERICAL_FIDELITY_DEFINITION},
-             "grading": {"numerical_fidelity": f"|answer - value| <= tolerance (formatting only; model numbers {TOL_W} W). "
+             "grading": {"numerical_fidelity": f"|answer - value| <= tolerance (formatting only; model numbers {TOL_W} W); an item "
+                                               "with several values needs all of them. "
                                                + NUMERICAL_FIDELITY_DEFINITION,
                          "abstain_expected": "the response is an abstention with the given reason code",
                          "premise_rejection_expected": "the response rejects the premise and cites a contradicting source",
@@ -560,7 +568,7 @@ def main() -> None:
                  "primary": "API calls per question and tokens per question (input, output), from the tagged call log",
                  "secondary": "wall-clock latency, labelled as a FREE-TIER measurement that is not representative of "
                               "production (free-tier calls took 219-1264 s under load on 2026-11-20)"},
-             "ablation_subset": ablation_subset(items),
+             "ablation_subset": subset,
              "questions": items}
     OUT.write_text(json.dumps(bench, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
     L = ["# Benchmark summary (Phase 3)", "", f"{len(items)} questions; test split {bench['split']['test']} (held back).", "",

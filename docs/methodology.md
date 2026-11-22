@@ -4,11 +4,11 @@ Recorded on 2026-11-22, before any Phase 7 run. The Phase 7 report includes this
 
 ## 1. Disclosures
 
-### 1.1 The held-out split was exposed during development
+### 1.1 The held-out split: exposure and replacement
 
-The 18 test questions were never sent to the LLM or run through the full pipeline before Phase 7. They were
-**not unseen**. During Phases 5 and 6 the AI assistant that developed the system printed details of **12 of
-the 18** while designing components:
+**What happened.** The original 18 test questions were never sent to the LLM or run through the full pipeline,
+but during Phases 5 and 6 the AI assistant that developed the system displayed details of **12 of them** while
+designing components:
 
 | Questions | What was seen | When, and what was being designed |
 |---|---|---|
@@ -18,9 +18,32 @@ the 18** while designing components:
 | T3-09, T4-08 | question text; failure of the A5 scope check | Phase 5; the scope vocabulary was then widened and both passed |
 | T3-06, T3-09, T3-11, T4-02, T4-08, T4-11, T5-05, T5-06 | tool-call and data-query specifications | Phase 6, before the router schema and prompt |
 
-Only the three Type 1 and three Type 2 test questions were not displayed in those phases. The same assistant
-also drafted all 90 benchmark questions in Phase 3. Test results must therefore be described as "held out from
-execution", not as "unseen", and those for Types 3-7 may be optimistic.
+**What was done (benchmark v4).** The test split now has three kinds of question:
+
+| Kind | n | Questions | How to describe it |
+|---|---:|---|---|
+| Author-written replacements | 11 | R-T3-01..03, R-T4-01..03, R-T5-01..02, R-T6-02, R-T7-01..02 | written and received after the system was frozen at `5163341` |
+| Original, not displayed in Phases 5-6 | 6 | the three Type 1 and three Type 2 questions | held out from execution; drafted by the assistant in Phase 3 |
+| Original, exposed | 1 | **T6-10** | exposed (question text, seen before the A2 gate was designed) |
+
+T6-10 stays because no replacement cleared: offshore wind and PV recycling were both answerable from the
+corpus, four further topics all occur in it, and the author chose the exposed original as the fallback.
+
+**Limits of the replacement set.**
+
+* The pipeline was not changed after the questions were received. Between `5163341` and the run, the only
+  change under `src/` is `src/agents/metrics.py` (scoring of two-value items).
+* The author wrote them after reading the development reports, and revised six after a build-time audit that
+  revealed which inputs and tools the system has, and the A2 reranker scores of the first two Type 6 drafts.
+  They are independent of the system's tuning, not of knowledge of the system.
+* R-T7-02 was deliberately modelled on known failures of the A6 detector; R-T5-01 and R-T5-02 were kept
+  although known to exceed the data-query tool and the router's routes.
+* Several resemble dev questions: R-T4-01 (dev T4-01), R-T4-03 (T4-03), R-T7-01 (T7-02), R-T7-02 (T7-01).
+* The assistant computed the gold numbers, supplied the citation and absence patterns for the facts and
+  sources the author named, the template gold points of R-T3-01/02 and the inserted denominator phrase of
+  R-T5-01; the author approved the last two.
+* Two held-out items cannot receive a correct tool-selection score or a correct data-query result by
+  construction: R-T5-02 (both) and R-T5-01 (the query). They are reported, not excluded.
 
 ### 1.2 The router's action space was narrowed using the benchmark
 
@@ -130,7 +153,7 @@ paraphrase that avoids both the value and the checked wording is judged by NLI a
 ## 4. Outcomes and grading
 
 Every table reports **answered**, **partial** and **abstained** separately. A partial answer has content plus
-a stated gap. The rules are fixed in `scripts/grading_harness.py` (v1-2026-11-22), copied into every CSV row,
+a stated gap. The rules are fixed in `scripts/grading_harness.py` (v2-2026-11-22), copied into every CSV row,
 and checked when scoring:
 
 * gold points covered are counted out of all gold points; the stated gap earns nothing;
@@ -138,9 +161,17 @@ and checked when scoring:
   was expected;
 * an A6 rejection is an abstention, and is also counted as a premise rejection.
 
-Limits: LLM-only has no abstention signal and cites nothing, so under "supported by its cited sources" its
-faithfulness is 0 by definition wherever it makes a claim. The blinding hides system names, but the systems can
-sometimes be inferred from the form of an answer.
+Two scoring decisions, made by the author before the run:
+
+* **LLM-only faithfulness and hallucination rate are N/A, reported separately.** Both are defined against
+  cited sources and it has none. Its factual accuracy and correct behaviour are graded like the others'. An
+  uncited answer from a system that did have sources is scored unfaithful.
+* **An item with several values needs all of them for numerical fidelity** (R-T5-01, R-T5-02); a share is
+  accepted as a percentage or as a fraction.
+
+Limits: LLM-only has no abstention signal. The blinding hides system names, but the systems can often be
+inferred: an answer without citations is almost certainly LLM-only, and abstentions use fixed wording. The
+grader is also the author of the replacement questions and has read the development reports.
 
 ## 5. Phase 7 configurations
 

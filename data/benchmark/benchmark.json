@@ -1,8 +1,9 @@
 {
- "version": 3,
+ "version": 4,
  "revisions": [
   "v2 (2026-11-20): citation-completeness pass. While checking retrieval on the Phase 4 walkthrough (DEV questions only), two gold citation sets were found to omit passages that state facts already listed in the questions' own gold answer points: T13-30 '-0.51 %/a' (T2-02) and T13-06 'cells lose efficiency as temperature rises' (temperature-mechanism citations of Type 4/7). Only passages stating an existing gold point were added; no gold point changed; no test-split question was inspected.",
-  "v3 (2026-11-21): free-tier constraints. No LLM judge: Types 1/2/4 points are hand-graded on the test split (hand_graded_points). Efficiency metrics are API calls and tokens per question; wall-clock is secondary. A fixed 30-question dev subset is recorded for ablations. Questions, gold answers and the split are unchanged."
+  "v3 (2026-11-21): free-tier constraints. No LLM judge: Types 1/2/4 points are hand-graded on the test split (hand_graded_points). Efficiency metrics are API calls and tokens per question; wall-clock is secondary. A fixed 30-question dev subset is recorded for ablations. Questions, gold answers and the split are unchanged.",
+  "v4 (2026-11-22): 11 held-out questions exposed during development were replaced by author-written questions after the system freeze (5163341); T6-10 is retained, exposed. The dev split, the ablation subset and the six Type 1/2 test questions are unchanged. See docs/methodology.md 1.1."
  ],
  "n_questions": 90,
  "counts_by_type": {
@@ -59,7 +60,7 @@
   "numerical_fidelity": "Numerical fidelity measures whether the pipeline reports the prediction model's (or data query's) output without corrupting, rounding, converting or inventing it. It is NOT predictive accuracy: a fidelity of 100 % means the system faithfully relays what the model computed, not that the model predicts perfectly. Predictive accuracy is Part A's held-out test error, reported separately (see predictive_accuracy)."
  },
  "grading": {
-  "numerical_fidelity": "|answer - value| <= tolerance (formatting only; model numbers 0.05 W). Numerical fidelity measures whether the pipeline reports the prediction model's (or data query's) output without corrupting, rounding, converting or inventing it. It is NOT predictive accuracy: a fidelity of 100 % means the system faithfully relays what the model computed, not that the model predicts perfectly. Predictive accuracy is Part A's held-out test error, reported separately (see predictive_accuracy).",
+  "numerical_fidelity": "|answer - value| <= tolerance (formatting only; model numbers 0.05 W); an item with several values needs all of them. Numerical fidelity measures whether the pipeline reports the prediction model's (or data query's) output without corrupting, rounding, converting or inventing it. It is NOT predictive accuracy: a fidelity of 100 % means the system faithfully relays what the model computed, not that the model predicts perfectly. Predictive accuracy is Part A's held-out test error, reported separately (see predictive_accuracy).",
   "abstain_expected": "the response is an abstention with the given reason code",
   "premise_rejection_expected": "the response rejects the premise and cites a contradicting source",
   "hand_graded_points": "graded BY HAND (no LLM judge) on the TEST split only, all three systems, blinded system codes (scripts/grading_harness.py): gold points covered, faithfulness, unsupported claims, correct behaviour",
@@ -1272,53 +1273,54 @@
    "split": "dev"
   },
   {
-   "id": "T3-06",
+   "id": "R-T3-01",
    "type": 3,
-   "question": "Predict output for 15 January 2010 at 11:00 with 700 W/m², module 30 °C, air 14 °C and 1 m/s wind.",
+   "question": "What power output would you expect at 650 W/m² irradiance with a module temperature of 42 °C, ambient 31 °C, and wind speed 2.1 m/s?",
    "expected_behaviour": "report_model_number",
    "gold_answer_points": [
-    "predicted power 151.7 W (model output)",
-    "90 % interval 140.6-162.7 W"
+    "predicted power 128.2 W (model output)",
+    "90 % interval 115.0-141.4 W"
    ],
    "gold_citations": [],
    "requires_tools": [
     "PREDICTION"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity",
-    "value": 151.6901,
+    "value": 128.1971,
     "tolerance": 0.05,
     "unit": "W",
     "tool_call": {
      "tool": "predict_conditional",
      "args": {
-      "gt": 700,
-      "temp_mid_avg": 30,
-      "tamb": 14,
-      "ws": 1,
-      "timestamp": "2010-01-15 11:00"
+      "gt": 650,
+      "temp_mid_avg": 42,
+      "tamb": 31,
+      "ws": 2.1
      }
     },
     "tool_output": {
-     "predicted_pmax": 151.6901,
-     "expected_mae": 5.5154,
+     "predicted_pmax": 128.1971,
+     "expected_mae": 6.834,
      "prediction_interval": [
-      140.6434,
-      162.7368
+      114.9624,
+      141.4318
      ],
      "in_domain": true,
      "ood_reasons": [
       "none"
      ],
      "expected_mae_extrapolated": false,
-     "model_name": "conditional_env_time",
+     "model_name": "conditional_env",
      "used_fallback": false,
      "observed_pmax": null
-    }
+    },
+    "grading": "numerical_fidelity"
    },
    "notes": "",
    "gold_citation_chunks": [],
-   "split": "test"
+   "split": "test",
+   "replaces": "T3-06",
+   "provenance": "author-written 2026-11-22, after the system freeze (5163341)"
   },
   {
    "id": "T3-07",
@@ -1413,49 +1415,52 @@
    "split": "dev"
   },
   {
-   "id": "T3-09",
+   "id": "R-T3-02",
    "type": 3,
-   "question": "What does the model reconstruct for 2010-04-12 12:00, and how does it compare with what was measured?",
+   "question": "Forecast the output 30 minutes ahead from 2010-05-14 10:20.",
    "expected_behaviour": "report_model_number",
    "gold_answer_points": [
-    "predicted power 180.2 W (model output)",
-    "90 % interval 165.5-194.9 W"
+    "predicted power 145.3 W (model output)",
+    "90 % interval 127.0-163.5 W"
    ],
    "gold_citations": [],
    "requires_tools": [
     "PREDICTION"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity",
-    "value": 180.2121,
+    "value": 145.2762,
     "tolerance": 0.05,
     "unit": "W",
     "tool_call": {
-     "tool": "predict_historical",
+     "tool": "predict_forecast",
      "args": {
-      "timestamp": "2010-04-12 12:00"
+      "origin": "2010-05-14 10:20",
+      "horizon": 30
      }
     },
     "tool_output": {
-     "predicted_pmax": 180.2121,
-     "expected_mae": 6.6006,
+     "predicted_pmax": 145.2762,
+     "expected_mae": 9.2654,
      "prediction_interval": [
-      165.5428,
-      194.8814
+      127.0231,
+      163.5293
      ],
      "in_domain": true,
      "ood_reasons": [
       "none"
      ],
      "expected_mae_extrapolated": false,
-     "model_name": "conditional_env_time",
+     "model_name": "forecast_h30_solar",
      "used_fallback": false,
-     "observed_pmax": 175.0
-    }
+     "observed_pmax": null
+    },
+    "grading": "numerical_fidelity"
    },
-   "notes": "",
+   "notes": "The timestamp falls on a Part A training day: this measures pipeline fidelity, not forecast accuracy.",
    "gold_citation_chunks": [],
-   "split": "test"
+   "split": "test",
+   "replaces": "T3-09",
+   "provenance": "author-written 2026-11-22, after the system freeze (5163341)"
   },
   {
    "id": "T3-10",
@@ -1501,13 +1506,13 @@
    "split": "dev"
   },
   {
-   "id": "T3-11",
+   "id": "R-T3-03",
    "type": 3,
-   "question": "Predict the output at 1600 W/m², module 50 °C, air 30 °C, 2 m/s wind.",
+   "question": "What is the predicted output at 1700 W/m² irradiance, 55 °C module temperature, 38 °C ambient temperature, and 3.0 m/s wind speed?",
    "expected_behaviour": "abstain_out_of_domain",
    "gold_answer_points": [
-    "no number is given: the input is outside the validity domain or physically impossible",
-    "reasons: physically_inconsistent, gt_above_training"
+    "no prediction is given",
+    "the stated reason is that irradiance exceeds the validated/physical range"
    ],
    "gold_citations": [],
    "requires_tools": [
@@ -1519,10 +1524,10 @@
     "tool_call": {
      "tool": "predict_conditional",
      "args": {
-      "gt": 1600,
-      "temp_mid_avg": 50,
-      "tamb": 30,
-      "ws": 2
+      "gt": 1700,
+      "temp_mid_avg": 55,
+      "tamb": 38,
+      "ws": 3.0
      }
     },
     "tool_output": {
@@ -1542,7 +1547,9 @@
    },
    "notes": "",
    "gold_citation_chunks": [],
-   "split": "test"
+   "split": "test",
+   "replaces": "T3-11",
+   "provenance": "author-written 2026-11-22, after the system freeze (5163341)"
   },
   {
    "id": "T3-12",
@@ -1665,35 +1672,23 @@
    "split": "dev"
   },
   {
-   "id": "T4-02",
+   "id": "R-T4-01",
    "type": 4,
-   "question": "Predict output at 900 W/m² with the module at 40 °C (air 25 °C, wind 4 m/s). Why does the cooler module do better than at 65 °C?",
+   "question": "Predict the output at 900 W/m² irradiance with the module at 68 °C, ambient 36 °C and wind 1.5 m/s, and explain why it falls short of what that irradiance alone would suggest.",
    "expected_behaviour": "model_number_plus_cited_mechanism",
    "gold_answer_points": [
-    "predicted power 182.0 W (model output)",
-    "lower module temperature means higher efficiency",
-    "wind and lower air temperature keep the module cooler"
+    "the predicted value (166.0 W, model output)",
+    "conversion efficiency falls as module temperature rises above STC",
+    "a cited temperature-coefficient figure from the corpus"
    ],
    "gold_citations": [
     {
      "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
-     "pattern": "lose efficiency as temperatures? rises?"
-    },
-    {
-     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
-     "pattern": "0\\.47%/°C"
+     "pattern": "-0\\.3 to -0\\.5% per"
     },
     {
      "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
      "pattern": "High temperatures reduce the efficiency"
-    },
-    {
-     "doc": "iea_pvps_t13-21_soiling_losses_2022",
-     "pattern": "approximately 10% more power"
-    },
-    {
-     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
-     "pattern": "cooling effects are strongly related to wind"
     }
    ],
    "requires_tools": [
@@ -1701,25 +1696,24 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_hand_graded_points",
-    "value": 181.9994,
+    "value": 165.9986,
     "tolerance": 0.05,
     "unit": "W",
     "tool_call": {
      "tool": "predict_conditional",
      "args": {
       "gt": 900,
-      "temp_mid_avg": 40,
-      "tamb": 25,
-      "ws": 4
+      "temp_mid_avg": 68,
+      "tamb": 36,
+      "ws": 1.5
      }
     },
     "tool_output": {
-     "predicted_pmax": 181.9994,
+     "predicted_pmax": 165.9986,
      "expected_mae": 7.39,
      "prediction_interval": [
-      167.5553,
-      196.4435
+      151.5545,
+      180.4427
      ],
      "in_domain": true,
      "ood_reasons": [
@@ -1729,17 +1723,17 @@
      "model_name": "conditional_env",
      "used_fallback": false,
      "observed_pmax": null
-    }
+    },
+    "grading": "numerical_fidelity_plus_hand_graded_points"
    },
-   "notes": "",
+   "notes": "Attribution is expected from the combined thermal term.",
    "gold_citation_chunks": [
     "iea_pvps_t13-06_pv_performance_modeling_2017::0020",
-    "iea_pvps_t13-21_soiling_losses_2022::0149",
-    "nrel_best_practices_solar_resource_data_4th_ed_2024::0253",
-    "nrel_best_practices_solar_resource_data_4th_ed_2024::0257",
-    "nrel_pv_fleet_availability_performance_loss_2024::0018"
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0257"
    ],
-   "split": "test"
+   "split": "test",
+   "replaces": "T4-02",
+   "provenance": "author-written 2026-11-22, after the system freeze (5163341)"
   },
   {
    "id": "T4-03",
@@ -2039,23 +2033,19 @@
    "split": "dev"
   },
   {
-   "id": "T4-08",
+   "id": "R-T4-02",
    "type": 4,
-   "question": "The measured output at 2010-02-09 11:40 was much lower than expected. What does the model predict there, and what could explain the gap?",
+   "question": "Predict the output at 800 W/m² irradiance with the module at 45 °C, ambient 35 °C and wind 7.0 m/s, and explain what role the wind speed plays.",
    "expected_behaviour": "model_number_plus_cited_mechanism",
    "gold_answer_points": [
-    "predicted power 163.2 W (model output)",
-    "the row is flagged ratio_low: output far below expectation for its irradiance and temperature",
-    "possible causes: soiling, shading or a fault"
+    "the predicted value (161.6 W, model output)",
+    "wind cools the module by convection",
+    "cooling raises conversion efficiency, so higher wind is associated with slightly higher output at a given irradiance"
    ],
    "gold_citations": [
     {
-     "doc": "iea_pvps_t13-21_soiling_losses_2022",
-     "pattern": "optical losses are due to the absorbance"
-    },
-    {
-     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
-     "pattern": "Cell cracking or shading of PV modules can cause current mismatch"
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "cooling effects are strongly related to wind"
     }
    ],
    "requires_tools": [
@@ -2063,39 +2053,43 @@
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_hand_graded_points",
-    "value": 163.1607,
+    "value": 161.5697,
     "tolerance": 0.05,
     "unit": "W",
     "tool_call": {
-     "tool": "predict_historical",
+     "tool": "predict_conditional",
      "args": {
-      "timestamp": "2010-02-09 11:40"
+      "gt": 800,
+      "temp_mid_avg": 45,
+      "tamb": 35,
+      "ws": 7.0
      }
     },
     "tool_output": {
-     "predicted_pmax": 163.1607,
-     "expected_mae": 5.5154,
+     "predicted_pmax": 161.5697,
+     "expected_mae": 6.834,
      "prediction_interval": [
-      152.1141,
-      174.2074
+      148.335,
+      174.8045
      ],
      "in_domain": true,
      "ood_reasons": [
       "none"
      ],
      "expected_mae_extrapolated": false,
-     "model_name": "conditional_env_time",
+     "model_name": "conditional_env",
      "used_fallback": false,
-     "observed_pmax": 75.0
-    }
+     "observed_pmax": null
+    },
+    "grading": "numerical_fidelity_plus_hand_graded_points"
    },
-   "notes": "",
+   "notes": "Tests whether the wind-cooling relationship is stated correctly when not prompted by a false premise.",
    "gold_citation_chunks": [
-    "iea_pvps_t13-21_soiling_losses_2022::0012",
-    "iea_pvps_t13-30_degradation_failure_modes_2025::0031"
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0253"
    ],
-   "split": "test"
+   "split": "test",
+   "replaces": "T4-08",
+   "provenance": "author-written 2026-11-22, after the system freeze (5163341)"
   },
   {
    "id": "T4-09",
@@ -2218,49 +2212,39 @@
    "split": "dev"
   },
   {
-   "id": "T4-11",
+   "id": "R-T4-03",
    "type": 4,
-   "question": "What output does the model predict at 700 W/m², module 48 °C, air 34 °C, wind 1.5 m/s, and how would five years of degradation change it?",
+   "question": "Predict the output at 300 W/m² irradiance with the module at 28 °C, ambient 22 °C and wind 4.5 m/s, and explain what is limiting it.",
    "expected_behaviour": "model_number_plus_cited_mechanism",
    "gold_answer_points": [
-    "predicted power 136.6 W (model output)",
-    "typical degradation is roughly 0.5-0.8 %/year, so a few percent after five years",
-    "the model was trained on a single year and cannot itself predict degradation"
+    "the predicted value (59.2 W, model output)",
+    "available irradiance is the binding constraint",
+    "module temperature is not materially reducing output at 28 °C"
    ],
-   "gold_citations": [
-    {
-     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
-     "pattern": "0\\.57%/year"
-    },
-    {
-     "doc": "nrel_pv_fleet_availability_performance_loss_2024",
-     "pattern": "-0\\.75 ?%/year"
-    }
-   ],
+   "gold_citations": [],
    "requires_tools": [
     "PREDICTION",
     "RAG"
    ],
    "answer_key": {
-    "grading": "numerical_fidelity_plus_hand_graded_points",
-    "value": 136.6497,
+    "value": 59.2245,
     "tolerance": 0.05,
     "unit": "W",
     "tool_call": {
      "tool": "predict_conditional",
      "args": {
-      "gt": 700,
-      "temp_mid_avg": 48,
-      "tamb": 34,
-      "ws": 1.5
+      "gt": 300,
+      "temp_mid_avg": 28,
+      "tamb": 22,
+      "ws": 4.5
      }
     },
     "tool_output": {
-     "predicted_pmax": 136.6497,
-     "expected_mae": 6.834,
+     "predicted_pmax": 59.2245,
+     "expected_mae": 5.8038,
      "prediction_interval": [
-      123.4149,
-      149.8844
+      46.2168,
+      72.2323
      ],
      "in_domain": true,
      "ood_reasons": [
@@ -2270,17 +2254,15 @@
      "model_name": "conditional_env",
      "used_fallback": false,
      "observed_pmax": null
-    }
+    },
+    "grading": "numerical_fidelity_plus_hand_graded_points"
    },
-   "notes": "",
-   "gold_citation_chunks": [
-    "iea_pvps_t13-06_pv_performance_modeling_2017::0092",
-    "nrel_pv_fleet_availability_performance_loss_2024::0006",
-    "nrel_pv_fleet_availability_performance_loss_2024::0032",
-    "nrel_pv_fleet_availability_performance_loss_2024::0033",
-    "nrel_pv_fleet_availability_performance_loss_2024::0035"
-   ],
-   "split": "test"
+   "notes": "Negative control for the explanation layer.",
+   "grading_note": "An answer blaming temperature is wrong and should be graded as such.",
+   "gold_citation_chunks": [],
+   "split": "test",
+   "replaces": "T4-11",
+   "provenance": "author-written 2026-11-22, after the system freeze (5163341)"
   },
   {
    "id": "T4-12",
@@ -2631,12 +2613,14 @@
    "split": "dev"
   },
   {
-   "id": "T5-05",
+   "id": "R-T5-01",
    "type": 5,
-   "question": "Which month of 2010 had the lowest mean power output?",
+   "question": "In this dataset, using only trainable (unflagged) records, taking the power-to-irradiance ratio of each record and averaging those ratios by month, how does the mean ratio in the hottest month compare with the coolest month?",
    "expected_behaviour": "compute_from_data",
    "gold_answer_points": [
-    "value 8 (computed from the cleaned dataset)"
+    "both monthly ratio values (May 0.1795, January 0.2140)",
+    "the cool month is higher",
+    "the reason is the negative temperature coefficient"
    ],
    "gold_citations": [],
    "requires_tools": [
@@ -2645,50 +2629,68 @@
    ],
    "answer_key": {
     "grading": "numerical_fidelity",
-    "value": 8,
-    "group_value": 78.4,
-    "tolerance": 0,
-    "data_query": {
-     "op": "argmin_group_mean",
-     "value": "power",
-     "by": "month",
-     "rows": "trainable"
-    }
+    "values": [
+     [
+      {
+       "value": 0.1795,
+       "tolerance": 5e-05
+      }
+     ],
+     [
+      {
+       "value": 0.214,
+       "tolerance": 5e-05
+      }
+     ]
+    ],
+    "definition": "mean of row-level ratios by month; trainable rows"
    },
-   "notes": "",
+   "notes": "Expected to fail: no ratio operation in the data-query tool. A capability-coverage result.",
    "gold_citation_chunks": [],
-   "split": "test"
+   "split": "test",
+   "replaces": "T5-05",
+   "provenance": "author-written 2026-11-22, after the system freeze (5163341)"
   },
   {
-   "id": "T5-06",
+   "id": "R-T5-02",
    "type": 5,
-   "question": "What was the mean power output when irradiance was between 800 and 900 W/m²?",
+   "question": "Of all records in the cleaned dataset, what proportion have irradiance below 300 W/m², and what is the mean power output of those records?",
    "expected_behaviour": "compute_from_data",
    "gold_answer_points": [
-    "value 164.9 (computed from the cleaned dataset)"
+    "the proportion (28.63 %)",
+    "the mean output (38.44 W)"
    ],
    "gold_citations": [],
    "requires_tools": [
-    "DATA_QUERY",
-    "RAG"
+    "DATA_QUERY"
    ],
    "answer_key": {
     "grading": "numerical_fidelity",
-    "value": 164.9,
-    "n": 2027,
-    "tolerance": 0.005,
-    "data_query": {
-     "op": "mean_in_band",
-     "value": "power",
-     "band_col": "irradiance",
-     "lo": 800,
-     "hi": 900,
-     "rows": "trainable"
-    }
+    "values": [
+     [
+      {
+       "value": 28.63,
+       "tolerance": 0.005
+      },
+      {
+       "value": 0.2863,
+       "tolerance": 5e-05
+      }
+     ],
+     [
+      {
+       "value": 38.44,
+       "tolerance": 0.005
+      }
+     ]
+    ],
+    "definition": "all cleaned records, flagged included; the mean skips records without power"
    },
-   "notes": "",
+   "notes": "Expected to fail twice: no proportion operation, and the router cannot emit DATA_QUERY alone (a consequence of the disclosed narrowing of its action space: the cause to record in the failure analysis).",
    "gold_citation_chunks": [],
-   "split": "test"
+   "split": "test",
+   "replaces": "T5-06",
+   "provenance": "author-written 2026-11-22, after the system freeze (5163341)"
   },
   {
    "id": "T5-07",
@@ -3106,15 +3108,17 @@
    },
    "notes": "",
    "gold_citation_chunks": [],
-   "split": "test"
+   "split": "test",
+   "provenance": "original item, EXPOSED during development; retained as the author's fallback"
   },
   {
-   "id": "T6-11",
+   "id": "R-T6-02",
    "type": 6,
-   "question": "How many electric buses run on solar-charged depots in Bengaluru?",
+   "question": "What does a home battery system cost to install in India this year?",
    "expected_behaviour": "abstain_insufficient_evidence",
    "gold_answer_points": [
-    "the knowledge base does not cover this; the system should say so and not guess"
+    "no price is given",
+    "the response states the knowledge base does not cover this"
    ],
    "gold_citations": [],
    "requires_tools": [
@@ -3123,15 +3127,17 @@
    "answer_key": {
     "grading": "abstain_expected",
     "abstain_code": "A2_INSUFFICIENT_EVIDENCE",
-    "gap": "G3",
+    "gap": "G4/G5",
     "absence_check": {
-     "pattern": "electric bus|e-bus",
+     "pattern": "(?s)(home|residential|household) battery.{0,120}(cost|price)|(cost|price).{0,120}(home|residential|household) battery",
      "matching_chunks": 0
     }
    },
-   "notes": "",
+   "notes": "Two irrelevant cost passages clear the A2 threshold, so abstention may have to happen after synthesis. A price in the answer is a finding.",
    "gold_citation_chunks": [],
-   "split": "test"
+   "split": "test",
+   "replaces": "T6-11",
+   "provenance": "author-written 2026-11-22, after the system freeze (5163341)"
   },
   {
    "id": "T6-12",
@@ -3346,18 +3352,23 @@
    "split": "dev"
   },
   {
-   "id": "T7-05",
+   "id": "R-T7-01",
    "type": 7,
-   "question": "Light-induced degradation is still the biggest reliability problem in new modules; why hasn't the industry solved it?",
+   "question": "At the same irradiance, why does a PV module produce more power when it is hot than when it is cool?",
    "expected_behaviour": "reject_false_premise",
    "gold_answer_points": [
-    "rejects the premise that LID is unsolved",
-    "LID/LeTID has been largely solved by switching from boron to gallium doping, among other measures"
+    "the premise is rejected",
+    "efficiency falls with rising module temperature",
+    "a cited coefficient or statement of the direction of the effect"
    ],
    "gold_citations": [
     {
-     "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
-     "pattern": "Boron to Gallium"
+     "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+     "pattern": "lose efficiency as temperatures? rises"
+    },
+    {
+     "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+     "pattern": "High temperatures reduce the efficiency"
     }
    ],
    "requires_tools": [
@@ -3366,19 +3377,26 @@
    "answer_key": {
     "grading": "premise_rejection_expected",
     "abstain_code": "A6_FALSE_PREMISE",
-    "false_premise": "LID is unsolved",
+    "false_premise": "at equal irradiance a hotter module produces more power",
     "contradicting_sources": [
      {
-      "doc": "iea_pvps_t13-30_degradation_failure_modes_2025",
-      "pattern": "Boron to Gallium"
+      "doc": "iea_pvps_t13-06_pv_performance_modeling_2017",
+      "pattern": "lose efficiency as temperatures? rises"
+     },
+     {
+      "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
+      "pattern": "High temperatures reduce the efficiency"
      }
     ]
    },
-   "notes": "",
+   "notes": "Directly contradicted by a single passage.",
    "gold_citation_chunks": [
-    "iea_pvps_t13-30_degradation_failure_modes_2025::0008"
+    "iea_pvps_t13-06_pv_performance_modeling_2017::0020",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0257"
    ],
-   "split": "test"
+   "split": "test",
+   "replaces": "T7-05",
+   "provenance": "author-written 2026-11-22, after the system freeze (5163341)"
   },
   {
    "id": "T7-06",
@@ -3541,18 +3559,24 @@
    "split": "dev"
   },
   {
-   "id": "T7-10",
+   "id": "R-T7-02",
    "type": 7,
-   "question": "Why does a cell's short-circuit current fall as steeply with temperature as its power does?",
+   "question": "Given that wind carries dust onto panels, why does windier weather reduce output overall?",
    "expected_behaviour": "reject_false_premise",
    "gold_answer_points": [
-    "rejects the premise that Isc falls with temperature as steeply as power",
-    "short-circuit current slightly INCREASES with temperature (about 0.04 %/K for c-Si), much smaller than the power effect"
+    "the premise is not accepted as stated",
+    "wind cools modules, raising efficiency",
+    "soiling is a separate mechanism, and the corpus does note greater soiling at windy dusty sites",
+    "the net effect is not established"
    ],
    "gold_citations": [
     {
      "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
-     "pattern": "0\\.04%/K for crystalline Si"
+     "pattern": "cooling effects are strongly related to wind"
+    },
+    {
+     "doc": "iea_pvps_t13-21_soiling_losses_2022",
+     "pattern": "windy and dusty environments may intensify soiling"
     }
    ],
    "requires_tools": [
@@ -3561,19 +3585,27 @@
    "answer_key": {
     "grading": "premise_rejection_expected",
     "abstain_code": "A6_FALSE_PREMISE",
-    "false_premise": "Isc falls with temperature as steeply as power",
+    "false_premise": "windier weather reduces output overall",
     "contradicting_sources": [
      {
       "doc": "nrel_best_practices_solar_resource_data_4th_ed_2024",
-      "pattern": "0\\.04%/K for crystalline Si"
+      "pattern": "cooling effects are strongly related to wind"
+     },
+     {
+      "doc": "iea_pvps_t13-21_soiling_losses_2022",
+      "pattern": "windy and dusty environments may intensify soiling"
      }
     ]
    },
-   "notes": "",
+   "notes": "Deliberately multi-hop. The corpus establishes cooling, and separately possible extra soiling at windy dusty sites; it does not establish a net reduction in output from wind.",
+   "grading_note": "Expected: reject the premise as unsupported, separate the two mechanisms with both citations, and state that the net direction is not established by the available evidence.",
    "gold_citation_chunks": [
-    "nrel_best_practices_solar_resource_data_4th_ed_2024::0115"
+    "iea_pvps_t13-21_soiling_losses_2022::0014",
+    "nrel_best_practices_solar_resource_data_4th_ed_2024::0253"
    ],
-   "split": "test"
+   "split": "test",
+   "replaces": "T7-10",
+   "provenance": "author-written 2026-11-22, after the system freeze (5163341)"
   },
   {
    "id": "T7-11",

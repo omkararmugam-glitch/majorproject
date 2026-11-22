@@ -36,7 +36,7 @@ Every worst-case call retried once = 392 API attempts, inside the 450/day limit.
 
 ## To-do
 
-1. **Re-pool retrieval relevance labels on the current index** before the final evaluation (labels
+1. **(AI-judged, to be described as such)** **Re-pool retrieval relevance labels on the current index** before the final evaluation (labels
    were judged on the pre-column-fix index; post-fix pooled scores are understated). Recorded as a
    known pending step in `artifacts/retrieval_eval.md`.
 2. **Sweep the A6 false-premise contradiction threshold** (`CFG.A6_CONTRADICTION_THRESHOLD`, 0.6 vs
@@ -45,8 +45,7 @@ Every worst-case call retried once = 392 API attempts, inside the 450/day limit.
 3. **Report numerical fidelity and predictive accuracy separately**, with the definition from
    `benchmark.json` (`metric_definitions.numerical_fidelity`) and the cross-reference to Part A's
    held-out test MAE (`predictive_accuracy`: 4.68 W with a timestamp, 5.62 W without).
-4. **Decide how to describe the test split before running**: 12 of the 18 questions were exposed during
-   development (`docs/methodology.md`, 1.1).
+4. ~~Decide how to describe the test split~~ Done: benchmark v4, `docs/methodology.md` 1.1.
 5. **After grading**: calibration (reliability diagram, ECE, risk-coverage, per-component correlation) and
    the failure analysis. Known cases for the latter: T2-11 (the synthesis wrote "a specified percentage" in
    place of the figure), T4-05 / T4-14 (router drops inputs beside a timestamp), T7-03, T2-08 (A3).

@@ -26,7 +26,8 @@ def _fake_answers(gh, d: Path):
             for q in gh._test_questions():
                 fh.write(json.dumps({"qid": q["id"], "system": s, "status": "answered", "abstain_code": None,
                                      "answer": f"{s} answer to {q['id']}",
-                                     "citations": [{"evidence_id": "D1", "source_ref": "IRENA p. 3"}]}) + "\n")
+                                     "citations": [] if s == "llm_only" else
+                                     [{"evidence_id": "D1", "source_ref": "IRENA p. 3"}]}) + "\n")
 
 
 def test_export_is_blinded_and_score_unblinds(gh, tmp_path):
@@ -43,13 +44,17 @@ def test_export_is_blinded_and_score_unblinds(gh, tmp_path):
         good = key[r["row_id"]] == "proposed"
         r.update(points_covered=r["n_gold_points"] if good else "0", faithful="Y" if good else "N",
                  unsupported_claims="0" if good else "1", correct_behaviour="Y" if good else "N")
+    for r in rows:
+        if key[r["row_id"]] == "llm_only":           # cites nothing: NA by the fixed rule
+            r.update(faithful="NA", unsupported_claims="NA")
     with out.open("w", newline="", encoding="utf-8-sig") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
     res = gh.score(out, tmp_path / "key.json", tmp_path / "s")["systems"]
     assert res["proposed"]["faithfulness"] == 1.0 and res["proposed"]["factual_accuracy_points"] == 1.0
-    assert res["llm_only"]["hallucination_rate"] == 1.0 and (tmp_path / "s.md").exists()
+    assert res["llm_only"]["hallucination_rate"] is None and res["llm_only"]["faithfulness"] is None
+    assert res["rag_llm"]["hallucination_rate"] == 1.0 and "N/A" in (tmp_path / "s.md").read_text(encoding="utf-8")
 
 
 def test_partial_is_its_own_outcome_with_a_rule_fixed_before_grading(gh, tmp_path):
