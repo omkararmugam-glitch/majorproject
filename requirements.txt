@@ -23,3 +23,7 @@ huggingface-hub==1.33.0
 # Part B — orchestration (Phase 6)
 langgraph==1.2.20
 langchain-core==1.8.4   # installed by langgraph; pinned for reproducibility
+# HTTP service layer (api/)
+fastapi==0.120.4
+uvicorn[standard]==0.41.0
+httpx==0.28.1            # FastAPI's TestClient (tests/test_api.py)

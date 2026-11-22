@@ -378,6 +378,36 @@ The day-profile energy total is always shown with its exclusion statement (`src.
 The chat is the default page. Live chat needs `GEMINI_API_KEY`; cached questions cost nothing.
 "Cached answers only" (sidebar) is off by default; switch it on while grading blind.
 
+## HTTP API (FastAPI)
+
+```bash
+uvicorn api.main:app --reload            # from the project root; http://127.0.0.1:8000/docs
+```
+
+**Unauthenticated and intended for localhost.** uvicorn binds 127.0.0.1 by default; do not pass
+`--host 0.0.0.0` or expose the service on a network. There is no authentication.
+
+The API is additive: `api/` imports and calls `src/` and changes nothing in it. The dashboard does not use the
+API; the two run side by side, so a stopped API cannot break the demo.
+
+| Method | Path | What it returns |
+|---|---|---|
+| POST | `/predict/conditional`, `/forecast`, `/historical`, `/dayahead`, `/physics` | a serialised `PredictionResult` |
+| POST | `/predict/day-profile` | hourly profile plus `energy: {wh, excludes, hours_counted, hours_excluded}` |
+| POST | `/ask` | the full agent payload: answer, routing, evidence, claims and verdicts, confidence, abstention, trace |
+| GET | `/sites`, `/sites/{site_id}` | geometry (inferred or supplied), validity domain, per-regime errors, horizons |
+| GET | `/health`, `/budget`, `/limitations` | load state; today's LLM calls and reset time; constraints as data |
+
+- **Out-of-domain input is HTTP 200.** The response has `in_domain: false` and the reason codes. On hard
+  out-of-domain, `predicted_pmax`, `expected_mae` and `prediction_interval` are JSON `null`, never omitted and never 0.
+- **An abstention is HTTP 200** with its code.
+- **4xx means a malformed request.** 422 names the field; 404 is an unknown timestamp or site.
+- **`/ask` is budgeted.** A question asked before is served from the cache for free. A new one needs a key (otherwise
+  503 `no_api_key`) and enough of today's budget (otherwise 429 `daily_budget_exhausted`, with the numbers and the
+  reset time). A language-model failure mid-run is a 503, never shown as an abstention.
+- **Blind grading.** Held-out test questions get a 403 until the grading sheet is scored.
+- **Safety.** The process cannot write to `artifacts/evaluation/`, and the API key is never logged or returned.
+
 ## Running
 
 ```bash
