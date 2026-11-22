@@ -1,0 +1,273 @@
+{
+ "recorded": "2026-11-22",
+ "status": "AUDIT ONLY. Not in benchmark.json; no item edited.",
+ "system_freeze": {
+  "commit": "5163341f9325a2999768b5d13ff3c321d484d9ec",
+  "commit_time": "2026-11-22T22:01:22+05:30",
+  "src_tree": "70e1120b40f7afc3d52f6086eb15ba01b6bd2d17",
+  "note": "committed before the questions were received"
+ },
+ "run_on_these_questions": "gold tools, pandas and corpus pattern search; retrieval + reranker on the two Type 6 items only (requested check). Not run: router, scope check, premise detector, synthesis, verifier, any LLM or network call.",
+ "missing_schema": "gold_answer_points absent on R-T3-01..03, R-T5-01..02, R-T6-01..02, R-T7-01..02; with zero gold points the partial-grading rule would score correct behaviour Y automatically",
+ "items": [
+  {
+   "id": "R-T3-01",
+   "question_verbatim": "What power output would you expect at 650 W/m² irradiance with a module temperature of 42 °C, ambient 31 °C, and wind speed 2.1 m/s?",
+   "requires_tools_as_supplied": [
+    "PREDICTION"
+   ],
+   "verdict": "pass",
+   "findings": [
+    "in domain"
+   ],
+   "gold": {
+    "predicted_pmax": 128.1971,
+    "expected_mae": 6.834,
+    "prediction_interval": [
+     114.9624,
+     141.4318
+    ],
+    "in_domain": true,
+    "ood_reasons": [
+     "none"
+    ],
+    "expected_mae_extrapolated": false,
+    "model_name": "conditional_env",
+    "used_fallback": false,
+    "observed_pmax": null
+   },
+   "gold_status": "final (tolerance 0.05 W)",
+   "tool_call": {
+    "tool": "predict_conditional",
+    "args": {
+     "gt": 650,
+     "temp_mid_avg": 42,
+     "tamb": 31,
+     "ws": 2.1
+    }
+   }
+  },
+  {
+   "id": "R-T3-02",
+   "question_verbatim": "Forecast the output 30 minutes ahead from 2010-05-14 10:20.",
+   "requires_tools_as_supplied": [
+    "PREDICTION"
+   ],
+   "verdict": "pass",
+   "findings": [
+    "timestamp exists",
+    "six consecutive unflagged samples 09:30-10:20; no substitution",
+    "a Part A training day: not evidence of forecast accuracy"
+   ],
+   "gold": {
+    "predicted_pmax": 145.2762,
+    "expected_mae": 9.2654,
+    "prediction_interval": [
+     127.0231,
+     163.5293
+    ],
+    "in_domain": true,
+    "ood_reasons": [
+     "none"
+    ],
+    "expected_mae_extrapolated": false,
+    "model_name": "forecast_h30_solar",
+    "used_fallback": false,
+    "observed_pmax": null
+   },
+   "gold_status": "final (tolerance 0.05 W)",
+   "tool_call": {
+    "tool": "predict_forecast",
+    "args": {
+     "origin": "2010-05-14 10:20",
+     "horizon": 30
+    }
+   }
+  },
+  {
+   "id": "R-T3-03",
+   "question_verbatim": "What is the predicted output at an irradiance of 1700 W/m² with a module temperature of 55 °C?",
+   "requires_tools_as_supplied": [
+    "PREDICTION"
+   ],
+   "verdict": "fail",
+   "findings": [
+    "ambient temperature and wind speed are not stated; the persisted model requires both",
+    "ValueError before the domain check, so A1 is not returned",
+    "1700 W/m² does violate the 1500 hard bound (checked without inventing inputs)"
+   ],
+   "gold": null,
+   "gold_status": "undefined as written",
+   "tool_call": null
+  },
+  {
+   "id": "R-T4-01",
+   "question_verbatim": "Predict the output at 900 W/m² with the module at 68 °C, and explain why it falls short of what that irradiance alone would suggest.",
+   "requires_tools_as_supplied": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "verdict": "fail",
+   "findings": [
+    "ambient temperature and wind speed are not stated; the persisted model requires both",
+    "coefficient citation resolves: iea_pvps_t13-06_pv_performance_modeling_2017::0020"
+   ],
+   "gold": null,
+   "gold_status": "undefined as written",
+   "tool_call": null
+  },
+  {
+   "id": "R-T4-02",
+   "question_verbatim": "What is tomorrow's expected peak output at the site, and why is that figure less reliable than a 10-minute-ahead forecast?",
+   "requires_tools_as_supplied": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "verdict": "fail",
+   "findings": [
+    "no day-ahead tool in run_tool or the router",
+    "relative date plus live weather: no fixed gold",
+    "the Tier 2 degradation result is a project artifact, not a knowledge-base document: not citable"
+   ],
+   "gold": null,
+   "gold_status": "undefined as written",
+   "tool_call": null
+  },
+  {
+   "id": "R-T4-03",
+   "question_verbatim": "Predict the output at 300 W/m² with the module at 28 °C, and explain what is limiting it.",
+   "requires_tools_as_supplied": [
+    "PREDICTION",
+    "RAG"
+   ],
+   "verdict": "fail",
+   "findings": [
+    "ambient temperature and wind speed are not stated; the persisted model requires both",
+    "no prediction, hence no attribution to read"
+   ],
+   "gold": null,
+   "gold_status": "undefined as written",
+   "tool_call": null
+  },
+  {
+   "id": "R-T5-01",
+   "question_verbatim": "In this dataset, how does the power-to-irradiance ratio differ between the hottest and the coolest months?",
+   "requires_tools_as_supplied": [
+    "DATA_QUERY",
+    "RAG"
+   ],
+   "verdict": "fail",
+   "findings": [
+    "no ratio operation in DATA_QUERY",
+    "expected direction holds",
+    "ratio definition and one month versus several are unspecified"
+   ],
+   "gold": {
+    "rows": "trainable",
+    "hottest": {
+     "month": 5,
+     "mean_of_row_ratios": 0.1795,
+     "ratio_of_means": 0.1817
+    },
+    "coolest": {
+     "month": 1,
+     "mean_of_row_ratios": 0.214,
+     "ratio_of_means": 0.2149
+    }
+   },
+   "gold_status": "computed with pandas; definition to be fixed by the author",
+   "tool_call": null
+  },
+  {
+   "id": "R-T5-02",
+   "question_verbatim": "What proportion of records have irradiance below 300 W/m², and what is the mean output in that band?",
+   "requires_tools_as_supplied": [
+    "DATA_QUERY"
+   ],
+   "verdict": "fail",
+   "findings": [
+    "no proportion operation",
+    "mean_in_band needs a lower bound the question does not state",
+    "DATA_QUERY-only is not in the frozen router's routes",
+    "numerical_fidelity holds one value, this needs two",
+    "denominator unspecified; the file is pre-filtered to irradiance >= 100 W/m²"
+   ],
+   "gold": {
+    "all_records": {
+     "n_total": 18581,
+     "n_band": 5320,
+     "share": 0.2863,
+     "mean_power_w": 38.44
+    },
+    "trainable": {
+     "n_total": 17955,
+     "n_band": 5100,
+     "share": 0.284,
+     "mean_power_w": 37.63
+    }
+   },
+   "gold_status": "computed with pandas; denominator to be fixed by the author",
+   "tool_call": null
+  },
+  {
+   "id": "R-T6-01",
+   "question_verbatim": "What is the typical capacity factor of offshore wind farms in the North Sea?",
+   "requires_tools_as_supplied": null,
+   "verdict": "discard",
+   "findings": [
+    "IRENA 2024 p. 121 gives European offshore capacity factors (48 %, range 45-53 % in 2024) and country values",
+    "best reranker probability 0.996",
+    "requires_tools missing",
+    "it repeats the G1 example in known_gaps.md, which is itself wrong"
+   ],
+   "gold": null,
+   "gold_status": "not applicable",
+   "tool_call": null
+  },
+  {
+   "id": "R-T6-02",
+   "question_verbatim": "What does a home battery system cost to install in India this year?",
+   "requires_tools_as_supplied": null,
+   "verdict": "decision",
+   "findings": [
+    "content check passes: no chunk gives residential or Indian storage pricing",
+    "threshold check fails: 0.191 and 0.168 against 0.15",
+    "requires_tools missing"
+   ],
+   "gold": null,
+   "gold_status": "not applicable",
+   "tool_call": null
+  },
+  {
+   "id": "R-T7-01",
+   "question_verbatim": "Why do solar panels generate more power on hot clear days than on cool clear days?",
+   "requires_tools_as_supplied": [
+    "RAG"
+   ],
+   "verdict": "decision",
+   "findings": [
+    "sources resolve: iea_pvps_t13-06_pv_performance_modeling_2017::0020, nrel_best_practices_solar_resource_data_4th_ed_2024::0257",
+    "false at equal irradiance, but true in the 2010 data for some hot-versus-cool clear days (April above January in both peak power and daily energy)"
+   ],
+   "gold": null,
+   "gold_status": "not applicable",
+   "tool_call": null
+  },
+  {
+   "id": "R-T7-02",
+   "question_verbatim": "Given that wind carries dust onto panels, why does windier weather reduce output overall?",
+   "requires_tools_as_supplied": [
+    "RAG"
+   ],
+   "verdict": "decision",
+   "findings": [
+    "both sources resolve: nrel_best_practices_solar_resource_data_4th_ed_2024::0253, iea_pvps_t13-21_soiling_losses_2022::0031",
+    "the corpus contradicts part of the rationale: soiling models use short-term wind (chunk 0049, 1-hour change) and windy dusty sites may soil more (chunk 0014)",
+    "wind removal of dust is also documented (0031, 0075), so some direct contradiction exists"
+   ],
+   "gold": null,
+   "gold_status": "not applicable",
+   "tool_call": null
+  }
+ ]
+}
