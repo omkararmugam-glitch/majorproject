@@ -136,7 +136,8 @@ def test_a_blocked_question_names_its_one_cause(monkeypatch, key, left, cached, 
     assert bool(list(at.main.toggle)) is cached
     at.chat_input[0].set_value(NEW_QUESTION).run()
     assert not at.exception
-    said = " ".join(i.value for i in at.main.info)
+    said = " ".join(c.value for c in at.main.caption if "System notice" in c.value)
+    assert not at.main.info and not at.main.error             # not drawn like an answer, an abstention or an error
     assert [c for c, text in CAUSES.items() if text in said] == [cause]
     if cause == "quota":
         assert f"({450 - left}/450). Resets at 13:30 IST." in said
@@ -290,3 +291,23 @@ def test_kilowatt_file_through_the_uploader_is_converted_and_flagged(column):
     ds = at.session_state["dataset"]
     assert ds["mapping"].units["power"] == "kW" and ds["capacity"] == 205.0 and ds["gate"]["tier"] == "same_site"
     assert "1000× error" in _shown(at) and "Detected kilowatts" in _shown(at)
+
+
+@pytest.mark.parametrize("route", ["NONE", "RAG"])
+@pytest.mark.parametrize("question", ["What is the capital of France?", "How do I cook rice?"])
+def test_off_topic_question_gets_an_a5_card_not_a_refusal_and_no_corpus_answer(monkeypatch, question, route):
+    """The router's choice is stubbed (it is the only LLM step before the scope gate); everything after it is the
+    frozen pipeline. Whatever it routes to, the scope gate abstains before anything is synthesised."""
+    import src.agents.router as R
+    monkeypatch.setattr(R, "route", lambda q: R.Routing(route=route, capabilities=R.ROUTES[route], rationale="stub"))
+    from app.components import agent as A
+    monkeypatch.setattr(A, "quota", lambda: {"left": 300, "limit": 450, "day": "t", "key": True, "enough": True})
+    at, turn = _ask(question)
+    ans = turn["out"]["answer"]
+    assert turn["kind"] == "ok" and ans["status"] == "abstained" and ans["abstain_code"] == "A5_OUT_OF_SCOPE"
+    assert not ans["final_sentences"] and not any(t["node"] == "synthesis" and not t.get("skipped")
+                                                  for t in turn["out"]["trace"])
+    text = _shown(at)
+    assert "Outside this system's scope" in text and "solar PV, renewable energy" in text
+    assert "System notice" not in text and not at.error and "Evidence that was found" not in text
+    assert "Confidence" not in text and "No confidence score" in text

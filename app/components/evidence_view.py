@@ -299,7 +299,11 @@ def answer_view(out: dict) -> None:
         for s in a["final_sentences"]:
             sentence_view(s, a)
 
-    confidence_view(a.get("confidence") or {})
+    if a.get("abstain_code") == "A5_OUT_OF_SCOPE":
+        # the score is computed (src.confidence) but measures nothing here: no evidence was used and no claim made
+        st.caption("No confidence score: the question was declined before any evidence was used.")
+    else:
+        confidence_view(a.get("confidence") or {})
     attempts = a.get("attempts") or []
     if attempts:
         n = sum(len(t["claims"]) for t in attempts)

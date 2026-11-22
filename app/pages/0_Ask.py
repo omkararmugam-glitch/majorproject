@@ -31,28 +31,35 @@ def ask_live(turn: dict) -> None:
     queue(turn["question"])
 
 
+def system_notice(text: str, icon: str = ":material/settings:") -> None:
+    """A message from the app, not from the agent: no assistant avatar, no card, small grey type. It must never
+    be mistaken for an answer or for an abstention (those are the agent's decisions, drawn as cards)."""
+    st.caption(f"{icon} **System notice, not an answer.** {text}")
+
+
 def render(i: int, turn: dict) -> None:
     with st.chat_message("user"):
         st.markdown(E.esc(turn["question"]))
-    with st.chat_message("assistant"):
-        kind = turn["kind"]
-        if kind == "ok":
+    kind = turn["kind"]
+    if kind == "ok":
+        with st.chat_message("assistant"):
             E.answer_view(turn["out"])
             n = A.api_attempts(turn)
             st.caption("Served from the cache: 0 API calls." if n == 0 else f"{n} API call(s) used.")
-        elif kind == "held_out":
-            st.info("**This is a held-out test question.** It stays closed until the grading sheet is scored, so "
-                    "that grading remains blind.", icon=":material/lock:")
+        return
+    with st.container(horizontal=True, vertical_alignment="center"):
+        if kind == "held_out":
+            system_notice("This is a held-out test question. It stays closed until the grading sheet is scored, so "
+                          "that grading remains blind.", ":material/lock:")
         elif kind == "not_cached":
             cause = turn["blocked"]
-            st.info(f"{A.blocked_message(cause, turn['quota'])} Nothing was sent.", icon=":material/cloud_off:")
+            system_notice(f"{A.blocked_message(cause, turn['quota'])} Nothing was sent.", ":material/cloud_off:")
             if cause == "cached_only":
                 st.button("Turn it off and ask this", key=f"ask_live_{i}_{turn['at']}", icon=":material/send:",
-                          type="primary", on_click=ask_live, args=(turn,))
+                          type="secondary", on_click=ask_live, args=(turn,))
         else:
-            st.error("**Technical failure. This is not an abstention:** the system reached no decision.",
-                     icon=":material/error:")
-            st.text(turn["error"])
+            system_notice("Technical failure: the system reached no decision, so this is neither an answer nor an "
+                          f"abstention. {E.esc(turn['error'])}", ":material/error:")
 
 
 for i, t in enumerate(A.turns()):
