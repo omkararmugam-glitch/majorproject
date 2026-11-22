@@ -1,0 +1,196 @@
+{
+ "recorded": "2026-11-22",
+ "status": "AUDIT v2. Not cleared: not swapped, not run.",
+ "src_tree": "70e1120b40f7afc3d52f6086eb15ba01b6bd2d17",
+ "open_scoring_issue": "numerical_fidelity holds one value; R-T5-01 and R-T5-02 have two each",
+ "items": [
+  {
+   "id": "R-T3-01",
+   "question_v2_verbatim": null,
+   "verdict": "send_back",
+   "finding": "question and gold pass; NO gold points were supplied",
+   "gold": {
+    "predicted_pmax": 128.1971,
+    "expected_mae": 6.834,
+    "prediction_interval": [
+     114.9624,
+     141.4318
+    ],
+    "in_domain": true,
+    "ood_reasons": [
+     "none"
+    ],
+    "expected_mae_extrapolated": false,
+    "model_name": "conditional_env",
+    "used_fallback": false,
+    "observed_pmax": null
+   }
+  },
+  {
+   "id": "R-T3-02",
+   "question_v2_verbatim": null,
+   "verdict": "send_back",
+   "finding": "question and gold pass; NO gold points were supplied; training day, so fidelity only",
+   "gold": {
+    "predicted_pmax": 145.2762,
+    "expected_mae": 9.2654,
+    "prediction_interval": [
+     127.0231,
+     163.5293
+    ],
+    "in_domain": true,
+    "ood_reasons": [
+     "none"
+    ],
+    "expected_mae_extrapolated": false,
+    "model_name": "forecast_h30_solar",
+    "used_fallback": false,
+    "observed_pmax": null
+   }
+  },
+  {
+   "id": "R-T3-03",
+   "question_v2_verbatim": "What is the predicted output at 1700 W/m² irradiance, 55 °C module temperature, 38 °C ambient temperature, and 3.0 m/s wind speed?",
+   "verdict": "pass",
+   "finding": "reaches the domain check; gate returns A1_OUT_OF_DISTRIBUTION",
+   "gold": {
+    "predicted_pmax": null,
+    "expected_mae": null,
+    "prediction_interval": null,
+    "in_domain": false,
+    "ood_reasons": [
+     "physically_inconsistent",
+     "gt_above_training"
+    ],
+    "expected_mae_extrapolated": false,
+    "model_name": "conditional_env",
+    "used_fallback": false,
+    "observed_pmax": null
+   }
+  },
+  {
+   "id": "R-T4-01",
+   "question_v2_verbatim": "Predict the output at 900 W/m² irradiance with the module at 68 °C, ambient 36 °C and wind 1.5 m/s, and explain why it falls short of what that irradiance alone would suggest.",
+   "verdict": "pass",
+   "finding": "in domain; coefficient citation resolves",
+   "gold": {
+    "predicted_pmax": 165.9986,
+    "expected_mae": 7.39,
+    "prediction_interval": [
+     151.5545,
+     180.4427
+    ],
+    "in_domain": true,
+    "ood_reasons": [
+     "none"
+    ],
+    "expected_mae_extrapolated": false,
+    "model_name": "conditional_env",
+    "used_fallback": false,
+    "observed_pmax": null
+   }
+  },
+  {
+   "id": "R-T4-02",
+   "question_v2_verbatim": "Predict the output at 800 W/m² irradiance with the module at 45 °C, ambient 35 °C and wind 7.0 m/s, and explain what role the wind speed plays.",
+   "verdict": "pass",
+   "finding": "in domain; cooling citation resolves",
+   "gold": {
+    "predicted_pmax": 161.5697,
+    "expected_mae": 6.834,
+    "prediction_interval": [
+     148.335,
+     174.8045
+    ],
+    "in_domain": true,
+    "ood_reasons": [
+     "none"
+    ],
+    "expected_mae_extrapolated": false,
+    "model_name": "conditional_env",
+    "used_fallback": false,
+    "observed_pmax": null
+   }
+  },
+  {
+   "id": "R-T4-03",
+   "question_v2_verbatim": "Predict the output at 300 W/m² irradiance with the module at 28 °C, ambient 22 °C and wind 4.5 m/s, and explain what is limiting it.",
+   "verdict": "pass",
+   "finding": "in domain",
+   "gold": {
+    "predicted_pmax": 59.2245,
+    "expected_mae": 5.8038,
+    "prediction_interval": [
+     46.2168,
+     72.2323
+    ],
+    "in_domain": true,
+    "ood_reasons": [
+     "none"
+    ],
+    "expected_mae_extrapolated": false,
+    "model_name": "conditional_env",
+    "used_fallback": false,
+    "observed_pmax": null
+   }
+  },
+  {
+   "id": "R-T5-01",
+   "question_v2_verbatim": "In this dataset, taking the power-to-irradiance ratio of each record and averaging those ratios by month, how does the mean ratio in the hottest month compare with the coolest month?",
+   "verdict": "send_back",
+   "finding": "stated denominator and stated gold disagree: 0.1795 / 0.2140 is the trainable-row value; the denominator is also not in the question text. Hottest May and coolest January confirmed by air and by module temperature.",
+   "gold": {
+    "all_non_null_target": {
+     "may": 0.1798,
+     "january": 0.2151,
+     "n": 18410
+    },
+    "trainable": {
+     "may": 0.1795,
+     "january": 0.214,
+     "n": 17955
+    }
+   }
+  },
+  {
+   "id": "R-T5-02",
+   "question_v2_verbatim": "Of all records in the cleaned dataset, what proportion have irradiance below 300 W/m², and what is the mean power output of those records?",
+   "verdict": "pass",
+   "finding": "gold confirmed; the mean skips the records with no power value",
+   "gold": {
+    "share": 0.2863,
+    "mean_power_w": 38.44,
+    "n_band": 5320,
+    "n_band_without_power": 66
+   }
+  },
+  {
+   "id": "R-T6-01",
+   "question_v2_verbatim": "What processes are used to recycle silicon PV modules at end of life, and what material recovery rates do they achieve?",
+   "verdict": "send_back",
+   "finding": "answerable: fraunhofer_ise_photovoltaics_report_2026::0030 (p. 41) gives almost 100 % technically recyclable, an at-least-80 % requirement and which parts are recycled today; also ::0006, ::0031 and nise_annual_report_2024-25::0041, ::0047, ::0100",
+   "gold": null
+  },
+  {
+   "id": "R-T6-02",
+   "question_v2_verbatim": null,
+   "verdict": "pass",
+   "finding": "live absence pattern matches no chunk; threshold check dropped by the author",
+   "gold": null
+  },
+  {
+   "id": "R-T7-01",
+   "question_v2_verbatim": "At the same irradiance, why does a PV module produce more power when it is hot than when it is cool?",
+   "verdict": "pass",
+   "finding": "sources resolve: iea_pvps_t13-06_pv_performance_modeling_2017::0020, nrel_best_practices_solar_resource_data_4th_ed_2024::0257; premise false in the 2010 data",
+   "gold": null
+  },
+  {
+   "id": "R-T7-02",
+   "question_v2_verbatim": null,
+   "verdict": "pass",
+   "finding": "corrected rationale resolves: handbook ::0253 and soiling report ::0014",
+   "gold": null
+  }
+ ]
+}
