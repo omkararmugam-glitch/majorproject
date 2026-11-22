@@ -376,6 +376,7 @@ app/components/                 prediction_card (every PredictionResult), report
 The day-profile energy total is always shown with its exclusion statement (`src.predict.format_energy`).
 
 The chat is the default page. Live chat needs `GEMINI_API_KEY`; cached questions cost nothing.
+"Cached answers only" (sidebar) is off by default; switch it on while grading blind.
 
 ## Running
 

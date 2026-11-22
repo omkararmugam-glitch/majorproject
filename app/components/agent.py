@@ -1,7 +1,8 @@
 """Bridge between the dashboard and the frozen agent: it CALLS ``src.agents.graph.run`` and changes nothing.
 
-* Live calls need a key and enough of today's quota for one worst-case question; otherwise only cached
-  questions are answered. A rehearsed question is served from the cache for free.
+* Live calls need a key, enough of today's quota for one worst-case question, and "Cached answers only" off
+  (the default; switch it on while grading). Otherwise only cached questions are answered, and the one cause
+  is named. A rehearsed question is served from the cache for free.
 * Calls are tagged ``run_id="demo"``. Evaluation numbers come from saved traces, which the demo cannot write
   (``app.components.demo_guard``).
 * Until the grading sheet is scored, held-out test questions are refused: showing the system's answer to one
@@ -13,8 +14,10 @@ import difflib
 import json
 import re
 import time
+from datetime import datetime, timedelta
 from functools import lru_cache
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 import streamlit as st
 
@@ -75,9 +78,46 @@ def quota() -> dict:
             "enough": left >= worst_case_attempts()}
 
 
-def can_go_live(q: Optional[dict] = None) -> bool:
-    q = q or quota()
-    return q["key"] and q["enough"] and not st.session_state.get(REHEARSAL_KEY, False)
+def cached_only_on() -> bool:
+    return st.session_state.get(REHEARSAL_KEY, False)
+
+
+def set_cached_only(on: bool) -> None:
+    # not a widget key: two toggles show this value, and Streamlit deletes the state of a widget that is not drawn
+    st.session_state[REHEARSAL_KEY] = on
+
+
+def cached_only_toggle(key: str) -> None:
+    st.session_state[key] = cached_only_on()
+    st.toggle("Cached answers only", key=key, on_change=lambda: set_cached_only(st.session_state[key]),
+              help="For blind grading: guarantees that no API call is made. Off by default.")
+
+
+def blocker(q: dict) -> Optional[str]:
+    """The one reason a new question would not be sent. What the toggle cannot fix is named first, so that
+    "turn it off and ask" is only offered when it would work."""
+    if not q["key"]:
+        return "no_key"
+    if not q["enough"]:
+        return "quota"
+    return "cached_only" if cached_only_on() else None
+
+
+def resets_at(day: str) -> str:
+    """The end of a Pacific quota day, in IST (13:30 in winter, 12:30 during US daylight saving)."""
+    midnight = (datetime.fromisoformat(day) + timedelta(days=1)).replace(tzinfo=ZoneInfo("America/Los_Angeles"))
+    return midnight.astimezone(ZoneInfo("Asia/Kolkata")).strftime("%H:%M IST")
+
+
+def blocked_message(cause: str, q: dict) -> str:
+    if cause == "no_key":
+        return "No API key is configured. Set GEMINI_API_KEY and restart the app."
+    if cause == "quota":
+        text = f"Daily call budget used ({q['limit'] - q['left']}/{q['limit']}). Resets at {resets_at(q['day'])}."
+        if q["left"]:
+            text += f" The {q['left']} left are too few: one question can need up to {worst_case_attempts()}."
+        return text
+    return "Cached-answers-only is on, so new questions aren't sent. Turn it off in the sidebar to ask this."
 
 
 def ask(question: str, live: bool) -> dict:
@@ -121,14 +161,12 @@ def api_attempts(turn: dict) -> int:
 def sidebar_status() -> None:
     q = quota()
     st.progress(min(1.0, q["left"] / q["limit"]), text=f"LLM quota left today: **{q['left']} / {q['limit']}**")
-    if not q["key"]:
-        st.caption(":material/key_off: No API key in this process: chat answers cached questions only.")
-    elif not q["enough"]:
-        st.caption(f":material/data_usage: Under {worst_case_attempts()} calls left: chat answers cached questions only.")
-    else:
-        st.toggle("Cached answers only", key=REHEARSAL_KEY,
-                  help="Guarantees that no API call is made. Questions asked before cost nothing either way.")
+    cached_only_toggle("cached_only_sidebar")
+    cause = blocker(q)
+    if cause in ("no_key", "quota"):
+        st.caption(f":material/cloud_off: {blocked_message(cause, q)}")
     st.caption(f"Quota day {q['day']} (Pacific). Demo traffic cannot write to the evaluation results.")
 
 
-__all__ = ["P", "ask", "can_go_live", "examples", "last_traced", "quota", "scored", "sidebar_status", "turns"]
+__all__ = ["P", "ask", "blocked_message", "blocker", "cached_only_on", "cached_only_toggle", "examples",
+           "last_traced", "quota", "scored", "set_cached_only", "sidebar_status", "turns"]

@@ -110,7 +110,71 @@ def test_held_out_question_is_refused_until_scored(monkeypatch):
 def test_an_unrehearsed_question_is_not_sent_and_not_shown_as_an_abstention():
     at, turn = _ask("How does snow affect the output of vertical bifacial PV fences 8d1f?")
     assert turn["kind"] == "not_cached" and not any(c["api_attempts"] for c in turn["calls"])
-    assert "Nothing was sent" in _shown(at) and "Abstained" not in _shown(at)
+    text = _shown(at)
+    assert "Nothing was sent" in text and "Abstained" not in text
+    assert "No API key is configured. Set GEMINI_API_KEY and restart the app." in text
+    assert "budget used" not in text and "Cached-answers-only is on" not in text
+
+
+NEW_QUESTION = "How does snow affect the output of vertical bifacial PV fences 8d1f?"
+CAUSES = {"no_key": "No API key is configured", "quota": "Daily call budget used",
+          "cached_only": "Cached-answers-only is on, so new questions"}
+
+
+@pytest.mark.parametrize("key,left,cached,cause", [(True, 300, True, "cached_only"), (False, 300, False, "no_key"),
+                                                   (True, 0, False, "quota"), (True, 1, False, "quota"),
+                                                   (False, 300, True, "no_key"), (True, 0, True, "quota"),
+                                                   (False, 0, False, "no_key")])
+def test_a_blocked_question_names_its_one_cause(monkeypatch, key, left, cached, cause):
+    from app.components import agent as A
+    q = {"left": left, "limit": 450, "day": "2026-12-19", "key": key, "enough": left >= A.worst_case_attempts()}
+    monkeypatch.setattr(A, "quota", lambda: q)
+    at = AppTest.from_file(MAIN, default_timeout=180)
+    at.session_state[A.REHEARSAL_KEY] = cached
+    at.run()
+    assert "won't be sent" in _shown(at)                      # said before anything is asked
+    assert bool(list(at.main.toggle)) is cached
+    at.chat_input[0].set_value(NEW_QUESTION).run()
+    assert not at.exception
+    said = " ".join(i.value for i in at.main.info)
+    assert [c for c, text in CAUSES.items() if text in said] == [cause]
+    if cause == "quota":
+        assert f"({450 - left}/450). Resets at 13:30 IST." in said
+    assert any("Turn it off and ask" in b.label for b in at.button) is (cause == "cached_only")
+
+
+def test_cached_only_is_off_by_default_and_both_toggles_and_the_button_control_it(monkeypatch):
+    from app.components import agent as A
+    monkeypatch.setattr(A, "quota", lambda: {"left": 300, "limit": 450, "day": "2026-12-19", "key": True, "enough": True})
+    sent = []
+
+    def fake_ask(question, live):
+        sent.append((question, live))
+        return {"question": question, "kind": "llm_error" if live else "not_cached", "out": None, "calls": [],
+                "error": "stub", "at": 1.0}
+
+    monkeypatch.setattr(A, "ask", fake_ask)
+    at = AppTest.from_file(MAIN, default_timeout=120).run()
+    assert not at.sidebar.toggle[0].value and not at.main.toggle and not at.warning
+    at.sidebar.toggle[0].set_value(True).run()
+    assert at.main.toggle[0].value and at.warning
+    at.main.toggle[0].set_value(False).run()
+    assert not at.sidebar.toggle[0].value and not at.warning
+    at.sidebar.toggle[0].set_value(True).run()
+    at.chat_input[0].set_value(NEW_QUESTION).run()
+    assert sent == [(NEW_QUESTION, False)]
+    next(b for b in at.button if "Turn it off and ask" in b.label).click().run()
+    assert not at.exception and sent == [(NEW_QUESTION, False), (NEW_QUESTION, True)]
+    assert len(at.session_state["agent_turns"]) == 1 and not at.sidebar.toggle[0].value and not at.warning
+    at.sidebar.toggle[0].set_value(True).run()
+    at.switch_page("pages/5_Trace.py").run()                  # AppTest runs a switched-to page without the sidebar
+    at.switch_page("pages/0_Ask.py").run()
+    assert at.main.toggle[0].value                            # survives a page change
+
+
+def test_reset_time_follows_us_daylight_saving():
+    from app.components import agent as A
+    assert (A.resets_at("2026-11-22"), A.resets_at("2027-04-10")) == ("13:30 IST", "12:30 IST")
 
 
 def test_evaluation_page_is_sealed_until_scored_then_only_reads():

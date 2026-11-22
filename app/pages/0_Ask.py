@@ -4,6 +4,16 @@ import streamlit as st
 from app.components import agent as A
 from app.components import evidence_view as E
 
+status_now = A.quota()
+blocked_now = A.blocker(status_now)
+if A.cached_only_on():
+    with st.container(border=True):
+        st.warning("**Cached-answers-only is on: new questions won't be sent.** Questions asked before are still "
+                   "answered.", icon=":material/cloud_off:")
+        A.cached_only_toggle("cached_only_banner")
+if blocked_now in ("no_key", "quota"):
+    st.warning(f"**New questions won't be sent.** {A.blocked_message(blocked_now, status_now)}",
+               icon=":material/cloud_off:")
 st.caption("Ask about PV, or about the 2010 module and its data. The agent picks the tools, and every sentence "
            "opens to the evidence behind it. Predictions here use the 2010 site's models.")
 E.legend()
@@ -15,7 +25,13 @@ def queue(question: str) -> None:
     st.session_state[PENDING] = question
 
 
-def render(turn: dict) -> None:
+def ask_live(turn: dict) -> None:
+    A.set_cached_only(False)
+    A.turns().remove(turn)  # the refusal is replaced by the answer
+    queue(turn["question"])
+
+
+def render(i: int, turn: dict) -> None:
     with st.chat_message("user"):
         st.markdown(E.esc(turn["question"]))
     with st.chat_message("assistant"):
@@ -28,16 +44,19 @@ def render(turn: dict) -> None:
             st.info("**This is a held-out test question.** It stays closed until the grading sheet is scored, so "
                     "that grading remains blind.", icon=":material/lock:")
         elif kind == "not_cached":
-            st.info("**Not asked before, so it needs a live API call,** and live calls are off (no key, no quota "
-                    "left, or cached-only is on). Nothing was sent.", icon=":material/cloud_off:")
+            cause = turn["blocked"]
+            st.info(f"{A.blocked_message(cause, turn['quota'])} Nothing was sent.", icon=":material/cloud_off:")
+            if cause == "cached_only":
+                st.button("Turn it off and ask this", key=f"ask_live_{i}_{turn['at']}", icon=":material/send:",
+                          type="primary", on_click=ask_live, args=(turn,))
         else:
             st.error("**Technical failure. This is not an abstention:** the system reached no decision.",
                      icon=":material/error:")
             st.text(turn["error"])
 
 
-for t in A.turns():
-    render(t)
+for i, t in enumerate(A.turns()):
+    render(i, t)
 
 if not A.turns():
     st.markdown("**Try one of these** (rehearsed, so they cost nothing):")
@@ -51,14 +70,16 @@ else:
             A.turns().clear()
             st.rerun()
 
-typed = st.chat_input("Ask a question", submit_mode="disable", max_chars=1000)
+placeholder = "Ask a question (cached answers only)" if blocked_now else "Ask a question"
+typed = st.chat_input(placeholder, key="question", submit_mode="disable", max_chars=1000)
 prompt = typed or st.session_state.pop(PENDING, None)
 if prompt and prompt.strip():
     with st.chat_message("user"):
         st.markdown(E.esc(prompt))
     with st.chat_message("assistant"):
         with st.status(":shimmer[Routing, gathering evidence, verifying]", type="compact") as status:
-            turn = A.ask(prompt.strip(), live=A.can_go_live())
+            turn = A.ask(prompt.strip(), live=blocked_now is None)
+            turn.update(blocked=blocked_now, quota=status_now)
             status.update(label="Done", state="complete")
     A.turns().append(turn)
     st.rerun()                # redraw from history and refresh the sidebar quota
