@@ -349,19 +349,37 @@ python -m streamlit run app/main.py      # or: streamlit run app/main.py
 ```
 
 A presentation layer over `src/`: it imports the pipeline's functions and re-implements none of
-them. It needs the trained models and `data/processed/` from the CLI stages above.
+them. It needs the trained models and `data/processed/` from the CLI stages above. It is organised around what
+someone is trying to do, in three zones (`st.navigation` sections):
 
 ```
-app/main.py                     entry point: navigation (chat first), shared state, demo write guard
-app/pages/0_Ask                 chat with the evidence trail: provenance, verdicts, confidence, abstentions
-app/pages/5_Trace               the agent's path for the last question
-app/pages/6_Evaluation          reads artifacts/evaluation/; sealed until the grading sheet is scored
-app/pages/1_Upload_and_Validate upload .xlsx/.csv or use the bundled file; three-tier gate; CleaningReport
-app/pages/2_EDA                 src.eda figures regenerated for the loaded data (unflagged / all rows)
-app/pages/3_Predict             conditional, short-horizon forecast, day-ahead, day profile
-app/pages/4_Model_Performance   reads model_comparison.md, dayahead_extension.md, site_inference.md, sidecars
-app/components/                 prediction_card (every PredictionResult), report_tables, pipeline (caching, gate)
+ASK          app/app_pages/ask.py          one conversation; the router decides what runs. Each sentence carries a
+                                           provenance badge, its evidence opens beneath it, and the full trace opens
+                                           in a drawer on that answer (Escape closes it). There is no trace page.
+WORKSPACE    app/app_pages/sites.py        registry, validity domain, add a site (train / physics / estimate with no
+                                           data), day-ahead and day profile for a site
+             app/app_pages/data.py         upload, detect-and-correct summary, three-tier gate, cleaning report, EDA
+             app/app_pages/models.py       per site: models in use, comparison, baselines, stratified metrics,
+                                           interval coverage, what-if and short-horizon replay
+             app/app_pages/knowledge.py    documents by family, chunk counts, a retrieval probe, known gaps
+ASSURANCE    app/app_pages/evaluation.py   Phase 7 results, read only; sealed until the grading sheet is scored
+             app/app_pages/limitations.py  the list GET /limitations serves (the same function)
+             app/app_pages/runlog.py       what ran, when, against which commit, with what budget
+(hidden)     /states                       previews of every designed empty, refused and failure state
+app/components/                            ui (badges, tiles, cards, footers, status strip), answer, prediction_card,
+                                           states, tools, artifacts (cached reads + provenance), fmt (numbers)
+app/theme.py                               the token dictionary, the generated theme files, inject_css()
 ```
+
+**Themes.** One token dictionary in `app/theme.py`, keyed by semantic name (`surface`, `accent`, `prov_doc`,
+`state_refused`, ...). No page or component contains a colour value. Switching is one config value:
+`[theme] base` in `.streamlit/config.toml` (`app/themes/emerald.toml`, the default, `daylight.toml` or
+`graphite.toml`); the app's custom properties read the same value. After editing a token, run
+`python -m app.theme` to regenerate the theme files. Inter for the interface and JetBrains Mono for numbers are
+loaded from Google Fonts. A refusal is slate, never red; red is kept for genuine technical failures.
+
+**One status surface.** The sidebar strip shows site, model version, corpus version, LLM calls left and the Ask
+mode, on every page. A limitations line with a link to the canonical list closes every page.
 
 **Upload gate.**
 1. **Schema invalid:** missing columns, wrong dtypes, or unparseable/duplicate timestamps. Everything downstream is disabled, and each failing column is listed.
@@ -375,8 +393,9 @@ app/components/                 prediction_card (every PredictionResult), report
 
 The day-profile energy total is always shown with its exclusion statement (`src.predict.format_energy`).
 
-The chat is the default page. Live chat needs `GEMINI_API_KEY`; cached questions cost nothing.
-"Cached answers only" (sidebar) is off by default; switch it on while grading blind.
+Ask is the default page. Live chat needs `GEMINI_API_KEY`; cached questions cost nothing.
+"Cached answers only" (on the Ask page) is off by default; switch it on while grading blind. While it is on, a
+banner with the switch says so before any question is asked.
 
 ## HTTP API (FastAPI)
 

@@ -158,15 +158,25 @@ def api_attempts(turn: dict) -> int:
     return sum(c["api_attempts"] for c in turn["calls"])
 
 
-def sidebar_status() -> None:
+def failure_kind(error: str) -> str:
+    """What a technical failure was, from the error text: 'quota' (this app's budget), 'provider_quota' (the
+    provider refused although the app had calls left) or 'unreachable' (no answer from the service)."""
+    t = (error or "").lower()
+    if "daily_budget_exhausted" in t:
+        return "quota"
+    if "429" in t or "resource_exhausted" in t or "quota" in t:
+        return "provider_quota"
+    return "unreachable"
+
+
+def status_rows() -> list[tuple[str, str]]:
+    """The LLM part of the sidebar status strip."""
     q = quota()
-    st.progress(min(1.0, q["left"] / q["limit"]), text=f"LLM quota left today: **{q['left']} / {q['limit']}**")
-    cached_only_toggle("cached_only_sidebar")
-    cause = blocker(q)
-    if cause in ("no_key", "quota"):
-        st.caption(f":material/cloud_off: {blocked_message(cause, q)}")
-    st.caption(f"Quota day {q['day']} (Pacific). Demo traffic cannot write to the evaluation results.")
+    mode = {"no_key": "no key: cached only", "quota": "budget used: cached only",
+            "cached_only": "cached answers only", None: "live"}[blocker(q)]
+    return [("LLM calls left", f"{q['left']} / {q['limit']}"), ("Ask mode", mode),
+            ("Resets", resets_at(q["day"]))]
 
 
 __all__ = ["P", "ask", "blocked_message", "blocker", "cached_only_on", "cached_only_toggle", "examples",
-           "last_traced", "quota", "scored", "set_cached_only", "sidebar_status", "turns"]
+           "failure_kind", "last_traced", "quota", "scored", "set_cached_only", "status_rows", "turns"]

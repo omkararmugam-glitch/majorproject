@@ -44,18 +44,16 @@ def _note(report: CleaningReport, rule: str) -> dict:
 
 def render_cleaning_report(report: CleaningReport) -> None:
     excluded = report.rows_out - report.rows_trainable
-    with st.container(horizontal=True):
-        st.metric("Rows in", f"{report.rows_in:,}", border=True)
-        st.metric("Rows out", f"{report.rows_out:,}", border=True,
-                  help="Flag, never delete: every input row is kept.")
-        st.metric("Trainable", f"{report.rows_trainable:,}", border=True)
-        st.metric("Excluded from training", f"{excluded:,}",
-                  f"{100 * excluded / max(report.rows_out, 1):.2f} % of rows", delta_color="off", border=True)
-
-    st.info(f"**{excluded:,} of {report.rows_out:,} rows are excluded from training and evaluation** because "
+    from app.components import fmt, ui
+    ui.tiles([ui.metric_tile("Rows in", fmt.count(report.rows_in)),
+              ui.metric_tile("Rows out", fmt.count(report.rows_out), "flag, never delete: every row is kept"),
+              ui.metric_tile("Trainable", fmt.count(report.rows_trainable)),
+              ui.metric_tile("Excluded from training", fmt.count(excluded),
+                             f"{fmt.pct(excluded / max(report.rows_out, 1))} of rows")])
+    ui.notice(f"{excluded:,} of {report.rows_out:,} rows are excluded from training and evaluation because "
             "they carry at least one quality flag (table below). They remain in the cleaned dataset with a "
-            f"`quality_flag` explaining why. {report.duplicate_rows_removed} exact duplicate rows were removed.",
-            icon=":material/filter_alt:")
+            f"quality_flag explaining why. {report.duplicate_rows_removed} exact duplicate rows were removed.",
+            "notice", "info")
 
     st.subheader("Flags by rule")
     rows = [{"rule": k, "rows flagged": v, "what it means": _rule_plain(k)}

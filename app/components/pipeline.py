@@ -84,36 +84,30 @@ def site_selector() -> None:
         sel = st.session_state[SITE_KEY] = CFG.DEFAULT_SITE_ID
     # SITE_KEY is plain state (not widget-bound) so train_site() can switch it programmatically;
     # the widget mirrors it through ``index``.
-    choice = st.selectbox("Site model", sites, index=sites.index(sel), format_func=site_label,
+    choice = st.selectbox("Site", sites, index=sites.index(sel), format_func=site_label,
                           help="Registered sites (artifacts/models/<site>/). Predictions use the selected site's own models.")
     if choice != sel:
         st.session_state[SITE_KEY] = choice
         st.rerun()
 
 
-def require_dataset(need_clean: bool = True, need_same_site: bool = False) -> Optional[dict]:
-    """Return the dataset bundle or render a prompt to go to page 1 (and return None)."""
+def require_dataset(need_clean: bool = True, need_same_site: bool = False,
+                    what: Optional[str] = None) -> Optional[dict]:
+    """Return the dataset bundle, or render the state that explains why not (and return None)."""
+    from app.components import states
     ds = current()
     if ds is None:
-        st.info("No dataset loaded yet. Go to **Upload and validate** to upload a file or use the "
-                "bundled 2010 dataset.", icon=":material/upload_file:")
-        st.page_link("pages/1_Upload_and_Validate.py", label="Go to upload and validate",
-                     icon=":material/arrow_forward:")
+        states.no_dataset(what or "This section")
         return None
     if need_clean and ds["gate"]["tier"] == MAPPING_PENDING:
-        st.warning(f"**{ds['name']}**: one thing could not be detected; answer it on the upload page. Cleaning, EDA "
-                   "and training stay disabled until then.", icon=":material/table_edit:")
-        st.page_link("pages/1_Upload_and_Validate.py", label="Complete the detection", icon=":material/arrow_forward:")
+        states.mapping_pending(ds["name"], ["answer it on Data; cleaning, EDA and training stay off until then"])
+        st.page_link(states.DATA_PAGE, label="Complete the detection on Data")
         return None
     if need_clean and ds["gate"]["tier"] == SCHEMA_INVALID:
-        st.error(f"**{ds['name']}** failed validation, so this page is disabled. Fix the problems listed "
-                 "on the upload page and upload the file again.", icon=":material/block:")
-        st.page_link("pages/1_Upload_and_Validate.py", label="See what failed", icon=":material/arrow_forward:")
+        states.schema_rejected(ds["name"], ds.get("schema_failures") or [], ds.get("clean_error"))
         return None
     if need_same_site and ds["gate"]["tier"] != SAME_SITE:
-        st.error("**The 2010 site's models are disabled for this dataset.** " + " ".join(ds["gate"]["reasons"])
-                 + " Train a model for this site or use the physics model from the upload page.",
-                 icon=":material/location_off:")
+        states.different_site(ds["gate"]["reasons"])
         return None
     return ds
 

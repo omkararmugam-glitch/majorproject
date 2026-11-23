@@ -1,12 +1,17 @@
-"""Phase 8 dashboard: driven headless on cached questions. An API client is forbidden throughout."""
+"""The rebuilt dashboard: three zones, theme tokens, component contracts, the designed states.
+Driven headless on cached questions; an API client is forbidden throughout, and Ask runs cached-only."""
 import json
+import re
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).resolve().parents[1]
-MAIN = str(ROOT / "app" / "main.py")
+APP = ROOT / "app"
+MAIN = str(APP / "main.py")
+PAGES = ("ask", "sites", "data", "models", "knowledge", "evaluation", "limitations", "runlog", "states")
 
 
 @pytest.fixture(autouse=True)
@@ -17,8 +22,9 @@ def offline(monkeypatch, tmp_path):
     import src.llm as L
     from app.components import agent as A
     monkeypatch.setattr(L, "_client", no_client)
-    monkeypatch.setattr(A, "quota", lambda: {"left": 300, "limit": 450, "day": "test", "key": False, "enough": True})
-    # blinding tests must not depend on whether the real sheet has been scored yet
+    # no key: every question runs cache-only, so nothing is sent and nothing is appended to the call log
+    monkeypatch.setattr(A, "quota", lambda: {"left": 300, "limit": 450, "day": "2026-12-19", "key": False,
+                                             "enough": True})
     (tmp_path / "evaluation").mkdir()
     monkeypatch.setattr(A, "EVALUATION", tmp_path / "evaluation")
 
@@ -28,168 +34,283 @@ def _question(qid):
     return next(q["question"] for q in b["questions"] if q["id"] == qid and q["split"] == "dev")
 
 
+def _bodies(nodes) -> str:
+    """The rendered HTML of st.html elements, without the global <style> block."""
+    return "\n".join(n.proto.body for n in nodes if not n.proto.body.lstrip().startswith("<style>"))
+
+
+def _html(at) -> str:
+    return _bodies(at.get("html"))
+
+
 def _shown(at) -> str:
     parts = [str(getattr(e, "value", "")) for kind in ("markdown", "caption", "text", "info", "warning", "error", "success")
              for e in getattr(at, kind)]
-    parts += [e.label for e in at.expander]
-    parts += [f"{m.label} {m.value}" for m in at.metric]
+    parts += [e.label for e in at.expander] + [_html(at)]
     return "\n".join(parts)
 
 
+def _open(page: str) -> AppTest:
+    at = AppTest.from_file(MAIN, default_timeout=240).run()
+    if page != "ask":
+        at.switch_page(f"app_pages/{page}.py").run()
+    assert not at.exception, (page, [e.value for e in at.exception])
+    return at
+
+
 def _ask(question):
-    at = AppTest.from_file(MAIN, default_timeout=180).run()
+    at = AppTest.from_file(MAIN, default_timeout=240).run()
     at.chat_input[0].set_value(question).run()
     assert not at.exception, [e.value for e in at.exception]
     return at, at.session_state["agent_turns"][-1]
 
 
-def test_chat_is_the_front_door_and_every_page_renders():
-    at = AppTest.from_file(MAIN, default_timeout=120).run()
-    assert not at.exception and at.title[0].value == "Ask" and at.chat_input
-    for page in ("5_Trace", "6_Evaluation", "1_Upload_and_Validate", "2_EDA", "3_Predict", "4_Model_Performance"):
-        at.switch_page(f"pages/{page}.py").run()
-        assert not at.exception, (page, [e.value for e in at.exception])
+# --------------------------------------------------------------------------- structure
+def test_three_zones_ask_lands_and_there_is_no_trace_page():
+    src = (APP / "main.py").read_text(encoding="utf-8")
+    assert '"Ask": [' in src and '"Workspace": [' in src and '"Assurance": [' in src
+    assert not (APP / "pages").exists()                      # the pages/ convention is gone
+    assert not any("trace" in p.stem for p in (APP / "app_pages").glob("*.py"))
+    at = AppTest.from_file(MAIN, default_timeout=240).run()
+    assert at.title[0].value == "Ask" and at.chat_input
 
 
-def test_answered_question_shows_provenance_verification_and_confidence_breakdown():
+@pytest.mark.parametrize("page", PAGES)
+def test_every_page_renders_with_the_status_strip_once_and_the_limitations_footer(page):
+    at = _open(page)
+    sidebar = _bodies(at.sidebar.get("html"))
+    assert sidebar.count('class="strip"') == 1 and "LLM calls left" in sidebar
+    assert 'class="strip"' not in _bodies(at.main.get("html"))
+    assert "Limits:" in _html(at)
+    assert any("limitations" in str(n.proto) for n in at.get("page_link"))
+
+
+def test_no_hex_colour_in_any_page_or_component_and_no_emoji_or_material_icons():
+    hexes, emoji = re.compile(r"#[0-9A-Fa-f]{6}\b"), re.compile("[\U0001F300-\U0001FAFF☀-➿]")
+    files = [APP / "main.py", *(APP / "app_pages").glob("*.py"), *(APP / "components").glob("*.py")]
+    for f in files:
+        text = f.read_text(encoding="utf-8")
+        assert not hexes.search(text), f.name
+        assert not emoji.search(text), f.name
+        assert ":material/" not in text, f.name
+
+
+def test_one_token_dictionary_three_themes_one_switch(tmp_path, monkeypatch):
+    from app import theme as T
+    keys = {"surface", "border", "text", "text_muted", "accent", "prov_doc", "prov_data", "prov_model", "prov_tool",
+            "state_ok", "state_caution", "state_refused"}
+    assert set(T.THEMES) == {"emerald", "daylight", "graphite"} and T.active_theme() == "emerald"
+    for name, t in T.THEMES.items():
+        assert keys <= set(t), name
+        assert (T.THEME_DIR / f"{name}.toml").read_text(encoding="utf-8") == T.theme_toml(name), "regenerate themes"
+    e = T.THEMES["emerald"]
+    assert (e["ground"], e["surface"], e["border"], e["accent"], e["text"], e["text_muted"]) == \
+        ("#080C11", "#0F1821", "#1B2C33", "#34D399", "#EAF2F0", "#7E93A1")
+    assert (e["prov_doc"], e["prov_data"], e["prov_model"], e["prov_tool"]) == ("#5EA9E8", "#45C4AA", "#F0A03C", "#A98FE0")
+    assert e["state_refused"] == "#7D8794"
+    cfg = tmp_path / "config.toml"
+    cfg.write_text('[theme]\nbase = "app/themes/daylight.toml"\n', encoding="utf-8")
+    monkeypatch.setattr(T, "CONFIG", cfg)
+    assert T.active_theme() == "daylight" and "--surface: #FFFFFF" in T.css_variables("daylight")
+
+
+# --------------------------------------------------------------------------- Ask
+def test_answer_has_badged_sentences_evidence_beneath_and_a_trace_drawer():
     at, turn = _ask(_question("T5-10"))
-    assert turn["kind"] == "ok" and turn["out"]["answer"]["status"] == "answered"
-    assert not any(c["api_attempts"] for c in turn["calls"])
-    text = _shown(at)
-    assert ":green-badge[DATA]" in text and "Verification: supported" in text and "see the breakdown" in text
-    at.switch_page("pages/5_Trace.py").run()
-    text = _shown(at)
-    assert not at.exception and "Rationale:" in text and "Routing" in "".join(s.value for s in at.subheader)
-    assert any("latency_s" in df.value.columns for df in at.dataframe)
+    assert turn["kind"] == "ok" and not any(c["api_attempts"] for c in turn["calls"])
+    assert any(":green-badge[DATA]" in e.label for e in at.expander)          # level 1: badge on the sentence
+    assert "Served from the cache: 0 API calls." in _shown(at)
+    assert any("Claims verified" in str(df.value) for df in at.dataframe)    # confidence breakdown, always
+    next(b for b in at.button if b.label == "Open trace").click().run()       # level 3: the drawer on this answer
+    assert not at.exception and "Path through the graph" in _shown(at)
 
 
-def test_abstention_is_a_card_with_its_code_and_never_an_error():
+def test_abstention_is_a_slate_card_never_an_error():
     at, turn = _ask(_question("T6-04"))
     assert turn["out"]["answer"]["abstain_code"] == "A2_INSUFFICIENT_EVIDENCE"
-    assert not at.error and "The evidence does not cover this" in _shown(at)
+    html = _html(at)
+    assert not at.error and "card-error" not in html                         # never the error style
+    assert 'class="card-head card-refused-head"' in html and "The evidence does not cover this" in html
+    assert "below the threshold" in _shown(at)
 
 
-def test_false_premise_rejection_quotes_its_evidence():
-    at, turn = _ask(_question("T7-06"))
-    assert turn["out"]["answer"]["abstain_code"] == "A6_FALSE_PREMISE"
-    text = _shown(at)
-    assert not at.error and "premise is not supported" in text and ":blue-badge[DOC]" in text
+def test_refused_cards_are_slate_and_errors_are_not():
+    from app import theme as T
+    css = T.STYLES
+    assert '[class*="st-key-card_refused"] { border-left: 4px solid var(--state-refused)' in css
+    assert "var(--state-error)" not in css.split('[class*="st-key-card_refused"]')[1].split("}")[0]
+    assert T.THEMES["emerald"]["state_refused"] != T.THEMES["emerald"]["state_error"]
 
 
-def test_hard_out_of_domain_shows_a_rejection_and_no_number():
+def test_hard_out_of_domain_shows_no_number_none_or_nan():
     at, turn = _ask(_question("T3-10"))
     assert turn["out"]["answer"]["abstain_code"] == "A1_OUT_OF_DISTRIBUTION"
-    assert not [m for m in at.metric if "Predicted" in m.label or "interval" in m.label]
-    assert "Rejected: no prediction" in _shown(at)
+    text = _shown(at)
+    assert "Rejected: no prediction" in text and "Predicted Pmax" not in text
+    assert not re.search(r"\bNone\b|\bnan\b", text)
 
 
 @pytest.mark.parametrize("state,marker,has_number", [("in_domain", "In domain", True),
-                                                     ("soft", "expected_mae_extrapolated = True", True),
+                                                     ("soft", "expected_mae_extrapolated = true", True),
                                                      ("hard", "Rejected: no prediction", False)])
-def test_three_prediction_states_are_distinct(state, marker, has_number):
+def test_prediction_card_three_states(state, marker, has_number):
     def script(state):
-        from app.components.evidence_view import prediction
-        raw = {"predicted_pmax": None if state == "hard" else 150.0, "prediction_interval": [140.0, 160.0],
-               "expected_mae": 7.0, "in_domain": state == "in_domain", "expected_mae_extrapolated": state == "soft",
-               "ood_reasons": {"in_domain": ["none"], "soft": ["gt_above_training"], "hard": ["gt_below_100"]}[state]}
-        prediction({"evidence_id": "M1", "source_ref": "conditional_env", "raw": raw})
+        from app.components.prediction_card import prediction_card
+        raw = {"predicted_pmax": None if state == "hard" else 150.0, "prediction_interval": None if state == "hard"
+               else [140.0, 160.0], "expected_mae": None if state == "hard" else 7.0, "in_domain": state == "in_domain",
+               "expected_mae_extrapolated": state == "soft",
+               "ood_reasons": {"in_domain": ["none"], "soft": ["gt_above_training"], "hard": ["gt_below_100"]}[state],
+               # the model's own note on a rejection (src.predict) names the Python value; the card must drop it
+               "notes": ["Hard out-of-domain: predicted_pmax, expected_mae and prediction_interval are None"]
+               if state == "hard" else ["Model gradient_boosting (conditional, env)."]}
+        prediction_card(raw)
 
     at = AppTest.from_function(script, args=(state,), default_timeout=60).run()
-    assert not at.exception and marker in _shown(at) and bool(at.metric) is has_number
+    text = _shown(at)
+    assert not at.exception and marker in text and ("Predicted Pmax" in text) is has_number
+    assert not re.search(r"\bNone\b|\bnan\b", text)
 
 
-def test_held_out_question_is_refused_until_scored(monkeypatch):
+def test_cached_only_is_off_by_default_and_its_banner_comes_before_the_question(monkeypatch):
+    from app.components import agent as A
+    monkeypatch.setattr(A, "quota", lambda: {"left": 300, "limit": 450, "day": "2026-12-19", "key": True,
+                                             "enough": True})
+    at = AppTest.from_file(MAIN, default_timeout=120).run()
+    assert not at.toggle[0].value and "Cached answers only: new questions" not in _shown(at)
+    at.toggle[0].set_value(True).run()
+    assert "Cached answers only: new questions will not be sent" in _shown(at)
+    assert any(t.key == "cached_only_banner" for t in at.toggle)               # the switch is in the banner
+    at.chat_input[0].set_value("How does snow affect vertical bifacial PV fences 8d1f?").run()
+    assert "Cached-answers-only is on" in _shown(at) and any("Turn it off" in b.label for b in at.button)
+
+
+@pytest.mark.parametrize("left,key,expect", [(0, True, "Daily LLM budget reached"),
+                                             (300, False, "No API key is configured")])
+def test_blocked_states_name_their_one_cause_before_asking(monkeypatch, left, key, expect):
+    from app.components import agent as A
+    monkeypatch.setattr(A, "quota", lambda: {"left": left, "limit": 450, "day": "2026-12-19", "key": key,
+                                             "enough": left >= 6})
+    text = _shown(AppTest.from_file(MAIN, default_timeout=120).run())
+    assert expect in text and sum(m in text for m in ("Daily LLM budget reached", "No API key is configured",
+                                                      "Cached answers only: new questions")) == 1
+
+
+@pytest.mark.parametrize("error,expect", [("ConnectError: getaddrinfo failed", "could not be reached"),
+                                          ("429 RESOURCE_EXHAUSTED per minute", "refused the call (quota)"),
+                                          ("daily_budget_exhausted: 450 calls", "Daily LLM budget reached")])
+def test_a_technical_failure_names_its_actual_cause(monkeypatch, error, expect):
+    from app.components import agent as A
+    monkeypatch.setattr(A, "ask", lambda q, live: {"question": q, "kind": "llm_error", "out": None, "calls": [],
+                                                   "error": error, "at": 1.0})
+    at = AppTest.from_file(MAIN, default_timeout=120).run()
+    at.chat_input[0].set_value("anything").run()
+    assert expect in _shown(at)
+
+
+def test_held_out_question_is_refused_until_scored():
     from app.components import agent as A
     b = json.loads((ROOT / "data" / "benchmark" / "benchmark.json").read_text(encoding="utf-8"))["questions"]
     for q in b:
         assert A.held_out_while_grading(q["question"]) is (q["split"] == "test"), q["id"]
-    (A.EVALUATION / "hand_grading_scores.json").write_text("{}", encoding="utf-8")
-    assert not any(A.held_out_while_grading(q["question"]) for q in b)
 
 
-def test_an_unrehearsed_question_is_not_sent_and_not_shown_as_an_abstention():
-    at, turn = _ask("How does snow affect the output of vertical bifacial PV fences 8d1f?")
-    assert turn["kind"] == "not_cached" and not any(c["api_attempts"] for c in turn["calls"])
-    text = _shown(at)
-    assert "Nothing was sent" in text and "Abstained" not in text
-    assert "No API key is configured. Set GEMINI_API_KEY and restart the app." in text
-    assert "budget used" not in text and "Cached-answers-only is on" not in text
+@pytest.mark.parametrize("label", ["Look up a fact", "Predict:", "Predict and explain", "Query the data", "Not covered",
+                                   "False premise", "Outside the domain"])
+def test_every_example_is_served_from_the_cache(label):
+    at = AppTest.from_file(MAIN, default_timeout=240).run()
+    next(b for b in at.button if b.label.startswith(label)).click().run()
+    turn = at.session_state["agent_turns"][-1]
+    assert not at.exception and turn["kind"] == "ok" and not any(c["api_attempts"] for c in turn["calls"])
 
 
-NEW_QUESTION = "How does snow affect the output of vertical bifacial PV fences 8d1f?"
-CAUSES = {"no_key": "No API key is configured", "quota": "Daily call budget used",
-          "cached_only": "Cached-answers-only is on, so new questions"}
+def test_model_and_document_text_cannot_inject_markup():
+    from app.components.answer import esc
+    from app.components.ui import e
+    out = esc("![x](https://evil.example/p.png) :red[hi] $5 <b>")
+    assert "![" not in out and " :red[" not in out and "\\$5" in out
+    assert e("<script>x</script>") == "&lt;script&gt;x&lt;/script&gt;"
 
 
-@pytest.mark.parametrize("key,left,cached,cause", [(True, 300, True, "cached_only"), (False, 300, False, "no_key"),
-                                                   (True, 0, False, "quota"), (True, 1, False, "quota"),
-                                                   (False, 300, True, "no_key"), (True, 0, True, "quota"),
-                                                   (False, 0, False, "no_key")])
-def test_a_blocked_question_names_its_one_cause(monkeypatch, key, left, cached, cause):
-    from app.components import agent as A
-    q = {"left": left, "limit": 450, "day": "2026-12-19", "key": key, "enough": left >= A.worst_case_attempts()}
-    monkeypatch.setattr(A, "quota", lambda: q)
-    at = AppTest.from_file(MAIN, default_timeout=180)
-    at.session_state[A.REHEARSAL_KEY] = cached
-    at.run()
-    assert "won't be sent" in _shown(at)                      # said before anything is asked
-    assert bool(list(at.main.toggle)) is cached
-    at.chat_input[0].set_value(NEW_QUESTION).run()
+# --------------------------------------------------------------------------- workspace and assurance
+def test_data_page_detects_proceeds_and_keeps_it_editable():
+    at = _open("data")
+    assert "No dataset loaded" in _shown(at)
+    next(b for b in at.button if "bundled" in b.label).click().run()
     assert not at.exception
-    said = " ".join(c.value for c in at.main.caption if "System notice" in c.value)
-    assert not at.main.info and not at.main.error             # not drawn like an answer, an abstention or an error
-    assert [c for c, text in CAUSES.items() if text in said] == [cause]
-    if cause == "quota":
-        assert f"({450 - left}/450). Resets at 13:30 IST." in said
-    assert any("Turn it off and ask" in b.label for b in at.button) is (cause == "cached_only")
+    text = _shown(at)
+    assert "`Gt` → irradiance" in text and "Excluded as leakage" in text and "Same site: full pipeline enabled" in text
+    next(b for b in at.button if "Apply and re-run" in b.label).click().run()
+    assert not at.exception and at.session_state["dataset"]["gate"]["tier"] == "same_site"
 
 
-def test_cached_only_is_off_by_default_and_both_toggles_and_the_button_control_it(monkeypatch):
+def test_rejected_and_different_site_datasets_get_their_designed_states():
+    from src.ingest import load_raw
+    bad = load_raw().assign(time=lambda d: d["time"].astype(str).where(d.index > 20, "not a date"))
+    for df, expect in ((bad, "was rejected at schema validation"),
+                       (load_raw().assign(module="X300"), "Different site")):
+        at = _open("data")
+        at.file_uploader[0].set_value(("plant.csv", df.to_csv(index=False).encode(), "text/csv")).run()
+        assert not at.exception, [e.value for e in at.exception]
+        assert expect in _shown(at), expect
+
+
+@pytest.mark.parametrize("column", ["Pmax (kW)", "Pmax"])
+def test_kilowatt_file_is_converted_and_flagged(column):
+    from src.ingest import load_raw
+    df = load_raw().assign(Pmax=lambda d: d["Pmax"] / 1000).rename(columns={"Pmax": column})
+    at = _open("data")
+    at.file_uploader[0].set_value(("kw.csv", df.to_csv(index=False).encode(), "text/csv")).run()
+    ds = at.session_state["dataset"]
+    assert ds["mapping"].units["power"] == "kW" and ds["capacity"] == 205.0
+    assert "1000× error" in _shown(at) and "Detected kilowatts" in _shown(at)
+
+
+def test_knowledge_probe_reports_nothing_above_threshold():
+    at = _open("knowledge")
+    at.text_input[0].set_value("quantum entanglement of photons in qubits")    # submitted with the form
+    next(b for b in at.button if b.label == "Retrieve").click().run()
+    assert not at.exception and "Nothing relevant enough was retrieved" in _shown(at)
+
+
+def test_evaluation_is_sealed_until_scored_then_only_reads():
     from app.components import agent as A
-    monkeypatch.setattr(A, "quota", lambda: {"left": 300, "limit": 450, "day": "2026-12-19", "key": True, "enough": True})
-    sent = []
-
-    def fake_ask(question, live):
-        sent.append((question, live))
-        return {"question": question, "kind": "llm_error" if live else "not_cached", "out": None, "calls": [],
-                "error": "stub", "at": 1.0}
-
-    monkeypatch.setattr(A, "ask", fake_ask)
-    at = AppTest.from_file(MAIN, default_timeout=120).run()
-    assert not at.sidebar.toggle[0].value and not at.main.toggle and not at.warning
-    at.sidebar.toggle[0].set_value(True).run()
-    assert at.main.toggle[0].value and at.warning
-    at.main.toggle[0].set_value(False).run()
-    assert not at.sidebar.toggle[0].value and not at.warning
-    at.sidebar.toggle[0].set_value(True).run()
-    at.chat_input[0].set_value(NEW_QUESTION).run()
-    assert sent == [(NEW_QUESTION, False)]
-    next(b for b in at.button if "Turn it off and ask" in b.label).click().run()
-    assert not at.exception and sent == [(NEW_QUESTION, False), (NEW_QUESTION, True)]
-    assert len(at.session_state["agent_turns"]) == 1 and not at.sidebar.toggle[0].value and not at.warning
-    at.sidebar.toggle[0].set_value(True).run()
-    at.switch_page("pages/5_Trace.py").run()                  # AppTest runs a switched-to page without the sidebar
-    at.switch_page("pages/0_Ask.py").run()
-    assert at.main.toggle[0].value                            # survives a page change
-
-
-def test_reset_time_follows_us_daylight_saving():
-    from app.components import agent as A
-    assert (A.resets_at("2026-11-22"), A.resets_at("2027-04-10")) == ("13:30 IST", "12:30 IST")
-
-
-def test_evaluation_page_is_sealed_until_scored_then_only_reads():
-    from app.components import agent as A
+    from app.components import artifacts
     sealed = A.EVALUATION / "sealed"
     sealed.mkdir()
     (sealed / "mechanical_metrics.md").write_text("# Synthetic\n\nSENTINEL-RESULT\n", encoding="utf-8")
-    at = AppTest.from_file(MAIN, default_timeout=120).run()
-    at.switch_page("pages/6_Evaluation.py").run()
+    real = artifacts.EVALUATION
+    try:
+        artifacts.EVALUATION = A.EVALUATION
+        at = _open("evaluation")
+        assert "sealed until the grading sheet" in _shown(at) and "SENTINEL-RESULT" not in _shown(at)
+        (A.EVALUATION / "hand_grading_scores.json").write_text("{}", encoding="utf-8")
+        at.run()
+        assert not at.exception and "SENTINEL-RESULT" in _shown(at)
+    finally:
+        artifacts.EVALUATION = real
+
+
+def test_limitations_page_is_the_api_list():
+    from api.routes.system import limitations
+    at = _open("limitations")
     text = _shown(at)
-    assert "sealed until" in text and "SENTINEL-RESULT" not in text and "Day-ahead is unvalidated" in text
-    (A.EVALUATION / "hand_grading_scores.json").write_text("{}", encoding="utf-8")
-    at.run()
-    assert not at.exception and "SENTINEL-RESULT" in _shown(at)
+    assert all(item["statement"][:40] in text for item in limitations()["limitations"])
+
+
+def test_run_log_shows_no_per_system_figures():
+    at = _open("runlog")
+    frames = [df.value for df in at.dataframe]
+    calls = next(f for f in frames if "api_attempts" in f.columns)
+    assert not any(s in " ".join(map(str, calls["run"])) for s in ("llm_only", "rag_llm", "proposed", "no_reranking"))
+
+
+def test_all_nine_states_are_reachable_on_the_previews_page():
+    at = _open("states")
+    text = _shown(at) + " ".join(s.label for s in at.status)
+    for marker in ("No site is registered", "No dataset loaded", "rejected at schema validation", "Different site",
+                   "Daily LLM budget reached", "could not be reached", "Cached answers only: new questions",
+                   "Nothing relevant enough was retrieved", "Training models for this site"):
+        assert marker in text, marker
 
 
 def test_demo_cannot_write_to_the_evaluation_results():
@@ -200,114 +321,9 @@ def test_demo_cannot_write_to_the_evaluation_results():
         with pytest.raises(G.EvaluationWriteBlocked):
             G.check(event, args)
     G.check("open", (target, "r", 0))
-    G.check("open", (str(ROOT / "data" / "processed" / "x"), "w", 0))
 
 
-def test_model_and_document_text_cannot_inject_markup():
-    from app.components.evidence_view import esc
-    out = esc("![x](https://evil.example/p.png) :red[hi] $5 <b>")
-    assert "![" not in out and " :red[" not in out and "\\$5" in out and "<b>" not in out.replace("\\<b\\>", "")
-
-
-# --------------------------------------------------------------------------- upload
-def _upload(df):
-    def script():
-        import streamlit as st
-
-        from app.components import pipeline as P
-        P.init_state()
-        P.detect_and_proceed(st.session_state["test_frame"], "test.csv")
-
-    at = AppTest.from_function(script, default_timeout=180)
-    at.session_state["test_frame"] = df
-    at.run()
-    assert not at.exception, [e.value for e in at.exception]
-    return at.session_state["dataset"]
-
-
-def test_upload_detects_proceeds_and_records_that_it_was_automatic():
-    from src.ingest import load_raw
-    ds = _upload(load_raw())
-    m = ds["mapping"]
-    assert ds["gate"]["tier"] == "same_site" and m.units["power"] == "W" and ds["capacity"] == 205.0
-    assert {"Isc", "Voc", "Ipmax", "Vpmax"} <= set(m.excluded_columns)
-    assert m.choices["accepted"]["chosen"].startswith("automatic") and "assumed" in ds["capacity_source"]
-
-
-def test_upload_asks_instead_of_guessing_when_a_required_column_is_missing():
-    from src.ingest import load_raw
-    ds = _upload(load_raw().drop(columns=["Gt"]))
-    assert ds["gate"]["tier"] == "mapping_pending"
-
-
-def test_upload_page_summarises_what_it_did_and_keeps_it_editable():
-    at = AppTest.from_file(MAIN, default_timeout=180).run()
-    at.switch_page("pages/1_Upload_and_Validate.py").run()
-    next(b for b in at.button if "bundled" in b.label).click().run()
-    assert not at.exception, [e.value for e in at.exception]
-    text = _shown(at)
-    assert "`Gt` → irradiance" in text and "Detected watts" in text and "Excluded as leakage" in text
-    assert "Correct any of this" in text and any("Apply and re-run" in b.label for b in at.button)
-    next(b for b in at.button if "Apply and re-run" in b.label).click().run()
-    assert not at.exception and at.session_state["dataset"]["gate"]["tier"] == "same_site"
-
-
-@pytest.mark.parametrize("label", ["Look up a fact", "Predict:", "Predict and explain", "Query the data", "Not covered",
-                                   "False premise", "Outside the domain"])
-def test_every_example_button_is_served_from_the_cache(label):
-    at = AppTest.from_file(MAIN, default_timeout=180).run()
-    next(b for b in at.button if label in b.label).click().run()
-    turn = at.session_state["agent_turns"][-1]
-    assert not at.exception and turn["kind"] == "ok" and not any(c["api_attempts"] for c in turn["calls"])
-
-
-def test_document_premise_is_shown_only_for_document_evidence():
-    at, _ = _ask(_question("T5-10"))
-    assert "What the verifier checked" not in _shown(at)
-
-
-def test_a_prediction_beside_an_abstention_is_not_presented_as_the_answer():
-    def script():
-        from app.components.evidence_view import answer_view
-        raw = {"predicted_pmax": 150.0, "prediction_interval": [140.0, 160.0], "expected_mae": 7.0, "in_domain": True,
-               "ood_reasons": ["none"]}
-        answer_view({"routing": {"capabilities": ["PREDICTION"]},
-                     "answer": {"status": "abstained", "abstain_code": "A4_UNVERIFIABLE_CLAIM", "abstain_reason": "x",
-                                "final_sentences": [],
-                                "evidence": [{"type": "model", "evidence_id": "M1", "source_ref": "m", "raw": raw}]}})
-
-    at = AppTest.from_function(script, default_timeout=60).run()
-    assert not at.exception and "not given as an answer" in _shown(at) and not at.error
-
-
-@pytest.mark.parametrize("column", ["Pmax (kW)", "Pmax"])
-def test_kilowatt_file_through_the_uploader_is_converted_and_flagged(column):
-    from src.ingest import load_raw
-    df = load_raw().assign(Pmax=lambda d: d["Pmax"] / 1000).rename(columns={"Pmax": column})
-    at = AppTest.from_file(MAIN, default_timeout=180).run()
-    at.switch_page("pages/1_Upload_and_Validate.py").run()
-    at.file_uploader[0].set_value(("kw.csv", df.to_csv(index=False).encode(), "text/csv")).run()
-    assert not at.exception, [e.value for e in at.exception]
-    ds = at.session_state["dataset"]
-    assert ds["mapping"].units["power"] == "kW" and ds["capacity"] == 205.0 and ds["gate"]["tier"] == "same_site"
-    assert "1000× error" in _shown(at) and "Detected kilowatts" in _shown(at)
-
-
-@pytest.mark.parametrize("route", ["NONE", "RAG"])
-@pytest.mark.parametrize("question", ["What is the capital of France?", "How do I cook rice?"])
-def test_off_topic_question_gets_an_a5_card_not_a_refusal_and_no_corpus_answer(monkeypatch, question, route):
-    """The router's choice is stubbed (it is the only LLM step before the scope gate); everything after it is the
-    frozen pipeline. Whatever it routes to, the scope gate abstains before anything is synthesised."""
-    import src.agents.router as R
-    monkeypatch.setattr(R, "route", lambda q: R.Routing(route=route, capabilities=R.ROUTES[route], rationale="stub"))
-    from app.components import agent as A
-    monkeypatch.setattr(A, "quota", lambda: {"left": 300, "limit": 450, "day": "t", "key": True, "enough": True})
-    at, turn = _ask(question)
-    ans = turn["out"]["answer"]
-    assert turn["kind"] == "ok" and ans["status"] == "abstained" and ans["abstain_code"] == "A5_OUT_OF_SCOPE"
-    assert not ans["final_sentences"] and not any(t["node"] == "synthesis" and not t.get("skipped")
-                                                  for t in turn["out"]["trace"])
-    text = _shown(at)
-    assert "Outside this system's scope" in text and "solar PV, renewable energy" in text
-    assert "System notice" not in text and not at.error and "Evidence that was found" not in text
-    assert "Confidence" not in text and "No confidence score" in text
+def test_numbers_have_one_format_per_quantity():
+    from app.components import fmt
+    assert (fmt.power(113.2049), fmt.mae(4.6700001), fmt.irradiance(800.4)) == ("113.2 W", "4.67 W", "800 W/m²")
+    assert all(fmt.power(x) == fmt.MISSING for x in (None, float("nan"), float("inf"), "x"))

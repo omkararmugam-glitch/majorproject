@@ -1,9 +1,13 @@
-"""Solar PV assistant and dashboard — entry point, navigation and shared state.
+"""Solar PV assistant: entry point, the three zones, the status strip and the limitations footer.
 
 Run from the project root:  streamlit run app/main.py
 
-The chat is the front door (default page). The agent's trace and evaluation pages, and the four Part A
-pages, are secondary navigation. The demo guard stops this process writing to artifacts/evaluation.
+    ASK         one conversational surface; the router decides what runs (no capability tabs)
+    WORKSPACE   onboarding a site: Sites, Data, Models, Knowledge base
+    ASSURANCE   for a reviewer: Evaluation, Limitations, Run log
+
+Pages live in app/app_pages/ (not pages/, which Streamlit would also auto-discover). Each page is a render()
+function, so the footer always draws after it. The demo guard stops this process writing to artifacts/evaluation.
 """
 import sys
 from pathlib import Path
@@ -18,44 +22,42 @@ from app.components import demo_guard  # noqa: E402
 
 demo_guard.install()
 
-from app.components import agent, pipeline  # noqa: E402
+from app import theme  # noqa: E402
+from app.components import agent, artifacts, pipeline, ui  # noqa: E402
 
-st.set_page_config(page_title="Solar PV assistant", page_icon=":material/solar_power:", layout="wide")
+st.set_page_config(page_title="Solar PV assistant", layout="wide")
+theme.inject_css()
 pipeline.init_state()
 
 PAGES = {
-    "Assistant": [
-        st.Page("pages/0_Ask.py", title="Ask", icon=":material/forum:", default=True),
-        st.Page("pages/5_Trace.py", title="Trace", icon=":material/account_tree:"),
-        st.Page("pages/6_Evaluation.py", title="Evaluation", icon=":material/science:"),
+    "Ask": [st.Page("app_pages/ask.py", title="Ask", default=True)],
+    "Workspace": [
+        st.Page("app_pages/sites.py", title="Sites"),
+        st.Page("app_pages/data.py", title="Data"),
+        st.Page("app_pages/models.py", title="Models"),
+        st.Page("app_pages/knowledge.py", title="Knowledge base"),
     ],
-    "Part A — prediction pipeline": [
-        st.Page("pages/1_Upload_and_Validate.py", title="Upload and validate", icon=":material/upload_file:"),
-        st.Page("pages/2_EDA.py", title="EDA", icon=":material/insights:"),
-        st.Page("pages/3_Predict.py", title="Predict", icon=":material/bolt:"),
-        st.Page("pages/4_Model_Performance.py", title="Model performance", icon=":material/leaderboard:"),
-    ],
-    "Extension": [
-        st.Page("pages/7_Estimate_a_site.py", title="Estimate a site", icon=":material/travel_explore:"),
+    "Assurance": [
+        st.Page("app_pages/evaluation.py", title="Evaluation"),
+        st.Page("app_pages/limitations.py", title="Limitations"),
+        st.Page("app_pages/runlog.py", title="Run log"),
+        st.Page("app_pages/states.py", title="State previews", url_path="states", visibility="hidden"),
     ],
 }
 page = st.navigation(PAGES, position="sidebar")
 
 with st.sidebar:
-    agent.sidebar_status()
     pipeline.site_selector()
+    sid = pipeline.selected_site()
     ds = pipeline.current()
-    if ds is None:
-        st.caption("No dataset loaded.")
-    else:
-        tier = ds["gate"]["tier"]
-        label, color, icon = {
-            pipeline.SAME_SITE: ("Same site: full pipeline", "green", ":material/check_circle:"),
-            pipeline.DIFFERENT_SITE: ("Different site: train or use physics", "orange", ":material/location_off:"),
-            pipeline.SCHEMA_INVALID: ("Invalid: pipeline disabled", "red", ":material/block:"),
-        }[tier]
-        st.caption(f"Dataset: **{ds['name']}**")
-        st.badge(label, color=color, icon=icon)
+    data = "none loaded" if ds is None else {
+        pipeline.SAME_SITE: "2010 site", pipeline.DIFFERENT_SITE: "different site",
+        pipeline.SCHEMA_INVALID: "rejected", pipeline.MAPPING_PENDING: "needs an answer"}[ds["gate"]["tier"]]
+    c = artifacts.corpus()
+    ui.status_strip([("Site", sid), ("Model version", artifacts.model_version(sid).split(",")[0]),
+                     ("Corpus", f"{c['docs']} docs, {c['built'][:10]}" if c["docs"] else "not built"),
+                     *agent.status_rows(), ("Dataset", data)])
 
 st.title(page.title, anchor=False)
 page.run()
+ui.limitations_bar()

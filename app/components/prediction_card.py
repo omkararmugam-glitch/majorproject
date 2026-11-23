@@ -1,21 +1,22 @@
-"""One component that renders every ``PredictionResult`` the same way.
+"""``prediction_card(result)``: every prediction, rendered one way, in one of three visually distinct states.
 
-Three visually distinct states (plus the no-number fallback cases):
-  * in domain   — normal presentation;
-  * soft OOD    — caution: value shown, error estimate marked unvalidated, reasons listed;
-  * hard OOD    — rejection: NO number is displayed, ever.
-The state is read from the structured fields (``ood_reasons``, ``predicted_pmax``,
-``used_fallback``), never from ``notes``.
+* in domain   — a value, its interval and its validated error;
+* soft OOD    — the value, marked: the error is borrowed (``expected_mae_extrapolated``), reasons listed;
+* hard OOD    — a refusal: NO number at all. Not 'None', not 'nan', not a greyed figure: a greyed number is still
+                read, quoted and believed.
+
+It accepts a ``PredictionResult`` or the raw dict an agent answer carries. The state is read from the structured
+fields (``ood_reasons``, ``predicted_pmax``, ``used_fallback``), never from the prose ``notes``.
 """
 from __future__ import annotations
 
-import math
-from typing import Optional
+from typing import Any, Optional
 
 import streamlit as st
 
+from app.components import fmt, ui
 from app.components import pipeline  # noqa: F401  (puts the project root on sys.path)
-from src.contracts import HARD_OOD_REASONS, OODReason, PredictionResult
+from src.contracts import HARD_OOD_REASONS, OODReason
 
 OOD_PLAIN = {
     OODReason.GT_BELOW_DOMAIN: "Irradiance is below 100 W/m², the model's validity floor. The training data "
@@ -33,126 +34,120 @@ OOD_PLAIN = {
                                   "validated band.",
 }
 OOD_SHORT = {
-    OODReason.GT_BELOW_DOMAIN: "below 100 W/m² (rejected)",
-    OODReason.PHYSICALLY_INCONSISTENT: "physically impossible (rejected)",
-    OODReason.GT_ABOVE_RANGE: "irradiance above training range",
-    OODReason.TEMP_OUT_OF_RANGE: "temperature outside training range",
-    OODReason.WS_OUT_OF_RANGE: "wind outside training range",
-    OODReason.MULTIVARIATE: "unusual combination",
+    OODReason.GT_BELOW_DOMAIN: "below 100 W/m² (rejected)", OODReason.PHYSICALLY_INCONSISTENT: "physically impossible (rejected)",
+    OODReason.GT_ABOVE_RANGE: "irradiance above training range", OODReason.TEMP_OUT_OF_RANGE: "temperature outside training range",
+    OODReason.WS_OUT_OF_RANGE: "wind outside training range", OODReason.MULTIVARIATE: "unusual combination",
     OODReason.SITE_EXTRAPOLATION: "site not validated",
 }
-
-
-def short_reasons(codes: str) -> str:
-    """'gt_below_100|site_not_validated' -> plain-language labels (for tables)."""
-    out = []
-    for c in filter(None, (codes or "").split("|")):
-        if c == OODReason.NONE.value:
-            continue
-        try:
-            out.append(OOD_SHORT.get(OODReason(c), c))
-        except ValueError:
-            out.append(c)
-    return "; ".join(out) or "—"
-
-
 FALLBACK_PLAIN = {
     "insufficient_history": "The 50 minutes of clean history the forecaster needs were not available (a gap, a "
-                            "flagged row, or the start of the day). Plain persistence — the last measured Pmax — "
-                            "is shown instead of the trained model.",
+                            "flagged row, or the start of the day). Plain persistence, the last measured Pmax, is "
+                            "shown instead of the trained model.",
     "weather_unavailable": "Forecast weather could not be retrieved, so no prediction was made.",
     "no_model_for_site": "No trained model is registered for this location, and the physics model needs the "
                          "plant's rated capacity, which was not given. No prediction was made.",
 }
 SOURCE_PLAIN = {"measured": "measured on site (Tier 1)", "reanalysis": "ERA5 reanalysis (Tier 2)",
-                "forecast": "Open-Meteo weather forecast (Tier 3)"}
+                "forecast": "Open-Meteo forecast (Tier 3)"}
 
 
 def is_number(x) -> bool:
-    return x is not None and isinstance(x, (int, float)) and math.isfinite(x)
+    return fmt.ok(x)
 
 
-def fmt_w(x, nd: int = 1) -> str:
-    """Watts, or an explicit 'not available' — never 'None' or 'nan'."""
-    return f"{x:.{nd}f} W" if is_number(x) else "not available"
+def _reason(code) -> OODReason | str:
+    try:
+        return OODReason(getattr(code, "value", code))
+    except ValueError:
+        return str(code)
 
 
-def state_of(r: PredictionResult) -> str:
-    if set(r.ood_reasons) & HARD_OOD_REASONS:
+def short_reasons(codes: str) -> str:
+    out = [OOD_SHORT.get(_reason(c), c) for c in filter(None, (codes or "").split("|")) if c != OODReason.NONE.value]
+    return "; ".join(out) or fmt.MISSING
+
+
+def _fields(r: Any) -> dict:
+    """PredictionResult or agent evidence raw dict -> one plain dict."""
+    if isinstance(r, dict):
+        return {**r, "ood_reasons": [_reason(x) for x in r.get("ood_reasons", [])]}
+    return {"predicted_pmax": r.predicted_pmax, "prediction_interval": r.prediction_interval,
+            "expected_mae": r.expected_mae, "in_domain": r.in_domain, "ood_reasons": [_reason(x) for x in r.ood_reasons],
+            "expected_mae_extrapolated": r.expected_mae_extrapolated, "used_fallback": r.used_fallback,
+            "fallback_reason": r.fallback_reason, "model_name": r.model_name, "model_version": r.model_version,
+            "mode": r.mode.value, "horizon_minutes": r.horizon_minutes, "regime": r.regime, "notes": r.notes,
+            "weather_source": getattr(r.weather_source, "value", r.weather_source)}
+
+
+def state_of(r: Any) -> str:
+    """hard | unavailable | fallback | soft | in_domain"""
+    f = _fields(r)
+    if set(f["ood_reasons"]) & HARD_OOD_REASONS:
         return "hard"
-    if not is_number(r.predicted_pmax):
+    if not fmt.ok(f.get("predicted_pmax")):
         return "unavailable"
-    if r.used_fallback:
+    if f.get("used_fallback"):
         return "fallback"
-    if not r.in_domain:
-        return "soft"
-    return "in_domain"
+    return "in_domain" if f.get("in_domain") else "soft"
 
 
-def _reasons(r: PredictionResult) -> list[str]:
-    return [OOD_PLAIN.get(x, str(getattr(x, "value", x))) for x in r.ood_reasons if x != OODReason.NONE]
+def _chips(f: dict) -> list[str]:
+    out = []
+    if f.get("model_name"):
+        out.append(f"model {f['model_name']}" + (f" v{f['model_version']}" if f.get("model_version") else ""))
+    if f.get("mode"):
+        out.append(f"mode {f['mode']}" + (f", {f['horizon_minutes']} min" if f.get("horizon_minutes") else ""))
+    src = f.get("weather_source")
+    if src:
+        out.append(f"weather {SOURCE_PLAIN.get(src, src)}")
+    if f.get("regime"):
+        out.append(f"regime {str(f['regime']).replace('_', ' ')}")
+    return out
 
 
-def render(r: PredictionResult, *, actual: Optional[float] = None, actual_label: str = "Measured Pmax",
-           title: Optional[str] = None) -> None:
-    """Render a PredictionResult in its domain state."""
-    state = state_of(r)
-    with st.container(border=True):
-        if title:
-            st.markdown(f"**{title}**")
-
+def prediction_card(result: Any, *, title: Optional[str] = None, actual: Optional[float] = None,
+                    actual_label: str = "Measured Pmax") -> None:
+    f = _fields(result)
+    state = state_of(result)
+    reasons = [OOD_PLAIN.get(x, str(x)) for x in f["ood_reasons"] if x != OODReason.NONE]
+    tone = {"hard": "refused", "unavailable": "notice", "fallback": "caution", "soft": "caution", "in_domain": "ok"}[state]
+    head = {"hard": "Rejected: no prediction",
+            "unavailable": "No prediction available",
+            "fallback": "Fallback: the trained model was not applied",
+            "soft": "Outside training coverage: value shown, error unvalidated",
+            "in_domain": "In domain"}[state]
+    with ui.card(tone):
+        ui.card_head(f"{title}: {head}" if title else head, tone, glyph={"notice": "info"}.get(tone),
+                     chips=_chips(f))
         if state == "hard":
-            st.error("**Rejected — no prediction.** The input is outside the model's validity domain, so no "
-                     "number is reported.", icon=":material/block:")
-            for txt in _reasons(r):
-                st.markdown(f"- {txt}")
+            st.markdown("The input is outside the model's validity domain, so no number is reported.")
+            for t in reasons:
+                st.markdown(f"- {t}")
         elif state == "unavailable":
-            st.warning("**No prediction available.** "
-                       + FALLBACK_PLAIN.get(r.fallback_reason or "", "The model produced no value for this request."),
-                       icon=":material/help:")
+            st.markdown(FALLBACK_PLAIN.get(f.get("fallback_reason") or "", "The model produced no value for this request."))
         else:
-            if state == "in_domain":
-                st.success("**In domain** — inputs are inside the training coverage; the error figures are "
-                           "validated for this regime.", icon=":material/check_circle:")
-            elif state == "soft":
-                st.warning("**Caution — outside training coverage (soft out-of-domain).** The prediction is shown "
-                           "but its error estimate is unvalidated.", icon=":material/warning:")
-                for txt in _reasons(r):
-                    st.markdown(f"- {txt}")
-            else:  # fallback (persistence)
-                st.warning("**Fallback — trained model not applied.** " + FALLBACK_PLAIN.get(r.fallback_reason or "", ""),
-                           icon=":material/history:")
-
-            with st.container(horizontal=True):
-                st.metric("Predicted Pmax", fmt_w(r.predicted_pmax), border=True)
-                if r.prediction_interval and all(is_number(v) for v in r.prediction_interval):
-                    lo, hi = r.prediction_interval
-                    st.metric("90 % interval", f"{lo:.1f} – {hi:.1f} W", border=True)
-                else:
-                    st.metric("90 % interval", "not available", border=True)
-                if is_number(r.expected_mae):
-                    label = "Expected error (extrapolated, unvalidated)" if r.expected_mae_extrapolated \
-                        else "Expected error (MAE)"
-                    st.metric(label, f"±{r.expected_mae:.1f} W", border=True)
-                else:
-                    st.metric("Expected error", "not available", border=True)
-                if is_number(actual):
-                    delta = r.predicted_pmax - actual
-                    st.metric(actual_label, fmt_w(actual), f"error {delta:+.1f} W", delta_color="off", border=True)
-
-        if state in ("hard", "unavailable") and is_number(actual):
-            st.caption(f"{actual_label}: {fmt_w(actual)} (shown for reference; no prediction to compare).")
-
-        src = getattr(r.weather_source, "value", str(r.weather_source))
-        with st.container(horizontal=True):
-            st.badge(f"Weather: {SOURCE_PLAIN.get(src, src)}", icon=":material/cloud:", color="gray")
-            st.badge(f"Model: {r.model_name} v{r.model_version}", icon=":material/model_training:", color="gray")
-            st.badge(f"Mode: {r.mode.value}" + (f", {r.horizon_minutes} min" if r.horizon_minutes else ""),
-                     icon=":material/schedule:", color="gray")
-            if r.regime:
-                st.badge(f"Regime: {r.regime.replace('_', ' ')}", color="gray")
-
-        if r.notes:
-            with st.expander("Notes from the model", icon=":material/notes:"):
-                for n in r.notes:
+            if state == "fallback":
+                st.markdown(FALLBACK_PLAIN.get(f.get("fallback_reason") or "", ""))
+            for t in reasons if state == "soft" else []:
+                st.markdown(f"- {t}")
+            iv = f.get("prediction_interval") or (None, None)
+            items = [ui.metric_tile("Predicted Pmax", fmt.power(f["predicted_pmax"]),
+                                    tone="caution" if state != "in_domain" else ""),
+                     ui.metric_tile("90 % interval", fmt.interval(*iv)),
+                     ui.metric_tile("Expected error (MAE)", fmt.mae(f.get("expected_mae")),
+                                    "extrapolated: expected_mae_extrapolated = true" if f.get("expected_mae_extrapolated")
+                                    else "validated for this regime")]
+            if fmt.ok(actual):
+                items.append(ui.metric_tile(actual_label, fmt.power(actual),
+                                            f"error {float(f['predicted_pmax']) - float(actual):+.1f} W"))
+            ui.tiles(items)
+        # the model's own note on a rejection spells out the Python value ("... are None"): the card already says it
+        notes = [n for n in f.get("notes") or [] if not (state == "hard" and str(n).startswith("Hard out-of-domain"))]
+        if notes:
+            with st.expander("Notes from the model"):
+                for n in notes:
                     st.markdown(f"- {n}")
+
+
+# kept for callers of the previous name
+render = prediction_card

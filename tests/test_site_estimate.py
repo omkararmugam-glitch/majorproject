@@ -193,13 +193,14 @@ def test_dashboard_page_shows_assumptions_beside_the_numbers(monkeypatch):
     monkeypatch.setattr(SE, "weather", lambda site, geom, t0, t1, source, provider=None:
                         real(site, geom, t0, t1, source, FakeWeather()))
     at = AppTest.from_file(str(ROOT / "app" / "main.py"), default_timeout=120).run()
-    at.switch_page("pages/7_Estimate_a_site.py").run()
+    at.switch_page("app_pages/sites.py").run()
     assert not at.exception
-    at.text_input[0].set_value("26.92, 75.79")
-    at.selectbox[1].set_value("Tomorrow (forecast)")
-    at.button[0].click().run()
+    at.segmented_control(key="add_site_how").set_value("Estimate a plant with no data").run()
+    next(t for t in at.text_input if t.label == "Location").set_value("26.92, 75.79")
+    next(s for s in at.selectbox if s.label == "Period").set_value("Tomorrow (forecast)")
+    next(b for b in at.button if b.label == "Estimate").click().run()
     assert not at.exception, [e.value for e in at.exception]
-    assert any("energy" in m.label.lower() for m in at.metric)
+    assert "Daily energy" in "\n".join(str(n.proto) for n in at.get("html"))
     assert any("Assumptions behind these numbers" in m.value for m in at.markdown)
     assert any(set(df.value.columns) >= {"name", "value", "source"} for df in at.dataframe)
     assert any("not for settlement" in m.value for m in at.markdown)

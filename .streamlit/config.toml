@@ -1,3 +1,8 @@
+[theme]
+# THE theme switch: one value. Options: app/themes/emerald.toml (default), daylight.toml, graphite.toml.
+# The files are generated from the token dictionary in app/theme.py (python -m app.theme).
+base = "app/themes/emerald.toml"
+
 [server]
 # the file watcher imports every lazy transformers submodule and floods the log with tracebacks
 fileWatcherType = "none"

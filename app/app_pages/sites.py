@@ -1,0 +1,181 @@
+"""SITES (workspace): the registry, each site's validity domain, adding a site, and forecasts for a site."""
+import pandas as pd
+import streamlit as st
+
+from app.components import artifacts, fmt, states, tools, ui
+from app.components import pipeline as P
+from src.config import CFG
+
+
+def registry_rows() -> list[dict]:
+    from src.predict import forecast_model
+    from src.registry import has_model, list_sites, site_metadata
+    rows = []
+    for sid in list_sites():
+        try:
+            m = site_metadata(sid)
+        except KeyError:
+            continue
+        trained = [n for n in ("conditional_env", "conditional_env_time", *(forecast_model(h) for h in CFG.FORECAST_HORIZONS))
+                   if has_model(n, sid)]
+        rows.append({"site": sid, "name": m.get("name"), "latitude (°)": m.get("latitude"),
+                     "longitude (°)": m.get("longitude"), "tilt (°)": m.get("tilt"), "azimuth (°)": m.get("azimuth"),
+                     "capacity (W)": m.get("rated_capacity_w"),
+                     "geometry": "inferred" if m.get("coordinates_inferred") else "supplied",
+                     "capacity source": "assumed" if m.get("rated_capacity_assumed") else "supplied",
+                     "trained models": len(trained)})
+    return rows
+
+
+def registry() -> bool:
+    rows = registry_rows()
+    if not any(r["trained models"] for r in rows):
+        states.no_site()
+        return False
+    st.dataframe(pd.DataFrame(rows), hide_index=True, column_config={
+        c: st.column_config.NumberColumn(format="%.2f") for c in ("latitude (°)", "longitude (°)")} | {
+        c: st.column_config.NumberColumn(format="%.0f") for c in ("tilt (°)", "azimuth (°)", "capacity (W)")})
+    return True
+
+
+def validity(sid: str) -> None:
+    is_default = sid == CFG.DEFAULT_SITE_ID
+    try:
+        meta = P.model_metadata("conditional_env", None if is_default else sid)
+    except Exception:
+        ui.empty_state("No trained model for this site", f"Site '{sid}' has no conditional model, so it has no "
+                       "validity domain.", "train one below, or use the physics model.")
+        return
+    units = {"irradiance": "W/m²", "module_temp": "°C", "ambient_temp": "°C", "wind_speed": "m/s"}
+    dom = meta.get("validity_domain") or {}
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("**Validity domain** (inputs the model has seen)")
+        st.dataframe(pd.DataFrame([{"input": k, "unit": units.get(k, ""), "min": v["min"], "max": v["max"]}
+                                   for k, v in dom.items()]), hide_index=True,
+                     column_config={c: st.column_config.NumberColumn(format="%.1f") for c in ("min", "max")})
+        st.caption("Below the irradiance minimum nothing is predicted. Outside the other ranges a value is shown with "
+                   "an unvalidated error.")
+    with c2:
+        st.markdown("**Expected error by irradiance regime** (validation MAE, W)")
+        reg = meta.get("validation_mae_by_regime") or {}
+        st.dataframe(pd.DataFrame([{"regime (W/m²)": k, "MAE (W)": v} for k, v in reg.items()]), hide_index=True,
+                     column_config={"MAE (W)": st.column_config.NumberColumn(format=fmt.col_format("mae"))})
+    ui.provenance_footer(site=sid, model=artifacts.model_version(sid),
+                         source=f"model sidecar artifacts/models/{sid}/conditional_env.json")
+
+
+def train(ds: dict) -> None:
+    from src.site_training import InsufficientHistory, history_days, volume_assessment
+    vol = volume_assessment(history_days(ds["clean"]))
+    lc = vol["learning_curve"]
+    st.markdown(f"**{ds['name']}** has {fmt.count(vol['n_days'])} days of usable history.")
+    if lc:
+        st.markdown(f"Expected accuracy at this volume (2010 learning curve, nearest measured volume *{lc['label']}*): "
+                    f"test MAE {fmt.mae(lc['mean'])} on average, {fmt.mae(lc['min'])} to {fmt.mae(lc['max'])} by "
+                    f"starting season. The physics model scored {fmt.mae(lc['physics_test_mae'])}; "
+                    + ("this volume beats it on average." if lc["beats_physics"] else
+                       f"this volume does not beat it on average (crossover: {lc['crossover_days']} days)."))
+    if vol["refusal"]:
+        ui.notice(vol["refusal"], "refused", "refused", "Too little history to train")
+        return
+    if vol["warning"]:
+        ui.notice(f"Under {vol['warn_days']} days: accuracy at this volume is measurably worse and may not beat the "
+                  "physics model.", "caution", "caution")
+    with st.form("train_site_form"):
+        f1, f2, f3 = st.columns(3)
+        sid = f1.text_input("Site id", placeholder="plant_a", help="Letters, digits, _ or -")
+        name = f2.text_input("Name (optional)")
+        cap = f3.number_input("Rated capacity (W)", min_value=1.0, value=float(ds.get("capacity") or 205.0), step=5.0)
+        g1, g2, g3, g4 = st.columns(4)
+        lat = g1.number_input("Latitude (°)", -90.0, 90.0, float(CFG.SITE_LATITUDE_DEG), 0.25)
+        lon = g2.number_input("Longitude (°)", -180.0, 180.0, float(CFG.SITE_LONGITUDE_DEG), 0.25)
+        tilt = g3.number_input("Tilt (°)", 0.0, 90.0, float(CFG.ARRAY_TILT_DEG), 1.0)
+        az = g4.number_input("Azimuth (°)", 0.0, 360.0, float(CFG.ARRAY_AZIMUTH_DEG), 5.0)
+        go = st.form_submit_button("Train models for this site", type="primary")
+    if go:
+        with states.training_progress(len(ds["clean"]), vol["n_days"]) as status:
+            try:
+                P.train_site(ds["raw"], sid.strip(), {"latitude": lat, "longitude": lon, "tilt": tilt, "azimuth": az,
+                                                      "rated_capacity_w": cap, "name": name or sid,
+                                                      "source_file": ds["name"]}, mapping=ds["mapping"])
+            except (InsufficientHistory, ValueError) as exc:
+                status.update(label="Training refused", state="error")
+                ui.notice(str(exc), "refused", "refused")
+            else:
+                status.update(label=f"Site '{sid}' trained and registered", state="complete")
+                st.rerun()
+    last = st.session_state.get("last_training")
+    if last:
+        ui.notice(f"Site {last['site_id']} is registered and selected in the sidebar. Predictions now state they use "
+                  "this site's model.", "ok", "ok")
+        st.dataframe(pd.DataFrame([{"model": k, "algorithm": v["selected"], "CV MAE (W)": v["cv_mae"],
+                                    "test MAE (W)": v["test_mae"], "held-out days": v["n_test_days"]}
+                                   for k, v in last["models"].items()]), hide_index=True,
+                     column_config={c: st.column_config.NumberColumn(format=fmt.col_format("mae"))
+                                    for c in ("CV MAE (W)", "test MAE (W)")})
+        st.caption("Test MAE is measured on this site's own held-out days. With little history it covers few days and "
+                   "only the seasons seen, so it is optimistic for the rest of the year.")
+
+
+def physics_spec() -> None:
+    with st.form("physics_form"):
+        st.markdown("PVWatts needs only the plant's specification. No history is used.")
+        h1, h2, h3 = st.columns(3)
+        cap = h1.number_input("Rated capacity (W)", min_value=1.0, value=205.0, step=5.0, key="ph_cap")
+        tilt = h2.number_input("Tilt (°)", 0.0, 90.0, float(CFG.ARRAY_TILT_DEG), 1.0, key="ph_tilt")
+        az = h3.number_input("Azimuth (°)", 0.0, 360.0, float(CFG.ARRAY_AZIMUTH_DEG), 5.0, key="ph_az")
+        i1, i2 = st.columns(2)
+        lat = i1.number_input("Latitude (°)", -90.0, 90.0, float(CFG.SITE_LATITUDE_DEG), 0.25, key="ph_lat")
+        lon = i2.number_input("Longitude (°)", -180.0, 180.0, float(CFG.SITE_LONGITUDE_DEG), 0.25, key="ph_lon")
+        if st.form_submit_button("Use the physics model"):
+            st.session_state[P.PHYSICS_KEY] = {"rated_capacity_w": cap, "tilt": tilt, "azimuth": az,
+                                               "latitude": lat, "longitude": lon}
+    spec = st.session_state.get(P.PHYSICS_KEY)
+    if spec:
+        ui.notice(f"Physics model configured: {fmt.num(spec['rated_capacity_w'], 'power', 'W')}, tilt "
+                  f"{spec['tilt']:.0f}°, azimuth {spec['azimuth']:.0f}°. Forecasts below use it for this location.",
+                  "ok", "ok")
+        tools.physics(spec)
+
+
+def render() -> None:
+    from src.registry import site_metadata
+    st.caption("For onboarding a site, not for daily use. Questions about a site go to Ask.")
+    st.subheader("Registered sites", anchor=False)
+    has_site = registry()
+    ui.provenance_footer(source="site registry, artifacts/models/<site>/site.json", computed=artifacts.now())
+
+    sid = P.selected_site()
+    if has_site:
+        st.subheader(f"Validity domain: {sid}", anchor=False)
+        validity(sid)
+
+    st.subheader("Add a site", anchor=False)
+    how = st.segmented_control("How", ["Train on uploaded data", "Physics model (specification only)",
+                                       "Estimate a plant with no data"], default="Train on uploaded data",
+                               required=True, key="add_site_how", label_visibility="collapsed")
+    if how == "Train on uploaded data":
+        ds = P.require_dataset(need_clean=True, what="Training a site model")
+        if ds is not None:
+            if ds["gate"]["tier"] == P.SAME_SITE:
+                ui.notice("The loaded dataset is the 2010 site, which already has its models. Upload another plant's "
+                          "data on Data to train a model for it.", "notice", "info")
+            else:
+                train(ds)
+    elif how == "Physics model (specification only)":
+        physics_spec()
+    else:
+        tools.estimate_site_view()
+
+    st.subheader(f"Forecast for a site", anchor=False)
+    physics = st.session_state.get(P.PHYSICS_KEY)
+    spec = physics or site_metadata(sid)
+    st.caption(f"Defaults to {'the physics specification above' if physics else f'site {sid}'}. A location with no "
+               "registered model uses the physics model, with the capacity given, and says so.")
+    which = st.segmented_control("Forecast", ["Day-ahead", "Day profile"], default="Day-ahead", required=True,
+                                 key="site_forecast", label_visibility="collapsed")
+    (tools.dayahead if which == "Day-ahead" else tools.day_profile)(spec, bool(physics))
+
+
+render()
