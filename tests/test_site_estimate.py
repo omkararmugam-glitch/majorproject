@@ -212,3 +212,42 @@ def test_router_and_pipeline_are_untouched():
                              text=True).stdout.split("\n")
     assert [ln for ln in changed if ln.strip() and not ln.startswith("A\t")] == []
     assert "site_estimate" not in (ROOT / "src" / "agents" / "router.py").read_text(encoding="utf-8")
+
+
+# --------------------------------------------------------------------------- ERA5 irradiance bias
+BIAS = {"site_id": "hit_2010", "year": 2010, "hours": 2558, "overall_ratio": 1.2,
+        "monthly_ratio": {str(m): (1.5 if m in (1, 12) else 0.9 if m == 7 else 1.1) for m in range(1, 13)}}
+
+
+def _year(monkeypatch, bias, loc):
+    monkeypatch.setattr(SE, "validated_site_irradiance_bias", lambda refresh=False: bias)
+    return estimate_site(SiteSpec(loc, capacity_w=205, tilt_deg=33, azimuth_deg=180), "year", provider=FakeWeather(),
+                         today=TODAY)
+
+
+def test_era5_bias_is_corrected_only_near_the_site_where_it_was_measured(monkeypatch):
+    raw = _year(monkeypatch, None, (28.5, 77.25))
+    near = _year(monkeypatch, BIAS, (28.5, 77.25))
+    far = _year(monkeypatch, BIAS, (26.92, 75.79))
+    jan, jul = "Jan", "Jul"
+    assert near.monthly_energy_kwh[jan] < raw.monthly_energy_kwh[jan]          # ratio 1.5: less sun after correction
+    assert near.monthly_energy_kwh[jul] > raw.monthly_energy_kwh[jul]          # ratio 0.9: more
+    corr = {a["name"]: a for a in near.assumptions}["irradiance_correction"]
+    assert corr["source"] == "derived" and "Jan 1.50" in corr["value"]
+    assert any("is corrected for that monthly bias" in c for c in near.caveats)
+    assert far.annual_energy_kwh == pytest.approx(
+        _year(monkeypatch, None, (26.92, 75.79)).annual_energy_kwh)           # far away: never corrected
+    assert {a["name"]: a for a in far.assumptions}["irradiance_correction"]["value"] == "none"
+    assert any("NOT corrected" in c and "+20.0%" in c for c in far.caveats)   # the measured bias, as numbers
+
+
+def test_without_a_measured_bias_nothing_is_corrected_and_it_says_so(monkeypatch):
+    e = _year(monkeypatch, None, (28.5, 77.25))
+    assert {a["name"]: a for a in e.assumptions}["irradiance_correction"]["why"] == "no measured ERA5 bias is available"
+
+
+def test_forecast_estimates_are_not_given_the_era5_correction(monkeypatch):
+    monkeypatch.setattr(SE, "validated_site_irradiance_bias", lambda refresh=False: BIAS)
+    e = estimate_site(SiteSpec((28.5, 77.25), capacity_w=205), "day", date(2026, 11, 24), provider=FakeWeather(),
+                      today=TODAY)
+    assert "irradiance_correction" not in {a["name"] for a in e.assumptions}

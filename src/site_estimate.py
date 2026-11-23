@@ -291,7 +291,68 @@ def _distance_from_validated_site(lat, lon) -> tuple[float, str]:
     return _haversine_km(m["latitude"], m["longitude"], lat, lon), m["site_id"]
 
 
-def caveats_for(site: dict, source: str, km: float, ref: str) -> list:
+# --------------------------------------------------------------------------- ERA5 irradiance bias (measured, one site)
+BIAS_FILE = "era5_irradiance_bias.json"
+MIN_HOURS_PER_MONTH = 30
+
+
+def _bias_path():
+    from src.registry import site_dir
+    return site_dir(CFG.DEFAULT_SITE_ID) / BIAS_FILE
+
+
+def validated_site_irradiance_bias(refresh: bool = False) -> Optional[dict]:
+    """ERA5 plane-of-array irradiance against the validated site's pyranometer, per calendar month.
+
+    Matched hours: every full hour of the 2010 record (six 10-min rows centred on the hour, as ERA5 hourly means
+    are stamped at the hour midpoint) against the ERA5 hour for the same site and geometry, transposed exactly as an
+    estimate is. ratio = Σ ERA5 POA / Σ measured POA. Cached as JSON beside the site's models; None if the record or
+    the ERA5 year cannot be read (then no estimate is corrected, and the assumptions say so).
+    """
+    path = _bias_path()
+    if path.exists() and not refresh:
+        return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        from src.clean import load_clean
+        from src.registry import site_metadata
+        m = site_metadata(CFG.DEFAULT_SITE_ID)
+        df = load_clean()
+        df = df[df["power"].notna() & df["irradiance"].notna()]
+        t = df[CFG.TIME_COL]
+        df = df.assign(hour=(t + pd.Timedelta(minutes=25)).dt.floor("h"))
+        mh = df.groupby("hour").agg(meas=("irradiance", "mean"), n=("irradiance", "size"))
+        mh = mh[mh["n"] >= 6]
+        y0, y1 = t.min().normalize(), t.max().normalize() + pd.Timedelta(hours=23, minutes=59)
+        site = {"lat": m["latitude"], "lon": m["longitude"], "utc_offset_hours": m.get("utc_offset_hours", 5.5)}
+        w = weather(site, {"tilt": m["tilt"], "azimuth": m["azimuth"]}, y0, y1, "reanalysis_typical_year")
+        j = mh.join(w.set_index(pd.to_datetime(w[CFG.TIME_COL]))[["irradiance"]].rename(columns={"irradiance": "era5"}),
+                    how="inner")
+    except Exception:
+        return None
+    if j.empty:
+        return None
+    by = j.groupby(j.index.month).agg(era5=("era5", "sum"), meas=("meas", "sum"), hours=("meas", "size"))
+    out = {"site_id": CFG.DEFAULT_SITE_ID, "year": int(t.min().year), "hours": int(len(j)),
+           "overall_ratio": round(float(j["era5"].sum() / j["meas"].sum()), 4),
+           "monthly_ratio": {int(k): round(float(r.era5 / r.meas), 4) for k, r in by.iterrows()
+                             if r.hours >= MIN_HOURS_PER_MONTH},
+           "monthly_hours": {int(k): int(r.hours) for k, r in by.iterrows()},
+           "method": "sum ERA5 POA / sum measured POA over matched full hours (measured Gt >= 100 W/m2 only)"}
+    path.write_text(json.dumps(out, indent=1), encoding="utf-8")
+    return out
+
+
+def _bias_summary(b: dict) -> str:
+    r = b["monthly_ratio"]
+    lo, hi = min(r, key=r.get), max(r, key=r.get)
+    name = lambda k: pd.Timestamp(2000, int(k), 1).strftime("%B")
+    return (f"At the validated site, ERA5 plane-of-array irradiance was {b['overall_ratio'] - 1:+.1%} against the "
+            f"pyranometer over {b['hours']:,} matched hours in {b['year']} (from {r[lo] - 1:+.0%} in {name(lo)} to "
+            f"{r[hi] - 1:+.0%} in {name(hi)}).")
+
+
+def caveats_for(site: dict, source: str, km: float, ref: str, bias: Optional[dict] = None,
+                corrected: bool = False) -> list:
     out = ["This is a physics-based estimate with unvalidated geometry and modelled weather. It is suitable for "
            "planning, not for settlement or performance guarantees.",
            "No measurement from this plant was used, so nothing about this estimate has been checked here."]
@@ -303,6 +364,12 @@ def caveats_for(site: dict, source: str, km: float, ref: str) -> list:
     else:
         out.append("Typical year = one complete recent year of ERA5 reanalysis, not a multi-year average; a "
                    "particular year can be sunnier or cloudier.")
+        if bias and corrected:
+            out.append(_bias_summary(bias) + " This estimate is corrected for that monthly bias. The correction was "
+                       f"measured in {bias['year']}; aerosol and haze conditions in other years differ.")
+        elif bias:
+            out.append(_bias_summary(bias) + " That bias is NOT corrected here: it was measured at one site only. "
+                       "Where winter haze is heavy, ERA5 overstates sunshine and this estimate is likely too high.")
     out.append("Shading, snow, module degradation and inverter clipping are not modelled.")
     return out
 
@@ -313,6 +380,13 @@ EXPECTED_ACCURACY = (
     f"is modelled and the geometry assumed: in the Tier 2 test, modelled irradiance alone made predictions "
     f"{TIER2_DEGRADATION}x worse. Expect hourly errors well above that measured figure; totals over a day or a year "
     "average out part of the hourly error, but the error of this estimate has not been measured.")
+
+
+def correct_irradiance(w: pd.DataFrame, bias: dict) -> pd.DataFrame:
+    """Divide ERA5 POA by the month's measured ERA5/pyranometer ratio (months without enough hours: overall ratio)."""
+    months = pd.to_datetime(w[CFG.TIME_COL]).dt.month
+    r = months.map(lambda m: bias["monthly_ratio"].get(str(m), bias["monthly_ratio"].get(m, bias["overall_ratio"])))
+    return w.assign(irradiance=w["irradiance"].to_numpy(float) / r.to_numpy(float))
 
 
 def estimate_site(spec: SiteSpec, period: str = "year", start: Optional[date] = None, *,
@@ -331,6 +405,20 @@ def estimate_site(spec: SiteSpec, period: str = "year", start: Optional[date] = 
     A.append({"name": "weather", "value": f"{source}: {t0.date()} to {t1.date()}", "unit": "", "source": "default"
               if period == "year" else "user", "why": "Open-Meteo " + ("archive (ERA5)" if period == "year" else
                                                                       "forecast") + "; GHI transposed to the plane"})
+    km, ref = _distance_from_validated_site(site["lat"], site["lon"])
+    bias = validated_site_irradiance_bias() if source == "reanalysis_typical_year" else None
+    corrected = bool(bias) and km <= CFG.SITE_MATCH_KM
+    if corrected:
+        w = correct_irradiance(w, bias)
+        A.append({"name": "irradiance_correction", "value": "ERA5 POA ÷ monthly ratio " + ", ".join(
+            f"{pd.Timestamp(2000, int(k), 1):%b} {v:.2f}" for k, v in sorted(bias["monthly_ratio"].items(),
+                                                                          key=lambda x: int(x[0]))),
+                  "unit": "", "source": "derived", "why": f"measured at '{ref}' ({bias['hours']:,} hours, "
+                  f"{bias['year']}); applied because this site is within {CFG.SITE_MATCH_KM:g} km of it"})
+    elif source == "reanalysis_typical_year":
+        A.append({"name": "irradiance_correction", "value": "none", "unit": "", "source": "default",
+                  "why": ("the ERA5 bias was measured at one site only, "
+                          f"{km:.0f} km away; see caveats" if bias else "no measured ERA5 bias is available")})
     p = hourly_power(w, geom["capacity_w"], spec.system_losses)
     ts = pd.to_datetime(w[CFG.TIME_COL])
     wh = pd.Series(p, index=ts)                           # hourly mean W x 1 h = Wh
@@ -350,14 +438,14 @@ def estimate_site(spec: SiteSpec, period: str = "year", start: Optional[date] = 
         if period == "week":
             A.append({"name": "daily_energy_kwh", "value": "mean day of the 7-day forecast", "unit": "",
                       "source": "derived", "why": ""})
-    km, ref = _distance_from_validated_site(site["lat"], site["lon"])
     return SiteEstimate(
         resolved_location={**site, "distance_from_validated_site_km": round(km, 1)},
         hourly_power_w=[{"timestamp": t.isoformat(), "power_w": round(float(v), 2)} for t, v in zip(ts, p)],
         daily_energy_kwh=round(day_kwh, 4), monthly_energy_kwh=monthly,
         annual_energy_kwh=None if annual is None else round(annual, 2),
         specific_yield_kwh_per_kwp=None if spec_yield is None else round(spec_yield, 1),
-        assumptions=A, weather_source=source, method="pvwatts_physics", caveats=caveats_for(site, source, km, ref),
+        assumptions=A, weather_source=source, method="pvwatts_physics",
+        caveats=caveats_for(site, source, km, ref, bias, corrected),
         expected_accuracy=EXPECTED_ACCURACY,
         period={"kind": period, "start": t0.isoformat(), "end": t1.isoformat(), "hours": int(len(p)),
                 "daily_kwh": {str(k): round(float(v), 4) for k, v in daily.items()}})
