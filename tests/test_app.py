@@ -120,7 +120,7 @@ def test_answer_has_badged_sentences_evidence_beneath_and_a_trace_drawer():
     assert turn["kind"] == "ok" and not any(c["api_attempts"] for c in turn["calls"])
     assert any(":green-badge[DATA]" in e.label for e in at.expander)          # level 1: badge on the sentence
     assert "Served from the cache: 0 API calls." in _shown(at)
-    assert any("Claims verified" in str(df.value) for df in at.dataframe)    # confidence breakdown, always
+    assert "Claims verified" in _html(at) and 'class="bar"' in _html(at)       # confidence breakdown, always
     next(b for b in at.button if b.label == "Open trace").click().run()       # level 3: the drawer on this answer
     assert not at.exception and "Path through the graph" in _shown(at)
 
@@ -299,9 +299,9 @@ def test_limitations_page_is_the_api_list():
 
 def test_run_log_shows_no_per_system_figures():
     at = _open("runlog")
-    frames = [df.value for df in at.dataframe]
-    calls = next(f for f in frames if "api_attempts" in f.columns)
-    assert not any(s in " ".join(map(str, calls["run"])) for s in ("llm_only", "rag_llm", "proposed", "no_reranking"))
+    calls = next(n.proto.body for n in at.get("html") if "api_attempts" in n.proto.body)   # the cost table
+    assert "Phase 7 test run" in calls
+    assert not any(s in calls for s in ("llm", "rag", "proposed", "reranking", "claim type", "dense", "confidence"))
 
 
 def test_all_nine_states_are_reachable_on_the_previews_page():

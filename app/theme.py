@@ -179,6 +179,19 @@ STYLES = """
 .verdict-EXEMPT { color: var(--text-muted); }
 [data-testid="stSidebarNav"] a span { font-family: var(--font-ui); }
 .sysnote { color: var(--text-muted); font-size: 0.88rem; }
+.dt { overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); margin: 0 0 var(--space-3) 0; }
+.dt table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.dt th { position: sticky; top: 0; background: var(--surface); color: var(--text-muted); font-weight: 500;
+  text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.dt td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); vertical-align: top; }
+.dt tr:last-child td { border-bottom: none; }
+.dt th.n, .dt td.n { text-align: right; white-space: nowrap; }
+.dt td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.dt td.w { min-width: 280px; }
+.dt code { font-family: var(--font-mono); font-size: 0.84em; }
+.dt .bar { display: inline-block; width: 64px; height: 6px; margin-right: var(--space-2); vertical-align: middle;
+  background: var(--border); border-radius: 3px; overflow: hidden; }
+.dt .bar > span { display: block; height: 100%; background: var(--accent); }
 .card-head h4 { margin: 0 0 var(--space-2) 0; font-size: 1.02rem; font-weight: 600; display: flex;
   gap: var(--space-2); align-items: center; }
 .card-refused-head .ui-ic { color: var(--state-refused); } .card-ok-head .ui-ic { color: var(--state-ok); }

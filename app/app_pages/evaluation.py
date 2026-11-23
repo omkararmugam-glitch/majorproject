@@ -33,13 +33,13 @@ def document(path) -> None:
             buf.append(re.sub(r"^#{1,3} ", "##### ", line))
             continue
         if buf:
-            st.markdown("\n".join(buf))
+            ui.markdown_with_tables("\n".join(buf))
             buf = []
         fig = path.parent / m.group(1)
         if fig.exists():
             st.image(str(fig), width=680)
     if buf:
-        st.markdown("\n".join(buf))
+        ui.markdown_with_tables("\n".join(buf))
     ui.provenance_footer(source=f"{artifacts.rel(path)} (written {artifacts.written(path)})", run=artifacts.run_commit())
 
 

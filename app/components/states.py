@@ -37,8 +37,7 @@ def schema_rejected(name: str, failures: list[dict], clean_error: Optional[str] 
                      chips=[f"{len(failures)} problem{'s' if len(failures) != 1 else ''}"] if failures else [])
         st.markdown("Cleaning, EDA and prediction stay off for this file. Each problem below names the column.")
         if failures:
-            st.dataframe(pd.DataFrame(failures), hide_index=True,
-                         column_config={"problem": st.column_config.TextColumn(width="large")})
+            ui.data_table(pd.DataFrame(failures), wide=["problem"])
         if clean_error:
             st.markdown(f"The schema is valid but cleaning stopped: {clean_error}")
         st.html('<div class="meta">Next: fix those columns in the file and upload it again, or correct the detected '
@@ -103,10 +102,13 @@ def retrieval_empty(best: Optional[float], threshold: float) -> None:
 MEASURED_TRAINING_S, MEASURED_TRAINING_ROWS = 479.0, 18_581
 
 
+def training_estimate(n_rows: int, n_days: int) -> str:
+    minutes = MEASURED_TRAINING_S * n_rows / MEASURED_TRAINING_ROWS / 60
+    return (f"Expect about {max(1, round(minutes))} min for {fmt.count(n_rows)} rows ({fmt.count(n_days)} days): the "
+            f"2010 file's {fmt.count(MEASURED_TRAINING_ROWS)} rows took {MEASURED_TRAINING_S / 60:.0f} min on this "
+            "machine. The page waits until it finishes")
+
+
 def training_progress(n_rows: int, n_days: int):
     """Training blocks for minutes: say so, with the estimate from a measured run, before it starts."""
-    minutes = MEASURED_TRAINING_S * n_rows / MEASURED_TRAINING_ROWS / 60
-    return ui.progress("Training models for this site",
-                       f"Expect about {max(1, round(minutes))} min for {fmt.count(n_rows)} rows ({fmt.count(n_days)} "
-                       f"days): the 2010 file's {fmt.count(MEASURED_TRAINING_ROWS)} rows took "
-                       f"{MEASURED_TRAINING_S / 60:.0f} min on this machine. The page waits until it finishes")
+    return ui.progress("Training models for this site", training_estimate(n_rows, n_days))

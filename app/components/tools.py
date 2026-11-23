@@ -109,18 +109,15 @@ def day_profile(spec: dict, physics_only: bool) -> None:
     ).properties(height=300))
     st.caption("Band: the Tier 2-based interval (a lower bound on real width). Gaps are hours below 100 W/m²: no "
                "prediction, and not counted in the energy total.")
-    st.dataframe(pd.DataFrame({
+    ui.data_table(pd.DataFrame({
         "time": pd.to_datetime(prof[CFG.TIME_COL]).dt.strftime("%H:%M"),
         "irradiance POA (W/m²)": prof["irradiance"], "air (°C)": prof["ambient_temp"], "wind (m/s)": prof["wind_speed"],
         "Pmax (W)": prof["predicted_pmax"], "expected error (W)": prof["expected_mae"],
         "out-of-domain": [short_reasons(v) for v in prof["ood_reasons"]],
-        "counted in energy": prof["counted_in_energy"].map({True: "yes", False: "no"})}), hide_index=True,
-        column_config={"irradiance POA (W/m²)": st.column_config.NumberColumn(format=fmt.col_format("irradiance")),
-                       "air (°C)": st.column_config.NumberColumn(format=fmt.col_format("temp")),
-                       "wind (m/s)": st.column_config.NumberColumn(format=fmt.col_format("wind")),
-                       "Pmax (W)": st.column_config.NumberColumn(format=fmt.col_format("power")),
-                       "expected error (W)": st.column_config.NumberColumn(format=fmt.col_format("mae"))})
-    st.caption("A blank Pmax is an hour with no prediction (below the validity floor), not zero output.")
+        "counted in energy": prof["counted_in_energy"].map({True: "yes", False: "no"})}),
+        formats={"irradiance POA (W/m²)": "irradiance", "air (°C)": "temp", "wind (m/s)": "wind", "Pmax (W)": "power",
+                 "expected error (W)": "mae"})
+    st.caption("A dash for Pmax is an hour with no prediction (below the validity floor), not zero output.")
 
 
 def physics(spec: dict) -> None:
@@ -333,8 +330,7 @@ def estimate_site_view() -> None:
         ).properties(height=220))
     with right:
         st.markdown("**Assumptions behind these numbers**")
-        st.dataframe(pd.DataFrame(e.assumptions)[["name", "value", "unit", "source", "why"]].astype(str), hide_index=True,
-                     column_config={"why": st.column_config.TextColumn(width="medium")})
+        ui.data_table(pd.DataFrame(e.assumptions)[["name", "value", "unit", "source", "why"]].astype(str))
         st.markdown("**What this estimate is, and is not**")
         for c in e.caveats:
             st.markdown(f"- {c}")

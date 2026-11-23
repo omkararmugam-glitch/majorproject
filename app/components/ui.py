@@ -161,5 +161,109 @@ def status_strip(rows: list[tuple[str, str]]) -> None:
                                              for k, v in rows) + "</div>")
 
 
+# --------------------------------------------------------------------------- tables
+_NUMERIC = __import__("re").compile(
+    r"^[+\-−–]?\s*\d[\d,]*(\.\d+)?\s*(%|W|kWh|W/m²|°C|m/s|s|min|x|×)?"   # a number, its unit
+    r"(\s*±\s*\d[\d,]*(\.\d+)?)?"                                        # an optional spread
+    r"(\s*\([^)]{0,16}\))?$")                                               # an optional short qualifier
+
+
+def _is_num_text(s: str) -> bool:
+    s = s.strip().strip("*")
+    return s in ("", fmt.MISSING, "-", "n/a") or bool(_NUMERIC.match(s))
+
+
+def _cell_md(text: str) -> str:
+    """Escape, then keep the two inline marks report tables use: **bold** and `code`."""
+    import re
+    s = e(text)
+    s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+
+
+def data_table(df, formats: Optional[dict] = None, bars: Optional[dict] = None, wide: Iterable[str] = (),
+               max_height: Optional[int] = None) -> None:
+    """A read-only table: numbers in the mono face, right-aligned, formatted by ``fmt`` per quantity; a missing
+    value is a dash. ``formats`` maps a column to a ``fmt.DP`` kind ('mae', 'power', ...), 'count', 'pct' or a
+    callable. ``bars`` maps a column to its (low, high) range for an inline bar. Text cells keep **bold** and
+    `code` from report markdown, escaped otherwise."""
+    import pandas as pd
+    formats, bars, wide = formats or {}, bars or {}, set(wide)
+
+    def show(col, v):
+        if v is None or (isinstance(v, float) and v != v):
+            return fmt.MISSING
+        f = formats.get(col)
+        if callable(f):
+            return f(v)
+        if f in ("count", "pct"):
+            return getattr(fmt, f)(v)
+        if f:
+            return fmt.num(v, f)
+        if isinstance(v, bool):
+            return "yes" if v else "no"
+        if isinstance(v, int) or (hasattr(v, "dtype") and str(getattr(v, "dtype", "")).startswith("int")):
+            return fmt.count(v)
+        if isinstance(v, float):
+            return f"{v:,.2f}"
+        return str(v)
+
+    numeric = {c for c in df.columns if (c in formats or c in bars or (pd.api.types.is_numeric_dtype(df[c])
+                                                                        and not pd.api.types.is_bool_dtype(df[c])))}
+    numeric |= {c for c in df.columns if df[c].dtype == object and len(df) and all(_is_num_text(str(x)) for x in df[c])
+                and any(str(x).strip() not in ("", fmt.MISSING, "-") for x in df[c])}
+    head = "".join(f'<th class="{"n" if c in numeric else ""}">{e(c)}</th>' for c in df.columns)
+    rows = []
+    for _, r in df.iterrows():
+        cells = []
+        for c in df.columns:
+            v = r[c]
+            text = show(c, v) if not isinstance(v, str) else v
+            if c in bars and fmt.ok(v):
+                lo, hi = bars[c]
+                pct = max(0.0, min(1.0, (float(v) - lo) / ((hi - lo) or 1))) * 100
+                cells.append(f'<td class="n"><span class="bar"><span style="width:{pct:.0f}%"></span></span>'
+                             f'{e(text)}</td>')
+            else:
+                cls = "n" if c in numeric else ("w" if c in wide else "")
+                cells.append(f'<td class="{cls}">{_cell_md(text)}</td>')
+        rows.append("<tr>" + "".join(cells) + "</tr>")
+    style = f' style="max-height:{max_height}px"' if max_height else ""
+    st.html(f'<div class="dt"{style}><table><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
+
+
+def markdown_with_tables(md: str) -> None:
+    """Markdown from an artifact, with each table rendered by ``data_table`` (numbers in the mono face)."""
+    import pandas as pd
+    lines, buf, table = md.splitlines(), [], []
+
+    def flush_text():
+        if any(x.strip() for x in buf):
+            st.markdown("\n".join(buf))
+        buf.clear()
+
+    def flush_table():
+        rows = [[c.strip() for c in ln.strip().strip("|").split("|")] for ln in table
+                if not set(ln.replace("|", "").strip()) <= set("-: ")]
+        if rows:
+            width = len(rows[0])
+            body = [r + [""] * (width - len(r)) if len(r) < width else r[:width] for r in rows[1:]]
+            data_table(pd.DataFrame(body, columns=[c.replace("**", "") for c in rows[0]]))
+        table.clear()
+
+    for ln in lines:
+        if ln.lstrip().startswith("|"):
+            if not table:
+                flush_text()
+            table.append(ln)
+        else:
+            if table:
+                flush_table()
+            buf.append(ln)
+    if table:
+        flush_table()
+    flush_text()
+
+
 def fmt_or_missing(value, formatter) -> str:
     return formatter(value) if fmt.ok(value) else fmt.MISSING

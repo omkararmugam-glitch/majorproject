@@ -202,7 +202,8 @@ def test_dashboard_page_shows_assumptions_beside_the_numbers(monkeypatch):
     assert not at.exception, [e.value for e in at.exception]
     assert "Daily energy" in "\n".join(str(n.proto) for n in at.get("html"))
     assert any("Assumptions behind these numbers" in m.value for m in at.markdown)
-    assert any(set(df.value.columns) >= {"name", "value", "source"} for df in at.dataframe)
+    tables = [n.proto.body for n in at.get("html") if 'class="dt"' in n.proto.body]
+    assert any(all(f"<th class=\"\">{h}</th>" in t for h in ("name", "value", "source")) for t in tables)
     assert any("not for settlement" in m.value for m in at.markdown)
 
 

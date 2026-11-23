@@ -32,9 +32,9 @@ def registry() -> bool:
     if not any(r["trained models"] for r in rows):
         states.no_site()
         return False
-    st.dataframe(pd.DataFrame(rows), hide_index=True, column_config={
-        c: st.column_config.NumberColumn(format="%.2f") for c in ("latitude (°)", "longitude (°)")} | {
-        c: st.column_config.NumberColumn(format="%.0f") for c in ("tilt (°)", "azimuth (°)", "capacity (W)")})
+    deg2, deg0 = (lambda v: f"{v:.2f}"), (lambda v: f"{v:.0f}")
+    ui.data_table(pd.DataFrame(rows), formats={"latitude (°)": deg2, "longitude (°)": deg2, "tilt (°)": deg0,
+                                               "azimuth (°)": deg0, "capacity (W)": "power", "trained models": "count"})
     return True
 
 
@@ -51,16 +51,15 @@ def validity(sid: str) -> None:
     c1, c2 = st.columns(2)
     with c1:
         st.markdown("**Validity domain** (inputs the model has seen)")
-        st.dataframe(pd.DataFrame([{"input": k, "unit": units.get(k, ""), "min": v["min"], "max": v["max"]}
-                                   for k, v in dom.items()]), hide_index=True,
-                     column_config={c: st.column_config.NumberColumn(format="%.1f") for c in ("min", "max")})
+        ui.data_table(pd.DataFrame([{"input": k, "unit": units.get(k, ""), "min": v["min"], "max": v["max"]}
+                                    for k, v in dom.items()]), formats={"min": lambda v: f"{v:,.1f}", "max": lambda v: f"{v:,.1f}"})
         st.caption("Below the irradiance minimum nothing is predicted. Outside the other ranges a value is shown with "
                    "an unvalidated error.")
     with c2:
         st.markdown("**Expected error by irradiance regime** (validation MAE, W)")
         reg = meta.get("validation_mae_by_regime") or {}
-        st.dataframe(pd.DataFrame([{"regime (W/m²)": k, "MAE (W)": v} for k, v in reg.items()]), hide_index=True,
-                     column_config={"MAE (W)": st.column_config.NumberColumn(format=fmt.col_format("mae"))})
+        ui.data_table(pd.DataFrame([{"regime (W/m²)": k, "MAE (W)": v} for k, v in reg.items()]),
+                      formats={"MAE (W)": "mae"})
     ui.provenance_footer(site=sid, model=artifacts.model_version(sid),
                          source=f"model sidecar artifacts/models/{sid}/conditional_env.json")
 
@@ -109,11 +108,10 @@ def train(ds: dict) -> None:
     if last:
         ui.notice(f"Site {last['site_id']} is registered and selected in the sidebar. Predictions now state they use "
                   "this site's model.", "ok", "ok")
-        st.dataframe(pd.DataFrame([{"model": k, "algorithm": v["selected"], "CV MAE (W)": v["cv_mae"],
-                                    "test MAE (W)": v["test_mae"], "held-out days": v["n_test_days"]}
-                                   for k, v in last["models"].items()]), hide_index=True,
-                     column_config={c: st.column_config.NumberColumn(format=fmt.col_format("mae"))
-                                    for c in ("CV MAE (W)", "test MAE (W)")})
+        ui.data_table(pd.DataFrame([{"model": k, "algorithm": v["selected"], "CV MAE (W)": v["cv_mae"],
+                                     "test MAE (W)": v["test_mae"], "held-out days": v["n_test_days"]}
+                                    for k, v in last["models"].items()]),
+                      formats={"CV MAE (W)": "mae", "test MAE (W)": "mae", "held-out days": "count"})
         st.caption("Test MAE is measured on this site's own held-out days. With little history it covers few days and "
                    "only the seasons seen, so it is optimistic for the rest of the year.")
 

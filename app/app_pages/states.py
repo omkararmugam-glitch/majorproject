@@ -31,9 +31,11 @@ def render() -> None:
     st.subheader("8. Retrieval returned nothing above threshold", anchor=False)
     states.retrieval_empty(0.041, CFG.A2_MIN_RERANK_PROB)
     st.subheader("9. A long-running operation", anchor=False)
-    with states.training_progress(18_581, 341) as s:
-        st.write("Training runs here; the page waits until it finishes.")
-        s.update(state="running")
+    # drawn without its context manager, which would mark it complete on exit: the preview stays "running"
+    s = st.status(f"Training models for this site. {states.training_estimate(18_581, 341)}", state="running",
+                  expanded=True)
+    s.markdown("Cross-validated model comparison runs here; the label changes to done, or to refused with the "
+               "reason, when it finishes.")
 
 
 render()

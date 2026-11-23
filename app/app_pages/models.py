@@ -43,17 +43,17 @@ def models_in_use(sid: str, is_default: bool) -> None:
         conf = m.get("conformal", {})
         rows.append({"task": label, "artifact": name, "algorithm": m["model_name"], "version": m.get("model_version"),
                      "CV MAE (W)": m["cv_mae_mean"], "test MAE (W)": m["test_metrics"]["mae"],
-                     "test R²": m["test_metrics"]["r2"], "90 % interval coverage": conf.get("test_coverage")})
+                     "test R²": m["test_metrics"]["r2"],
+                     "90 % interval coverage": (conf.get("test_coverage") or {}).get("coverage"),
+                     "interval width (W)": (conf.get("test_coverage") or {}).get("mean_width")})
     if not rows:
         ui.empty_state("No trained models for this site", f"Site '{sid}' has no model artifacts.",
                        "train one on Sites, or use the physics model there.")
         return
-    st.dataframe(pd.DataFrame(rows), hide_index=True, column_config={
-        "CV MAE (W)": st.column_config.NumberColumn(format=fmt.col_format("mae")),
-        "test MAE (W)": st.column_config.NumberColumn(format=fmt.col_format("mae")),
-        "test R²": st.column_config.NumberColumn(format=fmt.col_format("ratio")),
-        "90 % interval coverage": st.column_config.NumberColumn(format=fmt.col_format("ratio"),
-                                                                help="Empirical coverage on held-out days; target 0.900")})
+    ui.data_table(pd.DataFrame(rows), formats={"CV MAE (W)": "mae", "test MAE (W)": "mae", "test R²": "ratio",
+                                               "90 % interval coverage": "ratio",
+                                               "interval width (W)": "power"})
+    st.caption("Interval coverage: the share of held-out points inside the 90 % interval (target 0.900); width: its mean width.")
     ui.provenance_footer(site=sid, model=artifacts.model_version(sid),
                          source=f"model sidecars, artifacts/models/{sid}/*.json")
 
@@ -72,23 +72,23 @@ def reports() -> None:
         head = next((k for k in cmp_s if k.startswith("Task B summary")), None)
         if head:
             st.markdown(f"**{head}**")
-            st.markdown(cmp_s[head])
+            ui.markdown_with_tables(cmp_s[head])
         sel = st.selectbox("Full comparison table", tasks, key="pm_task")
-        st.markdown(sections(cmp_s[sel], 3)["_preamble"])
+        ui.markdown_with_tables(sections(cmp_s[sel], 3)["_preamble"])
         skill = sub(cmp_s[sel], "Skill against")
         if skill:
             st.markdown("**Skill against the best simple baseline**")
-            st.markdown(skill)
+            ui.markdown_with_tables(skill)
     elif view == "Baselines":
         base = next((v for k, v in cmp_s.items() if k.startswith("Baselines at a glance")), "")
         phys = next((v for k, v in cmp_s.items() if k.startswith("Physics baseline")), "")
         st.markdown("The three simple baselines (persistence, clear-sky-index persistence, climatology) and the "
                     "physics model, beside the fitted models.")
         if base:
-            st.markdown(base)
+            ui.markdown_with_tables(base)
         if phys:
             st.markdown("**Physics baseline: PVWatts, zero training data**")
-            st.markdown(sections(phys, 3)["_preamble"])
+            ui.markdown_with_tables(sections(phys, 3)["_preamble"])
     elif view == "Stratified":
         c1, c2 = st.columns([3, 2])
         sel = c1.selectbox("Task", tasks, key="pm_strat_task")
@@ -100,7 +100,7 @@ def reports() -> None:
         if body:
             intro, _, table = body.partition("\n|")
             st.caption(intro.strip())
-            st.markdown(filter_table("|" + table, group))
+            ui.markdown_with_tables(filter_table("|" + table, group))
         else:
             ui.empty_state("No stratified table", "This task has no stratified table in the report.",
                            "choose another task.")
@@ -109,7 +109,7 @@ def reports() -> None:
             iv = next(((h, v) for h, v in sections(cmp_s[k], 3).items() if h.startswith("Prediction interval")), None)
             if iv:
                 st.markdown(f"**{k}**: {iv[0]}")
-                st.markdown(iv[1])
+                ui.markdown_with_tables(iv[1])
     ui.provenance_footer(site=CFG.DEFAULT_SITE_ID, source=f"{artifacts.rel(CFG.MODEL_COMPARISON_MD)} "
                          f"(written {artifacts.written(CFG.MODEL_COMPARISON_MD)})")
 

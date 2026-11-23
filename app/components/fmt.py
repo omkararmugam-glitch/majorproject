@@ -59,6 +59,6 @@ def stamp(t) -> str:
     return t.strftime("%Y-%m-%d %H:%M")
 
 
-# column formats for st.dataframe NumberColumn, by quantity (right-aligned by Streamlit)
+# column formats for Streamlit NumberColumn widgets, by quantity
 def col_format(kind: str) -> str:
     return f"%.{DP[kind]}f"

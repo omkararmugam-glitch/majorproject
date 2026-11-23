@@ -60,8 +60,8 @@ def render_cleaning_report(report: CleaningReport) -> None:
             for k, v in report.flagged_counts.items() if k != "any_flag_total"]
     rows.append({"rule": "any flag (total)", "rows flagged": report.flagged_counts.get("any_flag_total", excluded),
                  "what it means": RULE_PLAIN["any_flag_total"]})
-    st.dataframe(pd.DataFrame(rows), hide_index=True,
-                 column_config={"what it means": st.column_config.TextColumn(width="large")})
+    from app.components import ui
+    ui.data_table(pd.DataFrame(rows), wide=["what it means"])
 
     nt = _note(report, R_NULL_TARGET)
     outage = bool(nt.get("all_electrical_null_simultaneously")) and len(nt.get("electrical_columns_checked", [])) > 1
@@ -80,13 +80,12 @@ def render_cleaning_report(report: CleaningReport) -> None:
         if e.get("why") == "constant":
             return f"constant ({e.get('value', '?')!r})"
         return e.get("why", drop.get("reason", ""))
-    st.dataframe(pd.DataFrame([{"column": c, "reason": _why(c)} for c in report.columns_dropped]), hide_index=True)
+    ui.data_table(pd.DataFrame([{"column": c, "reason": _why(c)} for c in report.columns_dropped]))
     leak = _note(report, "leakage_columns_retained_in_file")
     if leak and leak.get("columns"):
         st.caption("Kept in the file for audit only, never used as features (detected automatically as leakage):")
-        st.dataframe(pd.DataFrame([{"column": c, "rules": ", ".join(leak.get("detected_by", {}).get(c, [])),
-                                    "why": leak.get("reasons", {}).get(c, "")} for c in leak["columns"]]),
-                     hide_index=True, column_config={"why": st.column_config.TextColumn(width="large")})
+        ui.data_table(pd.DataFrame([{"column": c, "rules": ", ".join(leak.get("detected_by", {}).get(c, [])),
+                                     "why": leak.get("reasons", {}).get(c, "")} for c in leak["columns"]]), wide=["why"])
 
     st.subheader("Monthly coverage")
     cov = pd.DataFrame({"month": [calendar.month_abbr[int(m)] for m in report.monthly_coverage],
@@ -106,8 +105,8 @@ def render_cleaning_report(report: CleaningReport) -> None:
         n_days = sum(int(g["duration"].split()[0]) for g in missing)
         st.markdown(f"**Missing days:** {n_days} days in {len(missing)} runs")
         if missing:
-            st.dataframe(pd.DataFrame([{"first missing": g["start"], "last missing": g["end"],
-                                        "length": g["duration"]} for g in missing]), hide_index=True, height=220)
+            ui.data_table(pd.DataFrame([{"first missing": g["start"], "last missing": g["end"],
+                                         "length": g["duration"]} for g in missing]), max_height=240)
     with c2:
         if intraday:
             mins = [int(g["duration"].split()[0]) for g in intraday]
@@ -137,4 +136,5 @@ def evaluation_frame(results: list[EvaluationResult], prefix: str, metric: str =
 
 
 def render_evaluation(results: list[EvaluationResult], prefix: str, metric: str = "mae") -> None:
-    st.dataframe(evaluation_frame(results, prefix, metric).style.format(precision=2, na_rep="—"))
+    from app.components import ui
+    ui.data_table(evaluation_frame(results, prefix, metric).reset_index(), formats={metric: "mae"})

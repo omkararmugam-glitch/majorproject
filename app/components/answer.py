@@ -93,8 +93,8 @@ def attribution(raw: dict) -> None:
     if not a:
         return
     st.markdown(f"**Shapley attribution**, relative to an average prediction of {fmt.power(a['base_value'])}")
-    st.dataframe(pd.DataFrame([{"input group": k, "contribution (W)": v} for k, v in a["attributions"].items()]),
-                 hide_index=True, column_config={"contribution (W)": st.column_config.NumberColumn(format="%+.1f")})
+    ui.data_table(pd.DataFrame([{"input group": k, "contribution (W)": v} for k, v in a["attributions"].items()]),
+                  formats={"contribution (W)": lambda v: f"{v:+.1f}"})
     st.caption("Module and air temperature are correlated, so only their combined effect is computed. "
                "Attributions describe the model; they are not physical causes.")
 
@@ -160,9 +160,7 @@ def claims_table(attempt: dict) -> None:
     if not rows:
         st.caption("This draft made no claims.")
         return
-    st.dataframe(pd.DataFrame(rows), hide_index=True, column_config={
-        "claim": st.column_config.TextColumn(width="large"),
-        "score": st.column_config.NumberColumn(format=fmt.col_format("score"))})
+    ui.data_table(pd.DataFrame(rows), formats={"score": "score"}, wide=["claim"])
 
 
 # --------------------------------------------------------------------------- confidence
@@ -174,13 +172,9 @@ def confidence_panel(conf: dict) -> None:
     with st.container(border=True):
         ui.tiles([ui.metric_tile("Confidence", fmt.score(conf["score"]), conf.get("bucket", ""))])
         rows = [{"component": COMPONENT_LABEL.get(k, k), "value": c["value"] if c.get("applies") else None,
-                 "weight": fmt.num(weights.get(k), "ratio"), "basis": c.get("detail", "")}
-                for k, c in conf["components"].items()]
-        st.dataframe(pd.DataFrame(rows), hide_index=True, column_config={
-            "value": st.column_config.ProgressColumn(min_value=0, max_value=1, format=fmt.col_format("score")),
-            "weight": st.column_config.TextColumn(alignment="right",
-                                                  help="Renormalised over the components that apply; a dash: does not apply"),
-            "basis": st.column_config.TextColumn(width="large")})
+                 "weight": weights.get(k), "basis": c.get("detail", "")} for k, c in conf["components"].items()]
+        ui.data_table(pd.DataFrame(rows), formats={"value": "score", "weight": "ratio"}, bars={"value": (0, 1)},
+                      wide=["basis"])
         st.caption("Computed from measured signals; the LLM is never asked how confident it is. Components that do "
                    "not apply have no value and no weight.")
 
@@ -299,9 +293,7 @@ def trace_drawer(turn: dict, api_attempts: int) -> None:
                            "what happened": ", ".join(f"{k}={v}" for k, v in t.items()
                                                       if k not in ("node", "latency_s") and v not in (None, [], ""))}
                           for i, t in enumerate(trace, 1)])
-    st.dataframe(steps, hide_index=True, column_config={
-        "latency (s)": st.column_config.NumberColumn(format=fmt.col_format("seconds")),
-        "what happened": st.column_config.TextColumn(width="large")})
+    ui.data_table(steps, formats={"latency (s)": "seconds", "step": "count"}, wide=["what happened"])
     st.caption("Free-tier latency. A cached LLM call takes about 0 s, so this is not a production timing.")
     st.markdown(f"**Evidence gathered ({len(answer['evidence'])})**")
     for ev in answer["evidence"]:
@@ -315,8 +307,8 @@ def trace_drawer(turn: dict, api_attempts: int) -> None:
         st.caption("No draft: a pre-synthesis gate decided, so no synthesis call was made.")
     if turn["calls"]:
         st.markdown("**LLM calls**")
-        st.dataframe(pd.DataFrame([{k: c[k] for k in ("purpose", "cached", "api_attempts", "tokens_in", "tokens_out")}
-                                   for c in turn["calls"]]), hide_index=True)
+        ui.data_table(pd.DataFrame([{k: c[k] for k in ("purpose", "cached", "api_attempts", "tokens_in", "tokens_out")}
+                                    for c in turn["calls"]]))
 
 
 __all__ = ["abstention_card", "answer_view", "claim_row", "confidence_panel", "esc", "evidence_block", "plain",

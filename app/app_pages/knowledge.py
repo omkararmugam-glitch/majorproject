@@ -44,10 +44,8 @@ def render() -> None:
               ui.metric_tile("Newest source", str(int(docs["year"].max())) if docs["year"].notna().any() else fmt.MISSING,
                              "nothing later is known")])
     st.subheader("Documents by family", anchor=False)
-    st.dataframe(docs.sort_values(["family", "year"], ascending=[True, False]), hide_index=True, column_config={
-        "title": st.column_config.TextColumn(width="large"),
-        "year": st.column_config.NumberColumn(format="%d"), "tier": st.column_config.NumberColumn(format="%d"),
-        "chunks": st.column_config.NumberColumn(format="%d")})
+    ui.data_table(docs.sort_values(["family", "year"], ascending=[True, False]),
+                  formats={"year": lambda v: str(int(v)), "tier": lambda v: str(int(v)), "chunks": "count"}, wide=["title"])
     st.caption("Tier 1: primary technical reports and handbooks. Tier 2: conference papers and secondary sources.")
     ui.provenance_footer(corpus=artifacts.corpus_version(), source=f"data/knowledge_base/sources.csv, embeddings "
                          f"{c['embed']}")
@@ -57,7 +55,7 @@ def render() -> None:
     gaps = artifacts.read_md(artifacts.KB / "known_gaps.md")
     import re
     body = gaps.split("\n", 1)[1] if gaps else "No known-gaps list."
-    st.markdown(re.sub(r"(?m)^#{1,3} ", "##### ", body))           # the file's headings sit under this section
+    ui.markdown_with_tables(re.sub(r"(?m)^#{1,3} ", "##### ", body))           # the file's headings sit under this section
     ui.provenance_footer(source=f"data/knowledge_base/known_gaps.md (written {artifacts.written(artifacts.KB / 'known_gaps.md')})")
 
 
