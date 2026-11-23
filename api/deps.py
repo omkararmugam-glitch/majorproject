@@ -105,17 +105,32 @@ def load_all(verifier: bool = True) -> dict:
 
 
 # --------------------------------------------------------------------------- provenance
+RUN_COMMIT = "fe35867"                 # the Phase 7 run: every evaluated trace was produced by src/ at this commit
+ADDITIVE_SRC = ("src/site_estimate.py",)    # post-evaluation additions, imported by nothing in the pipeline
+
+
+def pipeline_changes() -> list[str]:
+    """src/ files modified, deleted or renamed since the run commit (working copy included). Must be empty."""
+    out = subprocess.run(["git", "diff", "--name-status", RUN_COMMIT, "--", "src"], cwd=PROJECT_ROOT,
+                         capture_output=True, text=True, timeout=10)
+    if out.returncode:
+        raise RuntimeError(out.stderr.strip())
+    lines = [ln.split("\t") for ln in out.stdout.splitlines() if ln.strip()]
+    untracked = subprocess.run(["git", "ls-files", "--others", "--exclude-standard", "--", "src"], cwd=PROJECT_ROOT,
+                               capture_output=True, text=True, timeout=10).stdout.split()
+    added = {p for s, *ps in lines if s == "A" for p in ps} | set(untracked)
+    return [f"{s} {' '.join(ps)}" for s, *ps in lines if s != "A"] + sorted(f"A {p}" for p in added - set(ADDITIVE_SRC))
+
+
 @lru_cache(maxsize=1)
 def src_version() -> str:
-    """Git tree id of src/ at HEAD (the frozen pipeline), marked if the working copy differs."""
+    """Which pipeline produced a response: the run commit's src/, or a warning that it has changed."""
     try:
-        tree = subprocess.run(["git", "rev-parse", "HEAD:./src"], cwd=PROJECT_ROOT, capture_output=True, text=True,
-                              timeout=10).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain", "--", "src"], cwd=PROJECT_ROOT, capture_output=True,
-                               text=True, timeout=10).stdout.strip()
-        return f"src-tree {tree[:12]}" + (" + uncommitted changes" if dirty else "") if tree else "unknown"
+        changed = pipeline_changes()
     except Exception:
         return "unknown"
+    return (f"src/ as at run commit {RUN_COMMIT}" if not changed
+            else f"src/ CHANGED since run commit {RUN_COMMIT}: {', '.join(changed)}")
 
 
 # --------------------------------------------------------------------------- budget
@@ -172,4 +187,9 @@ def held_out_while_grading(question: str) -> bool:
 # --------------------------------------------------------------------------- weather (overridable in tests)
 def weather_provider() -> Optional[object]:
     """None = the pipeline's own provider (Open-Meteo forecast, cached on disk)."""
+    return None
+
+
+def estimate_weather_provider() -> Optional[object]:
+    """None = src.site_estimate picks the forecast or ERA5 provider itself. Tests replace this function."""
     return None

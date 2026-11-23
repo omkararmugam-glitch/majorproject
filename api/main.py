@@ -23,7 +23,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException  # noqa
 
 from app.components import demo_guard  # noqa: E402
 from api import deps  # noqa: E402
-from api.routes import ask, predict, sites, system  # noqa: E402
+from api.routes import ask, estimate, predict, sites, system  # noqa: E402
 
 demo_guard.install()           # this process cannot write to artifacts/evaluation/ (the evaluated run)
 log = logging.getLogger("api")
@@ -51,9 +51,11 @@ app = FastAPI(
     openapi_tags=[{"name": "prediction", "description": "Part A models; OOD is a 200 with reasons"},
                   {"name": "agent", "description": "The full agent graph, returned whole"},
                   {"name": "sites", "description": "Site registry"},
+                  {"name": "site estimation", "description": "Plants with no data: physics estimate, unvalidated "
+                                                             "(post-evaluation extension; not an agent tool)"},
                   {"name": "system", "description": "Health, budget, limitations"}])
 
-for r in (predict.router, ask.router, sites.router, system.router):
+for r in (predict.router, ask.router, sites.router, estimate.router, system.router):
     app.include_router(r)
 
 

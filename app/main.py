@@ -35,6 +35,9 @@ PAGES = {
         st.Page("pages/3_Predict.py", title="Predict", icon=":material/bolt:"),
         st.Page("pages/4_Model_Performance.py", title="Model performance", icon=":material/leaderboard:"),
     ],
+    "Extension": [
+        st.Page("pages/7_Estimate_a_site.py", title="Estimate a site", icon=":material/travel_explore:"),
+    ],
 }
 page = st.navigation(PAGES, position="sidebar")
 

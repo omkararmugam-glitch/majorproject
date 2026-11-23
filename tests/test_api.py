@@ -10,7 +10,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parents[1]
-RUN_COMMIT_SRC_TREE = "3eaf74aee837c3da192814fb82242ef0b3ba661a"      # src/ at the Phase 7 run commit fe35867
 NIGHT_AND_DAY = "2026-11-24"
 
 
@@ -171,7 +170,7 @@ def test_ask_returns_the_whole_glass_box_from_one_response(client):
     assert a["confidence"]["components"] and a["confidence"]["weights_used"]
     assert j["routing"]["rationale"] and j["routing"]["route"]
     assert [s["node"] for s in j["trace"]][0] == "router" and all("latency_s" in s for s in j["trace"])
-    assert j["api_attempts"] == 0 and j["model_name"] and RUN_COMMIT_SRC_TREE[:12] in j["model_version"]
+    assert j["api_attempts"] == 0 and j["model_name"] and j["model_version"] == "src/ as at run commit fe35867"
 
 
 def test_abstention_is_a_200_with_its_code(client):
@@ -231,7 +230,11 @@ def test_held_out_question_is_closed_until_scored(client, monkeypatch):
 def _evaluation_state():
     """Names, sizes and mtimes only: the files themselves are never opened."""
     ev = ROOT / "artifacts" / "evaluation"
-    return {str(p.relative_to(ev)): (p.stat().st_size, p.stat().st_mtime_ns) for p in ev.rglob("*")} if ev.exists() else {}
+    if not ev.exists():
+        return {}
+    # files by size and mtime; directories by name only (Windows reports a directory's size inconsistently)
+    return {str(p.relative_to(ev)): (p.stat().st_size, p.stat().st_mtime_ns) if p.is_file() else "dir"
+            for p in ev.rglob("*")}
 
 
 def test_ask_writes_nothing_to_the_evaluation_folder(client):
@@ -258,9 +261,15 @@ def test_the_key_is_scrubbed_from_anything_returned_or_logged(monkeypatch):
     assert line.startswith('127.0.0.1:5 - "GET /x?key=') and "TESTONLY" not in line and line.endswith("200")
 
 
-def test_app_is_not_in_debug_and_src_is_byte_identical_to_the_run_commit():
+def test_app_is_not_in_debug_and_src_pipeline_files_are_byte_identical_to_the_run_commit():
+    from api import deps
     from api.main import app
     assert app.debug is False
-    tree = subprocess.run(["git", "rev-parse", "HEAD:./src"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "--", "src"], cwd=ROOT, capture_output=True, text=True).stdout
-    assert tree == RUN_COMMIT_SRC_TREE and not dirty.strip()
+    assert deps.pipeline_changes() == []                      # nothing modified, deleted, renamed or added unlisted
+    run_files = subprocess.run(["git", "ls-tree", "-r", "--name-only", "fe35867", "--", "src"], cwd=ROOT,
+                               capture_output=True, text=True).stdout.split()
+    assert len(run_files) > 40
+    for f in run_files:                                       # byte for byte, working copy against the run commit
+        blob = subprocess.run(["git", "show", f"fe35867:{f}"], cwd=ROOT, capture_output=True).stdout
+        crlf, lf = bytes([13, 10]), bytes([10])               # checkout line endings are not a content change
+        assert (ROOT / f).read_bytes().replace(crlf, lf) == blob.replace(crlf, lf), f

@@ -408,6 +408,25 @@ API; the two run side by side, so a stopped API cannot break the demo.
 - **Blind grading.** Held-out test questions get a 403 until the grading sheet is scored.
 - **Safety.** The process cannot write to `artifacts/evaluation/`, and the API key is never logged or returned.
 
+## Site estimation: plants with no data (post-evaluation extension)
+
+`src/site_estimate.py` answers "how much will our plant generate?" from a location and a capacity (or panel area),
+with no historical data. Dashboard: **Extension → Estimate a site**. API: `POST /estimate/site`.
+
+- **Chain.** It geocodes the place name with Open-Meteo; an ambiguous name returns candidates instead of a guess, and
+  "Pune, Maharashtra" narrows it. Weather comes from the Open-Meteo forecast (day or week) or a recent complete ERA5
+  year (the typical year). Power uses the existing Faiman and PVWatts components, times (1 − system losses), and
+  hourly power is summed into daily, monthly and annual kWh and specific yield.
+- **No 100 W/m² cut-off.** `predict_physics` keeps that rule, which comes from how the 2010 file was filtered. This
+  path runs over every hour of the day, bounded only physically.
+- **Assumptions beside the number.** Every default used (tilt, azimuth, efficiency, losses, temperature model,
+  albedo, clock, weather year) is listed with its value.
+- **Honest accuracy.** The estimate is unvalidated. `expected_accuracy` quotes the physics model's measured 8.08 W MAE
+  at the 2010 site with measured weather, and the 4.6× degradation seen with modelled irradiance. `caveats` say it is
+  for planning, not settlement.
+- **Not an agent tool.** The router's action space is part of the evaluated system. No pipeline file changed:
+  `tests/test_api.py` checks every `src/` file against the run commit `fe35867`.
+
 ## Running
 
 ```bash
