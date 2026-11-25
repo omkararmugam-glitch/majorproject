@@ -1,4 +1,4 @@
-"""SITES (workspace): the registry, each site's validity domain, adding a site, and forecasts for a site."""
+"""SITES: the registry, each site's validity domain and prediction log, adding a site, and forecasts for a site."""
 import pandas as pd
 import streamlit as st
 
@@ -53,15 +53,97 @@ def validity(sid: str) -> None:
         st.markdown("**Validity domain** (inputs the model has seen)")
         ui.data_table(pd.DataFrame([{"input": k, "unit": units.get(k, ""), "min": v["min"], "max": v["max"]}
                                     for k, v in dom.items()]), formats={"min": lambda v: f"{v:,.1f}", "max": lambda v: f"{v:,.1f}"})
-        st.caption("Below the irradiance minimum nothing is predicted. Outside the other ranges a value is shown with "
-                   "an unvalidated error.")
     with c2:
         st.markdown("**Expected error by irradiance regime** (validation MAE, W)")
         reg = meta.get("validation_mae_by_regime") or {}
         ui.data_table(pd.DataFrame([{"regime (W/m²)": k, "MAE (W)": v} for k, v in reg.items()]),
                       formats={"MAE (W)": "mae"})
-    ui.provenance_footer(site=sid, model=artifacts.model_version(sid),
-                         source=f"model sidecar artifacts/models/{sid}/conditional_env.json")
+
+
+LOG_ROWS = 200
+
+
+def _inputs_text(inputs: dict) -> str:
+    bits = []
+    if fmt.ok(inputs.get("irradiance")):
+        bits.append(f"Gt {fmt.irradiance(inputs['irradiance'])}")
+    if fmt.ok(inputs.get("module_temp")):
+        bits.append(f"module {fmt.temp(inputs['module_temp'])}")
+    if fmt.ok(inputs.get("ambient_temp")):
+        bits.append(f"air {fmt.temp(inputs['ambient_temp'])}")
+    if fmt.ok(inputs.get("wind_speed")):
+        bits.append(f"wind {fmt.wind(inputs['wind_speed'])}")
+    if inputs.get("horizon_minutes"):
+        bits.append(f"+{inputs['horizon_minutes']} min")
+    return ", ".join(bits) or fmt.MISSING
+
+
+def log_rows(df: pd.DataFrame) -> pd.DataFrame:
+    """The prediction log as display strings. A hard out-of-domain row is a rejection: no figure in any column."""
+    import json
+
+    from app.components import activity
+    from app.components.prediction_card import short_reasons
+    out = []
+    for r in df.to_dict("records"):
+        inputs = json.loads(r["inputs"] or "{}")
+        reasons = "|".join(json.loads(r["ood_reasons"] or "[]"))
+        hard = activity.is_hard(r["ood_reasons"])
+        has_value = fmt.ok(r["predicted_pmax"]) and not hard
+        res = activity.residual(r)
+        target = inputs.get("timestamp")
+        out.append({
+            "made": fmt.stamp(r["ts"]), "mode": str(r["mode"] or "").replace("_", " "),
+            "target time": fmt.stamp(target)[:16] if target else fmt.MISSING, "inputs": _inputs_text(inputs),
+            "predicted": fmt.power(r["predicted_pmax"]) if has_value else ("rejected" if hard else "no prediction"),
+            "interval": fmt.interval(r["interval_low"], r["interval_high"]) if has_value else fmt.MISSING,
+            "domain": ("rejected: " + short_reasons(reasons).replace(" (rejected)", "")) if hard else
+                      ("in domain" if r["in_domain"] else short_reasons(reasons)),
+            "actual": fmt.power(r["actual_pmax"]),
+            "residual (pred − actual)": f"{res:+.1f} W" if res is not None else fmt.MISSING,
+            "check": "actual below interval" if activity.materially_below(r) else "",
+        })
+    return pd.DataFrame(out)
+
+
+def prediction_log(sid: str) -> None:
+    from app.components import activity
+    total = activity.count_predictions(sid)
+    if not total:
+        ui.empty_state("No predictions logged for this site yet", f"Every prediction made for '{sid}' is kept here, "
+                       "rejections included.", "make a day-ahead forecast below, or a what-if on Models.")
+    else:
+        df = activity.predictions(sid, LOG_ROWS)
+        with_actual = df["actual_pmax"].notna()
+        below = sum(activity.materially_below(r) for r in df.to_dict("records"))
+        st.caption(f"{fmt.count(total)} predictions" + (f", newest {LOG_ROWS} shown" if total > LOG_ROWS else "")
+                   + f" · {fmt.count(int(with_actual.sum()))} with a measured actual"
+                   + (f" · {fmt.count(below)} with the actual below the interval" if below else ""))
+        ui.data_table(log_rows(df), wide=["inputs", "domain"], max_height=420)
+        ui.note("Residual = predicted − actual. The model learned healthy output (low-ratio rows were excluded from "
+                "training), so a large positive residual may indicate soiling or a fault. It is shown, not acted on.")
+    with st.expander("Attach measured power (CSV)"):
+        st.caption("Columns: a timestamp in site local time and measured power in W; an optional site column keeps "
+                   f"only rows for '{sid}'. Each prediction takes the measured value nearest its target time, within "
+                   f"{int(activity.ACTUAL_TOLERANCE.total_seconds() // 60)} minutes.")
+        up = st.file_uploader("Measured power", type=["csv"], key=f"actuals_{sid}", label_visibility="collapsed")
+        if up is not None and st.button("Attach to this site's predictions", key=f"attach_{sid}"):
+            try:
+                table = pd.read_csv(up)
+            except Exception as exc:  # noqa: BLE001
+                ui.notice(f"The file could not be read as CSV: {exc}", "refused", "refused", "Nothing attached")
+                return
+            got = activity.attach_actuals(table, sid, f"csv: {up.name}")
+            if got["error"]:
+                ui.notice(got["error"], "refused", "refused", "Nothing attached")
+            else:
+                st.session_state["actuals_result"] = (sid, got)
+                st.rerun()
+        last = st.session_state.get("actuals_result")
+        if last and last[0] == sid:
+            g = last[1]
+            ui.notice(f"{fmt.count(g['matched'])} prediction(s) matched from {fmt.count(g['rows'])} measured row(s).",
+                      "ok" if g["matched"] else "caution", "ok" if g["matched"] else "caution")
 
 
 def train(ds: dict) -> None:
@@ -106,19 +188,16 @@ def train(ds: dict) -> None:
                 st.rerun()
     last = st.session_state.get("last_training")
     if last:
-        ui.notice(f"Site {last['site_id']} is registered and selected in the sidebar. Predictions now state they use "
-                  "this site's model.", "ok", "ok")
+        ui.notice(f"Site {last['site_id']} is registered and selected.", "ok", "ok")
         ui.data_table(pd.DataFrame([{"model": k, "algorithm": v["selected"], "CV MAE (W)": v["cv_mae"],
                                      "test MAE (W)": v["test_mae"], "held-out days": v["n_test_days"]}
                                     for k, v in last["models"].items()]),
                       formats={"CV MAE (W)": "mae", "test MAE (W)": "mae", "held-out days": "count"})
-        st.caption("Test MAE is measured on this site's own held-out days. With little history it covers few days and "
-                   "only the seasons seen, so it is optimistic for the rest of the year.")
+        ui.note("Test MAE: this site's held-out days only, so optimistic for seasons not in the file.")
 
 
 def physics_spec() -> None:
     with st.form("physics_form"):
-        st.markdown("PVWatts needs only the plant's specification. No history is used.")
         h1, h2, h3 = st.columns(3)
         cap = h1.number_input("Rated capacity (W)", min_value=1.0, value=205.0, step=5.0, key="ph_cap")
         tilt = h2.number_input("Tilt (°)", 0.0, 90.0, float(CFG.ARRAY_TILT_DEG), 1.0, key="ph_tilt")
@@ -132,22 +211,21 @@ def physics_spec() -> None:
     spec = st.session_state.get(P.PHYSICS_KEY)
     if spec:
         ui.notice(f"Physics model configured: {fmt.num(spec['rated_capacity_w'], 'power', 'W')}, tilt "
-                  f"{spec['tilt']:.0f}°, azimuth {spec['azimuth']:.0f}°. Forecasts below use it for this location.",
-                  "ok", "ok")
+                  f"{spec['tilt']:.0f}°, azimuth {spec['azimuth']:.0f}°.", "ok", "ok")
         tools.physics(spec)
 
 
 def render() -> None:
     from src.registry import site_metadata
-    st.caption("For onboarding a site, not for daily use. Questions about a site go to Ask.")
     st.subheader("Registered sites", anchor=False)
     has_site = registry()
-    ui.provenance_footer(source="site registry, artifacts/models/<site>/site.json", computed=artifacts.now())
 
     sid = P.selected_site()
     if has_site:
         st.subheader(f"Validity domain: {sid}", anchor=False)
         validity(sid)
+        st.subheader(f"Prediction log: {sid}", anchor=False)
+        prediction_log(sid)
 
     st.subheader("Add a site", anchor=False)
     how = st.segmented_control("How", ["Train on uploaded data", "Physics model (specification only)",
@@ -166,14 +244,13 @@ def render() -> None:
     else:
         tools.estimate_site_view()
 
-    st.subheader(f"Forecast for a site", anchor=False)
+    st.subheader("Forecast for a site", anchor=False)
     physics = st.session_state.get(P.PHYSICS_KEY)
     spec = physics or site_metadata(sid)
-    st.caption(f"Defaults to {'the physics specification above' if physics else f'site {sid}'}. A location with no "
-               "registered model uses the physics model, with the capacity given, and says so.")
     which = st.segmented_control("Forecast", ["Day-ahead", "Day profile"], default="Day-ahead", required=True,
                                  key="site_forecast", label_visibility="collapsed")
     (tools.dayahead if which == "Day-ahead" else tools.day_profile)(spec, bool(physics))
+    ui.provenance_footer(site=sid, model=artifacts.model_version(sid), computed=artifacts.now())
 
 
 render()

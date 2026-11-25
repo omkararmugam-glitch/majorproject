@@ -90,7 +90,7 @@ def set_cached_only(on: bool) -> None:
 def cached_only_toggle(key: str) -> None:
     st.session_state[key] = cached_only_on()
     st.toggle("Cached answers only", key=key, on_change=lambda: set_cached_only(st.session_state[key]),
-              help="For blind grading: guarantees that no API call is made. Off by default.")
+              help="For blind grading: guarantees that no API call is made.")
 
 
 def blocker(q: dict) -> Optional[str]:
@@ -169,14 +169,23 @@ def failure_kind(error: str) -> str:
     return "unreachable"
 
 
-def status_rows() -> list[tuple[str, str]]:
-    """The LLM part of the sidebar status strip."""
-    q = quota()
-    mode = {"no_key": "no key: cached only", "quota": "budget used: cached only",
-            "cached_only": "cached answers only", None: "live"}[blocker(q)]
-    return [("LLM calls left", f"{q['left']} / {q['limit']}"), ("Ask mode", mode),
-            ("Resets", resets_at(q["day"]))]
+LOW_QUOTA = 0.20   # below this share of the daily budget, the sidebar shows when it resets
+
+
+def status_flags(q: dict) -> list[str]:
+    """The LLM lines of the sidebar status, each shown only when it is not the normal state."""
+    out = []
+    if not q["key"]:
+        out.append("No API key: cached answers only")
+    elif cached_only_on():
+        out.append("Cached only")
+    if q["left"] < LOW_QUOTA * q["limit"]:
+        out.append(f"Calls reset at {resets_at(q['day'])}")
+    last = turns()[-1] if turns() else None
+    if last and last["kind"] in ("failure", "llm_error"):
+        out.append("API error on the last question")
+    return out
 
 
 __all__ = ["P", "ask", "blocked_message", "blocker", "cached_only_on", "cached_only_toggle", "examples",
-           "failure_kind", "last_traced", "quota", "scored", "set_cached_only", "status_rows", "turns"]
+           "failure_kind", "last_traced", "quota", "scored", "set_cached_only", "status_flags", "turns"]

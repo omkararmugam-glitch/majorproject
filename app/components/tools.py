@@ -10,7 +10,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from app.components import fmt, ui
+from app.components import activity, fmt, ui
 from app.components import pipeline as P
 from app.components.prediction_card import prediction_card, short_reasons
 from app.theme import token
@@ -28,18 +28,22 @@ def _site_inputs(prefix: str, spec: dict) -> tuple[float, float, float, float, f
     return lat, lon, tilt, az, cap
 
 
+def _where(lat, lon, tilt, az, cap, physics_only) -> dict:
+    """The location and geometry a forecast was made for, kept with its prediction log row."""
+    return {"latitude": lat, "longitude": lon, "tilt": tilt, "azimuth": az, "rated_capacity_w": cap,
+            "physics_requested": bool(physics_only)}
+
+
 def _site_today() -> date:
     return (pd.Timestamp.now(tz="UTC") + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)).date()
 
 
-def tier2_caveat() -> None:
+def dayahead_note() -> None:
+    """On a day-ahead result only: its accuracy is unvalidated, and the best proxy is a lower bound."""
     from src.predict import timed_conditional_model
     t2 = P.model_metadata(timed_conditional_model()).get("tier2", {})
     mae = t2.get("reliability_by_input_regime", {}).get("global", {}).get("mae")
-    ui.notice("Day-ahead accuracy cannot be measured on the 2010 data. The closest measurable proxy, the 2010 model "
-              f"driven by ERA5 reanalysis weather (Tier 2), has a held-out MAE of {fmt.mae(mae)}, and that is a lower "
-              "bound: real forecasts are worse than reanalysis. Every error figure here is marked extrapolated.",
-              "caution", "caution", "Day-ahead is unvalidated")
+    ui.note(f"Day-ahead unvalidated: the reanalysis-driven MAE of {fmt.mae(mae)} is a lower bound on its error.")
 
 
 @st.cache_data(ttl=900, show_spinner="Fetching forecast weather and predicting", max_entries=64)
@@ -56,7 +60,6 @@ def _profile(date_iso: str, lat: float, lon: float, tilt: float, az: float, cap:
 
 
 def dayahead(spec: dict, physics_only: bool) -> None:
-    tier2_caveat()
     today = _site_today()
     with st.form("dayahead"):
         c1, c2 = st.columns(2)
@@ -68,6 +71,8 @@ def dayahead(spec: dict, physics_only: bool) -> None:
     if go:
         st.session_state["da_result"] = _dayahead(datetime.combine(d, tt).isoformat(), lat, lon, tilt, az, cap,
                                                   physics_only)
+        activity.record_prediction(st.session_state["da_result"], site_id=P.selected_site(),
+                                   extra_inputs=_where(lat, lon, tilt, az, cap, physics_only))
     res = st.session_state.get("da_result")
     if res is not None:
         if fmt.ok(res.inputs.gt):
@@ -76,10 +81,10 @@ def dayahead(spec: dict, physics_only: bool) -> None:
                       ui.metric_tile("Air temperature", fmt.temp(res.inputs.tamb)),
                       ui.metric_tile("Wind", fmt.wind(res.inputs.ws))])
         prediction_card(res, title=f"Day-ahead for {res.inputs.timestamp:%Y-%m-%d %H:%M} site time")
+        dayahead_note()
 
 
 def day_profile(spec: dict, physics_only: bool) -> None:
-    tier2_caveat()
     today = _site_today()
     with st.form("profile"):
         d = st.date_input("Date (site local)", today + timedelta(days=1), min_value=today,
@@ -89,6 +94,9 @@ def day_profile(spec: dict, physics_only: bool) -> None:
         go = st.form_submit_button("Predict the day", type="primary")
     if go:
         st.session_state["pr_result"] = _profile(pd.Timestamp(d).isoformat(), lat, lon, tilt, az, cap, physics_only)
+        prof_, attrs_, _ = st.session_state["pr_result"]
+        activity.record_profile(prof_, attrs_, site_id=P.selected_site(),
+                                extra_inputs=_where(lat, lon, tilt, az, cap, physics_only))
     if "pr_result" not in st.session_state:
         return
     prof, attrs, energy_text = st.session_state["pr_result"]
@@ -97,7 +105,8 @@ def day_profile(spec: dict, physics_only: bool) -> None:
                        glyph="offline")
         return
     # the energy figure ALWAYS travels with its exclusion statement (src.predict.format_energy)
-    ui.notice(energy_text, "notice", "info", "Daily energy, with what it excludes")
+    st.markdown(energy_text)
+    dayahead_note()
     plot = prof.assign(time=pd.to_datetime(prof[CFG.TIME_COL]))
     base = alt.Chart(plot).encode(x=alt.X("time:T", title="Site time (hour midpoint)"))
     st.altair_chart(alt.layer(
@@ -107,8 +116,6 @@ def day_profile(spec: dict, physics_only: bool) -> None:
             y="predicted_pmax:Q", tooltip=[alt.Tooltip("time:T", format="%H:%M"),
                                            alt.Tooltip("predicted_pmax:Q", format=".1f", title="Pmax (W)")]),
     ).properties(height=300))
-    st.caption("Band: the Tier 2-based interval (a lower bound on real width). Gaps are hours below 100 W/m²: no "
-               "prediction, and not counted in the energy total.")
     ui.data_table(pd.DataFrame({
         "time": pd.to_datetime(prof[CFG.TIME_COL]).dt.strftime("%H:%M"),
         "irradiance POA (W/m²)": prof["irradiance"], "air (°C)": prof["ambient_temp"], "wind (m/s)": prof["wind_speed"],
@@ -117,13 +124,10 @@ def day_profile(spec: dict, physics_only: bool) -> None:
         "counted in energy": prof["counted_in_energy"].map({True: "yes", False: "no"})}),
         formats={"irradiance POA (W/m²)": "irradiance", "air (°C)": "temp", "wind (m/s)": "wind", "Pmax (W)": "power",
                  "expected error (W)": "mae"})
-    st.caption("A dash for Pmax is an hour with no prediction (below the validity floor), not zero output.")
 
 
 def physics(spec: dict) -> None:
     from src.physics_model import predict_physics
-    st.caption("PVWatts from the plant's specification alone, no history. On the 2010 module it is measurably worse "
-               "than the trained model (see Models); it is what a new plant can use on day one.")
     with st.form("physics"):
         kind = st.segmented_control("Irradiance input", ["poa", "ghi"], default="poa", required=True, key="px_kind",
                                     format_func={"poa": "Plane of array (Gt)", "ghi": "Horizontal (GHI)"}.get)
@@ -141,6 +145,8 @@ def physics(spec: dict) -> None:
     if go:
         st.session_state["px_result"] = predict_physics(g, ta, ws, datetime.combine(d, tt), lat, lon, tilt, az, cap,
                                                         gamma, irradiance_is_poa=(kind == "poa"))
+        activity.record_prediction(st.session_state["px_result"], site_id=P.selected_site(),
+                                   extra_inputs=_where(lat, lon, tilt, az, cap, True) | {"irradiance_input": kind})
     if "px_result" in st.session_state:
         prediction_card(st.session_state["px_result"])
 
@@ -169,11 +175,11 @@ def what_if(sid: str, is_default: bool) -> None:
         d = t1.date_input("Date", datetime(2010, 6, 15).date(), key="cond_date")
         tt = t2.time_input("Time (site local)", time(12, 0), step=600, key="cond_time")
         go = st.form_submit_button("Predict", type="primary")
-    st.caption("Try irradiance 50 (hard: below the validity floor, no number), 1300 (soft: above the training range) "
-               "or 1550 (hard: physically implausible).")
+    st.caption("Try 50, 1300 or 1550 W/m².")
     if go:
         st.session_state["cond_result"] = predict_conditional(gt, tm, ta, ws, datetime.combine(d, tt) if use_ts else None,
                                                               site_id=None if is_default else sid)
+        activity.record_prediction(st.session_state["cond_result"], site_id=sid)
     if "cond_result" in st.session_state:
         prediction_card(st.session_state["cond_result"])
 
@@ -206,10 +212,15 @@ def short_horizon(ds: dict) -> None:
         return
     hit = df.loc[t_col == target, CFG.TARGET]
     actual = float(hit.iloc[0]) if len(hit) and pd.notna(hit.iloc[0]) else None
+    logged = (P.selected_site(), ds.get("name"), str(origin), h)
+    if st.session_state.get("fc_logged") != logged:          # once per origin and horizon, not on every rerun
+        st.session_state["fc_logged"] = logged
+        activity.record_prediction(res, site_id=P.selected_site(), extra_inputs={"timestamp": str(target),
+                                   "origin": str(origin), "dataset": ds.get("name")},
+                                   actual=actual, actual_source="dataset (measured)" if actual is not None else None)
     prediction_card(res, actual=actual, actual_label=f"Measured Pmax at t+{h}")
     if actual is None:
-        st.caption(f"No measured Pmax exists at {target:%H:%M} (no sample, or an instrument outage), so there is "
-                   "nothing to compare against.")
+        st.caption(f"No measured Pmax at {target:%H:%M}.")
     win = rows.loc[(rows[CFG.TIME_COL] >= origin - pd.Timedelta(minutes=90)) & (rows[CFG.TIME_COL] <= target)]
     hist = win.loc[win[CFG.TIME_COL] <= origin, [CFG.TIME_COL, CFG.TARGET]].assign(series="measured history")
     pts = ([{CFG.TIME_COL: target, CFG.TARGET: res.predicted_pmax, "series": "prediction"}] if fmt.ok(res.predicted_pmax)
@@ -227,12 +238,12 @@ def short_horizon(ds: dict) -> None:
             x=f"{CFG.TIME_COL}:T", y=f"{CFG.TARGET}:Q", color=alt.Color("series:N", scale=scale, title=None),
             shape="series:N", tooltip=["series", alt.Tooltip(f"{CFG.TARGET}:Q", format=".1f")]))
     st.altair_chart(alt.layer(*layers).properties(height=280))
-    st.caption("Shaded: the 50-minute lag window the forecaster reads. Gt at the target time is never used.")
 
 
 # --------------------------------------------------------------------------- estimate a site with no data
 EST_RESULT, EST_PLACE, EST_LABEL = "site_estimate_result", "site_estimate_place", "site_estimate_label"
 PERIODS = {"Typical year (annual estimate)": "year", "Tomorrow (forecast)": "day", "Next 7 days (forecast)": "week"}
+GENERIC_CAVEATS = ("This is a physics-based estimate", "No measurement from this plant was used")
 
 
 def _location_value(text: str):
@@ -323,17 +334,17 @@ def estimate_site_view() -> None:
         h["timestamp"] = pd.to_datetime(h["timestamp"])
         if e.period["kind"] == "year":
             h = h[h["timestamp"].dt.month == 6]
-            st.caption("Hourly profile, June of the typical year:")
+            st.caption("June of the typical year")
         st.altair_chart(alt.Chart(h).mark_line(strokeWidth=2, color=token("accent")).encode(
             x=alt.X("timestamp:T", title="Local standard time"), y=alt.Y("power_w:Q", title="Power (W)"),
             tooltip=[alt.Tooltip("timestamp:T", format="%d %b %H:%M"), alt.Tooltip("power_w:Q", format=",.1f")]
         ).properties(height=220))
     with right:
-        st.markdown("**Assumptions behind these numbers**")
+        st.markdown("**Assumptions**")
         ui.data_table(pd.DataFrame(e.assumptions)[["name", "value", "unit", "source", "why"]].astype(str))
-        st.markdown("**What this estimate is, and is not**")
-        for c in e.caveats:
-            st.markdown(f"- {c}")
         st.markdown(f"**Expected accuracy.** {e.expected_accuracy}")
-    ui.provenance_footer(model=f"{e.method} (pvlib)", source=f"weather {e.weather_source}, "
-                         f"{e.period['start'][:10]} to {e.period['end'][:10]}", computed=fmt.stamp(datetime.now()))
+        # the generic "suitable for planning" / "nothing checked here" lines restate the accuracy statement above
+        for c in e.caveats:
+            if not c.startswith(GENERIC_CAVEATS):
+                st.markdown(f"- {c}")
+    ui.note(f"{e.method} (pvlib) · weather {e.weather_source}, {e.period['start'][:10]} to {e.period['end'][:10]}")

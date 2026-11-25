@@ -1,4 +1,4 @@
-"""The rebuilt dashboard: three zones, theme tokens, component contracts, the designed states.
+"""The dashboard: six flat pages, theme tokens, component contracts, the designed states.
 Driven headless on cached questions; an API client is forbidden throughout, and Ask runs cached-only."""
 import json
 import re
@@ -11,7 +11,7 @@ from streamlit.testing.v1 import AppTest
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "app"
 MAIN = str(APP / "main.py")
-PAGES = ("ask", "sites", "data", "models", "knowledge", "evaluation", "limitations", "runlog", "states")
+PAGES = ("ask", "sites", "data", "models", "knowledge", "evaluation", "states")
 
 
 @pytest.fixture(autouse=True)
@@ -27,6 +27,7 @@ def offline(monkeypatch, tmp_path):
                                              "enough": True})
     (tmp_path / "evaluation").mkdir()
     monkeypatch.setattr(A, "EVALUATION", tmp_path / "evaluation")
+    monkeypatch.setenv("SOLAR_ACTIVITY_DB", str(tmp_path / "activity.db"))     # never the real history
 
 
 def _question(qid):
@@ -66,9 +67,11 @@ def _ask(question):
 
 
 # --------------------------------------------------------------------------- structure
-def test_three_zones_ask_lands_and_there_is_no_trace_page():
+def test_six_flat_pages_ask_lands_and_there_is_no_trace_page():
     src = (APP / "main.py").read_text(encoding="utf-8")
-    assert '"Ask": [' in src and '"Workspace": [' in src and '"Assurance": [' in src
+    assert "PAGES = [" in src and '"Workspace"' not in src and '"Assurance"' not in src
+    visible = [p.stem for p in (APP / "app_pages").glob("*.py") if p.stem != "states"]
+    assert sorted(visible) == sorted(["ask", "sites", "data", "models", "knowledge", "evaluation"])
     assert not (APP / "pages").exists()                      # the pages/ convention is gone
     assert not any("trace" in p.stem for p in (APP / "app_pages").glob("*.py"))
     at = AppTest.from_file(MAIN, default_timeout=240).run()
@@ -76,13 +79,15 @@ def test_three_zones_ask_lands_and_there_is_no_trace_page():
 
 
 @pytest.mark.parametrize("page", PAGES)
-def test_every_page_renders_with_the_status_strip_once_and_the_limitations_footer(page):
+def test_every_page_renders_with_a_one_line_status_and_no_limitations_footer(page):
     at = _open(page)
     sidebar = _bodies(at.sidebar.get("html"))
-    assert sidebar.count('class="strip"') == 1 and "LLM calls left" in sidebar
+    assert sidebar.count('class="strip"') == 1 and "12 docs" in sidebar and "300 calls" in sidebar
+    assert 'class="flag"' not in sidebar or "No API key" in sidebar          # the fixture has no key
+    assert "Calls reset" not in sidebar and "Dataset" not in sidebar         # 300/450 is above the low mark
     assert 'class="strip"' not in _bodies(at.main.get("html"))
-    assert "Limits:" in _html(at)
-    assert any("limitations" in str(n.proto) for n in at.get("page_link"))
+    assert "Limits:" not in _html(at)
+    assert not any("limitations" in str(n.proto) for n in at.get("page_link"))
 
 
 def test_no_hex_colour_in_any_page_or_component_and_no_emoji_or_material_icons():
@@ -151,7 +156,7 @@ def test_hard_out_of_domain_shows_no_number_none_or_nan():
 
 
 @pytest.mark.parametrize("state,marker,has_number", [("in_domain", "In domain", True),
-                                                     ("soft", "expected_mae_extrapolated = true", True),
+                                                     ("soft", "extrapolated", True),
                                                      ("hard", "Rejected: no prediction", False)])
 def test_prediction_card_three_states(state, marker, has_number):
     def script(state):
@@ -290,18 +295,20 @@ def test_evaluation_is_sealed_until_scored_then_only_reads():
         artifacts.EVALUATION = real
 
 
-def test_limitations_page_is_the_api_list():
+def test_evaluation_ends_with_the_api_limitations_list_and_the_run_provenance():
     from api.routes.system import limitations
-    at = _open("limitations")
+    at = _open("evaluation")
     text = _shown(at)
     assert all(item["statement"][:40] in text for item in limitations()["limitations"])
+    assert all(k in text for k in ("Commit", "Run date", "Model version", "Corpus version"))
 
 
-def test_run_log_shows_no_per_system_figures():
-    at = _open("runlog")
-    calls = next(n.proto.body for n in at.get("html") if "api_attempts" in n.proto.body)   # the cost table
-    assert "Phase 7 test run" in calls
-    assert not any(s in calls for s in ("llm", "rag", "proposed", "reranking", "claim type", "dense", "confidence"))
+def test_each_constraint_appears_once_where_it_applies():
+    at = _open("sites")
+    assert "Day-ahead is unvalidated" not in _shown(at)                     # no banner before a result
+    for page in ("ask", "sites", "data", "models", "knowledge"):
+        text = _shown(_open(page))
+        assert "What these results can and cannot show" not in text and "Limits:" not in text
 
 
 def test_all_nine_states_are_reachable_on_the_previews_page():

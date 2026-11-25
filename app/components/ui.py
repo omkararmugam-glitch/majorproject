@@ -76,8 +76,7 @@ def provenance_md(kind: Optional[str]) -> str:
 
 
 def legend() -> None:
-    st.html('<div class="ui-row">' + "".join(provenance_badge(k) for k in (*PROV, None))
-            + '<span class="chip">every sentence carries the badge of the evidence behind it</span></div>')
+    st.html('<div class="ui-row">' + "".join(provenance_badge(k) for k in (*PROV, None)) + "</div>")
 
 
 # --------------------------------------------------------------------------- tiles
@@ -147,18 +146,15 @@ def provenance_footer(*, site: Optional[str] = None, model: Optional[str] = None
             + "</div>")
 
 
-def limitations_bar() -> None:
-    """Persistent, on every page: the main bounds in one line, linking to the canonical list."""
-    from app.components.artifacts import headline_limits
-    with st.container(horizontal=True, vertical_alignment="center", key="limits_bar"):
-        st.html(f'<div class="limits">{icon("info")} Limits: {e(" · ".join(headline_limits()))}</div>')
-        st.page_link("app_pages/limitations.py", label="All limitations")
+def status_line(main: str, flags: Iterable[str] = ()) -> None:
+    """The ONE status surface (sidebar), under the site selector: one line, plus a line per abnormal state."""
+    st.html('<div class="strip">' + f'<div class="v">{e(main)}</div>'
+            + "".join(f'<div class="flag">{e(f)}</div>' for f in flags) + "</div>")
 
 
-def status_strip(rows: list[tuple[str, str]]) -> None:
-    """The ONE status surface (sidebar): key and value per row."""
-    st.html('<div class="strip">' + "".join(f'<div><span class="k">{e(k)}</span><span class="v">{e(v)}</span></div>'
-                                             for k, v in rows) + "</div>")
+def note(text: str) -> None:
+    """A caveat attached to the figure just above it: one short muted line."""
+    st.html(f'<div class="note">{e(text)}</div>')
 
 
 # --------------------------------------------------------------------------- tables

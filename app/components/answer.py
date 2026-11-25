@@ -20,6 +20,8 @@ from app.components import fmt, ui
 from app.components.prediction_card import OOD_PLAIN, _reason, prediction_card, state_of
 from app.theme import token
 
+RECENT = re.compile(r"\b(latest|newest|recent(ly)?|current(ly)?|today|nowadays|this year)\b", re.IGNORECASE)
+RECENT_YEAR = re.compile(r"\b(20\d\d)\b")
 VERDICT_WORD = {"SUPPORTED": "supported", "UNSUPPORTED": "not supported", "CONTRADICTED": "contradicted",
                 "EXEMPT": "nothing to verify"}
 ABSTENTION_TITLE = {
@@ -95,8 +97,7 @@ def attribution(raw: dict) -> None:
     st.markdown(f"**Shapley attribution**, relative to an average prediction of {fmt.power(a['base_value'])}")
     ui.data_table(pd.DataFrame([{"input group": k, "contribution (W)": v} for k, v in a["attributions"].items()]),
                   formats={"contribution (W)": lambda v: f"{v:+.1f}"})
-    st.caption("Module and air temperature are correlated, so only their combined effect is computed. "
-               "Attributions describe the model; they are not physical causes.")
+    ui.note("Temperatures are attributed jointly; attributions describe the model, not physical causes.")
 
 
 # --------------------------------------------------------------------------- claims
@@ -175,12 +176,20 @@ def confidence_panel(conf: dict) -> None:
                  "weight": weights.get(k), "basis": c.get("detail", "")} for k, c in conf["components"].items()]
         ui.data_table(pd.DataFrame(rows), formats={"value": "score", "weight": "ratio"}, bars={"value": (0, 1)},
                       wide=["basis"])
-        st.caption("Computed from measured signals; the LLM is never asked how confident it is. Components that do "
-                   "not apply have no value and no weight.")
 
 
 # --------------------------------------------------------------------------- abstention
-def abstention_card(answer: dict) -> None:
+def horizon_note(question: str) -> str:
+    """The corpus publication horizon, on an insufficient-evidence abstention about something it may postdate."""
+    from app.components.artifacts import limit
+    newest = limit("corpus_publication_horizon").get("newest_source_year")
+    years = [int(y) for y in RECENT_YEAR.findall(question or "")]
+    if newest and (RECENT.search(question or "") or any(y > newest for y in years)):
+        return f"The documents run to {newest}; nothing later is known."
+    return ""
+
+
+def abstention_card(answer: dict, question: str = "") -> None:
     """Reason code, explanation, partial evidence and what would be needed. Slate: a refusal is a result."""
     code = answer.get("abstain_code") or ""
     a = answer.get("abstention") or {}
@@ -202,6 +211,8 @@ def abstention_card(answer: dict) -> None:
             st.html(f'<div class="meta">Best passage relevance <span class="num">{fmt.prob(gate["max_rerank_prob"])}'
                     f'</span>, below the threshold <span class="num">{fmt.prob(CFG.A2_MIN_RERANK_PROB)}</span>: '
                     "retrieval found nothing relevant enough to answer from.</div>")
+        if code == "A2_INSUFFICIENT_EVIDENCE" and horizon_note(question):
+            ui.note(horizon_note(question))
         if a.get("needed"):
             st.markdown(f"**What would be needed:** {esc(a['needed'])}")
         shown = {i for s in sentences for i in (s.get("evidence_ids") or [])}
@@ -215,7 +226,7 @@ def abstention_card(answer: dict) -> None:
 
 
 # --------------------------------------------------------------------------- one turn
-def answer_view(out: dict) -> None:
+def answer_view(out: dict, question: str = "") -> None:
     a = out["answer"]
     caps = out["routing"].get("capabilities") or []
     st.html(f'<div class="meta">The router chose to <b>{ui.e(" + ".join(CAPABILITY[c] for c in caps) or "use no tool")}'
@@ -230,16 +241,14 @@ def answer_view(out: dict) -> None:
         if any(e["type"] == "model" and state_of(e["raw"]) not in ("hard", "unavailable") for e in a["evidence"]):
             st.caption("The predicted value above is the tool's raw output. The system abstained, so it is not given "
                        "as an answer.")
-        abstention_card(a)
+        abstention_card(a, question)
     else:
         if a.get("partial"):
             ui.notice(a.get("missing") or "", "caution", "caution", "Partial answer: part of the question is not covered")
         for s in a["final_sentences"]:
             sentence_view(s, a)
 
-    if a.get("abstain_code") == "A5_OUT_OF_SCOPE":
-        st.caption("No confidence score: the question was declined before any evidence was used.")
-    else:
+    if a.get("abstain_code") != "A5_OUT_OF_SCOPE":
         confidence_panel(a.get("confidence") or {})
 
 
@@ -287,14 +296,11 @@ def trace_drawer(turn: dict, api_attempts: int) -> None:
         ui.notice(f"Grounding refused an argument: {err}", "caution", "caution")
     st.markdown("**Path through the graph**")
     st.graphviz_chart(_graph(trace))
-    st.caption("Filled: executed. Labelled 'passed through': reached without work. Dashed edges are the only two "
-               "decisions, the router and the decision node.")
-    steps = pd.DataFrame([{"step": i, "node": t["node"], "latency (s)": t["latency_s"],
+    steps = pd.DataFrame([{"step": i, "node": t["node"], "latency (s, free tier)": t["latency_s"],
                            "what happened": ", ".join(f"{k}={v}" for k, v in t.items()
                                                       if k not in ("node", "latency_s") and v not in (None, [], ""))}
                           for i, t in enumerate(trace, 1)])
-    ui.data_table(steps, formats={"latency (s)": "seconds", "step": "count"}, wide=["what happened"])
-    st.caption("Free-tier latency. A cached LLM call takes about 0 s, so this is not a production timing.")
+    ui.data_table(steps, formats={"latency (s, free tier)": "seconds", "step": "count"}, wide=["what happened"])
     st.markdown(f"**Evidence gathered ({len(answer['evidence'])})**")
     for ev in answer["evidence"]:
         with st.expander(f"{ui.provenance_md(ev['type'])} {esc(ev['evidence_id'])} {esc(ev['source_ref'])}"):
