@@ -200,3 +200,61 @@ after, Track E acceptance, Track F claim scoring). 7. Track F integration, A7, c
 
 No neural architecture, no physics-informed loss, no second site or dataset, no feature search beyond section 6,
 no per-hour or per-season w, no tuning on the test stratification, and no re-run of a disappointing configuration.
+
+---
+
+# Addendum (closeout): pre-registered 2026-11-26, before the α sweep, the accepted-set measurement or the learning-curve A7 run
+
+## C0. Where these analyses run, and why not on the evaluation period
+
+The single run at `c428e0c` stored **aggregates only** (`final_test.json`: claim counts and coverage tables), not per-row
+predictions, residuals, ESS or A7 decisions. An α sweep "against the stored claims", or accepted-set coverage "from the
+stored A7 decisions", on the reused evaluation period would need its predictions recomputed: a new read. It is not
+done. Choosing a shipped α on the evaluation period would also be selection on it. Items C1–C3 therefore run on the
+**dev calibration surface** (section 5: each inner fold calibrated on the other folds' out-of-fold residuals) and on
+**dev-only learning-curve blocks**. Zero evaluation-period rows are read.
+
+## C1. α sweep (closeout item 4)
+
+- Grid, fixed: α ∈ {0.30, 0.20, 0.10, 0.05, 0.01}. No additions.
+- Models, each reported separately: PV performance model; PV power forecast h = 10, 30, 60 min (the selected models).
+- Interval at each α: the model's selected context-aware scheme and parameter (`selection.json`, fixed), recomputed at
+  that α. A7 at each α: RBF ESS (selected RBF bandwidth) < (1 − α)/α, or an infinite interval (D1).
+- Claims, one set per validated dev row: TRUE = realised Pmax rounded to 0.1 W; FALSE = realised ± 0.10·P_rated and
+  ± 0.25·P_rated (P_rated = 205 W), sign alternating by row order.
+- Metric pair: true-claim NOT_REFUTED rate against false-claim NOT_REFUTED rate, each over all claims of its class (an
+  A7 claim is not NOT_REFUTED). Also per cell: A7 rate, mean finite half-width, n claims, and, for accepted false
+  claims, the mean |claim − realised| and the mean |claim − prediction|.
+- **Shipped-α rule:** the verifier α ships on the only path that has calibration residuals, the timed what-if path
+  (PV performance model). Shipped α = the **smallest** α in the grid whose false (± 0.10·P_rated) NOT_REFUTED rate
+  for the PV performance model on the dev surface is **≤ 0.10**. If none qualifies, α = 0.30. Whatever it returns is
+  shipped. For each forecaster the α the same rule would return is reported, not shipped (the forecast tool has no
+  interval verifier, D3). Untimed queries keep α = 0.10, because no residuals exist to recompute their split interval.
+  Every verdict records its level.
+
+## C2. Accepted-set coverage (closeout item 5), at α = 0.10
+
+- Gate: the covariate-measurability audit of A7, including D1 (closeout item 5a), done before any measurement.
+- Sets: (a) the dev calibration surface of each model; (b) the learning-curve blocks of C3.
+- Reported: PICP on the A7-accepted set against 0.90, the gap as a signed number, and stratification by hour and by
+  clear-sky-index bin (the section 5 floor: cells < 100 points reported as insufficient). Also the abstained set's size
+  and how it differs (mean hour, CSI, prediction, month, against the accepted set).
+- Comparator: width-based abstention at a matched count. In the same set, abstain on the m widest intervals (ties by
+  row order), m = the number A7 abstained on. Same report.
+
+## C3. A7 by learning-curve volume (closeout item 6), dev only
+
+- Model and blocks as Part A's learning curve (`src/learning_curve.py`): gradient boosting with the persisted
+  `conditional_env_time` hyperparameters; contiguous dev-day blocks of {7, 14, 30, 61, 91, 182} days from the starts
+  {1 Jan, 1 Apr, 1 Jul, 1 Oct}. The 365-day block is omitted: it covers every dev day and leaves no query.
+- Calibration: out-of-fold residuals inside the block (day-blocked K-fold within the block, K = min(5, days with
+  data)). Point model for queries: fitted on the whole block. Queries: every dev row outside the block. No evaluation
+  row is read.
+- Context and rule: section 7 context, standardised on the block's calibration contexts; interval = KNN with
+  k = min(200, n_calibration); A7 = RBF (h = 0.5, the performance model's selected A7 bandwidth) ESS < 9, or an
+  infinite interval; α = 0.10.
+- Reported per volume (mean and range over starts): A7 firing rate, the ESS distribution (quartiles) against 9, and
+  accepted-set coverage per C2, with the width comparator.
+- **A7 crossover:** the smallest volume whose mean A7 firing rate is below 5 %. It is compared with Part A's accuracy
+  crossover (`learning_curve.json`, `crossover_mean_days`; measured on the evaluation period in Part A, an existing
+  artifact). The two are reported as measured on their own surfaces, never merged.
