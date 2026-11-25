@@ -114,15 +114,9 @@ def limitations() -> list[dict]:
     return served()["limitations"]
 
 
-def headline_limits() -> list[str]:
-    by = {x["id"]: x for x in limitations()}
-    dom = by.get("irradiance_domain", {})
-    out = [f"predictions only at ≥ {fmt.num(dom.get('min_w_m2'), 'irradiance')} W/m²" if dom else ""]
-    out += ["one validated site", "day-ahead unvalidated"]
-    c = by.get("corpus_publication_horizon", {})
-    if c.get("newest_source_year"):
-        out.append(f"documents up to {c['newest_source_year']}")
-    return [x for x in out if x]
+def limit(lid: str) -> dict:
+    """One item of the canonical list, so a constraint shown in context reads the same values as the list."""
+    return next((x for x in limitations() if x["id"] == lid), {})
 
 
 # --------------------------------------------------------------------------- knowledge base

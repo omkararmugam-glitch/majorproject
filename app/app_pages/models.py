@@ -1,4 +1,4 @@
-"""MODELS (workspace), per site: comparison table, the three baselines, stratified metrics, interval coverage, and
+"""MODELS, per site: comparison table, the three baselines, stratified metrics, interval coverage, and
 the models checked against measured data. Read from the artifacts the pipeline wrote; nothing is recomputed."""
 import pandas as pd
 import streamlit as st
@@ -53,9 +53,6 @@ def models_in_use(sid: str, is_default: bool) -> None:
     ui.data_table(pd.DataFrame(rows), formats={"CV MAE (W)": "mae", "test MAE (W)": "mae", "test R²": "ratio",
                                                "90 % interval coverage": "ratio",
                                                "interval width (W)": "power"})
-    st.caption("Interval coverage: the share of held-out points inside the 90 % interval (target 0.900); width: its mean width.")
-    ui.provenance_footer(site=sid, model=artifacts.model_version(sid),
-                         source=f"model sidecars, artifacts/models/{sid}/*.json")
 
 
 def reports() -> None:
@@ -82,8 +79,6 @@ def reports() -> None:
     elif view == "Baselines":
         base = next((v for k, v in cmp_s.items() if k.startswith("Baselines at a glance")), "")
         phys = next((v for k, v in cmp_s.items() if k.startswith("Physics baseline")), "")
-        st.markdown("The three simple baselines (persistence, clear-sky-index persistence, climatology) and the "
-                    "physics model, beside the fitted models.")
         if base:
             ui.markdown_with_tables(base)
         if phys:
@@ -99,8 +94,8 @@ def reports() -> None:
         body = sub(cmp_s[sel], "Stratified test MAE")
         if body:
             intro, _, table = body.partition("\n|")
-            st.caption(intro.strip())
             ui.markdown_with_tables(filter_table("|" + table, group))
+            ui.note(intro.strip().replace("`", ""))                   # defines the strata (ramp threshold, 'unknown')
         else:
             ui.empty_state("No stratified table", "This task has no stratified table in the report.",
                            "choose another task.")
@@ -110,8 +105,6 @@ def reports() -> None:
             if iv:
                 st.markdown(f"**{k}**: {iv[0]}")
                 ui.markdown_with_tables(iv[1])
-    ui.provenance_footer(site=CFG.DEFAULT_SITE_ID, source=f"{artifacts.rel(CFG.MODEL_COMPARISON_MD)} "
-                         f"(written {artifacts.written(CFG.MODEL_COMPARISON_MD)})")
 
 
 def check(sid: str, is_default: bool) -> None:
@@ -132,17 +125,17 @@ def check(sid: str, is_default: bool) -> None:
 def render() -> None:
     sid = P.selected_site()
     is_default = sid == CFG.DEFAULT_SITE_ID
-    st.caption(f"Site {sid}. Everything here is read from what the pipeline wrote; nothing is recomputed.")
     st.subheader("Models in use", anchor=False)
     models_in_use(sid, is_default)
     st.subheader("Reports", anchor=False)
     if is_default:
         reports()
     else:
-        ui.notice(f"Comparison, baseline and stratified reports are written for the 2010 site only. Site {sid}'s "
-                  "own test figures are in the table above.", "notice", "info")
+        ui.notice(f"Reports are written for {CFG.DEFAULT_SITE_ID} only.", "notice", "info")
     st.subheader("Check the models", anchor=False)
     check(sid, is_default)
+    ui.provenance_footer(site=sid, model=artifacts.model_version(sid),
+                         computed=artifacts.written(CFG.MODEL_COMPARISON_MD) if is_default else None)
 
 
 render()

@@ -1,13 +1,91 @@
-"""ASK: one conversational surface. Forecasts, explanations, dataset and knowledge questions all enter here; the
-router decides what runs. Answer, then evidence beneath each sentence, then the trace drawer on the answer."""
+"""ASK (landing page): one conversational surface. Forecasts, explanations, dataset and knowledge questions all
+enter here; the router decides what runs. Answer, then evidence beneath each sentence, then the trace drawer.
+
+The sidebar holds the question history (app.components.activity): selecting a past question reopens it from the
+store, with its evidence and trace, without re-running anything."""
 import streamlit as st
 
+from app.components import activity, fmt
 from app.components import agent as A
 from app.components import artifacts, states, ui
 from app.components.answer import answer_view, esc, trace_drawer
 from src.config import CFG
 
 PENDING = "agent_pending_question"
+HISTORY_OPEN = "history_open_query"
+SESSION_FIRST = "activity_session_first_query"
+OUTCOME_MARK = {"answered": "verified", "partial": "partial"}
+
+
+# --------------------------------------------------------------------------- history (sidebar)
+def outcome_marker(row: dict) -> str:
+    if row["outcome"] == "abstained":
+        return (row.get("abstain_code") or "abstained").split("_")[0]
+    return OUTCOME_MARK.get(row["outcome"], row["outcome"])
+
+
+def _short(text: str, n: int = 48) -> str:
+    text = " ".join(str(text).split())
+    return text if len(text) <= n else text[: n - 1].rstrip() + "…"
+
+
+def open_history(qid: int) -> None:
+    st.session_state[HISTORY_OPEN] = qid
+
+
+def clear_history() -> None:
+    activity.clear_queries()
+    st.session_state.pop(HISTORY_OPEN, None)
+
+
+def history_sidebar() -> None:
+    first = st.session_state.setdefault(SESSION_FIRST, activity.last_query_id() + 1)
+    s = activity.session_stats(first)
+    rows = activity.recent_queries(limit=50)
+    with st.sidebar:
+        st.caption(f"This session: {fmt.count(s['asked'])} asked · {fmt.pct(s['abstention_rate'])} abstained · "
+                   f"mean confidence {fmt.score(s['mean_confidence'])}")
+        with st.expander(f"Question history ({len(rows)}{'+' if len(rows) == 50 else ''})"):
+            if not rows:
+                st.caption("No questions yet. Each completed question is kept here, abstentions included.")
+            for r in rows:
+                st.button(f"**{outcome_marker(r)}** · {fmt.stamp(r['ts'])[5:]} · {esc(_short(r['question']))}",
+                          key=f"hist_{r['id']}", on_click=open_history, args=(r["id"],), type="tertiary",
+                          help=esc(r["question"]))
+            if rows:
+                with st.popover("Clear history", use_container_width=True):
+                    st.markdown(f"Delete all {fmt.count(len(rows))}{'+' if len(rows) == 50 else ''} stored questions? "
+                                "Predictions and the corpus record are kept.")
+                    st.button("Delete question history", type="primary", key="clear_history", on_click=clear_history)
+
+
+def reopened() -> None:
+    """A past turn, read from the store. Nothing is re-run; no call is spent."""
+    qid = st.session_state.get(HISTORY_OPEN)
+    if qid is None:
+        return
+    turn = activity.load_turn(qid)
+    if turn is None:
+        st.session_state.pop(HISTORY_OPEN, None)
+        return
+    row = turn["row"]
+    with st.container(border=True, key=f"history_view_{qid}"):
+        with st.container(horizontal=True, vertical_alignment="center"):
+            ui.system_notice(f"Reopened from history: asked {fmt.stamp(row['ts'])}. Read from the store, not re-run: "
+                             "0 API calls.", "clock")
+            if st.button("Close", key="history_close", type="tertiary"):
+                st.session_state.pop(HISTORY_OPEN, None)
+                st.rerun()
+        with st.chat_message("user"):
+            st.markdown(esc(turn["question"]))
+        with st.chat_message("assistant"):
+            answer_view(turn["out"], turn["question"])
+            with st.container(horizontal=True, vertical_alignment="center"):
+                if st.button("Open trace", key=f"history_trace_{qid}", type="tertiary"):
+                    trace_drawer(turn, int(row["calls"] or 0))
+                st.caption(f"When asked it used {fmt.count(row['calls'])} API call(s); reopening used none.")
+            ui.provenance_footer(site=row["site_id"], model=row["model_version"], corpus=row["corpus_version"],
+                                 computed=fmt.stamp(row["ts"]))
 
 
 def queue(question: str) -> None:
@@ -38,7 +116,7 @@ def render_turn(i: int, turn: dict) -> None:
     kind = turn["kind"]
     if kind == "ok":
         with st.chat_message("assistant"):
-            answer_view(turn["out"])
+            answer_view(turn["out"], turn["question"])
             n = A.api_attempts(turn)
             with st.container(horizontal=True, vertical_alignment="center"):
                 if st.button("Open trace", key=f"trace_{i}_{turn['at']}", type="tertiary",
@@ -46,8 +124,7 @@ def render_turn(i: int, turn: dict) -> None:
                     trace_drawer(turn, n)
                 st.caption("Served from the cache: 0 API calls." if n == 0 else f"{n} API call(s) used.")
             ui.provenance_footer(site=CFG.DEFAULT_SITE_ID, model=artifacts.model_version(CFG.DEFAULT_SITE_ID),
-                                 corpus=artifacts.corpus_version(), source=f"LLM {CFG.LLM_MODEL}",
-                                 computed=ui.fmt.stamp(turn["at"]))
+                                 corpus=artifacts.corpus_version(), computed=ui.fmt.stamp(turn["at"]))
         return
     if kind == "held_out":
         ui.system_notice("This is a held-out test question. It stays closed until the grading sheet is scored, so "
@@ -62,6 +139,7 @@ def render_turn(i: int, turn: dict) -> None:
 
 
 def render() -> None:
+    history_sidebar()
     status = A.quota()
     blocked = A.blocker(status)
     if blocked == "cached_only":
@@ -72,14 +150,13 @@ def render() -> None:
         states.quota_exhausted(status["limit"] - status["left"], status["limit"], A.resets_at(status["day"]))
 
     with st.container(horizontal=True, vertical_alignment="center"):
-        st.caption("Ask about PV, or about the 2010 module and its data. The router picks the tools; every sentence "
-                   "opens to the evidence behind it.")
         if blocked != "cached_only":
             A.cached_only_toggle("cached_only_top")
         if A.turns() and st.button("Clear conversation", type="tertiary"):
             A.turns().clear()
             st.rerun()
     ui.legend()
+    reopened()
 
     for i, t in enumerate(A.turns()):
         render_turn(i, t)
@@ -100,6 +177,9 @@ def render() -> None:
                 turn = A.ask(prompt.strip(), live=blocked is None)
                 turn.update(blocked=blocked, quota=status)
                 s.update(label="Done", state="complete")
+        # completed questions -> history; technical failures -> the error log, never an abstention
+        activity.record_turn(turn, site_id=CFG.DEFAULT_SITE_ID, model_version=CFG.LLM_MODEL,
+                             corpus_version=artifacts.corpus_version())
         A.turns().append(turn)
         st.rerun()
 

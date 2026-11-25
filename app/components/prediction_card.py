@@ -70,8 +70,9 @@ def short_reasons(codes: str) -> str:
 def _fields(r: Any) -> dict:
     """PredictionResult or agent evidence raw dict -> one plain dict."""
     if isinstance(r, dict):
-        return {**r, "ood_reasons": [_reason(x) for x in r.get("ood_reasons", [])]}
-    return {"predicted_pmax": r.predicted_pmax, "prediction_interval": r.prediction_interval,
+        return {**r, "ood_reasons": [_reason(x) for x in r.get("ood_reasons", [])],
+                "gt": (r.get("inputs") or {}).get("irradiance")}
+    return {"gt": getattr(getattr(r, "inputs", None), "gt", None), "predicted_pmax": r.predicted_pmax, "prediction_interval": r.prediction_interval,
             "expected_mae": r.expected_mae, "in_domain": r.in_domain, "ood_reasons": [_reason(x) for x in r.ood_reasons],
             "expected_mae_extrapolated": r.expected_mae_extrapolated, "used_fallback": r.used_fallback,
             "fallback_reason": r.fallback_reason, "model_name": r.model_name, "model_version": r.model_version,
@@ -89,6 +90,24 @@ def state_of(r: Any) -> str:
     if f.get("used_fallback"):
         return "fallback"
     return "in_domain" if f.get("in_domain") else "soft"
+
+
+NEAR_EDGE = 0.10   # within 10 % of an irradiance bound, the card names the bound
+
+
+def near_domain_edge(gt, reasons) -> str:
+    """The irradiance domain, shown only when this input approaches a bound (a crossed bound is an OOD reason)."""
+    if not fmt.ok(gt) or set(reasons) & {OODReason.GT_BELOW_DOMAIN, OODReason.GT_ABOVE_RANGE}:
+        return ""
+    from app.components.artifacts import limit
+    dom = limit("irradiance_domain")
+    lo, hi, gt = dom.get("min_w_m2"), dom.get("max_trained_w_m2"), float(gt)
+    if fmt.ok(lo) and gt < lo * (1 + NEAR_EDGE):
+        return f"Irradiance {fmt.irradiance(gt)} is near the {fmt.irradiance(lo)} floor: below it, no prediction."
+    if fmt.ok(hi) and gt > hi * (1 - NEAR_EDGE):
+        return f"Irradiance {fmt.irradiance(gt)} is near the {fmt.irradiance(hi)} training maximum: above it, the " \
+               "error is extrapolated."
+    return ""
 
 
 def _chips(f: dict) -> list[str]:
@@ -135,12 +154,14 @@ def prediction_card(result: Any, *, title: Optional[str] = None, actual: Optiona
                                     tone="caution" if state != "in_domain" else ""),
                      ui.metric_tile("90 % interval", fmt.interval(*iv)),
                      ui.metric_tile("Expected error (MAE)", fmt.mae(f.get("expected_mae")),
-                                    "extrapolated: expected_mae_extrapolated = true" if f.get("expected_mae_extrapolated")
-                                    else "validated for this regime")]
+                                    "extrapolated" if f.get("expected_mae_extrapolated") else "")]
             if fmt.ok(actual):
                 items.append(ui.metric_tile(actual_label, fmt.power(actual),
                                             f"error {float(f['predicted_pmax']) - float(actual):+.1f} W"))
             ui.tiles(items)
+            near = near_domain_edge(f.get("gt"), f["ood_reasons"])
+            if near:
+                ui.note(near)
         # the model's own note on a rejection spells out the Python value ("... are None"): the card already says it
         notes = [n for n in f.get("notes") or [] if not (state == "hard" and str(n).startswith("Hard out-of-domain"))]
         if notes:

@@ -75,6 +75,11 @@ def site_label(site_id: str) -> str:
     return site_id if name in ("", site_id) else f"{site_id} — {name}"
 
 
+def site_option(site_id: str) -> str:
+    """Selector text: only one site's error figures were measured, so every other site says so."""
+    return site_label(site_id) + ("" if site_id == CFG.DEFAULT_SITE_ID else " · unvalidated")
+
+
 def site_selector() -> None:
     """Sidebar selector over the registry; every prediction states the site model it used."""
     from src.registry import list_sites
@@ -84,11 +89,18 @@ def site_selector() -> None:
         sel = st.session_state[SITE_KEY] = CFG.DEFAULT_SITE_ID
     # SITE_KEY is plain state (not widget-bound) so train_site() can switch it programmatically;
     # the widget mirrors it through ``index``.
-    choice = st.selectbox("Site", sites, index=sites.index(sel), format_func=site_label,
-                          help="Registered sites (artifacts/models/<site>/). Predictions use the selected site's own models.")
+    choice = st.selectbox("Site", sites, index=sites.index(sel), format_func=site_option,
+                          label_visibility="collapsed")
     if choice != sel:
         st.session_state[SITE_KEY] = choice
         st.rerun()
+
+
+def site_flags(site_id: str) -> list[str]:
+    """Sidebar line shown only when the selected site is not the validated one."""
+    if site_id == CFG.DEFAULT_SITE_ID:
+        return []
+    return [f"Unvalidated site: errors borrowed from {CFG.DEFAULT_SITE_ID}, never lower"]
 
 
 def require_dataset(need_clean: bool = True, need_same_site: bool = False,

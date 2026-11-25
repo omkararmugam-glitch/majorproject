@@ -50,10 +50,7 @@ def render_cleaning_report(report: CleaningReport) -> None:
               ui.metric_tile("Trainable", fmt.count(report.rows_trainable)),
               ui.metric_tile("Excluded from training", fmt.count(excluded),
                              f"{fmt.pct(excluded / max(report.rows_out, 1))} of rows")])
-    ui.notice(f"{excluded:,} of {report.rows_out:,} rows are excluded from training and evaluation because "
-            "they carry at least one quality flag (table below). They remain in the cleaned dataset with a "
-            f"quality_flag explaining why. {report.duplicate_rows_removed} exact duplicate rows were removed.",
-            "notice", "info")
+    ui.note(f"{report.duplicate_rows_removed} exact duplicate rows removed.")
 
     st.subheader("Flags by rule")
     rows = [{"rule": k, "rows flagged": v, "what it means": _rule_plain(k)}

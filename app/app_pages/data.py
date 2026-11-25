@@ -1,4 +1,4 @@
-"""DATA (workspace): upload with the detect-and-correct summary, the three-tier gate, the cleaning report, EDA."""
+"""DATA: upload with the detect-and-correct summary, the three-tier gate, the cleaning report, EDA."""
 import dataclasses
 import json
 
@@ -6,7 +6,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from app.components import artifacts, fmt, states, ui
+from app.components import fmt, states, ui
 from app.components import pipeline as P
 from app.components.answer import esc
 from app.components.report_tables import render_cleaning_report
@@ -192,7 +192,6 @@ def gate(ds: dict) -> bool:
 
 # --------------------------------------------------------------------------- EDA
 def eda(ds: dict) -> None:
-    from src.clean import derived_domain_from_report
     variant = st.segmented_control("Rows used", ["unflagged", "all"], default="unflagged", required=True,
                                    key="eda_variant",
                                    format_func={"unflagged": "Unflagged only (training rows)",
@@ -211,15 +210,14 @@ def eda(ds: dict) -> None:
             st.caption(caption)
 
     st.markdown("**Monthly efficiency: Pmax / Gt**")
-    show("monthly_efficiency", base, "The dip in the hot months is the temperature-efficiency effect visible directly "
-                                     "in measured data.")
+    show("monthly_efficiency", base)
     c1, c2 = st.columns(2)
     with c1:
         st.markdown("**Pmax against irradiance**")
-        show("pmax_vs_gt", caption="Coloured by module temperature: at the same irradiance, hotter modules produce less.")
+        show("pmax_vs_gt")
     with c2:
         st.markdown("**Correlation of permitted features and target**")
-        show("correlation", caption="Columns detected as leakage are excluded.")
+        show("correlation")
     st.markdown("**Average diurnal profile by month**")
     show("diurnal")
     c3, c4 = st.columns(2)
@@ -228,9 +226,7 @@ def eda(ds: dict) -> None:
         show("availability", base)
     with c4:
         st.markdown("**Irradiance distribution**")
-        floor = derived_domain_from_report(ds["report"]).get("irradiance", {}).get("min")
-        show("gt_distribution", base, f"The lowest irradiance in this file is {fmt.irradiance(floor)}: the derived "
-                                      "validity floor." if fmt.ok(floor) else None)
+        show("gt_distribution", base)
     st.markdown("**Flagged rows: ratio residuals**")
     show("ratio_residuals", base)
     findings = base.get("findings")
@@ -240,9 +236,6 @@ def eda(ds: dict) -> None:
 
 
 def render() -> None:
-    st.caption("Upload a dataset, or use the bundled 2010 dataset. The system detects columns, units and leakage, "
-               "proceeds, and shows what it did; every decision can be corrected. Then a three-tier gate: schema, "
-               "site, full pipeline.")
     source()
     ds = P.current()
     if ds is None:
@@ -270,8 +263,6 @@ def render() -> None:
                                file_name="cleaning_report.json", mime="application/json", on_click="ignore")
             st.download_button("Cleaned dataset (.csv)", ds["clean"].to_csv(index=False).encode("utf-8"),
                                file_name="clean_dataset.csv", mime="text/csv", on_click="ignore")
-    ui.provenance_footer(site=P.selected_site(), source=f"dataset {ds['name']}, cleaned by src.clean",
-                         computed=artifacts.now())
 
 
 render()

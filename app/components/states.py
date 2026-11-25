@@ -35,7 +35,7 @@ def schema_rejected(name: str, failures: list[dict], clean_error: Optional[str] 
     with ui.card("refused"):
         ui.card_head(f"{name} was rejected at schema validation", "refused",
                      chips=[f"{len(failures)} problem{'s' if len(failures) != 1 else ''}"] if failures else [])
-        st.markdown("Cleaning, EDA and prediction stay off for this file. Each problem below names the column.")
+        st.markdown("Cleaning, EDA and prediction stay off for this file.")
         if failures:
             ui.data_table(pd.DataFrame(failures), wide=["problem"])
         if clean_error:
@@ -47,8 +47,7 @@ def schema_rejected(name: str, failures: list[dict], clean_error: Optional[str] 
 def different_site(reasons: list[str]) -> None:
     with ui.card("caution"):
         ui.card_head("Different site: the 2010 models are not used for this data", "caution", glyph="site")
-        st.markdown("Cleaning and EDA ran. The 2010 models were trained on one module at one location, so their "
-                    "predictions would not be valid here.")
+        st.markdown("Cleaning and EDA ran.")
         for r in reasons:
             st.markdown(f"- {r}")
         st.html('<div class="meta">Next: on Sites, train a model on this file, or enter the plant\'s capacity, tilt and '
@@ -86,7 +85,7 @@ def cached_only_banner(toggle) -> None:
     """Before a question is asked, not as a refusal after it: the mode, its effect, and the switch, inline."""
     with ui.card("caution"):
         ui.card_head("Cached answers only: new questions will not be sent", "caution", glyph="lock")
-        st.markdown("Questions asked before are still answered, at no cost. Use this while grading blind.")
+        st.markdown("Questions asked before are still answered, at no cost.")
         toggle("cached_only_banner")
 
 

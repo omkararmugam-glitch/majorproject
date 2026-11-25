@@ -169,12 +169,11 @@ STYLES = """
 .tile .sub { color: var(--text-muted); font-size: 0.78rem; }
 .tile-ok .value { color: var(--state-ok); } .tile-caution .value { color: var(--state-caution); }
 .tile-refused .value { color: var(--state-refused); font-family: var(--font-ui); font-size: 1.05rem; }
-.strip { font-size: 0.82rem; line-height: 1.55; }
-.strip .k { color: var(--text-muted); } .strip .v { font-family: var(--font-mono); }
-.strip > div { display: flex; justify-content: space-between; gap: var(--space-2); }
-.foot { color: var(--text-muted); font-size: 0.78rem; border-top: 1px solid var(--border);
-  padding-top: var(--space-2); margin-top: var(--space-5); }
-.limits { color: var(--text-muted); font-size: 0.8rem; }
+.strip { font-size: 0.8rem; line-height: 1.55; margin-top: calc(-1 * var(--space-2)); }
+.strip .v { color: var(--text-muted); font-family: var(--font-mono); }
+.strip .flag { color: var(--state-caution); }
+.foot { color: var(--text-muted); font-size: 0.75rem; margin-top: var(--space-5); }
+.note { color: var(--text-muted); font-size: 0.8rem; margin: calc(-1 * var(--space-2)) 0 var(--space-3) 0; }
 .verdict-SUPPORTED { color: var(--state-ok); } .verdict-UNSUPPORTED, .verdict-CONTRADICTED { color: var(--state-caution); }
 .verdict-EXEMPT { color: var(--text-muted); }
 [data-testid="stSidebarNav"] a span { font-family: var(--font-ui); }
@@ -196,15 +195,12 @@ STYLES = """
   gap: var(--space-2); align-items: center; }
 .card-refused-head .ui-ic { color: var(--state-refused); } .card-ok-head .ui-ic { color: var(--state-ok); }
 .card-caution-head .ui-ic { color: var(--state-caution); } .card-error-head .ui-ic { color: var(--state-error); }
-.card-notice-head .ui-ic { color: var(--text-muted); } .limits .ui-ic, .sysnote .ui-ic { vertical-align: -3px; }
+.card-notice-head .ui-ic { color: var(--text-muted); } .sysnote .ui-ic { vertical-align: -3px; }
 [class*="st-key-card_refused"] { border-left: 4px solid var(--state-refused) !important; }
 [class*="st-key-card_ok"] { border-left: 4px solid var(--state-ok) !important; }
 [class*="st-key-card_caution"] { border-left: 4px solid var(--state-caution) !important; }
 [class*="st-key-card_error"] { border-left: 4px solid var(--state-error) !important; }
 [class*="st-key-card_notice"] { border-style: dashed !important; }
-[class*="st-key-limits_bar"] { border-top: 1px solid var(--border); padding-top: var(--space-2);
-  margin-top: var(--space-5); }
-[class*="st-key-limits_bar"] a p { font-size: 0.8rem; }
 """
 
 
