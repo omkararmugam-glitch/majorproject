@@ -30,3 +30,4 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 .env
+!artifacts/prediction_v2/
