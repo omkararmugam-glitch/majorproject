@@ -1,0 +1,62 @@
+  bnci_2 = ((1 - (0.1 - 0.2*np.exp(-tl))/(0.1 + 0.882/fh1)) /
+  bnci_2 = ((1 - (0.1 - 0.2*np.exp(-tl))/(0.1 + 0.882/fh1)) /
+performance random_forest MAE 4.659538544855053 | CA stays True | worst split {'hour': 7, 'abs_dev': 0.08734177215189876} | worst CA {'hour': 17, 'abs_dev': 0.0612403100775194}
+forecast_h10 linear MAE {'model': 6.50541119981605, 'persistence': 9.193372898120673, 'smart_persistence': 7.294385411643094, 'climatology': 17.508160237388726, 'cp': 7.187384922378399} | CA stays True | worst split {'hour': 17, 'abs_dev': 0.09115044247787607} | worst CA {'hour': 9, 'abs_dev': 0.05934959349593494}
+forecast_h30 linear MAE {'model': 8.674771461505612, 'persistence': 18.397288842544317, 'smart_persistence': 10.400489980671777, 'climatology': 17.65667361835245, 'cp': 10.108803779538738} | CA stays True | worst split {'hour': 17, 'abs_dev': 0.08230088495575216} | worst CA {'hour': 10, 'abs_dev': 0.03965517241379313}
+forecast_h60 ridge MAE {'model': 10.281628989259703, 'persistence': 30.554305008441194, 'smart_persistence': 13.7108270782394, 'climatology': 17.57371975239167, 'cp': 12.820398136714243} | CA stays True | worst split {'hour': 16, 'abs_dev': 0.08636363636363631} | worst CA {'hour': 9, 'abs_dev': 0.06067415730337078}
+pooled claims {
+ "world_true": {
+  "n": 8444,
+  "old_accept": 196,
+  "new_accept": 7716,
+  "new_a7": 1,
+  "old_rate": 0.023211747986736146,
+  "new_rate": 0.9137849360492658,
+  "a7_rate": 0.00011842728564661298
+ },
+ "world_false_10": {
+  "n": 8444,
+  "old_accept": 22,
+  "new_accept": 1686,
+  "new_a7": 1,
+  "old_rate": 0.0026054002842254855,
+  "new_rate": 0.19966840360018948,
+  "a7_rate": 0.00011842728564661298
+ },
+ "world_false_25": {
+  "n": 8444,
+  "old_accept": 0,
+  "new_accept": 368,
+  "new_a7": 1,
+  "old_rate": 0.0,
+  "new_rate": 0.04358124111795358,
+  "a7_rate": 0.00011842728564661298
+ },
+ "world_point": {
+  "n": 8444,
+  "old_accept": 8444,
+  "new_accept": 8443,
+  "new_a7": 1,
+  "old_rate": 1.0,
+  "new_rate": 0.9998815727143534,
+  "a7_rate": 0.00011842728564661298
+ },
+ "restate_true": {
+  "n": 8444,
+  "old_accept": 8444,
+  "new_accept": 8444,
+  "new_a7": 0,
+  "old_rate": 1.0,
+  "new_rate": 1.0,
+  "a7_rate": 0.0
+ },
+ "restate_false": {
+  "n": 8444,
+  "old_accept": 40,
+  "new_accept": 40,
+  "new_a7": 0,
+  "old_rate": 0.0047370914258645196,
+  "new_rate": 0.0047370914258645196,
+  "a7_rate": 0.0
+ }
+}

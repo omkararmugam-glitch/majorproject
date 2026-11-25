@@ -1,0 +1,6 @@
+{
+  "touched_at": "2026-11-25T23:34:04+05:30",
+  "commit": "ac79db54870e5ef3304b1c677d9937437cf1e26d",
+  "script": "scripts/prediction_v2/final_test.py",
+  "mode": "real (test days read once)"
+}

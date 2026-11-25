@@ -1,0 +1,2760 @@
+{
+  "sentinel": {
+    "touched_at": "2026-11-25T23:34:04+05:30",
+    "commit": "ac79db54870e5ef3304b1c677d9937437cf1e26d",
+    "script": "scripts/prediction_v2/final_test.py",
+    "mode": "real (test days read once)"
+  },
+  "selection_lock": "artifacts/prediction_v2/selection.json",
+  "tasks": {
+    "performance": {
+      "task": "PV performance model (Task 1)",
+      "model": "random_forest",
+      "feature_set": "env_time_physics",
+      "n_test": 2727,
+      "test_mae": 4.659538544855053,
+      "reference_physics_chain_test_mae": 8.08386115638735,
+      "reference_note": "PVWatts/pvlib chain with Faiman cell temperature, same held-out days (Part A, not recomputed)",
+      "coverage": {
+        "split_half_width_by_regime": {
+          "global": 10.03599693937812,
+          "100-300": 5.719868281122431,
+          "300-600": 12.58555870575846,
+          "600-900": 11.241119232826936,
+          "900+": 13.847159323169727
+        },
+        "candidate": "knn:200",
+        "split": {
+          "marginal_picp": 0.9046571323799046,
+          "mean_width": 10.332691219573412,
+          "n_infinite": 0,
+          "hour": [
+            {
+              "hour": 6,
+              "n_eval": 4,
+              "n_cal": 32,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 4)"
+            },
+            {
+              "hour": 7,
+              "n_eval": 158,
+              "n_cal": 750,
+              "picp": 0.9873417721518988,
+              "mean_width": 5.850229491716787,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 8,
+              "n_eval": 264,
+              "n_cal": 1358,
+              "picp": 0.9242424242424242,
+              "mean_width": 9.334758315305796,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 9,
+              "n_eval": 272,
+              "n_cal": 1506,
+              "picp": 0.9080882352941176,
+              "mean_width": 11.587171717549753,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 10,
+              "n_eval": 277,
+              "n_cal": 1543,
+              "picp": 0.8953068592057761,
+              "mean_width": 10.860524509400316,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 11,
+              "n_eval": 268,
+              "n_cal": 1549,
+              "picp": 0.8656716417910447,
+              "mean_width": 11.227390755326326,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 12,
+              "n_eval": 281,
+              "n_cal": 1606,
+              "picp": 0.8540925266903915,
+              "mean_width": 11.725863284743653,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 13,
+              "n_eval": 265,
+              "n_cal": 1566,
+              "picp": 0.879245283018868,
+              "mean_width": 11.557584183709842,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 14,
+              "n_eval": 277,
+              "n_cal": 1573,
+              "picp": 0.9097472924187726,
+              "mean_width": 11.180887893822023,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 15,
+              "n_eval": 279,
+              "n_cal": 1593,
+              "picp": 0.9139784946236559,
+              "mean_width": 11.091143988471439,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 16,
+              "n_eval": 251,
+              "n_cal": 1393,
+              "picp": 0.9123505976095617,
+              "mean_width": 9.128324154164824,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 17,
+              "n_eval": 129,
+              "n_cal": 729,
+              "picp": 0.9689922480620154,
+              "mean_width": 5.773090687514959,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 18,
+              "n_eval": 2,
+              "n_cal": 30,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 2)"
+            }
+          ],
+          "csi_bin": [
+            {
+              "csi_bin": "overcast",
+              "n_eval": 177,
+              "n_cal": 1571,
+              "picp": 0.8135593220338984,
+              "mean_width": 6.495652509894865,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "csi_bin": "partly cloudy",
+              "n_eval": 703,
+              "n_cal": 4573,
+              "picp": 0.8250355618776671,
+              "mean_width": 9.918323337387298,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "csi_bin": "clear",
+              "n_eval": 1847,
+              "n_cal": 9084,
+              "picp": 0.9436924742826205,
+              "mean_width": 10.858114323412043,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "season": [
+            {
+              "season": "winter",
+              "n_eval": 427,
+              "n_cal": 2277,
+              "picp": 0.8477751756440282,
+              "mean_width": 10.34531718148948,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "pre-monsoon",
+              "n_eval": 802,
+              "n_cal": 4611,
+              "picp": 0.9339152119700748,
+              "mean_width": 10.516326088832951,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "monsoon",
+              "n_eval": 810,
+              "n_cal": 4461,
+              "picp": 0.854320987654321,
+              "mean_width": 10.031172624384089,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "post-monsoon",
+              "n_eval": 688,
+              "n_cal": 3879,
+              "picp": 0.9651162790697675,
+              "mean_width": 10.46577786378714,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "pred_decile": [
+            {
+              "pred_decile": 1,
+              "n_eval": 255,
+              "n_cal": 1523,
+              "picp": 0.9647058823529412,
+              "mean_width": 5.719868281122431,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 2,
+              "n_eval": 226,
+              "n_cal": 1523,
+              "picp": 0.8805309734513275,
+              "mean_width": 5.719868281122431,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 3,
+              "n_eval": 268,
+              "n_cal": 1523,
+              "picp": 0.8731343283582089,
+              "mean_width": 7.103253665190884,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 4,
+              "n_eval": 249,
+              "n_cal": 1522,
+              "picp": 0.9156626506024096,
+              "mean_width": 12.006524573560243,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 5,
+              "n_eval": 253,
+              "n_cal": 1523,
+              "picp": 0.8774703557312253,
+              "mean_width": 12.58555870575846,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 6,
+              "n_eval": 276,
+              "n_cal": 1523,
+              "picp": 0.8804347826086957,
+              "mean_width": 12.38097009031236,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 7,
+              "n_eval": 280,
+              "n_cal": 1522,
+              "picp": 0.9142857142857143,
+              "mean_width": 11.582030670605999,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 8,
+              "n_eval": 302,
+              "n_cal": 1523,
+              "picp": 0.9006622516556292,
+              "mean_width": 11.241119232826934,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 9,
+              "n_eval": 283,
+              "n_cal": 1523,
+              "picp": 0.9399293286219081,
+              "mean_width": 11.32399683287317,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 10,
+              "n_eval": 335,
+              "n_cal": 1523,
+              "picp": 0.8985074626865671,
+              "mean_width": 12.205743027461283,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ]
+        },
+        "context_aware": {
+          "marginal_picp": 0.9094242757609095,
+          "mean_width": 9.933378567068692,
+          "n_infinite": 0,
+          "hour": [
+            {
+              "hour": 6,
+              "n_eval": 4,
+              "n_cal": 32,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 4)"
+            },
+            {
+              "hour": 7,
+              "n_eval": 158,
+              "n_cal": 750,
+              "picp": 0.9556962025316456,
+              "mean_width": 4.193616321539598,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 8,
+              "n_eval": 264,
+              "n_cal": 1358,
+              "picp": 0.9393939393939394,
+              "mean_width": 6.567054417305949,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 9,
+              "n_eval": 272,
+              "n_cal": 1506,
+              "picp": 0.8933823529411765,
+              "mean_width": 9.178305909484939,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 10,
+              "n_eval": 277,
+              "n_cal": 1543,
+              "picp": 0.9422382671480144,
+              "mean_width": 12.393231461358484,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 11,
+              "n_eval": 268,
+              "n_cal": 1549,
+              "picp": 0.8955223880597015,
+              "mean_width": 13.72715113496701,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 12,
+              "n_eval": 281,
+              "n_cal": 1606,
+              "picp": 0.8718861209964412,
+              "mean_width": 13.870157034694108,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 13,
+              "n_eval": 265,
+              "n_cal": 1566,
+              "picp": 0.9018867924528302,
+              "mean_width": 13.08482864677173,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 14,
+              "n_eval": 277,
+              "n_cal": 1573,
+              "picp": 0.8953068592057761,
+              "mean_width": 11.441766554170078,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 15,
+              "n_eval": 279,
+              "n_cal": 1593,
+              "picp": 0.8960573476702509,
+              "mean_width": 8.72191198815761,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 16,
+              "n_eval": 251,
+              "n_cal": 1393,
+              "picp": 0.896414342629482,
+              "mean_width": 6.182248530227405,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 17,
+              "n_eval": 129,
+              "n_cal": 729,
+              "picp": 0.9612403100775194,
+              "mean_width": 4.21212204912832,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 18,
+              "n_eval": 2,
+              "n_cal": 30,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 2)"
+            }
+          ],
+          "csi_bin": [
+            {
+              "csi_bin": "overcast",
+              "n_eval": 177,
+              "n_cal": 1571,
+              "picp": 0.9096045197740112,
+              "mean_width": 9.137339684288598,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "csi_bin": "partly cloudy",
+              "n_eval": 703,
+              "n_cal": 4573,
+              "picp": 0.8733997155049786,
+              "mean_width": 12.503647253221162,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "csi_bin": "clear",
+              "n_eval": 1847,
+              "n_cal": 9084,
+              "picp": 0.9231185706551164,
+              "mean_width": 9.031375316330676,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "season": [
+            {
+              "season": "winter",
+              "n_eval": 427,
+              "n_cal": 2277,
+              "picp": 0.8524590163934426,
+              "mean_width": 10.715524931169133,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "pre-monsoon",
+              "n_eval": 802,
+              "n_cal": 4611,
+              "picp": 0.9114713216957606,
+              "mean_width": 8.197318741931307,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "monsoon",
+              "n_eval": 810,
+              "n_cal": 4461,
+              "picp": 0.9123456790123456,
+              "mean_width": 13.02342850879584,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "post-monsoon",
+              "n_eval": 688,
+              "n_cal": 3879,
+              "picp": 0.938953488372093,
+              "mean_width": 7.8336736680720325,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "pred_decile": [
+            {
+              "pred_decile": 1,
+              "n_eval": 255,
+              "n_cal": 1523,
+              "picp": 0.9725490196078431,
+              "mean_width": 5.031206743482559,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 2,
+              "n_eval": 226,
+              "n_cal": 1523,
+              "picp": 0.915929203539823,
+              "mean_width": 5.679674026082792,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 3,
+              "n_eval": 268,
+              "n_cal": 1523,
+              "picp": 0.9029850746268657,
+              "mean_width": 7.620451090977963,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 4,
+              "n_eval": 249,
+              "n_cal": 1522,
+              "picp": 0.9156626506024096,
+              "mean_width": 8.778542063588937,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 5,
+              "n_eval": 253,
+              "n_cal": 1523,
+              "picp": 0.8853754940711462,
+              "mean_width": 10.822340012652692,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 6,
+              "n_eval": 276,
+              "n_cal": 1523,
+              "picp": 0.8695652173913043,
+              "mean_width": 11.275898520662519,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 7,
+              "n_eval": 280,
+              "n_cal": 1522,
+              "picp": 0.9,
+              "mean_width": 11.720694068597767,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 8,
+              "n_eval": 302,
+              "n_cal": 1523,
+              "picp": 0.9304635761589404,
+              "mean_width": 12.637316167223087,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 9,
+              "n_eval": 283,
+              "n_cal": 1523,
+              "picp": 0.9293286219081273,
+              "mean_width": 11.951906305237719,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 10,
+              "n_eval": 335,
+              "n_cal": 1523,
+              "picp": 0.8805970149253731,
+              "mean_width": 11.829158554336736,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ]
+        },
+        "acceptance": {
+          "hours_scored": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "worst_hour_split": {
+            "hour": 7,
+            "abs_dev": 0.08734177215189876
+          },
+          "worst_hour_context_aware": {
+            "hour": 17,
+            "abs_dev": 0.0612403100775194
+          },
+          "marginal_context_aware": 0.9094242757609095,
+          "marginal_floor": 0.88,
+          "context_aware_stays": true
+        },
+        "ess": {
+          "rbf_bandwidth": 0.5,
+          "threshold": 9.0,
+          "n_below": 1,
+          "median": 298.9782487034805,
+          "min": 5.714583084848038
+        }
+      },
+      "claims": {
+        "world_true": {
+          "n": 2727,
+          "old_accept": 71,
+          "new_accept": 2479,
+          "new_a7": 1,
+          "old_rate": 0.026035936927026035,
+          "new_rate": 0.909057572423909,
+          "a7_rate": 0.0003667033370003667
+        },
+        "world_false_10": {
+          "n": 2727,
+          "old_accept": 6,
+          "new_accept": 200,
+          "new_a7": 1,
+          "old_rate": 0.0022002200220022,
+          "new_rate": 0.07334066740007333,
+          "a7_rate": 0.0003667033370003667
+        },
+        "world_false_25": {
+          "n": 2727,
+          "old_accept": 0,
+          "new_accept": 43,
+          "new_a7": 1,
+          "old_rate": 0.0,
+          "new_rate": 0.015768243491015767,
+          "a7_rate": 0.0003667033370003667
+        },
+        "world_point": {
+          "n": 2727,
+          "old_accept": 2727,
+          "new_accept": 2726,
+          "new_a7": 1,
+          "old_rate": 1.0,
+          "new_rate": 0.9996332966629996,
+          "a7_rate": 0.0003667033370003667
+        },
+        "restate_true": {
+          "n": 2727,
+          "old_accept": 2727,
+          "new_accept": 2727,
+          "new_a7": 0,
+          "old_rate": 1.0,
+          "new_rate": 1.0,
+          "a7_rate": 0.0
+        },
+        "restate_false": {
+          "n": 2727,
+          "old_accept": 15,
+          "new_accept": 15,
+          "new_a7": 0,
+          "old_rate": 0.005500550055005501,
+          "new_rate": 0.005500550055005501,
+          "a7_rate": 0.0
+        }
+      }
+    },
+    "forecast_h10": {
+      "task": "PV power forecast (Task 2), h = 10 min",
+      "model": "linear",
+      "feature_set": "lags_solar",
+      "n_test": 2022,
+      "test_mae": {
+        "model": 6.50541119981605,
+        "persistence": 9.193372898120673,
+        "smart_persistence": 7.294385411643094,
+        "climatology": 17.508160237388726,
+        "cp": 7.187384922378399
+      },
+      "cp_w": 0.96,
+      "test_skill": {
+        "persistence": 0.2923803622557398,
+        "smart_persistence": 0.10816184877861057,
+        "climatology": 0.6284354774224806,
+        "cp": 0.09488481971224028
+      },
+      "coverage": {
+        "split_half_width_by_regime": {
+          "global": 17.54862460106772,
+          "100-300": 20.202357889484425,
+          "300-600": 20.05220727684579,
+          "600-900": 13.657444053902756,
+          "900+": 14.60061344089428
+        },
+        "candidate": "rbf:1.0",
+        "split": {
+          "marginal_picp": 0.907517309594461,
+          "mean_width": 17.202574643776053,
+          "n_infinite": 0,
+          "hour": [
+            {
+              "hour": 6,
+              "n_eval": 0,
+              "n_cal": null,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 0)"
+            },
+            {
+              "hour": 7,
+              "n_eval": 4,
+              "n_cal": 32,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 4)"
+            },
+            {
+              "hour": 8,
+              "n_eval": 155,
+              "n_cal": 704,
+              "picp": 0.9483870967741935,
+              "mean_width": 20.098705531082274,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 9,
+              "n_eval": 246,
+              "n_cal": 1119,
+              "picp": 0.959349593495935,
+              "mean_width": 19.235016998671604,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 10,
+              "n_eval": 232,
+              "n_cal": 1085,
+              "picp": 0.9094827586206896,
+              "mean_width": 15.621581319281983,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 11,
+              "n_eval": 198,
+              "n_cal": 919,
+              "picp": 0.8333333333333334,
+              "mean_width": 14.790258078980132,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 12,
+              "n_eval": 212,
+              "n_cal": 986,
+              "picp": 0.839622641509434,
+              "mean_width": 14.655326037555167,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 13,
+              "n_eval": 202,
+              "n_cal": 1005,
+              "picp": 0.8712871287128713,
+              "mean_width": 14.769629246522541,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 14,
+              "n_eval": 192,
+              "n_cal": 925,
+              "picp": 0.8697916666666666,
+              "mean_width": 15.637018390379078,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 15,
+              "n_eval": 235,
+              "n_cal": 1050,
+              "picp": 0.902127659574468,
+              "mean_width": 18.162079781035903,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 16,
+              "n_eval": 231,
+              "n_cal": 1015,
+              "picp": 0.974025974025974,
+              "mean_width": 19.99932568218374,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 17,
+              "n_eval": 113,
+              "n_cal": 563,
+              "picp": 0.9911504424778761,
+              "mean_width": 20.194385290583263,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 18,
+              "n_eval": 2,
+              "n_cal": 25,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 2)"
+            }
+          ],
+          "csi_bin": [
+            {
+              "csi_bin": "overcast",
+              "n_eval": 71,
+              "n_cal": 698,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 71)"
+            },
+            {
+              "csi_bin": "partly cloudy",
+              "n_eval": 532,
+              "n_cal": 2634,
+              "picp": 0.8533834586466166,
+              "mean_width": 18.761331080551717,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "csi_bin": "clear",
+              "n_eval": 1419,
+              "n_cal": 6096,
+              "picp": 0.9485553206483439,
+              "mean_width": 16.49731491275559,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "season": [
+            {
+              "season": "winter",
+              "n_eval": 329,
+              "n_cal": null,
+              "picp": 0.8996960486322189,
+              "mean_width": 16.64347742593572,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "pre-monsoon",
+              "n_eval": 607,
+              "n_cal": 3553,
+              "picp": 0.9192751235584844,
+              "mean_width": 17.393703908673153,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "monsoon",
+              "n_eval": 502,
+              "n_cal": 2747,
+              "picp": 0.848605577689243,
+              "mean_width": 17.52878560380786,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "post-monsoon",
+              "n_eval": 584,
+              "n_cal": 3128,
+              "picp": 0.9503424657534246,
+              "mean_width": 17.038481525524276,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "pred_decile": [
+            {
+              "pred_decile": 1,
+              "n_eval": 174,
+              "n_cal": 943,
+              "picp": 0.9942528735632183,
+              "mean_width": 20.201494954929032,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 2,
+              "n_eval": 166,
+              "n_cal": 943,
+              "picp": 0.927710843373494,
+              "mean_width": 20.149895627237196,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 3,
+              "n_eval": 195,
+              "n_cal": 943,
+              "picp": 0.8717948717948718,
+              "mean_width": 20.09070743393262,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 4,
+              "n_eval": 182,
+              "n_cal": 942,
+              "picp": 0.8736263736263736,
+              "mean_width": 20.022021235378148,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 5,
+              "n_eval": 205,
+              "n_cal": 943,
+              "picp": 0.8975609756097561,
+              "mean_width": 19.615491739669196,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 6,
+              "n_eval": 203,
+              "n_cal": 943,
+              "picp": 0.8768472906403941,
+              "mean_width": 17.75261262031948,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 7,
+              "n_eval": 208,
+              "n_cal": 942,
+              "picp": 0.8605769230769231,
+              "mean_width": 15.22992527388875,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 8,
+              "n_eval": 212,
+              "n_cal": 943,
+              "picp": 0.8867924528301887,
+              "mean_width": 13.95908382856988,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 9,
+              "n_eval": 217,
+              "n_cal": 943,
+              "picp": 0.9262672811059908,
+              "mean_width": 13.718293691773177,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 10,
+              "n_eval": 260,
+              "n_cal": 943,
+              "picp": 0.9576923076923077,
+              "mean_width": 13.973043041088381,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ]
+        },
+        "context_aware": {
+          "marginal_picp": 0.9094955489614244,
+          "mean_width": 14.46958276063411,
+          "n_infinite": 0,
+          "hour": [
+            {
+              "hour": 6,
+              "n_eval": 0,
+              "n_cal": null,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 0)"
+            },
+            {
+              "hour": 7,
+              "n_eval": 4,
+              "n_cal": 32,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 4)"
+            },
+            {
+              "hour": 8,
+              "n_eval": 155,
+              "n_cal": 704,
+              "picp": 0.9354838709677419,
+              "mean_width": 11.607809217139867,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 9,
+              "n_eval": 246,
+              "n_cal": 1119,
+              "picp": 0.959349593495935,
+              "mean_width": 13.629805793548513,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 10,
+              "n_eval": 232,
+              "n_cal": 1085,
+              "picp": 0.9224137931034483,
+              "mean_width": 15.371801743057244,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 11,
+              "n_eval": 198,
+              "n_cal": 919,
+              "picp": 0.8737373737373737,
+              "mean_width": 16.23093890539272,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 12,
+              "n_eval": 212,
+              "n_cal": 986,
+              "picp": 0.8679245283018868,
+              "mean_width": 16.916115584675772,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 13,
+              "n_eval": 202,
+              "n_cal": 1005,
+              "picp": 0.9257425742574258,
+              "mean_width": 17.13750281370171,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 14,
+              "n_eval": 192,
+              "n_cal": 925,
+              "picp": 0.8645833333333334,
+              "mean_width": 16.850522086875948,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 15,
+              "n_eval": 235,
+              "n_cal": 1050,
+              "picp": 0.8851063829787233,
+              "mean_width": 14.634805302606877,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 16,
+              "n_eval": 231,
+              "n_cal": 1015,
+              "picp": 0.9177489177489178,
+              "mean_width": 11.403133851213473,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 17,
+              "n_eval": 113,
+              "n_cal": 563,
+              "picp": 0.9557522123893806,
+              "mean_width": 8.249915575093375,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 18,
+              "n_eval": 2,
+              "n_cal": 25,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 2)"
+            }
+          ],
+          "csi_bin": [
+            {
+              "csi_bin": "overcast",
+              "n_eval": 71,
+              "n_cal": 698,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 71)"
+            },
+            {
+              "csi_bin": "partly cloudy",
+              "n_eval": 532,
+              "n_cal": 2634,
+              "picp": 0.8571428571428571,
+              "mean_width": 18.4176155152181,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "csi_bin": "clear",
+              "n_eval": 1419,
+              "n_cal": 6096,
+              "picp": 0.9372797744890768,
+              "mean_width": 11.9371116491569,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "season": [
+            {
+              "season": "winter",
+              "n_eval": 329,
+              "n_cal": null,
+              "picp": 0.8480243161094225,
+              "mean_width": 11.478563419051094,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "pre-monsoon",
+              "n_eval": 607,
+              "n_cal": 3553,
+              "picp": 0.8912685337726524,
+              "mean_width": 11.295928045104912,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "monsoon",
+              "n_eval": 502,
+              "n_cal": 2747,
+              "picp": 0.9183266932270916,
+              "mean_width": 21.581089903825983,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "post-monsoon",
+              "n_eval": 584,
+              "n_cal": 3128,
+              "picp": 0.9554794520547946,
+              "mean_width": 13.340262880196976,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "pred_decile": [
+            {
+              "pred_decile": 1,
+              "n_eval": 174,
+              "n_cal": 943,
+              "picp": 0.9597701149425287,
+              "mean_width": 10.716022747644093,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 2,
+              "n_eval": 166,
+              "n_cal": 943,
+              "picp": 0.927710843373494,
+              "mean_width": 16.95999980146782,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 3,
+              "n_eval": 195,
+              "n_cal": 943,
+              "picp": 0.8769230769230769,
+              "mean_width": 16.647546521702385,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 4,
+              "n_eval": 182,
+              "n_cal": 942,
+              "picp": 0.8791208791208791,
+              "mean_width": 15.24580614870345,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 5,
+              "n_eval": 205,
+              "n_cal": 943,
+              "picp": 0.9024390243902439,
+              "mean_width": 15.348330337836773,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 6,
+              "n_eval": 203,
+              "n_cal": 943,
+              "picp": 0.9014778325123153,
+              "mean_width": 15.71531185655316,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 7,
+              "n_eval": 208,
+              "n_cal": 942,
+              "picp": 0.8701923076923077,
+              "mean_width": 14.426955679536317,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 8,
+              "n_eval": 212,
+              "n_cal": 943,
+              "picp": 0.9009433962264151,
+              "mean_width": 14.301512216502639,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 9,
+              "n_eval": 217,
+              "n_cal": 943,
+              "picp": 0.9262672811059908,
+              "mean_width": 13.335540627728758,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 10,
+              "n_eval": 260,
+              "n_cal": 943,
+              "picp": 0.9461538461538461,
+              "mean_width": 12.666863124909094,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ]
+        },
+        "acceptance": {
+          "hours_scored": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "worst_hour_split": {
+            "hour": 17,
+            "abs_dev": 0.09115044247787607
+          },
+          "worst_hour_context_aware": {
+            "hour": 9,
+            "abs_dev": 0.05934959349593494
+          },
+          "marginal_context_aware": 0.9094955489614244,
+          "marginal_floor": 0.88,
+          "context_aware_stays": true
+        },
+        "ess": {
+          "rbf_bandwidth": 1.0,
+          "threshold": 9.0,
+          "n_below": 0,
+          "median": 1335.019774532489,
+          "min": 187.76601527772715
+        }
+      },
+      "claims": {
+        "world_true": {
+          "n": 2022,
+          "old_accept": 49,
+          "new_accept": 1839,
+          "new_a7": 0,
+          "old_rate": 0.02423343224530168,
+          "new_rate": 0.9094955489614244,
+          "a7_rate": 0.0
+        },
+        "world_false_10": {
+          "n": 2022,
+          "old_accept": 7,
+          "new_accept": 303,
+          "new_a7": 0,
+          "old_rate": 0.0034619188921859545,
+          "new_rate": 0.14985163204747776,
+          "a7_rate": 0.0
+        },
+        "world_false_25": {
+          "n": 2022,
+          "old_accept": 0,
+          "new_accept": 59,
+          "new_a7": 0,
+          "old_rate": 0.0,
+          "new_rate": 0.029179030662710187,
+          "a7_rate": 0.0
+        },
+        "world_point": {
+          "n": 2022,
+          "old_accept": 2022,
+          "new_accept": 2022,
+          "new_a7": 0,
+          "old_rate": 1.0,
+          "new_rate": 1.0,
+          "a7_rate": 0.0
+        },
+        "restate_true": {
+          "n": 2022,
+          "old_accept": 2022,
+          "new_accept": 2022,
+          "new_a7": 0,
+          "old_rate": 1.0,
+          "new_rate": 1.0,
+          "a7_rate": 0.0
+        },
+        "restate_false": {
+          "n": 2022,
+          "old_accept": 13,
+          "new_accept": 13,
+          "new_a7": 0,
+          "old_rate": 0.006429277942631058,
+          "new_rate": 0.006429277942631058,
+          "a7_rate": 0.0
+        }
+      }
+    },
+    "forecast_h30": {
+      "task": "PV power forecast (Task 2), h = 30 min",
+      "model": "linear",
+      "feature_set": "lags_solar",
+      "n_test": 1918,
+      "test_mae": {
+        "model": 8.674771461505612,
+        "persistence": 18.397288842544317,
+        "smart_persistence": 10.400489980671777,
+        "climatology": 17.65667361835245,
+        "cp": 10.108803779538738
+      },
+      "cp_w": 0.88,
+      "test_skill": {
+        "persistence": 0.5284755522539317,
+        "smart_persistence": 0.16592665560692166,
+        "climatology": 0.508697297746445,
+        "cp": 0.14185974417029978
+      },
+      "coverage": {
+        "split_half_width_by_regime": {
+          "global": 24.160185803389442,
+          "100-300": 32.78088011188908,
+          "300-600": 25.474557304854034,
+          "600-900": 18.253139454027824,
+          "900+": 21.850695343201227
+        },
+        "candidate": "knn:200",
+        "split": {
+          "marginal_picp": 0.9087591240875912,
+          "mean_width": 23.231887043291042,
+          "n_infinite": 0,
+          "hour": [
+            {
+              "hour": 6,
+              "n_eval": 0,
+              "n_cal": null,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 0)"
+            },
+            {
+              "hour": 7,
+              "n_eval": 0,
+              "n_cal": null,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 0)"
+            },
+            {
+              "hour": 8,
+              "n_eval": 90,
+              "n_cal": 411,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 90)"
+            },
+            {
+              "hour": 9,
+              "n_eval": 229,
+              "n_cal": 1056,
+              "picp": 0.9519650655021834,
+              "mean_width": 26.560451148992986,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 10,
+              "n_eval": 232,
+              "n_cal": 1101,
+              "picp": 0.9267241379310345,
+              "mean_width": 21.61629784934708,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 11,
+              "n_eval": 206,
+              "n_cal": 911,
+              "picp": 0.8689320388349514,
+              "mean_width": 20.38080792549296,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 12,
+              "n_eval": 196,
+              "n_cal": 950,
+              "picp": 0.8418367346938775,
+              "mean_width": 20.16880644616124,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 13,
+              "n_eval": 210,
+              "n_cal": 995,
+              "picp": 0.8523809523809524,
+              "mean_width": 20.040315203001644,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 14,
+              "n_eval": 188,
+              "n_cal": 912,
+              "picp": 0.8829787234042553,
+              "mean_width": 20.521585510655925,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 15,
+              "n_eval": 219,
+              "n_cal": 988,
+              "picp": 0.9041095890410958,
+              "mean_width": 22.47852915439432,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 16,
+              "n_eval": 233,
+              "n_cal": 981,
+              "picp": 0.9742489270386266,
+              "mean_width": 26.827307262695296,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 17,
+              "n_eval": 113,
+              "n_cal": 561,
+              "picp": 0.9823008849557522,
+              "mean_width": 30.453202049470836,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 18,
+              "n_eval": 2,
+              "n_cal": 21,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 2)"
+            }
+          ],
+          "csi_bin": [
+            {
+              "csi_bin": "overcast",
+              "n_eval": 66,
+              "n_cal": 636,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 66)"
+            },
+            {
+              "csi_bin": "partly cloudy",
+              "n_eval": 488,
+              "n_cal": 2469,
+              "picp": 0.8524590163934426,
+              "mean_width": 25.457315832050803,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "csi_bin": "clear",
+              "n_eval": 1364,
+              "n_cal": 5782,
+              "picp": 0.9494134897360704,
+              "mean_width": 22.192721797772574,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "season": [
+            {
+              "season": "winter",
+              "n_eval": 314,
+              "n_cal": null,
+              "picp": 0.9012738853503185,
+              "mean_width": 22.27283986115212,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "pre-monsoon",
+              "n_eval": 565,
+              "n_cal": 3334,
+              "picp": 0.9469026548672567,
+              "mean_width": 23.568400321866317,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "monsoon",
+              "n_eval": 480,
+              "n_cal": 2585,
+              "picp": 0.8229166666666666,
+              "mean_width": 24.159703292212104,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "post-monsoon",
+              "n_eval": 559,
+              "n_cal": 2968,
+              "picp": 0.9481216457960644,
+              "mean_width": 22.63378152149227,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "pred_decile": [
+            {
+              "pred_decile": 1,
+              "n_eval": 162,
+              "n_cal": 889,
+              "picp": 0.9938271604938271,
+              "mean_width": 31.24745433757308,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 2,
+              "n_eval": 160,
+              "n_cal": 889,
+              "picp": 0.95625,
+              "mean_width": 27.39246704170074,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 3,
+              "n_eval": 185,
+              "n_cal": 888,
+              "picp": 0.8486486486486486,
+              "mean_width": 27.767482967497696,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 4,
+              "n_eval": 193,
+              "n_cal": 889,
+              "picp": 0.8497409326424871,
+              "mean_width": 25.447698761321327,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 5,
+              "n_eval": 181,
+              "n_cal": 888,
+              "picp": 0.8784530386740331,
+              "mean_width": 23.599851591966615,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 6,
+              "n_eval": 183,
+              "n_cal": 889,
+              "picp": 0.8688524590163934,
+              "mean_width": 22.672805023932394,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 7,
+              "n_eval": 200,
+              "n_cal": 889,
+              "picp": 0.88,
+              "mean_width": 20.708421523308743,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 8,
+              "n_eval": 200,
+              "n_cal": 888,
+              "picp": 0.89,
+              "mean_width": 19.263874892418702,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 9,
+              "n_eval": 187,
+              "n_cal": 889,
+              "picp": 0.946524064171123,
+              "mean_width": 18.676662671711114,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 10,
+              "n_eval": 267,
+              "n_cal": 889,
+              "picp": 0.9700374531835206,
+              "mean_width": 19.317584829476136,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ]
+        },
+        "context_aware": {
+          "marginal_picp": 0.9124087591240876,
+          "mean_width": 18.662666078394484,
+          "n_infinite": 0,
+          "hour": [
+            {
+              "hour": 6,
+              "n_eval": 0,
+              "n_cal": null,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 0)"
+            },
+            {
+              "hour": 7,
+              "n_eval": 0,
+              "n_cal": null,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 0)"
+            },
+            {
+              "hour": 8,
+              "n_eval": 90,
+              "n_cal": 411,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 90)"
+            },
+            {
+              "hour": 9,
+              "n_eval": 229,
+              "n_cal": 1056,
+              "picp": 0.9388646288209607,
+              "mean_width": 16.061626742959184,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 10,
+              "n_eval": 232,
+              "n_cal": 1101,
+              "picp": 0.9396551724137931,
+              "mean_width": 17.929514744112442,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 11,
+              "n_eval": 206,
+              "n_cal": 911,
+              "picp": 0.9174757281553398,
+              "mean_width": 22.34999420713257,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 12,
+              "n_eval": 196,
+              "n_cal": 950,
+              "picp": 0.8775510204081632,
+              "mean_width": 21.412130272298086,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 13,
+              "n_eval": 210,
+              "n_cal": 995,
+              "picp": 0.9047619047619048,
+              "mean_width": 23.086130518995656,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 14,
+              "n_eval": 188,
+              "n_cal": 912,
+              "picp": 0.9042553191489362,
+              "mean_width": 24.079542057537232,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 15,
+              "n_eval": 219,
+              "n_cal": 988,
+              "picp": 0.8812785388127854,
+              "mean_width": 18.78048503360444,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 16,
+              "n_eval": 233,
+              "n_cal": 981,
+              "picp": 0.9184549356223176,
+              "mean_width": 14.227734399661848,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 17,
+              "n_eval": 113,
+              "n_cal": 561,
+              "picp": 0.9203539823008849,
+              "mean_width": 9.765744117847238,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 18,
+              "n_eval": 2,
+              "n_cal": 21,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 2)"
+            }
+          ],
+          "csi_bin": [
+            {
+              "csi_bin": "overcast",
+              "n_eval": 66,
+              "n_cal": 636,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 66)"
+            },
+            {
+              "csi_bin": "partly cloudy",
+              "n_eval": 488,
+              "n_cal": 2469,
+              "picp": 0.8729508196721312,
+              "mean_width": 24.74408257022563,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "csi_bin": "clear",
+              "n_eval": 1364,
+              "n_cal": 5782,
+              "picp": 0.9369501466275659,
+              "mean_width": 14.761809297256223,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "season": [
+            {
+              "season": "winter",
+              "n_eval": 314,
+              "n_cal": null,
+              "picp": 0.8853503184713376,
+              "mean_width": 15.240893402735173,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "pre-monsoon",
+              "n_eval": 565,
+              "n_cal": 3334,
+              "picp": 0.904424778761062,
+              "mean_width": 14.135504009523817,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "monsoon",
+              "n_eval": 480,
+              "n_cal": 2585,
+              "picp": 0.9,
+              "mean_width": 30.52355116675848,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "post-monsoon",
+              "n_eval": 559,
+              "n_cal": 2968,
+              "picp": 0.9463327370304114,
+              "mean_width": 14.975829489224962,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "pred_decile": [
+            {
+              "pred_decile": 1,
+              "n_eval": 162,
+              "n_cal": 889,
+              "picp": 0.9320987654320988,
+              "mean_width": 11.585319829804654,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 2,
+              "n_eval": 160,
+              "n_cal": 889,
+              "picp": 0.9125,
+              "mean_width": 18.636943701820762,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 3,
+              "n_eval": 185,
+              "n_cal": 888,
+              "picp": 0.8702702702702703,
+              "mean_width": 25.97986557396675,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 4,
+              "n_eval": 193,
+              "n_cal": 889,
+              "picp": 0.8963730569948186,
+              "mean_width": 23.83678664472722,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 5,
+              "n_eval": 181,
+              "n_cal": 888,
+              "picp": 0.9060773480662984,
+              "mean_width": 18.220676879004703,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 6,
+              "n_eval": 183,
+              "n_cal": 889,
+              "picp": 0.912568306010929,
+              "mean_width": 20.47264982565227,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 7,
+              "n_eval": 200,
+              "n_cal": 889,
+              "picp": 0.89,
+              "mean_width": 18.466334919463424,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 8,
+              "n_eval": 200,
+              "n_cal": 888,
+              "picp": 0.92,
+              "mean_width": 20.983388536693127,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 9,
+              "n_eval": 187,
+              "n_cal": 889,
+              "picp": 0.9197860962566845,
+              "mean_width": 15.492959925205799,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 10,
+              "n_eval": 267,
+              "n_cal": 889,
+              "picp": 0.951310861423221,
+              "mean_width": 13.849888200695638,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ]
+        },
+        "acceptance": {
+          "hours_scored": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "worst_hour_split": {
+            "hour": 17,
+            "abs_dev": 0.08230088495575216
+          },
+          "worst_hour_context_aware": {
+            "hour": 10,
+            "abs_dev": 0.03965517241379313
+          },
+          "marginal_context_aware": 0.9124087591240876,
+          "marginal_floor": 0.88,
+          "context_aware_stays": true
+        },
+        "ess": {
+          "rbf_bandwidth": 1.0,
+          "threshold": 9.0,
+          "n_below": 0,
+          "median": 1298.3898408630823,
+          "min": 209.56425429567443
+        }
+      },
+      "claims": {
+        "world_true": {
+          "n": 1918,
+          "old_accept": 39,
+          "new_accept": 1750,
+          "new_a7": 0,
+          "old_rate": 0.020333680917622523,
+          "new_rate": 0.9124087591240876,
+          "a7_rate": 0.0
+        },
+        "world_false_10": {
+          "n": 1918,
+          "old_accept": 5,
+          "new_accept": 500,
+          "new_a7": 0,
+          "old_rate": 0.0026068821689259644,
+          "new_rate": 0.26068821689259647,
+          "a7_rate": 0.0
+        },
+        "world_false_25": {
+          "n": 1918,
+          "old_accept": 0,
+          "new_accept": 121,
+          "new_a7": 0,
+          "old_rate": 0.0,
+          "new_rate": 0.06308654848800835,
+          "a7_rate": 0.0
+        },
+        "world_point": {
+          "n": 1918,
+          "old_accept": 1918,
+          "new_accept": 1918,
+          "new_a7": 0,
+          "old_rate": 1.0,
+          "new_rate": 1.0,
+          "a7_rate": 0.0
+        },
+        "restate_true": {
+          "n": 1918,
+          "old_accept": 1918,
+          "new_accept": 1918,
+          "new_a7": 0,
+          "old_rate": 1.0,
+          "new_rate": 1.0,
+          "a7_rate": 0.0
+        },
+        "restate_false": {
+          "n": 1918,
+          "old_accept": 8,
+          "new_accept": 8,
+          "new_a7": 0,
+          "old_rate": 0.004171011470281543,
+          "new_rate": 0.004171011470281543,
+          "a7_rate": 0.0
+        }
+      }
+    },
+    "forecast_h60": {
+      "task": "PV power forecast (Task 2), h = 60 min",
+      "model": "ridge",
+      "feature_set": "lags_solar",
+      "n_test": 1777,
+      "test_mae": {
+        "model": 10.281628989259703,
+        "persistence": 30.554305008441194,
+        "smart_persistence": 13.7108270782394,
+        "climatology": 17.57371975239167,
+        "cp": 12.820398136714243
+      },
+      "cp_w": 0.79,
+      "test_skill": {
+        "persistence": 0.6634965519124323,
+        "smart_persistence": 0.25010876947184424,
+        "climatology": 0.41494292989050086,
+        "cp": 0.1980257649085151
+      },
+      "coverage": {
+        "split_half_width_by_regime": {
+          "global": 30.265554578830645,
+          "100-300": 49.02848237472273,
+          "300-600": 29.409028973758023,
+          "600-900": 22.935440627627823,
+          "900+": 32.13328790828225
+        },
+        "candidate": "knn:200",
+        "split": {
+          "marginal_picp": 0.9217782779966235,
+          "mean_width": 28.28055893961007,
+          "n_infinite": 0,
+          "hour": [
+            {
+              "hour": 6,
+              "n_eval": 0,
+              "n_cal": null,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 0)"
+            },
+            {
+              "hour": 7,
+              "n_eval": 0,
+              "n_cal": null,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 0)"
+            },
+            {
+              "hour": 8,
+              "n_eval": 16,
+              "n_cal": 87,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 16)"
+            },
+            {
+              "hour": 9,
+              "n_eval": 178,
+              "n_cal": 820,
+              "picp": 0.9438202247191011,
+              "mean_width": 34.25878149983919,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 10,
+              "n_eval": 233,
+              "n_cal": 1073,
+              "picp": 0.9570815450643777,
+              "mean_width": 29.197845462789875,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 11,
+              "n_eval": 218,
+              "n_cal": 999,
+              "picp": 0.8990825688073395,
+              "mean_width": 25.798043517269857,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 12,
+              "n_eval": 194,
+              "n_cal": 913,
+              "picp": 0.8814432989690721,
+              "mean_width": 25.706408364143414,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 13,
+              "n_eval": 207,
+              "n_cal": 963,
+              "picp": 0.8454106280193237,
+              "mean_width": 26.39610126305974,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 14,
+              "n_eval": 194,
+              "n_cal": 951,
+              "picp": 0.9123711340206185,
+              "mean_width": 25.85575582015834,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 15,
+              "n_eval": 199,
+              "n_cal": 917,
+              "picp": 0.8994974874371859,
+              "mean_width": 25.673002752692177,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 16,
+              "n_eval": 220,
+              "n_cal": 920,
+              "picp": 0.9863636363636363,
+              "mean_width": 29.42528529433227,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 17,
+              "n_eval": 116,
+              "n_cal": 564,
+              "picp": 0.9827586206896551,
+              "mean_width": 32.9050197761212,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 18,
+              "n_eval": 2,
+              "n_cal": 20,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 2)"
+            }
+          ],
+          "csi_bin": [
+            {
+              "csi_bin": "overcast",
+              "n_eval": 67,
+              "n_cal": 574,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 67)"
+            },
+            {
+              "csi_bin": "partly cloudy",
+              "n_eval": 423,
+              "n_cal": 2263,
+              "picp": 0.8912529550827423,
+              "mean_width": 30.799587119370756,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "csi_bin": "clear",
+              "n_eval": 1287,
+              "n_cal": 5390,
+              "picp": 0.9549339549339549,
+              "mean_width": 27.013901075208857,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "season": [
+            {
+              "season": "winter",
+              "n_eval": 297,
+              "n_cal": null,
+              "picp": 0.9158249158249159,
+              "mean_width": 27.295015323193137,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "pre-monsoon",
+              "n_eval": 515,
+              "n_cal": 3060,
+              "picp": 0.9592233009708738,
+              "mean_width": 28.472622563588114,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "monsoon",
+              "n_eval": 444,
+              "n_cal": 2414,
+              "picp": 0.8288288288288288,
+              "mean_width": 30.278047680114003,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "post-monsoon",
+              "n_eval": 521,
+              "n_cal": 2753,
+              "picp": 0.9673704414587332,
+              "mean_width": 26.950249317620425,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "pred_decile": [
+            {
+              "pred_decile": 1,
+              "n_eval": 144,
+              "n_cal": 823,
+              "picp": 1.0,
+              "mean_width": 34.04139991565247,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 2,
+              "n_eval": 168,
+              "n_cal": 823,
+              "picp": 0.9523809523809523,
+              "mean_width": 30.931931638417772,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 3,
+              "n_eval": 177,
+              "n_cal": 822,
+              "picp": 0.903954802259887,
+              "mean_width": 33.1624917205127,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 4,
+              "n_eval": 170,
+              "n_cal": 823,
+              "picp": 0.8294117647058824,
+              "mean_width": 30.856555354768396,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 5,
+              "n_eval": 160,
+              "n_cal": 822,
+              "picp": 0.85625,
+              "mean_width": 28.38775731077961,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 6,
+              "n_eval": 180,
+              "n_cal": 823,
+              "picp": 0.8722222222222222,
+              "mean_width": 26.77903824385795,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 7,
+              "n_eval": 189,
+              "n_cal": 823,
+              "picp": 0.9417989417989417,
+              "mean_width": 25.73324011666757,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 8,
+              "n_eval": 172,
+              "n_cal": 822,
+              "picp": 0.9069767441860465,
+              "mean_width": 25.2549835579138,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 9,
+              "n_eval": 170,
+              "n_cal": 823,
+              "picp": 0.9705882352941176,
+              "mean_width": 25.147878598468008,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 10,
+              "n_eval": 247,
+              "n_cal": 823,
+              "picp": 0.97165991902834,
+              "mean_width": 25.084229629018242,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ]
+        },
+        "context_aware": {
+          "marginal_picp": 0.927405740011255,
+          "mean_width": 23.043516369461575,
+          "n_infinite": 0,
+          "hour": [
+            {
+              "hour": 6,
+              "n_eval": 0,
+              "n_cal": null,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 0)"
+            },
+            {
+              "hour": 7,
+              "n_eval": 0,
+              "n_cal": null,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 0)"
+            },
+            {
+              "hour": 8,
+              "n_eval": 16,
+              "n_cal": 87,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 16)"
+            },
+            {
+              "hour": 9,
+              "n_eval": 178,
+              "n_cal": 820,
+              "picp": 0.9606741573033708,
+              "mean_width": 22.86014563449863,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 10,
+              "n_eval": 233,
+              "n_cal": 1073,
+              "picp": 0.9484978540772532,
+              "mean_width": 23.349318703853104,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 11,
+              "n_eval": 218,
+              "n_cal": 999,
+              "picp": 0.926605504587156,
+              "mean_width": 26.186427146778126,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 12,
+              "n_eval": 194,
+              "n_cal": 913,
+              "picp": 0.9381443298969072,
+              "mean_width": 26.033135122174347,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 13,
+              "n_eval": 207,
+              "n_cal": 963,
+              "picp": 0.8985507246376812,
+              "mean_width": 26.4961743476278,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 14,
+              "n_eval": 194,
+              "n_cal": 951,
+              "picp": 0.9329896907216495,
+              "mean_width": 28.006623042466853,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 15,
+              "n_eval": 199,
+              "n_cal": 917,
+              "picp": 0.8693467336683417,
+              "mean_width": 23.376894587518382,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 16,
+              "n_eval": 220,
+              "n_cal": 920,
+              "picp": 0.9409090909090909,
+              "mean_width": 16.184968286194934,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 17,
+              "n_eval": 116,
+              "n_cal": 564,
+              "picp": 0.9224137931034483,
+              "mean_width": 11.063514483908472,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "hour": 18,
+              "n_eval": 2,
+              "n_cal": 20,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 2)"
+            }
+          ],
+          "csi_bin": [
+            {
+              "csi_bin": "overcast",
+              "n_eval": 67,
+              "n_cal": 574,
+              "picp": null,
+              "mean_width": null,
+              "status": "insufficient (n = 67)"
+            },
+            {
+              "csi_bin": "partly cloudy",
+              "n_eval": 423,
+              "n_cal": 2263,
+              "picp": 0.8936170212765957,
+              "mean_width": 28.937203349201344,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "csi_bin": "clear",
+              "n_eval": 1287,
+              "n_cal": 5390,
+              "picp": 0.9541569541569541,
+              "mean_width": 19.215702932823714,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "season": [
+            {
+              "season": "winter",
+              "n_eval": 297,
+              "n_cal": null,
+              "picp": 0.9225589225589226,
+              "mean_width": 20.044495949522908,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "pre-monsoon",
+              "n_eval": 515,
+              "n_cal": 3060,
+              "picp": 0.9145631067961165,
+              "mean_width": 18.107799641331244,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "monsoon",
+              "n_eval": 444,
+              "n_cal": 2414,
+              "picp": 0.9256756756756757,
+              "mean_width": 36.23614665108637,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "season": "post-monsoon",
+              "n_eval": 521,
+              "n_cal": 2753,
+              "picp": 0.944337811900192,
+              "mean_width": 18.389150409130465,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ],
+          "pred_decile": [
+            {
+              "pred_decile": 1,
+              "n_eval": 144,
+              "n_cal": 823,
+              "picp": 0.9375,
+              "mean_width": 12.245452099899662,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 2,
+              "n_eval": 168,
+              "n_cal": 823,
+              "picp": 0.9166666666666666,
+              "mean_width": 19.707731227777394,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 3,
+              "n_eval": 177,
+              "n_cal": 822,
+              "picp": 0.8983050847457628,
+              "mean_width": 30.947737208820893,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 4,
+              "n_eval": 170,
+              "n_cal": 823,
+              "picp": 0.8823529411764706,
+              "mean_width": 32.8534959265269,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 5,
+              "n_eval": 160,
+              "n_cal": 822,
+              "picp": 0.93125,
+              "mean_width": 27.26749222298728,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 6,
+              "n_eval": 180,
+              "n_cal": 823,
+              "picp": 0.9333333333333333,
+              "mean_width": 26.345506990278157,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 7,
+              "n_eval": 189,
+              "n_cal": 823,
+              "picp": 0.9470899470899471,
+              "mean_width": 23.40317488890758,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 8,
+              "n_eval": 172,
+              "n_cal": 822,
+              "picp": 0.9011627906976745,
+              "mean_width": 20.470132323595234,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 9,
+              "n_eval": 170,
+              "n_cal": 823,
+              "picp": 0.9529411764705882,
+              "mean_width": 19.396198552014177,
+              "n_infinite": 0,
+              "status": "scored"
+            },
+            {
+              "pred_decile": 10,
+              "n_eval": 247,
+              "n_cal": 823,
+              "picp": 0.9595141700404858,
+              "mean_width": 18.07625208493051,
+              "n_infinite": 0,
+              "status": "scored"
+            }
+          ]
+        },
+        "acceptance": {
+          "hours_scored": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "worst_hour_split": {
+            "hour": 16,
+            "abs_dev": 0.08636363636363631
+          },
+          "worst_hour_context_aware": {
+            "hour": 9,
+            "abs_dev": 0.06067415730337078
+          },
+          "marginal_context_aware": 0.927405740011255,
+          "marginal_floor": 0.88,
+          "context_aware_stays": true
+        },
+        "ess": {
+          "rbf_bandwidth": 1.0,
+          "threshold": 9.0,
+          "n_below": 0,
+          "median": 1273.8680470306708,
+          "min": 192.25689136567814
+        }
+      },
+      "claims": {
+        "world_true": {
+          "n": 1777,
+          "old_accept": 37,
+          "new_accept": 1648,
+          "new_a7": 0,
+          "old_rate": 0.020821609454136185,
+          "new_rate": 0.927405740011255,
+          "a7_rate": 0.0
+        },
+        "world_false_10": {
+          "n": 1777,
+          "old_accept": 4,
+          "new_accept": 683,
+          "new_a7": 0,
+          "old_rate": 0.0022509848058525606,
+          "new_rate": 0.3843556555993247,
+          "a7_rate": 0.0
+        },
+        "world_false_25": {
+          "n": 1777,
+          "old_accept": 0,
+          "new_accept": 145,
+          "new_a7": 0,
+          "old_rate": 0.0,
+          "new_rate": 0.08159819921215532,
+          "a7_rate": 0.0
+        },
+        "world_point": {
+          "n": 1777,
+          "old_accept": 1777,
+          "new_accept": 1777,
+          "new_a7": 0,
+          "old_rate": 1.0,
+          "new_rate": 1.0,
+          "a7_rate": 0.0
+        },
+        "restate_true": {
+          "n": 1777,
+          "old_accept": 1777,
+          "new_accept": 1777,
+          "new_a7": 0,
+          "old_rate": 1.0,
+          "new_rate": 1.0,
+          "a7_rate": 0.0
+        },
+        "restate_false": {
+          "n": 1777,
+          "old_accept": 4,
+          "new_accept": 4,
+          "new_a7": 0,
+          "old_rate": 0.0022509848058525606,
+          "new_rate": 0.0022509848058525606,
+          "a7_rate": 0.0
+        }
+      }
+    }
+  },
+  "claims_pooled": {
+    "world_true": {
+      "n": 8444,
+      "old_accept": 196,
+      "new_accept": 7716,
+      "new_a7": 1,
+      "old_rate": 0.023211747986736146,
+      "new_rate": 0.9137849360492658,
+      "a7_rate": 0.00011842728564661298
+    },
+    "world_false_10": {
+      "n": 8444,
+      "old_accept": 22,
+      "new_accept": 1686,
+      "new_a7": 1,
+      "old_rate": 0.0026054002842254855,
+      "new_rate": 0.19966840360018948,
+      "a7_rate": 0.00011842728564661298
+    },
+    "world_false_25": {
+      "n": 8444,
+      "old_accept": 0,
+      "new_accept": 368,
+      "new_a7": 1,
+      "old_rate": 0.0,
+      "new_rate": 0.04358124111795358,
+      "a7_rate": 0.00011842728564661298
+    },
+    "world_point": {
+      "n": 8444,
+      "old_accept": 8444,
+      "new_accept": 8443,
+      "new_a7": 1,
+      "old_rate": 1.0,
+      "new_rate": 0.9998815727143534,
+      "a7_rate": 0.00011842728564661298
+    },
+    "restate_true": {
+      "n": 8444,
+      "old_accept": 8444,
+      "new_accept": 8444,
+      "new_a7": 0,
+      "old_rate": 1.0,
+      "new_rate": 1.0,
+      "a7_rate": 0.0
+    },
+    "restate_false": {
+      "n": 8444,
+      "old_accept": 40,
+      "new_accept": 40,
+      "new_a7": 0,
+      "old_rate": 0.0047370914258645196,
+      "new_rate": 0.0047370914258645196,
+      "a7_rate": 0.0
+    }
+  },
+  "interval_verifier_default_for_world_claims": true
+}
