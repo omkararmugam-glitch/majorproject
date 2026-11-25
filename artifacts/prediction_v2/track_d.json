@@ -1,0 +1,438 @@
+{
+  "preregistration": "artifacts/prediction_v2/preregistration.md section 6",
+  "task": "PV performance model (Task 1)",
+  "model": "gradient_boosting, max_depth=3 (base selection, fixed)",
+  "folds": "day-blocked 10-fold on dev (splits.cv_folds('conditional'))",
+  "n_dev": 15228,
+  "configurations": {
+    "base": [
+      "irradiance",
+      "module_temp",
+      "ambient_temp",
+      "wind_speed",
+      "temp_delta",
+      "gt_x_temp",
+      "tod_sin",
+      "tod_cos",
+      "doy_sin",
+      "doy_cos"
+    ],
+    "whole_block": [
+      "irradiance",
+      "module_temp",
+      "ambient_temp",
+      "wind_speed",
+      "temp_delta",
+      "gt_x_temp",
+      "tod_sin",
+      "tod_cos",
+      "doy_sin",
+      "doy_cos",
+      "clearsky_ghi",
+      "clearsky_index",
+      "solar_elevation",
+      "solar_azimuth",
+      "solar_zenith",
+      "airmass",
+      "extra_radiation",
+      "clearsky_poa",
+      "faiman_cell_temp"
+    ],
+    "block_minus_clearsky_ghi": [
+      "irradiance",
+      "module_temp",
+      "ambient_temp",
+      "wind_speed",
+      "temp_delta",
+      "gt_x_temp",
+      "tod_sin",
+      "tod_cos",
+      "doy_sin",
+      "doy_cos",
+      "clearsky_index",
+      "solar_elevation",
+      "solar_azimuth",
+      "solar_zenith",
+      "airmass",
+      "extra_radiation",
+      "clearsky_poa",
+      "faiman_cell_temp"
+    ],
+    "block_minus_clearsky_index": [
+      "irradiance",
+      "module_temp",
+      "ambient_temp",
+      "wind_speed",
+      "temp_delta",
+      "gt_x_temp",
+      "tod_sin",
+      "tod_cos",
+      "doy_sin",
+      "doy_cos",
+      "clearsky_ghi",
+      "solar_elevation",
+      "solar_azimuth",
+      "solar_zenith",
+      "airmass",
+      "extra_radiation",
+      "clearsky_poa",
+      "faiman_cell_temp"
+    ],
+    "block_minus_solar_position": [
+      "irradiance",
+      "module_temp",
+      "ambient_temp",
+      "wind_speed",
+      "temp_delta",
+      "gt_x_temp",
+      "tod_sin",
+      "tod_cos",
+      "doy_sin",
+      "doy_cos",
+      "clearsky_ghi",
+      "clearsky_index",
+      "airmass",
+      "extra_radiation",
+      "clearsky_poa",
+      "faiman_cell_temp"
+    ],
+    "block_minus_airmass": [
+      "irradiance",
+      "module_temp",
+      "ambient_temp",
+      "wind_speed",
+      "temp_delta",
+      "gt_x_temp",
+      "tod_sin",
+      "tod_cos",
+      "doy_sin",
+      "doy_cos",
+      "clearsky_ghi",
+      "clearsky_index",
+      "solar_elevation",
+      "solar_azimuth",
+      "solar_zenith",
+      "extra_radiation",
+      "clearsky_poa",
+      "faiman_cell_temp"
+    ],
+    "block_minus_extra_radiation": [
+      "irradiance",
+      "module_temp",
+      "ambient_temp",
+      "wind_speed",
+      "temp_delta",
+      "gt_x_temp",
+      "tod_sin",
+      "tod_cos",
+      "doy_sin",
+      "doy_cos",
+      "clearsky_ghi",
+      "clearsky_index",
+      "solar_elevation",
+      "solar_azimuth",
+      "solar_zenith",
+      "airmass",
+      "clearsky_poa",
+      "faiman_cell_temp"
+    ],
+    "block_minus_clearsky_poa": [
+      "irradiance",
+      "module_temp",
+      "ambient_temp",
+      "wind_speed",
+      "temp_delta",
+      "gt_x_temp",
+      "tod_sin",
+      "tod_cos",
+      "doy_sin",
+      "doy_cos",
+      "clearsky_ghi",
+      "clearsky_index",
+      "solar_elevation",
+      "solar_azimuth",
+      "solar_zenith",
+      "airmass",
+      "extra_radiation",
+      "faiman_cell_temp"
+    ],
+    "block_minus_faiman_cell_temp": [
+      "irradiance",
+      "module_temp",
+      "ambient_temp",
+      "wind_speed",
+      "temp_delta",
+      "gt_x_temp",
+      "tod_sin",
+      "tod_cos",
+      "doy_sin",
+      "doy_cos",
+      "clearsky_ghi",
+      "clearsky_index",
+      "solar_elevation",
+      "solar_azimuth",
+      "solar_zenith",
+      "airmass",
+      "extra_radiation",
+      "clearsky_poa"
+    ]
+  },
+  "results": {
+    "base": {
+      "fold_mae": [
+        4.8720053107,
+        4.069141795,
+        5.2082545364,
+        5.2646098839,
+        4.2767353275,
+        4.8161411262,
+        4.9608934689,
+        4.4037514663,
+        4.7245288052,
+        3.5446957398
+      ],
+      "mean": 4.61407574599,
+      "se": 0.17044533363314426,
+      "n_features": 10
+    },
+    "whole_block": {
+      "fold_mae": [
+        4.804800743,
+        4.0134748923,
+        5.0948363929,
+        5.0015311265,
+        4.2386494319,
+        4.7799495562,
+        4.9243685674,
+        4.3602354002,
+        4.7992236859,
+        3.4315913653
+      ],
+      "mean": 4.544866116160001,
+      "se": 0.16640562281672247,
+      "n_features": 19
+    },
+    "block_minus_clearsky_ghi": {
+      "fold_mae": [
+        4.8149757987,
+        4.0421275911,
+        5.0978345894,
+        5.0455344158,
+        4.2645923923,
+        4.7863947581,
+        4.917320506,
+        4.3741936981,
+        4.7840577592,
+        3.4220655161
+      ],
+      "mean": 4.554909702480001,
+      "se": 0.16679242019608329,
+      "n_features": 18
+    },
+    "block_minus_clearsky_index": {
+      "fold_mae": [
+        4.8042244633,
+        3.9619449521,
+        5.134245272,
+        5.1280209179,
+        4.3083323327,
+        4.8356823344,
+        4.9759856467,
+        4.3728806278,
+        4.7166643206,
+        3.4940341632
+      ],
+      "mean": 4.57320150307,
+      "se": 0.16918760080971473,
+      "n_features": 18
+    },
+    "block_minus_solar_position": {
+      "fold_mae": [
+        4.7895191987,
+        4.0449235372,
+        5.1307604748,
+        5.0123656246,
+        4.258289651,
+        4.7860125676,
+        4.9395148109,
+        4.3858450569,
+        4.844488567,
+        3.3961158002
+      ],
+      "mean": 4.558783528889999,
+      "se": 0.16998047703583744,
+      "n_features": 16
+    },
+    "block_minus_airmass": {
+      "fold_mae": [
+        4.8140893376,
+        4.001256721,
+        5.1039120971,
+        5.0076421752,
+        4.2405349654,
+        4.7856921653,
+        4.9349167278,
+        4.3814311524,
+        4.7633950578,
+        3.4086571553
+      ],
+      "mean": 4.54415275549,
+      "se": 0.16874939083413265,
+      "n_features": 18
+    },
+    "block_minus_extra_radiation": {
+      "fold_mae": [
+        4.7808319062,
+        4.0715431695,
+        5.1623637125,
+        5.1637387472,
+        4.1908979064,
+        4.746070807,
+        4.9136940476,
+        4.350919529,
+        4.8318084876,
+        3.4521965836
+      ],
+      "mean": 4.566406489659999,
+      "se": 0.1717579038668317,
+      "n_features": 18
+    },
+    "block_minus_clearsky_poa": {
+      "fold_mae": [
+        4.7757496445,
+        4.0496457816,
+        5.0808250969,
+        5.0181121628,
+        4.2293547061,
+        4.7576878692,
+        4.9252812665,
+        4.3557473296,
+        4.7570795519,
+        3.4647954197
+      ],
+      "mean": 4.54142788288,
+      "se": 0.16147085807865633,
+      "n_features": 18
+    },
+    "block_minus_faiman_cell_temp": {
+      "fold_mae": [
+        4.8019372071,
+        4.0196886728,
+        5.0712846239,
+        5.0238219251,
+        4.222056542,
+        4.7565366359,
+        4.925330863,
+        4.3546437326,
+        4.7648448841,
+        3.4359609676
+      ],
+      "mean": 4.537610605409999,
+      "se": 0.16518996729006286,
+      "n_features": 18
+    }
+  },
+  "paired_vs_base": {
+    "whole_block": {
+      "mean_improvement": 0.06920962983000009,
+      "se_paired": 0.027110810387691097,
+      "clears_one_se": true,
+      "folds_improved": 9
+    },
+    "block_minus_clearsky_ghi": {
+      "mean_improvement": 0.05916604351000006,
+      "se_paired": 0.023932539680448537,
+      "clears_one_se": true,
+      "folds_improved": 9
+    },
+    "block_minus_clearsky_index": {
+      "mean_improvement": 0.0408742429200001,
+      "se_paired": 0.01785800269618383,
+      "clears_one_se": true,
+      "folds_improved": 7
+    },
+    "block_minus_solar_position": {
+      "mean_improvement": 0.055292217100000006,
+      "se_paired": 0.030721452573707213,
+      "clears_one_se": true,
+      "folds_improved": 9
+    },
+    "block_minus_airmass": {
+      "mean_improvement": 0.06992299049999998,
+      "se_paired": 0.025694318470959772,
+      "clears_one_se": true,
+      "folds_improved": 9
+    },
+    "block_minus_extra_radiation": {
+      "mean_improvement": 0.047669256330000034,
+      "se_paired": 0.019787107433264513,
+      "clears_one_se": true,
+      "folds_improved": 8
+    },
+    "block_minus_clearsky_poa": {
+      "mean_improvement": 0.07264786311000013,
+      "se_paired": 0.02369844372045524,
+      "clears_one_se": true,
+      "folds_improved": 9
+    },
+    "block_minus_faiman_cell_temp": {
+      "mean_improvement": 0.07646514058000013,
+      "se_paired": 0.02340297735807911,
+      "clears_one_se": true,
+      "folds_improved": 9
+    }
+  },
+  "decision": {
+    "rule": "block stays only if mean paired improvement > paired SE",
+    "mean_improvement_w": 0.06920962983000009,
+    "se_paired_w": 0.027110810387691097,
+    "block_stays": true,
+    "unpaired_shown_not_decisive": {
+      "diff_of_means": 0.06920962982999956,
+      "se_base": 0.17044533363314426
+    }
+  },
+  "determinism_check": {
+    "part_a_gb_fold_mae": [
+      4.872005310709307,
+      4.069141794960091,
+      5.2082545363878525,
+      5.264609883896382,
+      4.276735327493251,
+      4.8161411262330915,
+      4.960893468918559,
+      4.4037514662933805,
+      4.724528805213511,
+      3.5446957397798373
+    ],
+    "max_abs_diff_w": 3.990940911080543e-11,
+    "tolerance_w": 1e-06,
+    "reproduced": true
+  },
+  "leakage": {
+    "detect_leakage_flags": {},
+    "detector_passed": true,
+    "name_guard_passed": true,
+    "columns_checked": [
+      "irradiance",
+      "module_temp",
+      "ambient_temp",
+      "wind_speed",
+      "temp_delta",
+      "gt_x_temp",
+      "tod_sin",
+      "tod_cos",
+      "doy_sin",
+      "doy_cos",
+      "clearsky_ghi",
+      "clearsky_index",
+      "solar_elevation",
+      "solar_azimuth",
+      "solar_zenith",
+      "airmass",
+      "extra_radiation",
+      "clearsky_poa",
+      "faiman_cell_temp"
+    ]
+  }
+}

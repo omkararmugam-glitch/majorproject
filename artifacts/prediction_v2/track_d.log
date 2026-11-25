@@ -1,0 +1,20 @@
+23:03:20 | INFO    | src.splits | Hold-out: 51 test days (2827 rows), 15754 dev rows
+[Parallel(n_jobs=32)]: Using backend LokyBackend with 32 concurrent workers.
+[Parallel(n_jobs=32)]: Done   8 tasks      | elapsed:   37.4s
+[Parallel(n_jobs=32)]: Done  46 out of  90 | elapsed:  2.7min remaining:  2.6min
+[Parallel(n_jobs=32)]: Done  65 out of  90 | elapsed:  3.3min remaining:  1.3min
+[Parallel(n_jobs=32)]: Done  84 out of  90 | elapsed:  4.6min remaining:   19.5s
+[Parallel(n_jobs=32)]: Done  90 out of  90 | elapsed:  4.6min finished
+90 fold fits to run (9 configurations x 10 folds), 32 workers
+fits done in 277 s
+{
+  "rule": "block stays only if mean paired improvement > paired SE",
+  "mean_improvement_w": 0.06920962983000009,
+  "se_paired_w": 0.027110810387691097,
+  "block_stays": true,
+  "unpaired_shown_not_decisive": {
+    "diff_of_means": 0.06920962982999956,
+    "se_base": 0.17044533363314426
+  }
+} 
+leakage flags: [] | determinism diff 3.990940911080543e-11

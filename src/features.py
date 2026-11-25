@@ -26,12 +26,28 @@ CYCLICAL_FEATURES: tuple[str, ...] = ("tod_sin", "tod_cos", "doy_sin", "doy_cos"
 # Gt / clear-sky POA separates geometric availability from cloud attenuation.
 SOLAR_FEATURES: tuple[str, ...] = ("solar_elevation", "solar_azimuth", "solar_zenith", "airmass",
                                    "clearsky_ghi", "clearsky_poa", "clearsky_index")
+# Prediction v2, Track D (pre-registered): the physics block = SOLAR_FEATURES plus two features Part A never
+# tried. Units are the leave-one-out groups of the ablation (solar position is one unit: elevation and zenith are
+# exactly redundant).
+PHYSICS_NEW_FEATURES: tuple[str, ...] = ("extra_radiation", "faiman_cell_temp")
+PHYSICS_BLOCK_UNITS: dict[str, tuple[str, ...]] = {
+    "clearsky_ghi": ("clearsky_ghi",),
+    "clearsky_index": ("clearsky_index",),
+    "solar_position": ("solar_elevation", "solar_azimuth", "solar_zenith"),
+    "airmass": ("airmass",),
+    "extra_radiation": ("extra_radiation",),
+    "clearsky_poa": ("clearsky_poa",),
+    "faiman_cell_temp": ("faiman_cell_temp",),
+}
+PHYSICS_BLOCK: tuple[str, ...] = tuple(c for u in PHYSICS_BLOCK_UNITS.values() for c in u)
 CONDITIONAL_FEATURE_SETS: dict[str, tuple[str, ...]] = {
     "env": BASE_FEATURES + PHYSICAL_FEATURES,
     "env_time": BASE_FEATURES + PHYSICAL_FEATURES + CYCLICAL_FEATURES,
     # extension (Task 2): both need a timestamp; "env" stays the only timestamp-free model
     "env_solar": BASE_FEATURES + PHYSICAL_FEATURES + SOLAR_FEATURES,
     "env_time_solar": BASE_FEATURES + PHYSICAL_FEATURES + CYCLICAL_FEATURES + SOLAR_FEATURES,
+    # prediction v2 (branch only): the pre-registered physics block on the env_time base
+    "env_time_physics": BASE_FEATURES + PHYSICAL_FEATURES + CYCLICAL_FEATURES + PHYSICS_BLOCK,
 }
 TIMED_CONDITIONAL_SETS: tuple[str, ...] = ("env_time", "env_solar", "env_time_solar")
 
@@ -45,6 +61,7 @@ FEATURE_DEPENDENCIES: dict[str, tuple[str, ...]] = {
     IRRADIANCE: (IRRADIANCE,), MODULE_TEMP: (MODULE_TEMP,), AMBIENT_TEMP: (AMBIENT_TEMP,),
     WIND_SPEED: (WIND_SPEED,),
     "temp_delta": (MODULE_TEMP, AMBIENT_TEMP), "gt_x_temp": (IRRADIANCE, MODULE_TEMP),
+    "faiman_cell_temp": (IRRADIANCE, AMBIENT_TEMP, WIND_SPEED),
 }
 
 
@@ -127,6 +144,27 @@ def add_solar_features(df: pd.DataFrame, site: dict | None = None) -> pd.DataFra
     return out
 
 
+def add_physics_new_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Return a copy with the two Track D features Part A never tried (prediction v2, branch only):
+
+    * ``extra_radiation``: extraterrestrial normal irradiance (W/m²) for the day of year (pvlib, Spencer);
+    * ``faiman_cell_temp``: Faiman cell temperature (°C) from measured Gt (plane of array), air temperature and
+      wind, pvlib defaults u0 = 25, u1 = 6.84.
+
+    Both are deterministic functions of the timestamp and measured inputs; neither touches the target.
+    """
+    import pvlib
+    out = df.copy()
+    t = pd.to_datetime(out[CFG.TIME_COL])
+    if t.isna().any():
+        raise ValueError("extra_radiation needs a timestamp for every row")
+    out["extra_radiation"] = np.asarray(pvlib.irradiance.get_extra_radiation(pd.DatetimeIndex(t).dayofyear), float)
+    if all(c in out for c in (IRRADIANCE, AMBIENT_TEMP, WIND_SPEED)):
+        out["faiman_cell_temp"] = np.asarray(pvlib.temperature.faiman(
+            out[IRRADIANCE].to_numpy(float), out[AMBIENT_TEMP].to_numpy(float), out[WIND_SPEED].to_numpy(float)), float)
+    return out
+
+
 def add_physical_features(df: pd.DataFrame) -> pd.DataFrame:
     """Return a copy with ``temp_delta = module_temp - ambient_temp`` and
     ``gt_x_temp = irradiance * module_temp`` — each only when its inputs exist."""
@@ -167,6 +205,8 @@ def conditional_features(df: pd.DataFrame, feature_set: str = "env_time",
         out = add_temporal_features(out)
     if any(n in SOLAR_FEATURES for n in names):
         out = add_solar_features(out, site)
+    if any(n in PHYSICS_NEW_FEATURES for n in names):
+        out = add_physics_new_features(out)
     X = out[names].astype(float)
     assert_no_leakage(X.columns, excluded)
     return X
