@@ -45,7 +45,7 @@ def strat_table(key, col, levels_name):
     for a, b in zip(cov["split"][col], cov["context_aware"][col]):
         rows.append([a[col], a["n_eval"], a["n_cal"] if a["n_cal"] is not None else 0, cell(a),
                      w(a["mean_width"], 1), cell(b), w(b["mean_width"], 1)])
-    return table([levels_name, "n test", "n calibration", "PICP split", "width split (W)", "PICP context-aware",
+    return table([levels_name, "n eval", "n calibration", "PICP split", "width split (W)", "PICP context-aware",
                   "width context-aware (W)"], rows)
 
 
@@ -62,16 +62,17 @@ def main() -> None:
         ["pre-registration (`preregistration.md`)", "`a960286`", "2026-11-25 22:37:58 +05:30"],
         ["lock: Track D, selection, CP w, Track E tuning, deviation D1 (`selection.json`, `lock_manifest.json`)",
          "`ac79db5`", "2026-11-25 23:33:49 +05:30"],
-        ["the single test run (sentinel `FINAL_TEST_TOUCHED.json`, run from `ac79db5`)", "`c428e0c`",
+        ["the single evaluation-period run (sentinel `FINAL_TEST_TOUCHED.json`, run from `ac79db5`)", "`c428e0c`",
          f"{SENT['touched_at'].replace('T', ' ')} (outputs committed 23:34:41)"]]))
     a("\nPre-registered: the 1-SE selection rule over ridge, random forest, gradient boosting and the existing best "
       "model; CP with one w per horizon fitted on dev; the coverage strata and the 100-point reporting floor; the "
       "physics-block paired decision rule; context-aware conformal (KNN, RBF) tuned on dev and accepted on "
-      "worst-hour coverage; the interval verifier's scope (world claims only), claim set and default rule; one test "
-      "touch. Disclosed in advance: the test days were already used by Part A for reporting (never for "
-      "selection), and the physics block had already been tested in Part A. The test period was read once, by "
-      "`final_test.py`, which refuses a second run. Deviations: D1 (found before the test run: an infinite "
-      "interval also triggers A7), and D2–D3 (integration only, made after it; no test number affected). See "
+      "worst-hour coverage; the interval verifier's scope (world claims only), claim set and default rule; one read of the evaluation period. "
+      "Disclosed in advance: the evaluation days were already used by Part A for reporting (never for "
+      "selection), so they are a **reused evaluation period**, not a held-out or unseen test set; and the physics "
+      "block had already been tested in Part A. The reused evaluation period was read once on this branch, by "
+      "`final_test.py`, which refuses a second run. Deviations: D1 (found before the evaluation-period run: an infinite "
+      "interval also triggers A7), and D2–D3 (integration only, made after it; no evaluation-period number affected). See "
       "`deviations.md`.\n")
 
     # 2
@@ -83,14 +84,14 @@ def main() -> None:
                      pct(t["test_skill"]["smart_persistence"]), pct(t["test_skill"]["climatology"]),
                      f"**{pct(t['test_skill']['cp'])}**", pct(cp["cv_skill"]["smart_persistence"]),
                      pct(cp["cv_skill"]["cp"])])
-    a(table(["horizon", "model", "CP w", "test vs persistence", "test vs smart persistence", "test vs climatology",
-             "test vs CP", "CV vs smart persistence", "CV vs CP"], rows))
-    a("\n*Skill S = 1 − MAE_model / MAE_reference, on the 51 held-out days. CP = w · smart persistence + (1 − w) · "
+    a(table(["horizon", "model", "CP w", "eval vs persistence", "eval vs smart persistence", "eval vs climatology",
+             "eval vs CP", "CV vs smart persistence", "CV vs CP"], rows))
+    a("\n*Skill S = 1 − MAE_model / MAE_reference, on the 51 days of the reused evaluation period (used for reporting in Part A). CP = w · smart persistence + (1 − w) · "
       "climatology, the reference recommended by the meta-analysis of arXiv 2208.10536, where skill against smart "
       "persistence alone runs 9–27 points higher than against CP. w was fitted once per horizon on dev "
       "out-of-fold predictions; CV skill against CP is therefore slightly conservative.*\n")
     drops = [100 * (T["tasks"][k]["test_skill"]["smart_persistence"] - T["tasks"][k]["test_skill"]["cp"]) for k in FC]
-    a(f"Moving the reference from smart persistence to CP lowers the test skill by {drops[0]:.1f}, {drops[1]:.1f} and "
+    a(f"Moving the reference from smart persistence to CP lowers the evaluation-period skill by {drops[0]:.1f}, {drops[1]:.1f} and "
       f"{drops[2]:.1f} points at 10, 30 and 60 min. That is far less than 9–27, because the fitted w "
       f"({', '.join(str(S['models'][k]['cp']['w']) for k in FC)}) leaves CP close to smart persistence at this site "
       "and resolution.\n")
@@ -107,11 +108,11 @@ def main() -> None:
         ["metric", "MAE (W)", "skill against CP"],
         ["selected model (1-SE rule)", f"{p['model']} on `{p['feature_set']}`",
          ", ".join(f"{T['tasks'][k]['model']} (h = {H[k]})" for k in FC)],
-        ["test result", f"MAE {w(p['test_mae'], 3)} W vs physics chain {w(p['reference_physics_chain_test_mae'], 3)} W",
+        ["reused evaluation period", f"MAE {w(p['test_mae'], 3)} W vs physics chain {w(p['reference_physics_chain_test_mae'], 3)} W",
          ", ".join(f"{pct(T['tasks'][k]['test_skill']['cp'])} (h = {H[k]})" for k in FC)]]))
     a(f"\nPersistence is not a Task 1 reference; CP is not a Task 1 metric. For orientation only, not as a result of "
       f"this branch: the deployed `master` performance model (gradient boosting on `env_time`) scored "
-      f"{PARTA_GB:.3f} W on the same days in Part A. Task 1 rows: {p['n_test']} test points.\n")
+      f"{PARTA_GB:.3f} W on the same days in Part A. Task 1 rows: {p['n_test']} evaluation-period points.\n")
     a("Naming: labels, docstrings, the Models page and the API summary now say *PV performance model* and *PV power "
       "forecast*. Identifiers that load stored models and traces (`conditional_env_time`, `forecast_h30_solar`) and "
       "Part A's committed artifacts (`model_comparison.md`, README), which use \"Task A / Task B\", are unchanged: "
@@ -120,10 +121,12 @@ def main() -> None:
     # 4
     a("## 4. Conditional coverage, before and after (nominal 90 %)\n")
     a("Before = the existing split interval (Mondrian by Gt regime). After = the context-aware interval kept by "
-      "section 6. Test days. A cell with fewer than 100 test points is reported as insufficient, never scored. "
+      "section 6. Reused evaluation period. A cell with fewer than 100 evaluation points is reported as insufficient, never scored. "
       "\"n calibration\" counts the dev calibration residuals in that stratum. Task 2 has none in winter: the "
       "expanding-window folds never validate January–February.\n")
-    a("![coverage by hour](coverage_by_hour.png)\n")
+    a("![coverage by hour](coverage_by_hour_reused_period.png)\n")
+    a("*Redrawn from the stored hour tables with the period correctly labelled; the figure the single run wrote, "
+      "`coverage_by_hour.png`, is kept unedited.*\n")
     rows = []
     for k in NAMES:
         c = T["tasks"][k]["coverage"]
@@ -164,7 +167,7 @@ def main() -> None:
       f"the base's fold SE {dd['unpaired_shown_not_decisive']['se_base']:.3f} W) it would have been dropped. The "
       "result is consistent with Part A and with arXiv 2610.38976: physics in the features helps a little and "
       "reliably, not much. With the block kept, the 1-SE rule selected a random forest over gradient boosting. "
-      f"Its single test MAE was {w(p['test_mae'], 3)} W.\n")
+      f"Its MAE on the reused evaluation period, read once, was {w(p['test_mae'], 3)} W.\n")
 
     # 6
     a("## 6. Context-aware conformal\n")
@@ -190,19 +193,19 @@ def main() -> None:
            "world_point": "world claim = point prediction (no truth label)",
            "restate_true": "restatement = model output (TRUE)", "restate_false": "restatement = output ± 20.5 W (FALSE)"}
     rows = [[lab[k], v["n"], pct(v["old_rate"]), pct(v["new_rate"]), v["new_a7"]] for k, v in P.items()]
-    a(table(["claim (all four models, test rows)", "n", "accepted: existing verifier", "accepted: interval verifier",
+    a(table(["claim (all four models, evaluation-period rows)", "n", "accepted (SUPPORTED): existing verifier", "NOT_REFUTED: interval verifier",
              "A7 abstentions"], rows))
     rows = [[NAMES[k], pct(T["tasks"][k]["claims"]["world_true"]["new_rate"]),
              pct(T["tasks"][k]["claims"]["world_false_10"]["new_rate"]),
              pct(T["tasks"][k]["claims"]["world_false_25"]["new_rate"]), T["tasks"][k]["claims"]["world_true"]["new_a7"]]
             for k in NAMES]
-    a("\n" + table(["model", "true world claims accepted", "false (±20.5 W) accepted", "false (±51.25 W) accepted",
+    a("\n" + table(["model", "true world claims NOT_REFUTED", "false (±20.5 W) NOT_REFUTED", "false (±51.25 W) NOT_REFUTED",
                     "A7"], rows))
-    a(f"\nTrue world claims accepted: interval verifier {pct(P['world_true']['new_rate'])}, existing verifier "
-      f"{pct(P['world_true']['old_rate'])}. The existing one accepts a world claim only when its number happens to "
-      "equal a number in the model's payload. False world claims rejected at ±20.5 W: "
+    a(f"\nTrue world claims NOT_REFUTED by the interval verifier: {pct(P['world_true']['new_rate'])}; accepted by the "
+      f"existing verifier: {pct(P['world_true']['old_rate'])}. The existing one accepts a world claim only when its "
+      "number happens to equal a number in the model's payload. False world claims REFUTED (or A7) at ±20.5 W: "
       f"{pct(1 - P['world_false_10']['new_rate'])} against {pct(1 - P['world_false_10']['old_rate'])}. "
-      f"A7 fired on {P['world_true']['new_a7']} of {P['world_true']['n']} test rows. "
+      f"A7 fired on {P['world_true']['new_a7']} of {P['world_true']['n']} evaluation-period rows. "
       f"Restatements are unchanged by construction. Pre-registered default rule (at least as many true world "
       f"claims accepted): **met**, so on the branch the interval verifier is the default for world claims, and "
       "`typed` remains runnable.\n")
@@ -226,41 +229,44 @@ def main() -> None:
     # 9
     a("## 9. What got worse\n")
     a("\n".join([
-        f"- **False world claims accepted.** At ±20.5 W the interval verifier accepts {pct(P['world_false_10']['new_rate'])} "
+        f"- **False world claims NOT_REFUTED.** At ±20.5 W the interval verifier fails to refute {pct(P['world_false_10']['new_rate'])} "
         f"(existing: {pct(P['world_false_10']['old_rate'])}), rising with horizon to "
         f"{pct(T['tasks']['forecast_h60']['claims']['world_false_10']['new_rate'])} at 60 min, because the intervals are "
-        "wide there. The interval tests whether a value is plausible, not whether it is accurate.",
+        "wide there. NOT_REFUTED says a value is consistent with the model's uncertainty, not that it is correct.",
         "- **The new confidence component is nearly constant** for untimed queries (0.895–0.900). Mondrian-by-Gt split "
         "coverage per Gt regime is 0.90 by construction. It is calibrated, but it carries less information about the "
         "query than the formula it replaced.",
-        "- **A7 almost never fires.** It fired on 1 test row and 10 dev points; every forecaster's minimum test ESS is "
+        "- **A7 almost never fires.** It fired on 1 evaluation-period row and 10 dev points; every forecaster's minimum evaluation-period ESS is "
         "above 180. With a year of 10-minute data the calibration set is dense in the 7-dimensional context, so the "
         "statistical abstention trigger is real but rare here.",
         "- **Strata the context-aware interval made worse:** performance model, clear sky 0.944 → 0.923 and top "
         "decile 0.899 → 0.881; 10 min, winter 0.900 → 0.848 (no winter calibration residuals for any forecaster); "
         "60 min marginal coverage 0.927, now over-covered. Its marginal coverage rose above nominal for every model.",
         "- **Still uncovered:** under-populated hours (06, 18, and 07–08 and 17 for the forecasters) and overcast skies "
-        "for every forecaster (66–71 test points) are not scored, and nothing here makes them so.",
+        "for every forecaster (66–71 evaluation points) are not scored, and nothing here makes them so.",
         "- **The branch performance model is a different model, not just more features.** Random forest replaced "
-        "gradient boosting through the 1-SE rule, and the block's 0.07 W dev gain does not show as a clear test "
+        "gradient boosting through the 1-SE rule, and the block's 0.07 W dev gain does not show as a clear evaluation-period "
         f"difference ({w(p['test_mae'], 3)} W here; {PARTA_GB:.3f} W for `master`'s model in Part A, not a "
         "comparison this pass was designed to make). Day-ahead and the API keep the old model (D3).",
     ]) + "\n")
 
     # 10
     a("## 10. What the paper can claim\n")
+    a("*Superseded by the Closeout section below, which narrows these sentences further.*\n")
     a("1. We are not aware of prior work in which the verification verdict for a numerical claim is the conformal "
       "validity of a prediction interval, nor of an abstention trigger derived from effective calibration sample "
       "size.\n"
-      "2. On held-out days at one site, verifying claims about predicted PV output against a context-weighted "
-      f"conformal interval accepted {pct(P['world_true']['new_rate'])} of true claims and rejected "
+      "2. On a reused evaluation period at one site, checking claims about predicted PV output against a context-weighted "
+      f"conformal interval left {pct(P['world_true']['new_rate'])} of true claims NOT_REFUTED and refuted "
       f"{pct(1 - P['world_false_25']['new_rate'])} of claims off by a quarter of rated power, where exact matching "
-      f"accepted {pct(P['world_true']['old_rate'])} of true claims; claims off by a tenth of rated power were accepted "
-      f"{pct(P['world_false_10']['new_rate'])} of the time.\n"
+      f"accepted {pct(P['world_true']['old_rate'])} of true claims; claims off by a tenth of rated power were left "
+      f"NOT_REFUTED {pct(P['world_false_10']['new_rate'])} of the time.\n"
       "3. Context-weighted conformal calibration, a post-hoc wrapper on unchanged point models, reduced the worst "
       "hourly coverage deviation of four PV models from 0.082–0.091 to 0.040–0.061 and narrowed the intervals, "
       "while the skill of the PV power forecast measured against the convex persistence–climatology reference was "
       f"{pct(T['tasks']['forecast_h10']['test_skill']['cp'])} to {pct(T['tasks']['forecast_h60']['test_skill']['cp'])}.\n")
+    from closeout_report import closeout_section
+    L += closeout_section()
     (OUT / "REPORT.md").write_text("\n".join(L), encoding="utf-8")
     print("wrote", OUT / "REPORT.md")
 

@@ -1,0 +1,14 @@
+{
+  "note": "sha256 of git-ignored files after the closeout; lock_manifest.json is unchanged",
+  "lock_manifest_still_matches": true,
+  "files": {
+    "artifacts/models/hit_2010/conditional_env_time_physics.joblib": "d5dd89a44e5495dd19f9e813f43db5539ce233e8a00af65f901cb0fc394bbe76",
+    "artifacts/models/hit_2010/conditional_env_time_physics.json": "7efa3136863f0eeb51622a412c159fc528e0dfe795f4e83c638a9692eaa4ccda",
+    "artifacts/prediction_v2/calibration_forecast_h10.parquet": "eac4ec73419cf7548aa97ac7e9b4bf57f155d39e7967b3aff81f67c92c089491",
+    "artifacts/prediction_v2/calibration_forecast_h30.parquet": "9580fa5a08dc1e47644129a341b87282ada93efe4de88f15ed9f44c306ff6eb6",
+    "artifacts/prediction_v2/calibration_forecast_h60.parquet": "032b2201b8c144931bbdbdb27517965f62543a9836e14a4295c5a1e7713057d1",
+    "artifacts/prediction_v2/calibration_performance.parquet": "f46041f00196dc439c893bf44b65a10918da718923912800ee9da7f9949cbf3f",
+    "artifacts/prediction_v2/track_d_oof_base.parquet": "6ddd52c7f99a73c5b55af5be7eeb67339aac7ba7049a4000c1dbe41c66fa73e0",
+    "artifacts/prediction_v2/track_d_oof_whole_block.parquet": "cf74e160efb8f17ee559fb2a25602e1449f11d53017525cdf8528e8299e732e1"
+  }
+}
