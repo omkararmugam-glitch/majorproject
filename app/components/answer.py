@@ -23,7 +23,11 @@ from app.theme import token
 RECENT = re.compile(r"\b(latest|newest|recent(ly)?|current(ly)?|today|nowadays|this year)\b", re.IGNORECASE)
 RECENT_YEAR = re.compile(r"\b(20\d\d)\b")
 VERDICT_WORD = {"SUPPORTED": "supported", "UNSUPPORTED": "not supported", "CONTRADICTED": "contradicted",
-                "EXEMPT": "nothing to verify"}
+                "EXEMPT": "nothing to verify",
+                # interval verifier (prediction v2): weaker than "supported", never an error
+                "NOT_REFUTED": "not refuted", "REFUTED": "refuted", "A7_NO_VALID_INTERVAL": "no valid interval"}
+NOT_REFUTED_LINE = ("consistent with the model's prediction interval at 90 %; the model cannot distinguish claims "
+                    "closer than its own uncertainty")
 ABSTENTION_TITLE = {
     "A1_OUT_OF_DISTRIBUTION": "Outside the model's validated domain",
     "A2_INSUFFICIENT_EVIDENCE": "The evidence does not cover this",
@@ -31,6 +35,7 @@ ABSTENTION_TITLE = {
     "A4_UNVERIFIABLE_CLAIM": "The draft could not be verified",
     "A5_OUT_OF_SCOPE": "Outside this system's scope",
     "A6_FALSE_PREMISE": "The question's premise is not supported",
+    "A7_NO_VALID_INTERVAL": "Too few comparable observations to check this number",
 }
 COMPONENT_LABEL = {
     "verification_pass_rate": "Claims verified", "citation_correctness": "Citations that support their claim",
@@ -119,9 +124,10 @@ def _support(sentence: dict, verdict: dict | None) -> list[str]:
 def claim_row(claim: dict, verdict: dict | None = None, by_id: dict | None = None) -> None:
     """Text, type, verdict and the specific evidence that supports it."""
     v = verdict or {}
-    word = VERDICT_WORD.get(claim.get("verdict") or v.get("verdict", ""), "unknown")
+    shown = v.get("strength") or claim.get("verdict") or v.get("verdict", "")   # strength: the interval verdict
+    word = VERDICT_WORD.get(shown, "unknown")
     ids = v.get("support_ids") or ([claim.get("supported_by")] if claim.get("supported_by") else [])
-    meta = [f'<span class="verdict-{ui.e(claim.get("verdict") or v.get("verdict", ""))}"><b>{ui.e(word)}</b></span>',
+    meta = [f'<span class="verdict-{ui.e(shown)}">{ui.e(word) if shown == "NOT_REFUTED" else f"<b>{ui.e(word)}</b>"}</span>',
             f'<span class="chip">{ui.e(claim.get("type") or v.get("type") or "claim")}</span>']
     if ids:
         meta.append(f"by {ui.e(', '.join(i for i in ids if i))}")
@@ -129,9 +135,11 @@ def claim_row(claim: dict, verdict: dict | None = None, by_id: dict | None = Non
         meta.append(ui.e(v["method"].replace("_", " ")))
     if fmt.ok(v.get("score")):
         meta.append(f'<span class="num">score {fmt.score(v["score"])}</span>')
+    if shown == "NOT_REFUTED":
+        meta.append(f'<span class="meta">{ui.e(NOT_REFUTED_LINE)}</span>')
     st.html('<div class="ui-row">' + " · ".join(meta) + "</div>")
     if v.get("detail"):
-        st.caption(esc(v["detail"]))
+        st.caption(esc(v["detail"].split("uncertainty. ", 1)[-1] if shown == "NOT_REFUTED" else v["detail"]))
 
 
 def sentence_view(sentence: dict, answer: dict) -> None:
@@ -140,7 +148,8 @@ def sentence_view(sentence: dict, answer: dict) -> None:
     v = _verdict_for(sentence, answer)
     ids = _support(sentence, v)
     kinds = list(dict.fromkeys(by_id[i]["type"] for i in ids if i in by_id)) or [None]
-    with st.expander(f"{' '.join(ui.provenance_md(k) for k in kinds)} {esc(sentence['text'])}"):
+    weak = " *(not refuted)*" if (v or {}).get("strength") == "NOT_REFUTED" else ""   # weaker than supported
+    with st.expander(f"{' '.join(ui.provenance_md(k) for k in kinds)} {esc(sentence['text'])}{weak}"):
         claim_row(sentence, v, by_id)
         if v and v.get("premise") and sentence.get("verdict") == "SUPPORTED" and "doc" in kinds:
             st.caption("What the verifier checked this sentence against:")
@@ -154,7 +163,7 @@ def sentence_view(sentence: dict, answer: dict) -> None:
 
 
 def claims_table(attempt: dict) -> None:
-    rows = [{"claim": c["text"], "type": c["type"], "verdict": v["verdict"],
+    rows = [{"claim": c["text"], "type": c["type"], "verdict": v.get("strength") or v["verdict"],
              "evidence": ", ".join(i for i in (v.get("support_ids") or [v.get("evidence_id") or ""]) if i),
              "score": v.get("score") if fmt.ok(v.get("score")) else None, "method": v.get("method", "")}
             for c, v in zip(attempt["claims"], attempt["verdicts"])]
@@ -211,6 +220,13 @@ def abstention_card(answer: dict, question: str = "") -> None:
             st.html(f'<div class="meta">Best passage relevance <span class="num">{fmt.prob(gate["max_rerank_prob"])}'
                     f'</span>, below the threshold <span class="num">{fmt.prob(CFG.A2_MIN_RERANK_PROB)}</span>: '
                     "retrieval found nothing relevant enough to answer from.</div>")
+        det = a.get("detail") or {}
+        if code == "A7_NO_VALID_INTERVAL" and det.get("ess_threshold"):
+            ess = [x for x in det.get("ess") or [] if fmt.ok(x)]
+            st.html(f'<div class="meta">Effective calibration sample size '
+                    f'<span class="num">{ui.e(", ".join(f"{x:.1f}" for x in ess) or fmt.MISSING)}</span>, below the '
+                    f'<span class="num">{det["ess_threshold"]:g}</span> needed for a '
+                    f'<span class="num">{fmt.pct(det.get("level"))}</span> interval.</div>')
         if code == "A2_INSUFFICIENT_EVIDENCE" and horizon_note(question):
             ui.note(horizon_note(question))
         if a.get("needed"):

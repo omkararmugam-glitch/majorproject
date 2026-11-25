@@ -33,8 +33,8 @@ def filter_table(md: str, prefix: str) -> str:
 
 def models_in_use(sid: str, is_default: bool) -> None:
     rows = []
-    for label, name in [("Conditional, no timestamp", "conditional_env"),
-                        ("Conditional, with timestamp", timed_conditional_model()),
+    for label, name in [("PV performance model, no timestamp", "conditional_env"),
+                        ("PV performance model, with timestamp", timed_conditional_model()),
                         *((f"Forecast {h} min", forecast_model(h)) for h in CFG.FORECAST_HORIZONS)]:
         try:
             m = P.model_metadata(name, None if is_default else sid)
@@ -108,9 +108,9 @@ def reports() -> None:
 
 
 def check(sid: str, is_default: bool) -> None:
-    which = st.segmented_control("Check", ["What-if", "Short-horizon replay"], default="What-if", required=True,
+    which = st.segmented_control("Check", ["PV performance model (what-if)", "PV power forecast (replay)"], default="PV performance model (what-if)", required=True,
                                  key="models_check", label_visibility="collapsed")
-    if which == "What-if":
+    if which == "PV performance model (what-if)":
         tools.what_if(sid, is_default)
         return
     if not is_default:

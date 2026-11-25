@@ -176,6 +176,9 @@ STYLES = """
 .note { color: var(--text-muted); font-size: 0.8rem; margin: calc(-1 * var(--space-2)) 0 var(--space-3) 0; }
 .verdict-SUPPORTED { color: var(--state-ok); } .verdict-UNSUPPORTED, .verdict-CONTRADICTED { color: var(--state-caution); }
 .verdict-EXEMPT { color: var(--text-muted); }
+/* interval verifier: NOT_REFUTED is weaker than SUPPORTED (muted, italic, not bold) and never an error */
+.verdict-NOT_REFUTED { color: var(--text-muted); font-style: italic; border-bottom: 1px dashed var(--border); }
+.verdict-REFUTED { color: var(--state-caution); } .verdict-A7_NO_VALID_INTERVAL { color: var(--text-muted); }
 [data-testid="stSidebarNav"] a span { font-family: var(--font-ui); }
 .sysnote { color: var(--text-muted); font-size: 0.88rem; }
 .dt { overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); margin: 0 0 var(--space-3) 0; }
