@@ -1,0 +1,151 @@
+{
+  "source": "artifacts/evaluation/traces/dev/full (read-only); timed tool calls re-run locally, no LLM",
+  "groups": {
+    "timed what-if (measured)": {
+      "n": 1,
+      "mean_component_old": 0.9284,
+      "mean_component_new": 0.8898,
+      "range_component_new": [
+        0.8898,
+        0.8898
+      ],
+      "mean_score_before": 0.9821,
+      "mean_score_after": 0.9725,
+      "bucket_changes": 0
+    },
+    "untimed or forecast (by construction)": {
+      "n": 7,
+      "mean_component_old": 0.8882571428571427,
+      "mean_component_new": 0.8987571428571428,
+      "range_component_new": [
+        0.8954,
+        0.9003
+      ],
+      "mean_score_before": 0.9720714285714285,
+      "mean_score_after": 0.9746714285714286,
+      "bucket_changes": 0
+    }
+  },
+  "rows": [
+    {
+      "qid": "T3-02",
+      "group": "untimed or forecast (by construction)",
+      "tool": "predict_conditional",
+      "cell": "gt_regime 300-600",
+      "basis": "by_construction",
+      "n_cell": 4950,
+      "note": "stored model evidence (split interval; forecast tool or no timestamp)",
+      "prediction_reliability_old": 0.8865,
+      "prediction_reliability_new": 0.8998,
+      "score_before": 0.9716,
+      "score_after": 0.9749,
+      "bucket_before": "High",
+      "bucket_after": "High"
+    },
+    {
+      "qid": "T3-03",
+      "group": "untimed or forecast (by construction)",
+      "tool": "predict_conditional",
+      "cell": "gt_regime 900+",
+      "basis": "by_construction",
+      "n_cell": 669,
+      "note": "stored model evidence (split interval; forecast tool or no timestamp)",
+      "prediction_reliability_old": 0.9187,
+      "prediction_reliability_new": 0.8954,
+      "score_before": 0.9797,
+      "score_after": 0.9738,
+      "bucket_before": "High",
+      "bucket_after": "High"
+    },
+    {
+      "qid": "T3-05",
+      "group": "timed what-if (measured)",
+      "tool": "predict_conditional",
+      "cell": "hour 12",
+      "basis": "measured",
+      "n_cell": 1606,
+      "note": "re-run locally on conditional_env_time_physics: 151.0 W (stored: 153.7 W)",
+      "prediction_reliability_old": 0.9284,
+      "prediction_reliability_new": 0.8898,
+      "score_before": 0.9821,
+      "score_after": 0.9725,
+      "bucket_before": "High",
+      "bucket_after": "High"
+    },
+    {
+      "qid": "T3-07",
+      "group": "untimed or forecast (by construction)",
+      "tool": "predict_forecast",
+      "cell": "gt_regime 600-900",
+      "basis": "by_construction",
+      "n_cell": 5225,
+      "note": "stored model evidence (split interval; forecast tool or no timestamp)",
+      "prediction_reliability_old": 0.8928,
+      "prediction_reliability_new": 0.9003,
+      "score_before": 0.9732,
+      "score_after": 0.9751,
+      "bucket_before": "High",
+      "bucket_after": "High"
+    },
+    {
+      "qid": "T4-03",
+      "group": "untimed or forecast (by construction)",
+      "tool": "predict_conditional",
+      "cell": "gt_regime 300-600",
+      "basis": "by_construction",
+      "n_cell": 4950,
+      "note": "stored model evidence (split interval; forecast tool or no timestamp)",
+      "prediction_reliability_old": 0.8063,
+      "prediction_reliability_new": 0.8998,
+      "score_before": 0.9516,
+      "score_after": 0.9749,
+      "bucket_before": "High",
+      "bucket_after": "High"
+    },
+    {
+      "qid": "T4-04",
+      "group": "untimed or forecast (by construction)",
+      "tool": "predict_conditional",
+      "cell": "gt_regime 600-900",
+      "basis": "by_construction",
+      "n_cell": 5225,
+      "note": "stored model evidence (split interval; forecast tool or no timestamp)",
+      "prediction_reliability_old": 0.9151,
+      "prediction_reliability_new": 0.9003,
+      "score_before": 0.9788,
+      "score_after": 0.9751,
+      "bucket_before": "High",
+      "bucket_after": "High"
+    },
+    {
+      "qid": "T4-10",
+      "group": "untimed or forecast (by construction)",
+      "tool": "predict_conditional",
+      "cell": "gt_regime 600-900",
+      "basis": "by_construction",
+      "n_cell": 5225,
+      "note": "stored model evidence (split interval; forecast tool or no timestamp)",
+      "prediction_reliability_old": 0.8799,
+      "prediction_reliability_new": 0.9003,
+      "score_before": 0.97,
+      "score_after": 0.9751,
+      "bucket_before": "High",
+      "bucket_after": "High"
+    },
+    {
+      "qid": "T4-12",
+      "group": "untimed or forecast (by construction)",
+      "tool": "predict_conditional",
+      "cell": "gt_regime 900+",
+      "basis": "by_construction",
+      "n_cell": 669,
+      "note": "stored model evidence (split interval; forecast tool or no timestamp)",
+      "prediction_reliability_old": 0.9185,
+      "prediction_reliability_new": 0.8954,
+      "score_before": 0.9796,
+      "score_after": 0.9738,
+      "bucket_before": "High",
+      "bucket_after": "High"
+    }
+  ]
+}

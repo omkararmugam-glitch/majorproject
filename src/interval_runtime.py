@@ -45,11 +45,14 @@ def _state() -> Optional[dict]:
             "gt_regime": {r["gt_regime"]: r for r in surf["split"]["gt_regime"]}}
 
 
-def _cell(row: Optional[dict], by: str, key) -> dict:
+def _cell(row: Optional[dict], by: str, key, basis: str) -> dict:
+    """``basis``: "measured" = an out-of-fold stratified cell the interval was NOT calibrated on (hour cell of the
+    context-aware interval); "by_construction" = the split interval's own Mondrian stratum (Gt regime), whose
+    coverage is the nominal level by construction, so it is not a measurement (closeout item 7)."""
     if not row:
-        return {"by": by, "cell": key, "picp": None, "n": 0, "status": "no calibration points"}
+        return {"by": by, "cell": key, "picp": None, "n": 0, "status": "no calibration points", "basis": basis}
     return {"by": by, "cell": key, "picp": row.get("picp"), "n": row.get("n_eval"), "status": row.get("status"),
-            "surface": "dev calibration surface (artifacts/prediction_v2/selection.json)"}
+            "basis": basis, "surface": "dev calibration surface (artifacts/prediction_v2/selection.json)"}
 
 
 def annotate(result: Any) -> Optional[dict]:
@@ -78,11 +81,12 @@ def annotate(result: Any) -> Optional[dict]:
             hw = (hi - lo) / 2
         return {"point": pred, "half_width": hw if math.isfinite(hw) else None, "finite": math.isfinite(hw),
                 "level": level, "scheme": s["scheme"], "ess": ess, "ess_threshold": thr, "context_available": True,
-                "coverage_cell": _cell(s["hour"].get(t.hour), "hour", t.hour)}
+                "coverage_cell": _cell(s["hour"].get(t.hour), "hour", t.hour,
+                                      "measured" if s["in_force"] else "measured_split_hour")}
     if not result.prediction_interval:
         return None
     lo, hi = result.prediction_interval
     reg = str(gt_regime_label([gt]).iloc[0])
     return {"point": pred, "half_width": (hi - lo) / 2, "finite": True, "level": level, "scheme": "split",
             "ess": None, "ess_threshold": thr, "context_available": False,
-            "coverage_cell": _cell(s["gt_regime"].get(reg), "gt_regime", reg)}
+            "coverage_cell": _cell(s["gt_regime"].get(reg), "gt_regime", reg, "by_construction")}

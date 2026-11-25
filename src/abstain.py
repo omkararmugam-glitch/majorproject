@@ -21,6 +21,8 @@ partial evidence was found, and what would be needed to answer.
                              stated level (effective sample size < (1 - alpha)/alpha), or the weighted calibration
                              mass cannot reach that level. Narrower than A1, which stays for hard physical-domain
                              violations; A7 is a measured statement about the calibration data.
+                             Verdicts of the interval verifier, for reference: NOT_REFUTED (inside a valid interval:
+                             cannot be ruled out, not shown to be correct), REFUTED (outside), A7 (no valid interval).
 
 Every gate here is local and deterministic; only synthesis calls the LLM.
 """

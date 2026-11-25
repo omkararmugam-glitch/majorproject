@@ -1,0 +1,25 @@
+performance a=0.3: true 0.689 f10 0.025 f25 0.003 A7 0 hw 4.7
+performance a=0.2: true 0.794 f10 0.039 f25 0.005 A7 2 hw 6.4
+performance a=0.1: true 0.900 f10 0.080 f25 0.011 A7 10 hw 9.8
+performance a=0.05: true 0.952 f10 0.180 f25 0.022 A7 30 hw 14.1
+performance a=0.01: true 0.890 f10 0.568 f25 0.093 A7 1563 hw 28.6
+forecast_h10 a=0.3: true 0.697 f10 0.063 f25 0.009 A7 0 hw 6.8
+forecast_h10 a=0.2: true 0.802 f10 0.095 f25 0.015 A7 0 hw 9.5
+forecast_h10 a=0.1: true 0.909 f10 0.235 f25 0.040 A7 1 hw 16.3
+forecast_h10 a=0.05: true 0.961 f10 0.556 f25 0.107 A7 3 hw 27.7
+forecast_h10 a=0.01: true 0.949 f10 0.945 f25 0.667 A7 444 hw 66.6
+forecast_h30 a=0.3: true 0.677 f10 0.108 f25 0.032 A7 0 hw 9.9
+forecast_h30 a=0.2: true 0.782 f10 0.163 f25 0.048 A7 0 hw 13.3
+forecast_h30 a=0.1: true 0.890 f10 0.321 f25 0.090 A7 0 hw 20.8
+forecast_h30 a=0.05: true 0.945 f10 0.551 f25 0.181 A7 0 hw 31.7
+forecast_h30 a=0.01: true 0.990 f10 0.919 f25 0.513 A7 0 hw 62.0
+forecast_h60 a=0.3: true 0.668 f10 0.184 f25 0.048 A7 0 hw 12.9
+forecast_h60 a=0.2: true 0.777 f10 0.264 f25 0.066 A7 0 hw 16.8
+forecast_h60 a=0.1: true 0.891 f10 0.458 f25 0.119 A7 0 hw 25.8
+forecast_h60 a=0.05: true 0.949 f10 0.679 f25 0.254 A7 0 hw 38.3
+forecast_h60 a=0.01: true 0.988 f10 0.938 f25 0.645 A7 0 hw 69.1
+shipped alpha: {'alpha': 0.1, 'rule': 'smallest alpha whose false (+-0.10*P_rated) NOT_REFUTED rate for the PV performance model on the dev surface is <= 0.10; else 0.30', 'applies_to': 'timed what-if path (PV performance model); untimed queries keep 0.10', 'would_be_alpha_forecasters': {'forecast_h10': 0.2, 'forecast_h30': 0.3, 'forecast_h60': 0.3}}
+performance A7 abstained 10 PICP acc 0.9005 | width acc 0.9004 overlap 0
+forecast_h10 A7 abstained 1 PICP acc 0.909 | width acc 0.909 overlap 1
+forecast_h30 A7 abstained 0 PICP acc 0.89 | width acc 0.89 overlap 0
+forecast_h60 A7 abstained 0 PICP acc 0.8911 | width acc 0.8911 overlap 0

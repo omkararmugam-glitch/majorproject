@@ -10,7 +10,7 @@ from src.conformal_context import (ContextConformal, context_frame, ess_threshol
 from src.contracts import FeatureVector, OODReason, PredictionMode, PredictionResult
 from src.evidence import from_prediction
 from src.verify.extract_claims import Claim, claim_numbers
-from src.verify.interval import A7, REFUTED, VERIFIED, IntervalInfo, route, verify_claim_interval
+from src.verify.interval import A7, NOT_REFUTED, REFUTED, IntervalInfo, route, verify_claim_interval
 
 
 def test_ess_threshold_is_the_split_conformal_minimum():
@@ -75,9 +75,9 @@ def test_restatements_keep_exact_match_and_world_claims_use_the_interval():
     ev = _evidence()
     info = IntervalInfo(point=162.0, half_width=12.0, ess=300.0)
     assert route(_claim("The model predicts 175.0 W."), [ev]) == "restatement"
-    assert verify_claim_interval(_claim("The model predicts 175.0 W."), [ev], info).verdict != VERIFIED  # misreport
+    assert verify_claim_interval(_claim("The model predicts 175.0 W."), [ev], info).verdict != "SUPPORTED"  # misreport
     assert verify_claim_interval(_claim("The model predicts 162.0 W."), [ev], info).verdict == "SUPPORTED"
-    assert verify_claim_interval(_claim("The module will produce 170.4 W at noon."), [ev], info).verdict == VERIFIED
+    assert verify_claim_interval(_claim("The module will produce 170.4 W at noon."), [ev], info).verdict == NOT_REFUTED
     v = verify_claim_interval(_claim("The module will produce 190.0 W at noon."), [ev], info)
     assert v.verdict == REFUTED and v.level == pytest.approx(0.9) and v.interval == (150.0, 174.0)
 
@@ -92,7 +92,7 @@ def test_a7_on_low_ess_and_on_an_infinite_interval():
     assert inf.verdict == A7 and inf.a7_condition == "calibration_mass_below_threshold"
     none = verify_claim_interval(_claim("The module will produce 165.0 W."), [ev],
                                  IntervalInfo(point=162.0, half_width=12.0, ess=None))
-    assert none.verdict == VERIFIED and "context unavailable" in none.detail
+    assert none.verdict == NOT_REFUTED and "context unavailable" in none.detail
 
 
 def test_agent_interval_verifier_maps_verdicts_and_flags_a7():
@@ -103,7 +103,9 @@ def test_agent_interval_verifier_maps_verdicts_and_flags_a7():
     ok, bad, restate = verify_interval_all([_claim("The module will produce 170.0 W."),
                                             _claim("The module will produce 190.0 W."),
                                             _claim("The model predicts 162.0 W.")], [ev])
-    assert (ok.verdict, ok.method) == ("SUPPORTED", "interval_conformal") and ok.nli["level"] == 0.9
+    assert (ok.verdict, ok.method, ok.strength) == ("SUPPORTED", "interval_not_refuted", "NOT_REFUTED")
+    assert ok.nli["level"] == 0.9 and "cannot distinguish" in ok.detail          # the weaker verdict says so
+    assert bad.strength == "REFUTED" and bad.method == "interval_refuted"
     assert bad.verdict == "UNSUPPORTED" and restate.method == "numeric_exact"
     ev.raw["_interval"]["ess"] = 3.0
     (a7,) = verify_interval_all([_claim("The module will produce 170.0 W.")], [ev])
@@ -122,3 +124,22 @@ def test_confidence_uses_measured_coverage_and_keeps_the_old_value():
     assert comp["prediction_reliability_old"]["value"] == base["value"] and not comp["prediction_reliability_old"]["applies"]
     ev.raw["_interval"]["coverage_cell"] = {"by": "hour", "cell": 6, "picp": None, "n": 4, "status": "insufficient (n = 4)"}
     assert not compute([ev], [])["components"]["prediction_reliability"]["applies"]
+
+
+def test_typed_verification_keeps_its_own_verdict():
+    from src.verify.verify import verify_claim
+    v = verify_claim(_claim("The model predicts 162.0 W."), [_evidence()])
+    assert v.verdict == "SUPPORTED" and v.strength == ""          # exact match earns the strong verdict
+
+
+def test_confidence_component_is_labelled_by_construction_or_measured():
+    from src.confidence import compute
+    ev = _evidence()
+    ev.raw["_interval"] = {"scheme": "split", "coverage_cell": {"by": "gt_regime", "cell": "600-900", "picp": 0.9003,
+                                                                "n": 4000, "status": "scored", "basis": "by_construction"}}
+    c = compute([ev], [])["components"]["prediction_reliability"]
+    assert c["basis"] == "by_construction" and c["detail"].startswith("by construction:") and "not a measurement" in c["detail"]
+    ev.raw["_interval"] = {"scheme": "knn:200", "coverage_cell": {"by": "hour", "cell": 12, "picp": 0.8898, "n": 1606,
+                                                                  "status": "scored", "basis": "measured"}}
+    c = compute([ev], [])["components"]["prediction_reliability"]
+    assert c["basis"] == "measured" and c["detail"].startswith("measured:")

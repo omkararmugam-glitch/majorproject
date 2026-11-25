@@ -67,6 +67,7 @@ class Verdict:
     detail: str = ""
     nli: dict = field(default_factory=dict)
     support_ids: list = field(default_factory=list)    # >1 id when a claim is supported JOINTLY by several passages
+    strength: str = ""                                  # interval verifier only: NOT_REFUTED | REFUTED | A7_NO_VALID_INTERVAL
 
     def to_dict(self) -> dict:
         return asdict(self)

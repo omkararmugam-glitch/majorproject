@@ -1,0 +1,6545 @@
+{
+  "preregistration": "artifacts/prediction_v2/preregistration.md addendum C3 (commit 7f00a1d)",
+  "surface": "dev rows only: calibration inside each block, queries outside it; zero evaluation-period rows",
+  "model": "gradient_boosting {'max_depth': '3'} (conditional_env_time, Part A learning-curve config)",
+  "alpha": 0.1,
+  "rbf_bandwidth": 0.5,
+  "ess_threshold": 9.0,
+  "runs": [
+    {
+      "days": 7,
+      "start_month": 1,
+      "start": "2010-01-01",
+      "n_days_with_data": 6,
+      "n_calibration": 250,
+      "knn_k": 200,
+      "n_queries": 14978,
+      "a7_rate": 0.9876485512084391,
+      "a7_count": 14793,
+      "ess_quartiles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ess_below_threshold_share": 0.9876485512084391,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.828481773267459,
+      "dev_query_mae": 11.280095632895511,
+      "accepted_set": {
+        "a7": {
+          "abstained": 14793,
+          "accepted": 185,
+          "picp_accepted": 0.9621621621621622,
+          "gap_vs_nominal": 0.06216216216216219,
+          "picp_abstained": 0.8268099776921517,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 8,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 9,
+                "n": 4,
+                "picp": null,
+                "status": "insufficient (n = 4)"
+              },
+              {
+                "hour": 10,
+                "n": 22,
+                "picp": null,
+                "status": "insufficient (n = 22)"
+              },
+              {
+                "hour": 11,
+                "n": 42,
+                "picp": null,
+                "status": "insufficient (n = 42)"
+              },
+              {
+                "hour": 12,
+                "n": 52,
+                "picp": null,
+                "status": "insufficient (n = 52)"
+              },
+              {
+                "hour": 13,
+                "n": 45,
+                "picp": null,
+                "status": "insufficient (n = 45)"
+              },
+              {
+                "hour": 14,
+                "n": 13,
+                "picp": null,
+                "status": "insufficient (n = 13)"
+              },
+              {
+                "hour": 15,
+                "n": 6,
+                "picp": null,
+                "status": "insufficient (n = 6)"
+              },
+              {
+                "hour": 16,
+                "n": 1,
+                "picp": null,
+                "status": "insufficient (n = 1)"
+              },
+              {
+                "hour": 17,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 21,
+                "picp": null,
+                "status": "insufficient (n = 21)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 46,
+                "picp": null,
+                "status": "insufficient (n = 46)"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 118,
+                "picp": 0.9576271186440678,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 185,
+            "mean_hour": 12.392792792792795,
+            "mean_month": 11.345945945945946,
+            "mean_csi": 0.7729274417009256,
+            "mean_pred_w": 132.27257201195576
+          },
+          "abstained_profile": {
+            "n": 14793,
+            "mean_hour": 12.431273800671487,
+            "mean_month": 6.438653417156764,
+            "mean_csi": 0.7881476278813764,
+            "mean_pred_w": 106.91135967417335
+          }
+        },
+        "width": {
+          "abstained": 14793,
+          "accepted": 185,
+          "picp_accepted": 1.0,
+          "gap_vs_nominal": 0.09999999999999998,
+          "picp_abstained": 0.8263367809098898,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 8,
+                "picp": null,
+                "status": "insufficient (n = 8)"
+              },
+              {
+                "hour": 8,
+                "n": 33,
+                "picp": null,
+                "status": "insufficient (n = 33)"
+              },
+              {
+                "hour": 9,
+                "n": 4,
+                "picp": null,
+                "status": "insufficient (n = 4)"
+              },
+              {
+                "hour": 10,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 11,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 12,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 13,
+                "n": 1,
+                "picp": null,
+                "status": "insufficient (n = 1)"
+              },
+              {
+                "hour": 14,
+                "n": 16,
+                "picp": null,
+                "status": "insufficient (n = 16)"
+              },
+              {
+                "hour": 15,
+                "n": 74,
+                "picp": null,
+                "status": "insufficient (n = 74)"
+              },
+              {
+                "hour": 16,
+                "n": 49,
+                "picp": null,
+                "status": "insufficient (n = 49)"
+              },
+              {
+                "hour": 17,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 2,
+                "picp": null,
+                "status": "insufficient (n = 2)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 109,
+                "picp": 1.0,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 74,
+                "picp": null,
+                "status": "insufficient (n = 74)"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 185,
+            "mean_hour": 13.836036036036035,
+            "mean_month": 11.632432432432433,
+            "mean_csi": 0.7517503077114256,
+            "mean_pred_w": 57.18708838315498
+          },
+          "abstained_profile": {
+            "n": 14793,
+            "mean_hour": 12.413224723405213,
+            "mean_month": 6.435070641519638,
+            "mean_csi": 0.7884124673181409,
+            "mean_pred_w": 107.85037234714895
+          }
+        },
+        "overlap_a7_width": 14608
+      }
+    },
+    {
+      "days": 7,
+      "start_month": 4,
+      "start": "2010-04-01",
+      "n_days_with_data": 7,
+      "n_calibration": 383,
+      "knn_k": 200,
+      "n_queries": 14845,
+      "a7_rate": 0.9689457729875379,
+      "a7_count": 14384,
+      "ess_quartiles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ess_below_threshold_share": 0.9689457729875379,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.7356685752778713,
+      "dev_query_mae": 8.382337585906587,
+      "accepted_set": {
+        "a7": {
+          "abstained": 14384,
+          "accepted": 461,
+          "picp_accepted": 0.7809110629067245,
+          "gap_vs_nominal": -0.1190889370932755,
+          "picp_abstained": 0.7342185761957731,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 1,
+                "picp": null,
+                "status": "insufficient (n = 1)"
+              },
+              {
+                "hour": 8,
+                "n": 18,
+                "picp": null,
+                "status": "insufficient (n = 18)"
+              },
+              {
+                "hour": 9,
+                "n": 60,
+                "picp": null,
+                "status": "insufficient (n = 60)"
+              },
+              {
+                "hour": 10,
+                "n": 76,
+                "picp": null,
+                "status": "insufficient (n = 76)"
+              },
+              {
+                "hour": 11,
+                "n": 78,
+                "picp": null,
+                "status": "insufficient (n = 78)"
+              },
+              {
+                "hour": 12,
+                "n": 74,
+                "picp": null,
+                "status": "insufficient (n = 74)"
+              },
+              {
+                "hour": 13,
+                "n": 63,
+                "picp": null,
+                "status": "insufficient (n = 63)"
+              },
+              {
+                "hour": 14,
+                "n": 63,
+                "picp": null,
+                "status": "insufficient (n = 63)"
+              },
+              {
+                "hour": 15,
+                "n": 15,
+                "picp": null,
+                "status": "insufficient (n = 15)"
+              },
+              {
+                "hour": 16,
+                "n": 7,
+                "picp": null,
+                "status": "insufficient (n = 7)"
+              },
+              {
+                "hour": 17,
+                "n": 6,
+                "picp": null,
+                "status": "insufficient (n = 6)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 24,
+                "picp": null,
+                "status": "insufficient (n = 24)"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 437,
+                "picp": 0.7871853546910755,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 461,
+            "mean_hour": 12.0,
+            "mean_month": 3.407809110629067,
+            "mean_csi": 0.9372523511534795,
+            "mean_pred_w": 156.5482407745548
+          },
+          "abstained_profile": {
+            "n": 14384,
+            "mean_hour": 12.452864293659621,
+            "mean_month": 6.569313125695217,
+            "mean_csi": 0.7786623570021626,
+            "mean_pred_w": 100.66325565384973
+          }
+        },
+        "width": {
+          "abstained": 14384,
+          "accepted": 461,
+          "picp_accepted": 0.8741865509761388,
+          "gap_vs_nominal": -0.02581344902386118,
+          "picp_abstained": 0.7312291434927698,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 41,
+                "picp": null,
+                "status": "insufficient (n = 41)"
+              },
+              {
+                "hour": 8,
+                "n": 68,
+                "picp": null,
+                "status": "insufficient (n = 68)"
+              },
+              {
+                "hour": 9,
+                "n": 62,
+                "picp": null,
+                "status": "insufficient (n = 62)"
+              },
+              {
+                "hour": 10,
+                "n": 54,
+                "picp": null,
+                "status": "insufficient (n = 54)"
+              },
+              {
+                "hour": 11,
+                "n": 44,
+                "picp": null,
+                "status": "insufficient (n = 44)"
+              },
+              {
+                "hour": 12,
+                "n": 37,
+                "picp": null,
+                "status": "insufficient (n = 37)"
+              },
+              {
+                "hour": 13,
+                "n": 33,
+                "picp": null,
+                "status": "insufficient (n = 33)"
+              },
+              {
+                "hour": 14,
+                "n": 35,
+                "picp": null,
+                "status": "insufficient (n = 35)"
+              },
+              {
+                "hour": 15,
+                "n": 32,
+                "picp": null,
+                "status": "insufficient (n = 32)"
+              },
+              {
+                "hour": 16,
+                "n": 31,
+                "picp": null,
+                "status": "insufficient (n = 31)"
+              },
+              {
+                "hour": 17,
+                "n": 24,
+                "picp": null,
+                "status": "insufficient (n = 24)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 1,
+                "picp": null,
+                "status": "insufficient (n = 1)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 63,
+                "picp": null,
+                "status": "insufficient (n = 63)"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 397,
+                "picp": 0.8942065491183879,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 461,
+            "mean_hour": 11.610990600144612,
+            "mean_month": 3.117136659436009,
+            "mean_csi": 0.8811965397037422,
+            "mean_pred_w": 115.48387158533595
+          },
+          "abstained_profile": {
+            "n": 14384,
+            "mean_hour": 12.465331850203931,
+            "mean_month": 6.578629032258065,
+            "mean_csi": 0.7804589177000442,
+            "mean_pred_w": 101.97934813134069
+          }
+        },
+        "overlap_a7_width": 14145
+      }
+    },
+    {
+      "days": 7,
+      "start_month": 7,
+      "start": "2010-07-01",
+      "n_days_with_data": 6,
+      "n_calibration": 293,
+      "knn_k": 200,
+      "n_queries": 14935,
+      "a7_rate": 0.9848008034817542,
+      "a7_count": 14708,
+      "ess_quartiles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ess_below_threshold_share": 0.9848008034817542,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.8089052561098091,
+      "dev_query_mae": 11.121316112670836,
+      "accepted_set": {
+        "a7": {
+          "abstained": 14708,
+          "accepted": 227,
+          "picp_accepted": 0.8766519823788547,
+          "gap_vs_nominal": -0.023348017621145356,
+          "picp_abstained": 0.8078596682077781,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 8,
+                "n": 6,
+                "picp": null,
+                "status": "insufficient (n = 6)"
+              },
+              {
+                "hour": 9,
+                "n": 29,
+                "picp": null,
+                "status": "insufficient (n = 29)"
+              },
+              {
+                "hour": 10,
+                "n": 32,
+                "picp": null,
+                "status": "insufficient (n = 32)"
+              },
+              {
+                "hour": 11,
+                "n": 31,
+                "picp": null,
+                "status": "insufficient (n = 31)"
+              },
+              {
+                "hour": 12,
+                "n": 34,
+                "picp": null,
+                "status": "insufficient (n = 34)"
+              },
+              {
+                "hour": 13,
+                "n": 31,
+                "picp": null,
+                "status": "insufficient (n = 31)"
+              },
+              {
+                "hour": 14,
+                "n": 34,
+                "picp": null,
+                "status": "insufficient (n = 34)"
+              },
+              {
+                "hour": 15,
+                "n": 27,
+                "picp": null,
+                "status": "insufficient (n = 27)"
+              },
+              {
+                "hour": 16,
+                "n": 1,
+                "picp": null,
+                "status": "insufficient (n = 1)"
+              },
+              {
+                "hour": 17,
+                "n": 2,
+                "picp": null,
+                "status": "insufficient (n = 2)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 5,
+                "picp": null,
+                "status": "insufficient (n = 5)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 58,
+                "picp": null,
+                "status": "insufficient (n = 58)"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 164,
+                "picp": 0.9024390243902439,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 227,
+            "mean_hour": 12.370778267254039,
+            "mean_month": 6.004405286343612,
+            "mean_csi": 0.841565047900949,
+            "mean_pred_w": 110.48638600077749
+          },
+          "abstained_profile": {
+            "n": 14708,
+            "mean_hour": 12.437709636479012,
+            "mean_month": 6.40345390263802,
+            "mean_csi": 0.7845042574083156,
+            "mean_pred_w": 89.40883445280296
+          }
+        },
+        "width": {
+          "abstained": 14708,
+          "accepted": 227,
+          "picp_accepted": 0.986784140969163,
+          "gap_vs_nominal": 0.08678414096916298,
+          "picp_abstained": 0.806159912972532,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 5,
+                "picp": null,
+                "status": "insufficient (n = 5)"
+              },
+              {
+                "hour": 7,
+                "n": 27,
+                "picp": null,
+                "status": "insufficient (n = 27)"
+              },
+              {
+                "hour": 8,
+                "n": 5,
+                "picp": null,
+                "status": "insufficient (n = 5)"
+              },
+              {
+                "hour": 9,
+                "n": 1,
+                "picp": null,
+                "status": "insufficient (n = 1)"
+              },
+              {
+                "hour": 10,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 11,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 12,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 13,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 14,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 15,
+                "n": 4,
+                "picp": null,
+                "status": "insufficient (n = 4)"
+              },
+              {
+                "hour": 16,
+                "n": 68,
+                "picp": null,
+                "status": "insufficient (n = 68)"
+              },
+              {
+                "hour": 17,
+                "n": 103,
+                "picp": 0.9902912621359223,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 14,
+                "picp": null,
+                "status": "insufficient (n = 14)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 4,
+                "picp": null,
+                "status": "insufficient (n = 4)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 18,
+                "picp": null,
+                "status": "insufficient (n = 18)"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 205,
+                "picp": 0.9853658536585366,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 227,
+            "mean_hour": 15.473568281938325,
+            "mean_month": 6.0176211453744495,
+            "mean_csi": 1.012768878237487,
+            "mean_pred_w": 38.714763163335675
+          },
+          "abstained_profile": {
+            "n": 14708,
+            "mean_hour": 12.389821865651346,
+            "mean_month": 6.403249932009791,
+            "mean_csi": 0.7818619355775845,
+            "mean_pred_w": 90.51654171307625
+          }
+        },
+        "overlap_a7_width": 14483
+      }
+    },
+    {
+      "days": 7,
+      "start_month": 10,
+      "start": "2010-10-01",
+      "n_days_with_data": 5,
+      "n_calibration": 283,
+      "knn_k": 200,
+      "n_queries": 14945,
+      "a7_rate": 0.9898962863834059,
+      "a7_count": 14794,
+      "ess_quartiles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ess_below_threshold_share": 0.9898962863834059,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.5957845433255269,
+      "dev_query_mae": 7.164447336496281,
+      "accepted_set": {
+        "a7": {
+          "abstained": 14794,
+          "accepted": 151,
+          "picp_accepted": 0.3973509933774834,
+          "gap_vs_nominal": -0.5026490066225167,
+          "picp_abstained": 0.5978099229417332,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 8,
+                "n": 9,
+                "picp": null,
+                "status": "insufficient (n = 9)"
+              },
+              {
+                "hour": 9,
+                "n": 7,
+                "picp": null,
+                "status": "insufficient (n = 7)"
+              },
+              {
+                "hour": 10,
+                "n": 35,
+                "picp": null,
+                "status": "insufficient (n = 35)"
+              },
+              {
+                "hour": 11,
+                "n": 29,
+                "picp": null,
+                "status": "insufficient (n = 29)"
+              },
+              {
+                "hour": 12,
+                "n": 28,
+                "picp": null,
+                "status": "insufficient (n = 28)"
+              },
+              {
+                "hour": 13,
+                "n": 22,
+                "picp": null,
+                "status": "insufficient (n = 22)"
+              },
+              {
+                "hour": 14,
+                "n": 18,
+                "picp": null,
+                "status": "insufficient (n = 18)"
+              },
+              {
+                "hour": 15,
+                "n": 2,
+                "picp": null,
+                "status": "insufficient (n = 2)"
+              },
+              {
+                "hour": 16,
+                "n": 1,
+                "picp": null,
+                "status": "insufficient (n = 1)"
+              },
+              {
+                "hour": 17,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 3,
+                "picp": null,
+                "status": "insufficient (n = 3)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 31,
+                "picp": null,
+                "status": "insufficient (n = 31)"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 117,
+                "picp": 0.3162393162393162,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 151,
+            "mean_hour": 11.847682119205299,
+            "mean_month": 9.112582781456954,
+            "mean_csi": 0.88402672386849,
+            "mean_pred_w": 146.29164555732333
+          },
+          "abstained_profile": {
+            "n": 14794,
+            "mean_hour": 12.451658329953585,
+            "mean_month": 6.312694335541436,
+            "mean_csi": 0.7854212266467469,
+            "mean_pred_w": 96.7280861342947
+          }
+        },
+        "width": {
+          "abstained": 14794,
+          "accepted": 151,
+          "picp_accepted": 0.8278145695364238,
+          "gap_vs_nominal": -0.07218543046357617,
+          "picp_abstained": 0.5934162498310126,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 22,
+                "picp": null,
+                "status": "insufficient (n = 22)"
+              },
+              {
+                "hour": 8,
+                "n": 22,
+                "picp": null,
+                "status": "insufficient (n = 22)"
+              },
+              {
+                "hour": 9,
+                "n": 3,
+                "picp": null,
+                "status": "insufficient (n = 3)"
+              },
+              {
+                "hour": 10,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 11,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 12,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 13,
+                "n": 6,
+                "picp": null,
+                "status": "insufficient (n = 6)"
+              },
+              {
+                "hour": 14,
+                "n": 21,
+                "picp": null,
+                "status": "insufficient (n = 21)"
+              },
+              {
+                "hour": 15,
+                "n": 33,
+                "picp": null,
+                "status": "insufficient (n = 33)"
+              },
+              {
+                "hour": 16,
+                "n": 30,
+                "picp": null,
+                "status": "insufficient (n = 30)"
+              },
+              {
+                "hour": 17,
+                "n": 14,
+                "picp": null,
+                "status": "insufficient (n = 14)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 26,
+                "picp": null,
+                "status": "insufficient (n = 26)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 20,
+                "picp": null,
+                "status": "insufficient (n = 20)"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 105,
+                "picp": 0.8761904761904762,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 151,
+            "mean_hour": 13.271523178807946,
+            "mean_month": 9.0,
+            "mean_csi": 0.8095606561943013,
+            "mean_pred_w": 70.30191888149301
+          },
+          "abstained_profile": {
+            "n": 14794,
+            "mean_hour": 12.437125411202741,
+            "mean_month": 6.313843450047316,
+            "mean_csi": 0.7861812899304296,
+            "mean_pred_w": 97.5037011625528
+          }
+        },
+        "overlap_a7_width": 14665
+      }
+    },
+    {
+      "days": 14,
+      "start_month": 1,
+      "start": "2010-01-01",
+      "n_days_with_data": 12,
+      "n_calibration": 469,
+      "knn_k": 200,
+      "n_queries": 14759,
+      "a7_rate": 0.9653093027982925,
+      "a7_count": 14247,
+      "ess_quartiles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ess_below_threshold_share": 0.9653093027982925,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.3675045734805881,
+      "dev_query_mae": 11.27569345559336,
+      "accepted_set": {
+        "a7": {
+          "abstained": 14247,
+          "accepted": 512,
+          "picp_accepted": 0.83984375,
+          "gap_vs_nominal": -0.06015625000000002,
+          "picp_abstained": 0.3505299361269039,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 8,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 9,
+                "n": 9,
+                "picp": null,
+                "status": "insufficient (n = 9)"
+              },
+              {
+                "hour": 10,
+                "n": 82,
+                "picp": null,
+                "status": "insufficient (n = 82)"
+              },
+              {
+                "hour": 11,
+                "n": 108,
+                "picp": 0.8425925925925926,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 118,
+                "picp": 0.7796610169491526,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 115,
+                "picp": 0.8608695652173913,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 45,
+                "picp": null,
+                "status": "insufficient (n = 45)"
+              },
+              {
+                "hour": 15,
+                "n": 29,
+                "picp": null,
+                "status": "insufficient (n = 29)"
+              },
+              {
+                "hour": 16,
+                "n": 6,
+                "picp": null,
+                "status": "insufficient (n = 6)"
+              },
+              {
+                "hour": 17,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 31,
+                "picp": null,
+                "status": "insufficient (n = 31)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 119,
+                "picp": 0.6890756302521008,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 362,
+                "picp": 0.8895027624309392,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 512,
+            "mean_hour": 12.446614583333332,
+            "mean_month": 11.2265625,
+            "mean_csi": 0.8318945473273731,
+            "mean_pred_w": 137.84635202456872
+          },
+          "abstained_profile": {
+            "n": 14247,
+            "mean_hour": 12.421644322781406,
+            "mean_month": 6.413911700708921,
+            "mean_csi": 0.7913445555275758,
+            "mean_pred_w": 106.09875434463459
+          }
+        },
+        "width": {
+          "abstained": 14247,
+          "accepted": 512,
+          "picp_accepted": 0.783203125,
+          "gap_vs_nominal": -0.11679687500000002,
+          "picp_abstained": 0.3525654523759388,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 6,
+                "picp": null,
+                "status": "insufficient (n = 6)"
+              },
+              {
+                "hour": 8,
+                "n": 38,
+                "picp": null,
+                "status": "insufficient (n = 38)"
+              },
+              {
+                "hour": 9,
+                "n": 66,
+                "picp": null,
+                "status": "insufficient (n = 66)"
+              },
+              {
+                "hour": 10,
+                "n": 45,
+                "picp": null,
+                "status": "insufficient (n = 45)"
+              },
+              {
+                "hour": 11,
+                "n": 30,
+                "picp": null,
+                "status": "insufficient (n = 30)"
+              },
+              {
+                "hour": 12,
+                "n": 24,
+                "picp": null,
+                "status": "insufficient (n = 24)"
+              },
+              {
+                "hour": 13,
+                "n": 31,
+                "picp": null,
+                "status": "insufficient (n = 31)"
+              },
+              {
+                "hour": 14,
+                "n": 39,
+                "picp": null,
+                "status": "insufficient (n = 39)"
+              },
+              {
+                "hour": 15,
+                "n": 115,
+                "picp": 0.7478260869565218,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 107,
+                "picp": 0.9065420560747663,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 11,
+                "picp": null,
+                "status": "insufficient (n = 11)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 176,
+                "picp": 0.8352272727272727,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 212,
+                "picp": 0.7122641509433962,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 124,
+                "picp": 0.8306451612903226,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 512,
+            "mean_hour": 13.264973958333332,
+            "mean_month": 7.408203125,
+            "mean_csi": 0.5681171637192648,
+            "mean_pred_w": 55.911794185541865
+          },
+          "abstained_profile": {
+            "n": 14247,
+            "mean_hour": 12.392234622493623,
+            "mean_month": 6.551133571980066,
+            "mean_csi": 0.8008240263219432,
+            "mean_pred_w": 109.04326853103045
+          }
+        },
+        "overlap_a7_width": 13738
+      }
+    },
+    {
+      "days": 14,
+      "start_month": 4,
+      "start": "2010-04-01",
+      "n_days_with_data": 13,
+      "n_calibration": 758,
+      "knn_k": 200,
+      "n_queries": 14470,
+      "a7_rate": 0.9309606081548031,
+      "a7_count": 13471,
+      "ess_quartiles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ess_below_threshold_share": 0.9309606081548031,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.55860400829302,
+      "dev_query_mae": 6.738413284646854,
+      "accepted_set": {
+        "a7": {
+          "abstained": 13471,
+          "accepted": 999,
+          "picp_accepted": 0.8118118118118118,
+          "gap_vs_nominal": -0.08818818818818819,
+          "picp_abstained": 0.539826293519412,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 9,
+                "picp": null,
+                "status": "insufficient (n = 9)"
+              },
+              {
+                "hour": 8,
+                "n": 64,
+                "picp": null,
+                "status": "insufficient (n = 64)"
+              },
+              {
+                "hour": 9,
+                "n": 154,
+                "picp": 0.7987012987012987,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 165,
+                "picp": 0.7878787878787878,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 140,
+                "picp": 0.8357142857142857,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 128,
+                "picp": 0.75,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 115,
+                "picp": 0.7304347826086957,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 128,
+                "picp": 0.8515625,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 67,
+                "picp": null,
+                "status": "insufficient (n = 67)"
+              },
+              {
+                "hour": 16,
+                "n": 22,
+                "picp": null,
+                "status": "insufficient (n = 22)"
+              },
+              {
+                "hour": 17,
+                "n": 7,
+                "picp": null,
+                "status": "insufficient (n = 7)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 83,
+                "picp": null,
+                "status": "insufficient (n = 83)"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 916,
+                "picp": 0.8176855895196506,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 999,
+            "mean_hour": 11.881881881881881,
+            "mean_month": 3.3263263263263263,
+            "mean_csi": 0.9034462191394187,
+            "mean_pred_w": 140.46748664441748
+          },
+          "abstained_profile": {
+            "n": 13471,
+            "mean_hour": 12.48223343973474,
+            "mean_month": 6.773142305693712,
+            "mean_csi": 0.7702607939783771,
+            "mean_pred_w": 95.35662342287358
+          }
+        },
+        "width": {
+          "abstained": 13471,
+          "accepted": 999,
+          "picp_accepted": 0.5085085085085085,
+          "gap_vs_nominal": -0.39149149149149154,
+          "picp_abstained": 0.5623190557493876,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 83,
+                "picp": null,
+                "status": "insufficient (n = 83)"
+              },
+              {
+                "hour": 8,
+                "n": 198,
+                "picp": 0.51010101010101,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 124,
+                "picp": 0.5080645161290323,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 11,
+                "picp": null,
+                "status": "insufficient (n = 11)"
+              },
+              {
+                "hour": 11,
+                "n": 40,
+                "picp": null,
+                "status": "insufficient (n = 40)"
+              },
+              {
+                "hour": 12,
+                "n": 364,
+                "picp": 0.3956043956043956,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 20,
+                "picp": null,
+                "status": "insufficient (n = 20)"
+              },
+              {
+                "hour": 14,
+                "n": 12,
+                "picp": null,
+                "status": "insufficient (n = 12)"
+              },
+              {
+                "hour": 15,
+                "n": 92,
+                "picp": null,
+                "status": "insufficient (n = 92)"
+              },
+              {
+                "hour": 16,
+                "n": 50,
+                "picp": null,
+                "status": "insufficient (n = 50)"
+              },
+              {
+                "hour": 17,
+                "n": 5,
+                "picp": null,
+                "status": "insufficient (n = 5)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 54,
+                "picp": null,
+                "status": "insufficient (n = 54)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 228,
+                "picp": 0.6885964912280702,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 717,
+                "picp": 0.47419804741980476,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 999,
+            "mean_hour": 11.29129129129129,
+            "mean_month": 9.224224224224224,
+            "mean_csi": 0.8417345181668469,
+            "mean_pred_w": 103.2034514668439
+          },
+          "abstained_profile": {
+            "n": 13471,
+            "mean_hour": 12.526031227575285,
+            "mean_month": 6.335758295597951,
+            "mean_csi": 0.7748372908436135,
+            "mean_pred_w": 98.12009837962482
+          }
+        },
+        "overlap_a7_width": 12480
+      }
+    },
+    {
+      "days": 14,
+      "start_month": 7,
+      "start": "2010-07-01",
+      "n_days_with_data": 9,
+      "n_calibration": 454,
+      "knn_k": 200,
+      "n_queries": 14774,
+      "a7_rate": 0.9529578990117774,
+      "a7_count": 14079,
+      "ess_quartiles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ess_below_threshold_share": 0.9529578990117774,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.8881142547718965,
+      "dev_query_mae": 10.08644106940832,
+      "accepted_set": {
+        "a7": {
+          "abstained": 14079,
+          "accepted": 695,
+          "picp_accepted": 0.962589928057554,
+          "gap_vs_nominal": 0.06258992805755392,
+          "picp_abstained": 0.8844378151857376,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 9,
+                "picp": null,
+                "status": "insufficient (n = 9)"
+              },
+              {
+                "hour": 8,
+                "n": 51,
+                "picp": null,
+                "status": "insufficient (n = 51)"
+              },
+              {
+                "hour": 9,
+                "n": 88,
+                "picp": null,
+                "status": "insufficient (n = 88)"
+              },
+              {
+                "hour": 10,
+                "n": 96,
+                "picp": null,
+                "status": "insufficient (n = 96)"
+              },
+              {
+                "hour": 11,
+                "n": 79,
+                "picp": null,
+                "status": "insufficient (n = 79)"
+              },
+              {
+                "hour": 12,
+                "n": 92,
+                "picp": null,
+                "status": "insufficient (n = 92)"
+              },
+              {
+                "hour": 13,
+                "n": 84,
+                "picp": null,
+                "status": "insufficient (n = 84)"
+              },
+              {
+                "hour": 14,
+                "n": 71,
+                "picp": null,
+                "status": "insufficient (n = 71)"
+              },
+              {
+                "hour": 15,
+                "n": 74,
+                "picp": null,
+                "status": "insufficient (n = 74)"
+              },
+              {
+                "hour": 16,
+                "n": 32,
+                "picp": null,
+                "status": "insufficient (n = 32)"
+              },
+              {
+                "hour": 17,
+                "n": 19,
+                "picp": null,
+                "status": "insufficient (n = 19)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 5,
+                "picp": null,
+                "status": "insufficient (n = 5)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 116,
+                "picp": 0.9051724137931034,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 574,
+                "picp": 0.9738675958188153,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 695,
+            "mean_hour": 12.251079136690647,
+            "mean_month": 6.0,
+            "mean_csi": 0.8922693114376813,
+            "mean_pred_w": 111.55506315004978
+          },
+          "abstained_profile": {
+            "n": 14079,
+            "mean_hour": 12.442136041859035,
+            "mean_month": 6.410114354712693,
+            "mean_csi": 0.7789537138612938,
+            "mean_pred_w": 90.51564318157294
+          }
+        },
+        "width": {
+          "abstained": 14079,
+          "accepted": 695,
+          "picp_accepted": 0.9841726618705036,
+          "gap_vs_nominal": 0.08417266187050354,
+          "picp_abstained": 0.8833723986078557,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 8,
+                "picp": null,
+                "status": "insufficient (n = 8)"
+              },
+              {
+                "hour": 7,
+                "n": 73,
+                "picp": null,
+                "status": "insufficient (n = 73)"
+              },
+              {
+                "hour": 8,
+                "n": 66,
+                "picp": null,
+                "status": "insufficient (n = 66)"
+              },
+              {
+                "hour": 9,
+                "n": 33,
+                "picp": null,
+                "status": "insufficient (n = 33)"
+              },
+              {
+                "hour": 10,
+                "n": 11,
+                "picp": null,
+                "status": "insufficient (n = 11)"
+              },
+              {
+                "hour": 11,
+                "n": 21,
+                "picp": null,
+                "status": "insufficient (n = 21)"
+              },
+              {
+                "hour": 12,
+                "n": 18,
+                "picp": null,
+                "status": "insufficient (n = 18)"
+              },
+              {
+                "hour": 13,
+                "n": 27,
+                "picp": null,
+                "status": "insufficient (n = 27)"
+              },
+              {
+                "hour": 14,
+                "n": 44,
+                "picp": null,
+                "status": "insufficient (n = 44)"
+              },
+              {
+                "hour": 15,
+                "n": 96,
+                "picp": null,
+                "status": "insufficient (n = 96)"
+              },
+              {
+                "hour": 16,
+                "n": 125,
+                "picp": 1.0,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 158,
+                "picp": 0.9936708860759493,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 15,
+                "picp": null,
+                "status": "insufficient (n = 15)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 129,
+                "picp": 1.0,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 136,
+                "picp": 0.9558823529411765,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 430,
+                "picp": 0.9883720930232558,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 695,
+            "mean_hour": 13.808153477218227,
+            "mean_month": 5.9496402877697845,
+            "mean_csi": 0.8009396483236527,
+            "mean_pred_w": 54.065691759366985
+          },
+          "abstained_profile": {
+            "n": 14079,
+            "mean_hour": 12.36527215474584,
+            "mean_month": 6.412600326727751,
+            "mean_csi": 0.7834621388818385,
+            "mean_pred_w": 93.35356584060587
+          }
+        },
+        "overlap_a7_width": 13544
+      }
+    },
+    {
+      "days": 14,
+      "start_month": 10,
+      "start": "2010-10-01",
+      "n_days_with_data": 10,
+      "n_calibration": 578,
+      "knn_k": 200,
+      "n_queries": 14650,
+      "a7_rate": 0.9539249146757679,
+      "a7_count": 13975,
+      "ess_quartiles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ess_below_threshold_share": 0.9539249146757679,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.7165870307167236,
+      "dev_query_mae": 6.7414046846578,
+      "accepted_set": {
+        "a7": {
+          "abstained": 13975,
+          "accepted": 675,
+          "picp_accepted": 0.6622222222222223,
+          "gap_vs_nominal": -0.23777777777777775,
+          "picp_abstained": 0.7192128801431127,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 1,
+                "picp": null,
+                "status": "insufficient (n = 1)"
+              },
+              {
+                "hour": 8,
+                "n": 21,
+                "picp": null,
+                "status": "insufficient (n = 21)"
+              },
+              {
+                "hour": 9,
+                "n": 99,
+                "picp": null,
+                "status": "insufficient (n = 99)"
+              },
+              {
+                "hour": 10,
+                "n": 126,
+                "picp": 0.6904761904761905,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 109,
+                "picp": 0.5688073394495413,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 121,
+                "picp": 0.5950413223140496,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 99,
+                "picp": null,
+                "status": "insufficient (n = 99)"
+              },
+              {
+                "hour": 14,
+                "n": 75,
+                "picp": null,
+                "status": "insufficient (n = 75)"
+              },
+              {
+                "hour": 15,
+                "n": 15,
+                "picp": null,
+                "status": "insufficient (n = 15)"
+              },
+              {
+                "hour": 16,
+                "n": 9,
+                "picp": null,
+                "status": "insufficient (n = 9)"
+              },
+              {
+                "hour": 17,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 6,
+                "picp": null,
+                "status": "insufficient (n = 6)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 199,
+                "picp": 0.592964824120603,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 470,
+                "picp": 0.6914893617021277,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 675,
+            "mean_hour": 11.789382716049383,
+            "mean_month": 9.540740740740741,
+            "mean_csi": 0.8484152603783399,
+            "mean_pred_w": 141.45328376012074
+          },
+          "abstained_profile": {
+            "n": 13975,
+            "mean_hour": 12.483136553369112,
+            "mean_month": 6.109194991055456,
+            "mean_csi": 0.7822398247528921,
+            "mean_pred_w": 98.25163336848928
+          }
+        },
+        "width": {
+          "abstained": 13975,
+          "accepted": 675,
+          "picp_accepted": 0.7733333333333333,
+          "gap_vs_nominal": -0.1266666666666667,
+          "picp_abstained": 0.7138461538461538,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 98,
+                "picp": null,
+                "status": "insufficient (n = 98)"
+              },
+              {
+                "hour": 8,
+                "n": 136,
+                "picp": 0.7573529411764706,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 96,
+                "picp": null,
+                "status": "insufficient (n = 96)"
+              },
+              {
+                "hour": 10,
+                "n": 50,
+                "picp": null,
+                "status": "insufficient (n = 50)"
+              },
+              {
+                "hour": 11,
+                "n": 12,
+                "picp": null,
+                "status": "insufficient (n = 12)"
+              },
+              {
+                "hour": 12,
+                "n": 2,
+                "picp": null,
+                "status": "insufficient (n = 2)"
+              },
+              {
+                "hour": 13,
+                "n": 4,
+                "picp": null,
+                "status": "insufficient (n = 4)"
+              },
+              {
+                "hour": 14,
+                "n": 44,
+                "picp": null,
+                "status": "insufficient (n = 44)"
+              },
+              {
+                "hour": 15,
+                "n": 76,
+                "picp": null,
+                "status": "insufficient (n = 76)"
+              },
+              {
+                "hour": 16,
+                "n": 110,
+                "picp": 0.8636363636363636,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 47,
+                "picp": null,
+                "status": "insufficient (n = 47)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 184,
+                "picp": 0.8260869565217391,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 265,
+                "picp": 0.7094339622641509,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 226,
+                "picp": 0.8053097345132744,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 675,
+            "mean_hour": 11.76962962962963,
+            "mean_month": 9.047407407407407,
+            "mean_csi": 0.6312517765987583,
+            "mean_pred_w": 58.65575468381528
+          },
+          "abstained_profile": {
+            "n": 13975,
+            "mean_hour": 12.484090638044126,
+            "mean_month": 6.133023255813954,
+            "mean_csi": 0.7927289375651438,
+            "mean_pred_w": 102.25079845804251
+          }
+        },
+        "overlap_a7_width": 13427
+      }
+    },
+    {
+      "days": 30,
+      "start_month": 1,
+      "start": "2010-01-01",
+      "n_days_with_data": 26,
+      "n_calibration": 1092,
+      "knn_k": 200,
+      "n_queries": 14136,
+      "a7_rate": 0.8377192982456141,
+      "a7_count": 11842,
+      "ess_quartiles": [
+        0.0,
+        0.0,
+        6.499030056005492
+      ],
+      "ess_below_threshold_share": 0.8377192982456141,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.6699915110356537,
+      "dev_query_mae": 10.688599561250225,
+      "accepted_set": {
+        "a7": {
+          "abstained": 11842,
+          "accepted": 2294,
+          "picp_accepted": 0.8034001743679163,
+          "gap_vs_nominal": -0.09659982563208369,
+          "picp_abstained": 0.6441479479817598,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 8,
+                "n": 8,
+                "picp": null,
+                "status": "insufficient (n = 8)"
+              },
+              {
+                "hour": 9,
+                "n": 67,
+                "picp": null,
+                "status": "insufficient (n = 67)"
+              },
+              {
+                "hour": 10,
+                "n": 347,
+                "picp": 0.8414985590778098,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 466,
+                "picp": 0.8068669527896996,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 459,
+                "picp": 0.7450980392156863,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 443,
+                "picp": 0.7607223476297968,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 265,
+                "picp": 0.7962264150943397,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 177,
+                "picp": 0.8983050847457628,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 60,
+                "picp": null,
+                "status": "insufficient (n = 60)"
+              },
+              {
+                "hour": 17,
+                "n": 2,
+                "picp": null,
+                "status": "insufficient (n = 2)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 135,
+                "picp": 0.8074074074074075,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 822,
+                "picp": 0.7822384428223844,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 1337,
+                "picp": 0.8160059835452506,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 2294,
+            "mean_hour": 12.578174949142692,
+            "mean_month": 8.125544899738449,
+            "mean_csi": 0.7949336934177823,
+            "mean_pred_w": 134.55219786872877
+          },
+          "abstained_profile": {
+            "n": 11842,
+            "mean_hour": 12.361228396104263,
+            "mean_month": 6.575240668805945,
+            "mean_csi": 0.7966414436947377,
+            "mean_pred_w": 101.48619575032676
+          }
+        },
+        "width": {
+          "abstained": 11842,
+          "accepted": 2294,
+          "picp_accepted": 0.8631211857018308,
+          "gap_vs_nominal": -0.036878814298169194,
+          "picp_abstained": 0.6325789562573889,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 55,
+                "picp": null,
+                "status": "insufficient (n = 55)"
+              },
+              {
+                "hour": 8,
+                "n": 205,
+                "picp": 0.926829268292683,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 170,
+                "picp": 0.8470588235294118,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 116,
+                "picp": 0.8620689655172413,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 104,
+                "picp": 0.8365384615384616,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 94,
+                "picp": null,
+                "status": "insufficient (n = 94)"
+              },
+              {
+                "hour": 13,
+                "n": 180,
+                "picp": 0.75,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 254,
+                "picp": 0.7834645669291339,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 462,
+                "picp": 0.8831168831168831,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 484,
+                "picp": 0.8946280991735537,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 170,
+                "picp": 0.9235294117647059,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 282,
+                "picp": 0.875886524822695,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 965,
+                "picp": 0.8683937823834197,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 1047,
+                "picp": 0.8548233046800382,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 2294,
+            "mean_hour": 13.68875326939843,
+            "mean_month": 8.646033129904097,
+            "mean_csi": 0.7414544584673854,
+            "mean_pred_w": 76.90413118099836
+          },
+          "abstained_profile": {
+            "n": 11842,
+            "mean_hour": 12.146090187468333,
+            "mean_month": 6.474413105894275,
+            "mean_csi": 0.8070012954914114,
+            "mean_pred_w": 112.65362228145777
+          }
+        },
+        "overlap_a7_width": 10319
+      }
+    },
+    {
+      "days": 30,
+      "start_month": 4,
+      "start": "2010-04-01",
+      "n_days_with_data": 26,
+      "n_calibration": 1490,
+      "knn_k": 200,
+      "n_queries": 13738,
+      "a7_rate": 0.7998980928810598,
+      "a7_count": 10989,
+      "ess_quartiles": [
+        0.0,
+        0.0,
+        6.406000346653173
+      ],
+      "ess_below_threshold_share": 0.7998980928810598,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.8346920949192023,
+      "dev_query_mae": 6.477207647715041,
+      "accepted_set": {
+        "a7": {
+          "abstained": 10989,
+          "accepted": 2749,
+          "picp_accepted": 0.785376500545653,
+          "gap_vs_nominal": -0.11462349945434702,
+          "picp_abstained": 0.8470288470288471,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 99,
+                "picp": null,
+                "status": "insufficient (n = 99)"
+              },
+              {
+                "hour": 8,
+                "n": 209,
+                "picp": 0.7033492822966507,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 279,
+                "picp": 0.7992831541218638,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 387,
+                "picp": 0.7080103359173127,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 375,
+                "picp": 0.7493333333333333,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 380,
+                "picp": 0.7421052631578947,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 354,
+                "picp": 0.7655367231638418,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 337,
+                "picp": 0.8397626112759644,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 193,
+                "picp": 0.9326424870466321,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 89,
+                "picp": null,
+                "status": "insufficient (n = 89)"
+              },
+              {
+                "hour": 17,
+                "n": 47,
+                "picp": null,
+                "status": "insufficient (n = 47)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 328,
+                "picp": 0.7134146341463414,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 2421,
+                "picp": 0.795125980999587,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 2749,
+            "mean_hour": 12.014065720868194,
+            "mean_month": 3.4183339396144055,
+            "mean_csi": 0.8999670050204264,
+            "mean_pred_w": 129.78545863540452
+          },
+          "abstained_profile": {
+            "n": 10989,
+            "mean_hour": 12.555874055874057,
+            "mean_month": 7.483756483756483,
+            "mean_csi": 0.7456029836981153,
+            "mean_pred_w": 85.94726949095309
+          }
+        },
+        "width": {
+          "abstained": 10989,
+          "accepted": 2749,
+          "picp_accepted": 0.8493997817388141,
+          "gap_vs_nominal": -0.05060021826118588,
+          "picp_abstained": 0.831012831012831,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 32,
+                "picp": null,
+                "status": "insufficient (n = 32)"
+              },
+              {
+                "hour": 7,
+                "n": 280,
+                "picp": 0.9464285714285714,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 338,
+                "picp": 0.7130177514792899,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 206,
+                "picp": 0.6116504854368932,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 21,
+                "picp": null,
+                "status": "insufficient (n = 21)"
+              },
+              {
+                "hour": 11,
+                "n": 8,
+                "picp": null,
+                "status": "insufficient (n = 8)"
+              },
+              {
+                "hour": 12,
+                "n": 12,
+                "picp": null,
+                "status": "insufficient (n = 12)"
+              },
+              {
+                "hour": 13,
+                "n": 29,
+                "picp": null,
+                "status": "insufficient (n = 29)"
+              },
+              {
+                "hour": 14,
+                "n": 84,
+                "picp": null,
+                "status": "insufficient (n = 84)"
+              },
+              {
+                "hour": 15,
+                "n": 392,
+                "picp": 0.8724489795918368,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 765,
+                "picp": 0.8640522875816994,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 553,
+                "picp": 0.9584086799276673,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 29,
+                "picp": null,
+                "status": "insufficient (n = 29)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 9,
+                "picp": null,
+                "status": "insufficient (n = 9)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 500,
+                "picp": 0.782,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 2240,
+                "picp": 0.8638392857142857,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 2749,
+            "mean_hour": 13.786104037831938,
+            "mean_month": 4.568206620589305,
+            "mean_csi": 0.9339212052582476,
+            "mean_pred_w": 62.600642742749905
+          },
+          "abstained_profile": {
+            "n": 10989,
+            "mean_hour": 12.112582279248947,
+            "mean_month": 7.196105196105196,
+            "mean_csi": 0.7371090264268649,
+            "mean_pred_w": 102.75417265674686
+          }
+        },
+        "overlap_a7_width": 9097
+      }
+    },
+    {
+      "days": 30,
+      "start_month": 7,
+      "start": "2010-07-01",
+      "n_days_with_data": 9,
+      "n_calibration": 454,
+      "knn_k": 200,
+      "n_queries": 14774,
+      "a7_rate": 0.9529578990117774,
+      "a7_count": 14079,
+      "ess_quartiles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ess_below_threshold_share": 0.9529578990117774,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.8881142547718965,
+      "dev_query_mae": 10.08644106940832,
+      "accepted_set": {
+        "a7": {
+          "abstained": 14079,
+          "accepted": 695,
+          "picp_accepted": 0.962589928057554,
+          "gap_vs_nominal": 0.06258992805755392,
+          "picp_abstained": 0.8844378151857376,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 9,
+                "picp": null,
+                "status": "insufficient (n = 9)"
+              },
+              {
+                "hour": 8,
+                "n": 51,
+                "picp": null,
+                "status": "insufficient (n = 51)"
+              },
+              {
+                "hour": 9,
+                "n": 88,
+                "picp": null,
+                "status": "insufficient (n = 88)"
+              },
+              {
+                "hour": 10,
+                "n": 96,
+                "picp": null,
+                "status": "insufficient (n = 96)"
+              },
+              {
+                "hour": 11,
+                "n": 79,
+                "picp": null,
+                "status": "insufficient (n = 79)"
+              },
+              {
+                "hour": 12,
+                "n": 92,
+                "picp": null,
+                "status": "insufficient (n = 92)"
+              },
+              {
+                "hour": 13,
+                "n": 84,
+                "picp": null,
+                "status": "insufficient (n = 84)"
+              },
+              {
+                "hour": 14,
+                "n": 71,
+                "picp": null,
+                "status": "insufficient (n = 71)"
+              },
+              {
+                "hour": 15,
+                "n": 74,
+                "picp": null,
+                "status": "insufficient (n = 74)"
+              },
+              {
+                "hour": 16,
+                "n": 32,
+                "picp": null,
+                "status": "insufficient (n = 32)"
+              },
+              {
+                "hour": 17,
+                "n": 19,
+                "picp": null,
+                "status": "insufficient (n = 19)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 5,
+                "picp": null,
+                "status": "insufficient (n = 5)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 116,
+                "picp": 0.9051724137931034,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 574,
+                "picp": 0.9738675958188153,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 695,
+            "mean_hour": 12.251079136690647,
+            "mean_month": 6.0,
+            "mean_csi": 0.8922693114376813,
+            "mean_pred_w": 111.55506315004978
+          },
+          "abstained_profile": {
+            "n": 14079,
+            "mean_hour": 12.442136041859035,
+            "mean_month": 6.410114354712693,
+            "mean_csi": 0.7789537138612938,
+            "mean_pred_w": 90.51564318157294
+          }
+        },
+        "width": {
+          "abstained": 14079,
+          "accepted": 695,
+          "picp_accepted": 0.9841726618705036,
+          "gap_vs_nominal": 0.08417266187050354,
+          "picp_abstained": 0.8833723986078557,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 8,
+                "picp": null,
+                "status": "insufficient (n = 8)"
+              },
+              {
+                "hour": 7,
+                "n": 73,
+                "picp": null,
+                "status": "insufficient (n = 73)"
+              },
+              {
+                "hour": 8,
+                "n": 66,
+                "picp": null,
+                "status": "insufficient (n = 66)"
+              },
+              {
+                "hour": 9,
+                "n": 33,
+                "picp": null,
+                "status": "insufficient (n = 33)"
+              },
+              {
+                "hour": 10,
+                "n": 11,
+                "picp": null,
+                "status": "insufficient (n = 11)"
+              },
+              {
+                "hour": 11,
+                "n": 21,
+                "picp": null,
+                "status": "insufficient (n = 21)"
+              },
+              {
+                "hour": 12,
+                "n": 18,
+                "picp": null,
+                "status": "insufficient (n = 18)"
+              },
+              {
+                "hour": 13,
+                "n": 27,
+                "picp": null,
+                "status": "insufficient (n = 27)"
+              },
+              {
+                "hour": 14,
+                "n": 44,
+                "picp": null,
+                "status": "insufficient (n = 44)"
+              },
+              {
+                "hour": 15,
+                "n": 96,
+                "picp": null,
+                "status": "insufficient (n = 96)"
+              },
+              {
+                "hour": 16,
+                "n": 125,
+                "picp": 1.0,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 158,
+                "picp": 0.9936708860759493,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 15,
+                "picp": null,
+                "status": "insufficient (n = 15)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 129,
+                "picp": 1.0,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 136,
+                "picp": 0.9558823529411765,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 430,
+                "picp": 0.9883720930232558,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 695,
+            "mean_hour": 13.808153477218227,
+            "mean_month": 5.9496402877697845,
+            "mean_csi": 0.8009396483236527,
+            "mean_pred_w": 54.065691759366985
+          },
+          "abstained_profile": {
+            "n": 14079,
+            "mean_hour": 12.36527215474584,
+            "mean_month": 6.412600326727751,
+            "mean_csi": 0.7834621388818385,
+            "mean_pred_w": 93.35356584060587
+          }
+        },
+        "overlap_a7_width": 13544
+      }
+    },
+    {
+      "days": 30,
+      "start_month": 10,
+      "start": "2010-10-01",
+      "n_days_with_data": 25,
+      "n_calibration": 1385,
+      "knn_k": 200,
+      "n_queries": 13843,
+      "a7_rate": 0.8846348334898505,
+      "a7_count": 12246,
+      "ess_quartiles": [
+        0.0,
+        0.0,
+        1.449084112760639
+      ],
+      "ess_below_threshold_share": 0.8846348334898505,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.7058441089359243,
+      "dev_query_mae": 7.65783328102013,
+      "accepted_set": {
+        "a7": {
+          "abstained": 12246,
+          "accepted": 1597,
+          "picp_accepted": 0.6443331246086412,
+          "gap_vs_nominal": -0.2556668753913588,
+          "picp_abstained": 0.7138657520823126,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 25,
+                "picp": null,
+                "status": "insufficient (n = 25)"
+              },
+              {
+                "hour": 8,
+                "n": 107,
+                "picp": 0.514018691588785,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 194,
+                "picp": 0.6804123711340206,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 284,
+                "picp": 0.721830985915493,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 274,
+                "picp": 0.6058394160583942,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 255,
+                "picp": 0.6313725490196078,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 215,
+                "picp": 0.5813953488372093,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 120,
+                "picp": 0.6416666666666667,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 71,
+                "picp": null,
+                "status": "insufficient (n = 71)"
+              },
+              {
+                "hour": 16,
+                "n": 50,
+                "picp": null,
+                "status": "insufficient (n = 50)"
+              },
+              {
+                "hour": 17,
+                "n": 2,
+                "picp": null,
+                "status": "insufficient (n = 2)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 12,
+                "picp": null,
+                "status": "insufficient (n = 12)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 735,
+                "picp": 0.6435374149659864,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 850,
+                "picp": 0.6411764705882353,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 1597,
+            "mean_hour": 11.73658943853058,
+            "mean_month": 9.670006261740763,
+            "mean_csi": 0.813947524102697,
+            "mean_pred_w": 125.11974713302293
+          },
+          "abstained_profile": {
+            "n": 12246,
+            "mean_hour": 12.569573738363546,
+            "mean_month": 5.577576351461702,
+            "mean_csi": 0.7822646307906048,
+            "mean_pred_w": 94.98259566920166
+          }
+        },
+        "width": {
+          "abstained": 12246,
+          "accepted": 1597,
+          "picp_accepted": 0.6750156543519098,
+          "gap_vs_nominal": -0.22498434564809022,
+          "picp_abstained": 0.7098644455332354,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 146,
+                "picp": 0.6986301369863014,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 297,
+                "picp": 0.7003367003367004,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 218,
+                "picp": 0.6834862385321101,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 111,
+                "picp": 0.5855855855855856,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 59,
+                "picp": null,
+                "status": "insufficient (n = 59)"
+              },
+              {
+                "hour": 12,
+                "n": 54,
+                "picp": null,
+                "status": "insufficient (n = 54)"
+              },
+              {
+                "hour": 13,
+                "n": 67,
+                "picp": null,
+                "status": "insufficient (n = 67)"
+              },
+              {
+                "hour": 14,
+                "n": 88,
+                "picp": null,
+                "status": "insufficient (n = 88)"
+              },
+              {
+                "hour": 15,
+                "n": 178,
+                "picp": 0.7640449438202247,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 243,
+                "picp": 0.8065843621399177,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 130,
+                "picp": 0.8615384615384616,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 6,
+                "picp": null,
+                "status": "insufficient (n = 6)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 270,
+                "picp": 0.8518518518518519,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 822,
+                "picp": 0.6094890510948905,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 505,
+                "picp": 0.6871287128712872,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 1597,
+            "mean_hour": 12.15560425798372,
+            "mean_month": 8.80087664370695,
+            "mean_csi": 0.6652765606260422,
+            "mean_pred_w": 67.2211338262035
+          },
+          "abstained_profile": {
+            "n": 12246,
+            "mean_hour": 12.51493004518482,
+            "mean_month": 5.690919483913114,
+            "mean_csi": 0.8016528006968777,
+            "mean_pred_w": 102.53314976449732
+          }
+        },
+        "overlap_a7_width": 11206
+      }
+    },
+    {
+      "days": 61,
+      "start_month": 1,
+      "start": "2010-01-01",
+      "n_days_with_data": 52,
+      "n_calibration": 2390,
+      "knn_k": 200,
+      "n_queries": 12838,
+      "a7_rate": 0.44601962922573607,
+      "a7_count": 5726,
+      "ess_quartiles": [
+        6.064819785530181,
+        9.896662046464655,
+        15.3699693838463
+      ],
+      "ess_below_threshold_share": 0.44601962922573607,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.856519707119489,
+      "dev_query_mae": 9.889874987578523,
+      "accepted_set": {
+        "a7": {
+          "abstained": 5726,
+          "accepted": 7112,
+          "picp_accepted": 0.8072272215973003,
+          "gap_vs_nominal": -0.09277277840269971,
+          "picp_abstained": 0.9177436255675865,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 1,
+                "picp": null,
+                "status": "insufficient (n = 1)"
+              },
+              {
+                "hour": 8,
+                "n": 138,
+                "picp": 0.9492753623188406,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 846,
+                "picp": 0.7919621749408984,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 1114,
+                "picp": 0.7692998204667864,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 1092,
+                "picp": 0.7701465201465202,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 1119,
+                "picp": 0.8025022341376229,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 1012,
+                "picp": 0.8122529644268774,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 828,
+                "picp": 0.8357487922705314,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 632,
+                "picp": 0.8291139240506329,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 275,
+                "picp": 0.9090909090909091,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 55,
+                "picp": null,
+                "status": "insufficient (n = 55)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 281,
+                "picp": 0.8683274021352313,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 1830,
+                "picp": 0.7846994535519126,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 5001,
+                "picp": 0.8120375924815036,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 7112,
+            "mean_hour": 12.349409448818898,
+            "mean_month": 7.571709786276715,
+            "mean_csi": 0.8416582646622485,
+            "mean_pred_w": 133.81463365153587
+          },
+          "abstained_profile": {
+            "n": 5726,
+            "mean_hour": 12.35463965537315,
+            "mean_month": 6.976074048201188,
+            "mean_csi": 0.7339864274335618,
+            "mean_pred_w": 66.06999578530798
+          }
+        },
+        "width": {
+          "abstained": 5726,
+          "accepted": 7112,
+          "picp_accepted": 0.8211473565804275,
+          "gap_vs_nominal": -0.07885264341957254,
+          "picp_abstained": 0.9004540691582257,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 17,
+                "picp": null,
+                "status": "insufficient (n = 17)"
+              },
+              {
+                "hour": 7,
+                "n": 513,
+                "picp": 0.9922027290448343,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 912,
+                "picp": 0.9089912280701754,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 945,
+                "picp": 0.7915343915343915,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 868,
+                "picp": 0.761520737327189,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 973,
+                "picp": 0.7667009249743063,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 740,
+                "picp": 0.7635135135135135,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 524,
+                "picp": 0.7557251908396947,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 493,
+                "picp": 0.7748478701825557,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 484,
+                "picp": 0.7727272727272727,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 418,
+                "picp": 0.9282296650717703,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 219,
+                "picp": 1.0,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 6,
+                "picp": null,
+                "status": "insufficient (n = 6)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 451,
+                "picp": 0.9068736141906873,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 2287,
+                "picp": 0.834717971141233,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 4374,
+                "picp": 0.8052126200274349,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 7112,
+            "mean_hour": 11.558398950131235,
+            "mean_month": 8.568616422947132,
+            "mean_csi": 0.805655894667606,
+            "mean_pred_w": 105.98239343876467
+          },
+          "abstained_profile": {
+            "n": 5726,
+            "mean_hour": 13.337117242985213,
+            "mean_month": 5.737862382116661,
+            "mean_csi": 0.7787033075247067,
+            "mean_pred_w": 100.63913521828539
+          }
+        },
+        "overlap_a7_width": 3516
+      }
+    },
+    {
+      "days": 61,
+      "start_month": 4,
+      "start": "2010-04-01",
+      "n_days_with_data": 52,
+      "n_calibration": 3068,
+      "knn_k": 200,
+      "n_queries": 12160,
+      "a7_rate": 0.30740131578947366,
+      "a7_count": 3738,
+      "ess_quartiles": [
+        7.540951973504346,
+        13.928360039928856,
+        23.11889974530128
+      ],
+      "ess_below_threshold_share": 0.30740131578947366,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.6334703947368421,
+      "dev_query_mae": 6.89824496222979,
+      "accepted_set": {
+        "a7": {
+          "abstained": 3738,
+          "accepted": 8422,
+          "picp_accepted": 0.5886962716694372,
+          "gap_vs_nominal": -0.31130372833056286,
+          "picp_abstained": 0.7343499197431782,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 1,
+                "picp": null,
+                "status": "insufficient (n = 1)"
+              },
+              {
+                "hour": 7,
+                "n": 199,
+                "picp": 0.7537688442211056,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 702,
+                "picp": 0.452991452991453,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 984,
+                "picp": 0.4258130081300813,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 1007,
+                "picp": 0.49652432969215493,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 1023,
+                "picp": 0.5865102639296188,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 1097,
+                "picp": 0.6125797629899726,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 1059,
+                "picp": 0.6562795089707271,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 844,
+                "picp": 0.6398104265402843,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 793,
+                "picp": 0.6254728877679697,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 551,
+                "picp": 0.7531760435571688,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 162,
+                "picp": 0.9382716049382716,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 54,
+                "picp": null,
+                "status": "insufficient (n = 54)"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 2529,
+                "picp": 0.5183867141162515,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 5839,
+                "picp": 0.61620140435006,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 8422,
+            "mean_hour": 12.221008469880474,
+            "mean_month": 6.707670387081453,
+            "mean_csi": 0.8535484169405088,
+            "mean_pred_w": 114.21920636310153
+          },
+          "abstained_profile": {
+            "n": 3738,
+            "mean_hour": 13.050918494738719,
+            "mean_month": 7.291064740502943,
+            "mean_csi": 0.5622049999718703,
+            "mean_pred_w": 47.89902694516321
+          }
+        },
+        "width": {
+          "abstained": 3738,
+          "accepted": 8422,
+          "picp_accepted": 0.5864402754690098,
+          "gap_vs_nominal": -0.31355972453099024,
+          "picp_abstained": 0.7394328517924024,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 16,
+                "picp": null,
+                "status": "insufficient (n = 16)"
+              },
+              {
+                "hour": 7,
+                "n": 472,
+                "picp": 0.788135593220339,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 1026,
+                "picp": 0.4756335282651072,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 949,
+                "picp": 0.43414120126448896,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 810,
+                "picp": 0.508641975308642,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 754,
+                "picp": 0.5251989389920424,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 736,
+                "picp": 0.5407608695652174,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 733,
+                "picp": 0.5757162346521146,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 779,
+                "picp": 0.5866495507060334,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 795,
+                "picp": 0.6276729559748427,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 862,
+                "picp": 0.7529002320185615,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 463,
+                "picp": 0.8509719222462203,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 27,
+                "picp": null,
+                "status": "insufficient (n = 27)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 916,
+                "picp": 0.7532751091703057,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 2826,
+                "picp": 0.5537862703467799,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 4680,
+                "picp": 0.5735042735042735,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 8422,
+            "mean_hour": 12.275785640782079,
+            "mean_month": 8.422702445974828,
+            "mean_csi": 0.7772618783912322,
+            "mean_pred_w": 85.6711967645656
+          },
+          "abstained_profile": {
+            "n": 3738,
+            "mean_hour": 12.927501337613696,
+            "mean_month": 3.4269662921348316,
+            "mean_csi": 0.7340844081211502,
+            "mean_pred_w": 112.21987682180037
+          }
+        },
+        "overlap_a7_width": 1046
+      }
+    },
+    {
+      "days": 61,
+      "start_month": 7,
+      "start": "2010-07-01",
+      "n_days_with_data": 34,
+      "n_calibration": 1741,
+      "knn_k": 200,
+      "n_queries": 13487,
+      "a7_rate": 0.2314080225402239,
+      "a7_count": 3121,
+      "ess_quartiles": [
+        9.296268061073725,
+        13.219631297794885,
+        22.640735008158927
+      ],
+      "ess_below_threshold_share": 0.2314080225402239,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.9631496997108326,
+      "dev_query_mae": 6.96529941363749,
+      "accepted_set": {
+        "a7": {
+          "abstained": 3121,
+          "accepted": 10366,
+          "picp_accepted": 0.9610264325680108,
+          "gap_vs_nominal": 0.06102643256801077,
+          "picp_abstained": 0.9702018583787247,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 24,
+                "picp": null,
+                "status": "insufficient (n = 24)"
+              },
+              {
+                "hour": 7,
+                "n": 538,
+                "picp": 0.9925650557620818,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 1013,
+                "picp": 0.9713721618953604,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 1138,
+                "picp": 0.9358523725834798,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 981,
+                "picp": 0.9541284403669725,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 1179,
+                "picp": 0.9516539440203562,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 1160,
+                "picp": 0.9629310344827586,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 1214,
+                "picp": 0.9703459637561779,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 1318,
+                "picp": 0.9537177541729894,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 845,
+                "picp": 0.9526627218934911,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 490,
+                "picp": 0.9775510204081632,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 460,
+                "picp": 0.9891304347826086,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 6,
+                "picp": null,
+                "status": "insufficient (n = 6)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 611,
+                "picp": 0.9754500818330606,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 3013,
+                "picp": 0.9239960172585463,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 6742,
+                "picp": 0.9762681696825868,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 10366,
+            "mean_hour": 12.15134413788668,
+            "mean_month": 6.040227667374108,
+            "mean_csi": 0.8185615913719255,
+            "mean_pred_w": 105.50254790006883
+          },
+          "abstained_profile": {
+            "n": 3121,
+            "mean_hour": 13.281106482964862,
+            "mean_month": 6.891701377763537,
+            "mean_csi": 0.7290104315380705,
+            "mean_pred_w": 73.36485594501312
+          }
+        },
+        "width": {
+          "abstained": 3121,
+          "accepted": 10366,
+          "picp_accepted": 0.9585182326837739,
+          "gap_vs_nominal": 0.058518232683773874,
+          "picp_abstained": 0.9785325216276834,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 30,
+                "picp": null,
+                "status": "insufficient (n = 30)"
+              },
+              {
+                "hour": 7,
+                "n": 648,
+                "picp": 0.9922839506172839,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 1213,
+                "picp": 0.9736191261335532,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 1287,
+                "picp": 0.9440559440559441,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 962,
+                "picp": 0.9376299376299376,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 701,
+                "picp": 0.9315263908701854,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 633,
+                "picp": 0.9383886255924171,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 735,
+                "picp": 0.9469387755102041,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 996,
+                "picp": 0.9397590361445783,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 1312,
+                "picp": 0.9626524390243902,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 1223,
+                "picp": 0.9844644317252658,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 609,
+                "picp": 0.9885057471264368,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 17,
+                "picp": null,
+                "status": "insufficient (n = 17)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 1125,
+                "picp": 0.9777777777777777,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 3698,
+                "picp": 0.9321254732287723,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 5543,
+                "picp": 0.9722172108966264,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 10366,
+            "mean_hour": 12.411248311788539,
+            "mean_month": 6.256415203550068,
+            "mean_csi": 0.7650358108549972,
+            "mean_pred_w": 80.28526650033541
+          },
+          "abstained_profile": {
+            "n": 3121,
+            "mean_hour": 12.417868204635267,
+            "mean_month": 6.173662287728292,
+            "mean_csi": 0.9067894257189357,
+            "mean_pred_w": 157.1208120455054
+          }
+        },
+        "overlap_a7_width": 376
+      }
+    },
+    {
+      "days": 61,
+      "start_month": 10,
+      "start": "2010-10-01",
+      "n_days_with_data": 52,
+      "n_calibration": 2646,
+      "knn_k": 200,
+      "n_queries": 12582,
+      "a7_rate": 0.41233508186297885,
+      "a7_count": 5188,
+      "ess_quartiles": [
+        6.929920292893942,
+        10.732748606173352,
+        17.125838387235504
+      ],
+      "ess_below_threshold_share": 0.41233508186297885,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.4951518041646797,
+      "dev_query_mae": 9.380194338680518,
+      "accepted_set": {
+        "a7": {
+          "abstained": 5188,
+          "accepted": 7394,
+          "picp_accepted": 0.44725453070056803,
+          "gap_vs_nominal": -0.452745469299432,
+          "picp_abstained": 0.5634155744024673,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 124,
+                "picp": 0.5887096774193549,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 482,
+                "picp": 0.516597510373444,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 599,
+                "picp": 0.3606010016694491,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 1040,
+                "picp": 0.49903846153846154,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 1097,
+                "picp": 0.5341841385597083,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 1153,
+                "picp": 0.48048568950563747,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 1125,
+                "picp": 0.39022222222222225,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 950,
+                "picp": 0.3863157894736842,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 528,
+                "picp": 0.3446969696969697,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 280,
+                "picp": 0.38571428571428573,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 16,
+                "picp": null,
+                "status": "insufficient (n = 16)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 416,
+                "picp": 0.84375,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 1840,
+                "picp": 0.45543478260869563,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 5138,
+                "picp": 0.41222265472946673,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 7394,
+            "mean_hour": 12.18589396808223,
+            "mean_month": 5.967541249661888,
+            "mean_csi": 0.8321888951591534,
+            "mean_pred_w": 127.85713183003556
+          },
+          "abstained_profile": {
+            "n": 5188,
+            "mean_hour": 12.964340786430224,
+            "mean_month": 4.973785659213569,
+            "mean_csi": 0.7500921664791333,
+            "mean_pred_w": 66.36682355360867
+          }
+        },
+        "width": {
+          "abstained": 5188,
+          "accepted": 7394,
+          "picp_accepted": 0.46131998918041656,
+          "gap_vs_nominal": -0.43868001081958347,
+          "picp_abstained": 0.5433693138010794,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 32,
+                "picp": null,
+                "status": "insufficient (n = 32)"
+              },
+              {
+                "hour": 7,
+                "n": 591,
+                "picp": 0.61082910321489,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 664,
+                "picp": 0.6069277108433735,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 403,
+                "picp": 0.5558312655086849,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 194,
+                "picp": 0.5309278350515464,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 241,
+                "picp": 0.5892116182572614,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 383,
+                "picp": 0.40992167101827676,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 707,
+                "picp": 0.37482319660537483,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 957,
+                "picp": 0.37513061650992685,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 1290,
+                "picp": 0.39767441860465114,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 1184,
+                "picp": 0.4704391891891892,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 718,
+                "picp": 0.4233983286908078,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 30,
+                "picp": null,
+                "status": "insufficient (n = 30)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 625,
+                "picp": 0.7728,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 1916,
+                "picp": 0.5521920668058455,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 4853,
+                "picp": 0.3853286626828766,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 7394,
+            "mean_hour": 13.412969975655937,
+            "mean_month": 5.016499864755207,
+            "mean_csi": 0.8226888018151847,
+            "mean_pred_w": 90.57069578207198
+          },
+          "abstained_profile": {
+            "n": 5188,
+            "mean_hour": 11.21549730146492,
+            "mean_month": 6.329221279876639,
+            "mean_csi": 0.7636318137777657,
+            "mean_pred_w": 119.50790068133472
+          }
+        },
+        "overlap_a7_width": 1365
+      }
+    },
+    {
+      "days": 91,
+      "start_month": 1,
+      "start": "2010-01-01",
+      "n_days_with_data": 77,
+      "n_calibration": 3880,
+      "knn_k": 200,
+      "n_queries": 11348,
+      "a7_rate": 0.19483609446598518,
+      "a7_count": 2211,
+      "ess_quartiles": [
+        10.416410997356255,
+        16.939313101851344,
+        27.90904982684307
+      ],
+      "ess_below_threshold_share": 0.19483609446598518,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.7383679943602397,
+      "dev_query_mae": 6.738205932633557,
+      "accepted_set": {
+        "a7": {
+          "abstained": 2211,
+          "accepted": 9137,
+          "picp_accepted": 0.7049359746087337,
+          "gap_vs_nominal": -0.19506402539126633,
+          "picp_abstained": 0.8765264586160109,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 306,
+                "picp": 0.7091503267973857,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 601,
+                "picp": 0.46589018302828616,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 1002,
+                "picp": 0.7315369261477046,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 1077,
+                "picp": 0.7827298050139275,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 1062,
+                "picp": 0.6986817325800376,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 1114,
+                "picp": 0.6876122082585279,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 1075,
+                "picp": 0.7246511627906976,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 998,
+                "picp": 0.7444889779559118,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 1016,
+                "picp": 0.6948818897637795,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 629,
+                "picp": 0.6804451510333863,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 257,
+                "picp": 0.7937743190661478,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 764,
+                "picp": 0.8573298429319371,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 2734,
+                "picp": 0.7805413313825896,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 5639,
+                "picp": 0.6476325589643553,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 9137,
+            "mean_hour": 12.388730801503046,
+            "mean_month": 7.817226660829594,
+            "mean_csi": 0.7973916337902581,
+            "mean_pred_w": 109.43092797799619
+          },
+          "abstained_profile": {
+            "n": 2211,
+            "mean_hour": 12.03648424543947,
+            "mean_month": 8.068294889190412,
+            "mean_csi": 0.6950519414290551,
+            "mean_pred_w": 45.56221471274255
+          }
+        },
+        "width": {
+          "abstained": 2211,
+          "accepted": 9137,
+          "picp_accepted": 0.7099704498194156,
+          "gap_vs_nominal": -0.19002955018058443,
+          "picp_abstained": 0.8557213930348259,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 32,
+                "picp": null,
+                "status": "insufficient (n = 32)"
+              },
+              {
+                "hour": 7,
+                "n": 670,
+                "picp": 0.8328358208955224,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 976,
+                "picp": 0.6485655737704918,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 755,
+                "picp": 0.6609271523178808,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 592,
+                "picp": 0.7010135135135135,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 571,
+                "picp": 0.5936952714535902,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 801,
+                "picp": 0.6466916354556804,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 954,
+                "picp": 0.7148846960167715,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 1094,
+                "picp": 0.7394881170018281,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 1143,
+                "picp": 0.7095363079615048,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 980,
+                "picp": 0.7581632653061224,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 539,
+                "picp": 0.7792207792207793,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 30,
+                "picp": null,
+                "status": "insufficient (n = 30)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 1116,
+                "picp": 0.8790322580645161,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 2444,
+                "picp": 0.7753682487725041,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 5577,
+                "picp": 0.6474807244038013,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 9137,
+            "mean_hour": 12.62462150231659,
+            "mean_month": 7.38415234759768,
+            "mean_csi": 0.7865231429593954,
+            "mean_pred_w": 91.00586129892619
+          },
+          "abstained_profile": {
+            "n": 2211,
+            "mean_hour": 11.0616613900196,
+            "mean_month": 9.857982813206695,
+            "mean_csi": 0.7399661887025024,
+            "mean_pred_w": 121.70415693194774
+          }
+        },
+        "overlap_a7_width": 370
+      }
+    },
+    {
+      "days": 91,
+      "start_month": 4,
+      "start": "2010-04-01",
+      "n_days_with_data": 78,
+      "n_calibration": 4637,
+      "knn_k": 200,
+      "n_queries": 10591,
+      "a7_rate": 0.20810121801529602,
+      "a7_count": 2204,
+      "ess_quartiles": [
+        11.107259909326928,
+        23.55662248597687,
+        39.40815108193513
+      ],
+      "ess_below_threshold_share": 0.20810121801529602,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.5873855160041545,
+      "dev_query_mae": 9.383256104578662,
+      "accepted_set": {
+        "a7": {
+          "abstained": 2204,
+          "accepted": 8387,
+          "picp_accepted": 0.5172290449505187,
+          "gap_vs_nominal": -0.38277095504948133,
+          "picp_abstained": 0.854355716878403,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 329,
+                "picp": 0.7325227963525835,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 851,
+                "picp": 0.3701527614571093,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 932,
+                "picp": 0.40987124463519314,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 1032,
+                "picp": 0.4796511627906977,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 980,
+                "picp": 0.4806122448979592,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 928,
+                "picp": 0.47198275862068967,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 875,
+                "picp": 0.5177142857142857,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 756,
+                "picp": 0.5092592592592593,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 790,
+                "picp": 0.579746835443038,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 647,
+                "picp": 0.723338485316847,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 266,
+                "picp": 0.868421052631579,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 1,
+                "picp": null,
+                "status": "insufficient (n = 1)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 302,
+                "picp": 0.8940397350993378,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 2660,
+                "picp": 0.556390977443609,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 5425,
+                "picp": 0.47705069124423966,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 8387,
+            "mean_hour": 12.153272922379873,
+            "mean_month": 6.9172528913795155,
+            "mean_csi": 0.8283090172937858,
+            "mean_pred_w": 103.69643758316018
+          },
+          "abstained_profile": {
+            "n": 2204,
+            "mean_hour": 13.783575317604356,
+            "mean_month": 7.403357531760435,
+            "mean_csi": 0.46016374252710407,
+            "mean_pred_w": 51.53325041034734
+          }
+        },
+        "width": {
+          "abstained": 2204,
+          "accepted": 8387,
+          "picp_accepted": 0.6034338857756051,
+          "gap_vs_nominal": -0.29656611422439494,
+          "picp_abstained": 0.5263157894736842,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 2,
+                "picp": null,
+                "status": "insufficient (n = 2)"
+              },
+              {
+                "hour": 7,
+                "n": 352,
+                "picp": 0.7357954545454546,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 904,
+                "picp": 0.40376106194690264,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 1044,
+                "picp": 0.460727969348659,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 862,
+                "picp": 0.5243619489559165,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 532,
+                "picp": 0.6879699248120301,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 654,
+                "picp": 0.6513761467889908,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 814,
+                "picp": 0.5933660933660934,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 917,
+                "picp": 0.5747001090512541,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 978,
+                "picp": 0.6359918200408998,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 956,
+                "picp": 0.7928870292887029,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 359,
+                "picp": 0.8607242339832869,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 13,
+                "picp": null,
+                "status": "insufficient (n = 13)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 925,
+                "picp": 0.9264864864864865,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 2697,
+                "picp": 0.6325546903967371,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 4765,
+                "picp": 0.5242392444910808,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 8387,
+            "mean_hour": 12.475895234688606,
+            "mean_month": 7.252056754501013,
+            "mean_csi": 0.7791602378797076,
+            "mean_pred_w": 90.43406297438068
+          },
+          "abstained_profile": {
+            "n": 2204,
+            "mean_hour": 12.555883242589232,
+            "mean_month": 6.129310344827586,
+            "mean_csi": 0.647192242048826,
+            "mean_pred_w": 102.001279377604
+          }
+        },
+        "overlap_a7_width": 872
+      }
+    },
+    {
+      "days": 91,
+      "start_month": 7,
+      "start": "2010-07-01",
+      "n_days_with_data": 58,
+      "n_calibration": 2892,
+      "knn_k": 200,
+      "n_queries": 12336,
+      "a7_rate": 0.017590791180285344,
+      "a7_count": 217,
+      "ess_quartiles": [
+        20.101770764342735,
+        26.90708391780069,
+        34.42871680752002
+      ],
+      "ess_below_threshold_share": 0.017590791180285344,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.9206387808041504,
+      "dev_query_mae": 7.461698733655448,
+      "accepted_set": {
+        "a7": {
+          "abstained": 217,
+          "accepted": 12119,
+          "picp_accepted": 0.9196303325356877,
+          "gap_vs_nominal": 0.01963033253568769,
+          "picp_abstained": 0.9769585253456221,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 26,
+                "picp": null,
+                "status": "insufficient (n = 26)"
+              },
+              {
+                "hour": 7,
+                "n": 554,
+                "picp": 1.0,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 1072,
+                "picp": 0.9785447761194029,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 1238,
+                "picp": 0.8844911147011308,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 1257,
+                "picp": 0.8385043754972156,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 1255,
+                "picp": 0.8677290836653386,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 1296,
+                "picp": 0.9120370370370371,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 1259,
+                "picp": 0.9277204130262113,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 1275,
+                "picp": 0.8949019607843137,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 1293,
+                "picp": 0.9450889404485692,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 1061,
+                "picp": 0.9811498586239397,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 527,
+                "picp": 0.9829222011385199,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 6,
+                "picp": null,
+                "status": "insufficient (n = 6)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 703,
+                "picp": 0.968705547652916,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 3636,
+                "picp": 0.9012651265126512,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 7780,
+                "picp": 0.9237789203084833,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 12119,
+            "mean_hour": 12.408408284511923,
+            "mean_month": 6.006271144483868,
+            "mean_csi": 0.8151194745684683,
+            "mean_pred_w": 98.8620125422812
+          },
+          "abstained_profile": {
+            "n": 217,
+            "mean_hour": 13.542242703533027,
+            "mean_month": 4.741935483870968,
+            "mean_csi": 0.6690863403694303,
+            "mean_pred_w": 25.855232347953766
+          }
+        },
+        "width": {
+          "abstained": 217,
+          "accepted": 12119,
+          "picp_accepted": 0.9193002722996947,
+          "gap_vs_nominal": 0.019300272299694665,
+          "picp_abstained": 0.9953917050691244,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 30,
+                "picp": null,
+                "status": "insufficient (n = 30)"
+              },
+              {
+                "hour": 7,
+                "n": 592,
+                "picp": 1.0,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 1104,
+                "picp": 0.9782608695652174,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 1241,
+                "picp": 0.8847703464947623,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 1199,
+                "picp": 0.8306922435362802,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 1186,
+                "picp": 0.8608768971332209,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 1230,
+                "picp": 0.9073170731707317,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 1237,
+                "picp": 0.9264349232012935,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 1277,
+                "picp": 0.8950665622552858,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 1307,
+                "picp": 0.9456771231828616,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 1133,
+                "picp": 0.9814651368049426,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 566,
+                "picp": 0.9787985865724381,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 17,
+                "picp": null,
+                "status": "insufficient (n = 17)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 771,
+                "picp": 0.9701686121919585,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 3674,
+                "picp": 0.9020141535111595,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 7674,
+                "picp": 0.9224654678133959,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 12119,
+            "mean_hour": 12.442803311604369,
+            "mean_month": 5.912781582638831,
+            "mean_csi": 0.8116069530587572,
+            "mean_pred_w": 96.48464516257896
+          },
+          "abstained_profile": {
+            "n": 217,
+            "mean_hour": 11.621351766513055,
+            "mean_month": 9.963133640552995,
+            "mean_csi": 0.8652533826560104,
+            "mean_pred_w": 158.62627047980394
+          }
+        },
+        "overlap_a7_width": 0
+      }
+    },
+    {
+      "days": 91,
+      "start_month": 10,
+      "start": "2010-10-01",
+      "n_days_with_data": 77,
+      "n_calibration": 3833,
+      "knn_k": 200,
+      "n_queries": 11395,
+      "a7_rate": 0.3520842474769636,
+      "a7_count": 4012,
+      "ess_quartiles": [
+        6.818700337679916,
+        13.472080101411079,
+        23.060146816675072
+      ],
+      "ess_below_threshold_share": 0.3520842474769636,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.5125932426502852,
+      "dev_query_mae": 8.426659251881851,
+      "accepted_set": {
+        "a7": {
+          "abstained": 4012,
+          "accepted": 7383,
+          "picp_accepted": 0.47446837328999053,
+          "gap_vs_nominal": -0.4255316267100095,
+          "picp_abstained": 0.5827517447657029,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 1,
+                "picp": null,
+                "status": "insufficient (n = 1)"
+              },
+              {
+                "hour": 7,
+                "n": 167,
+                "picp": 0.5748502994011976,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 579,
+                "picp": 0.3955094991364421,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 726,
+                "picp": 0.4132231404958678,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 703,
+                "picp": 0.465149359886202,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 791,
+                "picp": 0.47534766118836913,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 1021,
+                "picp": 0.4564152791380999,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 975,
+                "picp": 0.4348717948717949,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 903,
+                "picp": 0.5614617940199336,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 827,
+                "picp": 0.535671100362757,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 638,
+                "picp": 0.48119122257053293,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 52,
+                "picp": null,
+                "status": "insufficient (n = 52)"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 395,
+                "picp": 0.9037974683544304,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 1978,
+                "picp": 0.5106167846309403,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 5010,
+                "picp": 0.42634730538922155,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 7383,
+            "mean_hour": 12.494108086143845,
+            "mean_month": 4.731139103345524,
+            "mean_csi": 0.825577999486684,
+            "mean_pred_w": 117.63003902619832
+          },
+          "abstained_profile": {
+            "n": 4012,
+            "mean_hour": 12.586490528414755,
+            "mean_month": 5.172981056829512,
+            "mean_csi": 0.7445007716163321,
+            "mean_pred_w": 67.81772721274038
+          }
+        },
+        "width": {
+          "abstained": 4012,
+          "accepted": 7383,
+          "picp_accepted": 0.4813761343627252,
+          "gap_vs_nominal": -0.41862386563727483,
+          "picp_abstained": 0.5700398803589233,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 32,
+                "picp": null,
+                "status": "insufficient (n = 32)"
+              },
+              {
+                "hour": 7,
+                "n": 632,
+                "picp": 0.4161392405063291,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 959,
+                "picp": 0.4608967674661105,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 972,
+                "picp": 0.49794238683127573,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 812,
+                "picp": 0.5197044334975369,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 516,
+                "picp": 0.5290697674418605,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 391,
+                "picp": 0.49872122762148335,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 164,
+                "picp": 0.4146341463414634,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 131,
+                "picp": 0.6412213740458015,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 945,
+                "picp": 0.5502645502645502,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 1081,
+                "picp": 0.45420906567992597,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 718,
+                "picp": 0.40947075208913647,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 30,
+                "picp": null,
+                "status": "insufficient (n = 30)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 424,
+                "picp": 0.8773584905660378,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 1754,
+                "picp": 0.5370581527936146,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 5205,
+                "picp": 0.4303554274735831,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 7383,
+            "mean_hour": 12.293150932322002,
+            "mean_month": 4.776649058648246,
+            "mean_csi": 0.8469170605657304,
+            "mean_pred_w": 90.98646459414722
+          },
+          "abstained_profile": {
+            "n": 4012,
+            "mean_hour": 12.956297773346629,
+            "mean_month": 5.089232303090728,
+            "mean_csi": 0.7052320059267508,
+            "mean_pred_w": 116.84801386075466
+          }
+        },
+        "overlap_a7_width": 901
+      }
+    },
+    {
+      "days": 182,
+      "start_month": 1,
+      "start": "2010-01-01",
+      "n_days_with_data": 155,
+      "n_calibration": 8510,
+      "knn_k": 200,
+      "n_queries": 6718,
+      "a7_rate": 0.18919321226555522,
+      "a7_count": 1271,
+      "ess_quartiles": [
+        10.699640476870915,
+        16.666752990309067,
+        26.496074698687025
+      ],
+      "ess_below_threshold_share": 0.18919321226555522,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.8377493301577851,
+      "dev_query_mae": 6.437180070133252,
+      "accepted_set": {
+        "a7": {
+          "abstained": 1271,
+          "accepted": 5447,
+          "picp_accepted": 0.8199008628602901,
+          "gap_vs_nominal": -0.08009913713970995,
+          "picp_abstained": 0.9142407553107789,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 1,
+                "picp": null,
+                "status": "insufficient (n = 1)"
+              },
+              {
+                "hour": 7,
+                "n": 143,
+                "picp": 0.7692307692307693,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 430,
+                "picp": 0.7674418604651163,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 644,
+                "picp": 0.8555900621118012,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 715,
+                "picp": 0.8615384615384616,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 678,
+                "picp": 0.8097345132743363,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 632,
+                "picp": 0.7832278481012658,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 608,
+                "picp": 0.8108552631578947,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 576,
+                "picp": 0.8402777777777778,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 565,
+                "picp": 0.8530973451327434,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 340,
+                "picp": 0.7852941176470588,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 114,
+                "picp": 0.7631578947368421,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 1,
+                "picp": null,
+                "status": "insufficient (n = 1)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 541,
+                "picp": 0.866913123844732,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 2133,
+                "picp": 0.8377871542428504,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 2773,
+                "picp": 0.7969707897583844,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 5447,
+            "mean_hour": 12.21748974970932,
+            "mean_month": 9.960712318707545,
+            "mean_csi": 0.7595896122574548,
+            "mean_pred_w": 104.28705269457257
+          },
+          "abstained_profile": {
+            "n": 1271,
+            "mean_hour": 12.782717020718593,
+            "mean_month": 9.137686860739574,
+            "mean_csi": 0.5390588803581142,
+            "mean_pred_w": 45.673164475240725
+          }
+        },
+        "width": {
+          "abstained": 1271,
+          "accepted": 5447,
+          "picp_accepted": 0.8127409583256838,
+          "gap_vs_nominal": -0.0872590416743162,
+          "picp_abstained": 0.94492525570417,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 2,
+                "picp": null,
+                "status": "insufficient (n = 2)"
+              },
+              {
+                "hour": 7,
+                "n": 270,
+                "picp": 0.8518518518518519,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 629,
+                "picp": 0.8330683624801272,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 498,
+                "picp": 0.8132530120481928,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 349,
+                "picp": 0.7449856733524355,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 380,
+                "picp": 0.6973684210526315,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 487,
+                "picp": 0.7412731006160165,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 645,
+                "picp": 0.8031007751937984,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 729,
+                "picp": 0.8518518518518519,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 713,
+                "picp": 0.8667601683029453,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 558,
+                "picp": 0.8458781362007168,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 174,
+                "picp": 0.7988505747126436,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 13,
+                "picp": null,
+                "status": "insufficient (n = 13)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 1081,
+                "picp": 0.9047178538390379,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 1942,
+                "picp": 0.8171987641606591,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 2424,
+                "picp": 0.7681518151815182,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 5447,
+            "mean_hour": 12.596995287926077,
+            "mean_month": 9.519735634294106,
+            "mean_csi": 0.7004826936043002,
+            "mean_pred_w": 83.5035196274824
+          },
+          "abstained_profile": {
+            "n": 1271,
+            "mean_hour": 11.15630736952531,
+            "mean_month": 11.027537372147915,
+            "mean_csi": 0.7923676025483057,
+            "mean_pred_w": 134.7431130326286
+          }
+        },
+        "overlap_a7_width": 4
+      }
+    },
+    {
+      "days": 182,
+      "start_month": 4,
+      "start": "2010-04-01",
+      "n_days_with_data": 136,
+      "n_calibration": 7529,
+      "knn_k": 200,
+      "n_queries": 7699,
+      "a7_rate": 0.05559163527730874,
+      "a7_count": 428,
+      "ess_quartiles": [
+        20.38192217976277,
+        31.260553209711688,
+        48.88793093984687
+      ],
+      "ess_below_threshold_share": 0.05559163527730874,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.82582153526432,
+      "dev_query_mae": 6.414843702299561,
+      "accepted_set": {
+        "a7": {
+          "abstained": 428,
+          "accepted": 7271,
+          "picp_accepted": 0.8221702654380415,
+          "gap_vs_nominal": -0.07782973456195852,
+          "picp_abstained": 0.8878504672897196,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 193,
+                "picp": 0.9533678756476683,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 650,
+                "picp": 0.7923076923076923,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 771,
+                "picp": 0.6277561608300908,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 804,
+                "picp": 0.7201492537313433,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 820,
+                "picp": 0.8353658536585366,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 825,
+                "picp": 0.9078787878787878,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 803,
+                "picp": 0.9202988792029888,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 798,
+                "picp": 0.8558897243107769,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 786,
+                "picp": 0.8282442748091603,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 645,
+                "picp": 0.8496124031007752,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 176,
+                "picp": 0.9147727272727273,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 345,
+                "picp": 0.9739130434782609,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 2604,
+                "picp": 0.8417818740399385,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 4322,
+                "picp": 0.7982415548357242,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 7271,
+            "mean_hour": 12.404735708063997,
+            "mean_month": 6.759180305322514,
+            "mean_csi": 0.8018626482251393,
+            "mean_pred_w": 105.52349233819406
+          },
+          "abstained_profile": {
+            "n": 428,
+            "mean_hour": 13.978193146417446,
+            "mean_month": 3.292056074766355,
+            "mean_csi": 0.43556533556240007,
+            "mean_pred_w": 48.37978270707983
+          }
+        },
+        "width": {
+          "abstained": 428,
+          "accepted": 7271,
+          "picp_accepted": 0.8169440242057489,
+          "gap_vs_nominal": -0.08305597579425117,
+          "picp_abstained": 0.9766355140186916,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 194,
+                "picp": 0.9536082474226805,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 650,
+                "picp": 0.7923076923076923,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 735,
+                "picp": 0.6108843537414966,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 745,
+                "picp": 0.6966442953020134,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 755,
+                "picp": 0.823841059602649,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 772,
+                "picp": 0.8898963730569949,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 798,
+                "picp": 0.9035087719298246,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 850,
+                "picp": 0.8564705882352941,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 867,
+                "picp": 0.8362168396770473,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 709,
+                "picp": 0.8631875881523272,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 196,
+                "picp": 0.9030612244897959,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 557,
+                "picp": 0.9533213644524237,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 2662,
+                "picp": 0.8369646882043577,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 4052,
+                "picp": 0.7850444225074038,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 7271,
+            "mean_hour": 12.538967588135517,
+            "mean_month": 6.364186494292395,
+            "mean_csi": 0.7782637993859868,
+            "mean_pred_w": 99.5933021097232
+          },
+          "abstained_profile": {
+            "n": 428,
+            "mean_hour": 11.697819314641745,
+            "mean_month": 10.00233644859813,
+            "mean_csi": 0.8364700783415563,
+            "mean_pred_w": 149.12373866785413
+          }
+        },
+        "overlap_a7_width": 0
+      }
+    },
+    {
+      "days": 182,
+      "start_month": 7,
+      "start": "2010-07-01",
+      "n_days_with_data": 134,
+      "n_calibration": 6701,
+      "knn_k": 200,
+      "n_queries": 8527,
+      "a7_rate": 0.1062507329658731,
+      "a7_count": 906,
+      "ess_quartiles": [
+        13.625857116374412,
+        21.31675369359814,
+        29.010663125364957
+      ],
+      "ess_below_threshold_share": 0.1062507329658731,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.8193972088659552,
+      "dev_query_mae": 6.655162649243316,
+      "accepted_set": {
+        "a7": {
+          "abstained": 906,
+          "accepted": 7621,
+          "picp_accepted": 0.8198399160215195,
+          "gap_vs_nominal": -0.08016008397848051,
+          "picp_abstained": 0.8156732891832229,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 9,
+                "picp": null,
+                "status": "insufficient (n = 9)"
+              },
+              {
+                "hour": 7,
+                "n": 334,
+                "picp": 0.9850299401197605,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 525,
+                "picp": 0.9657142857142857,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 776,
+                "picp": 0.8298969072164949,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 732,
+                "picp": 0.8046448087431693,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 775,
+                "picp": 0.7664516129032258,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 857,
+                "picp": 0.7304550758459744,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 834,
+                "picp": 0.7254196642685852,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 831,
+                "picp": 0.8050541516245487,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 827,
+                "picp": 0.8210399032648126,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 713,
+                "picp": 0.8373071528751753,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 403,
+                "picp": 0.9801488833746899,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 5,
+                "picp": null,
+                "status": "insufficient (n = 5)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 417,
+                "picp": 0.9280575539568345,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 1670,
+                "picp": 0.6988023952095809,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 5534,
+                "picp": 0.8482110589085652,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 7621,
+            "mean_hour": 12.610659143594454,
+            "mean_month": 3.8321742553470672,
+            "mean_csi": 0.8432671706054243,
+            "mean_pred_w": 103.96468851645004
+          },
+          "abstained_profile": {
+            "n": 906,
+            "mean_hour": 11.940397350993377,
+            "mean_month": 3.3002207505518766,
+            "mean_csi": 0.7933132142111943,
+            "mean_pred_w": 58.209216106522625
+          }
+        },
+        "width": {
+          "abstained": 906,
+          "accepted": 7621,
+          "picp_accepted": 0.8063246293137384,
+          "gap_vs_nominal": -0.09367537068626164,
+          "picp_abstained": 0.9293598233995585,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 30,
+                "picp": null,
+                "status": "insufficient (n = 30)"
+              },
+              {
+                "hour": 7,
+                "n": 474,
+                "picp": 0.9852320675105485,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 718,
+                "picp": 0.903899721448468,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 807,
+                "picp": 0.8265179677819083,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 781,
+                "picp": 0.7861715749039693,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 651,
+                "picp": 0.7050691244239631,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 647,
+                "picp": 0.6615146831530139,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 564,
+                "picp": 0.6312056737588653,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 693,
+                "picp": 0.7864357864357865,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 849,
+                "picp": 0.8080094228504122,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 835,
+                "picp": 0.8335329341317366,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 555,
+                "picp": 0.9585585585585585,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 17,
+                "picp": null,
+                "status": "insufficient (n = 17)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 499,
+                "picp": 0.9278557114228457,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 1795,
+                "picp": 0.6919220055710307,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 5327,
+                "picp": 0.8334897691008072,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 7621,
+            "mean_hour": 12.502711805099942,
+            "mean_month": 3.6163233171499805,
+            "mean_csi": 0.835021230576524,
+            "mean_pred_w": 95.23925124851314
+          },
+          "abstained_profile": {
+            "n": 906,
+            "mean_hour": 12.84841795437822,
+            "mean_month": 5.1158940397351,
+            "mean_csi": 0.8626755861319998,
+            "mean_pred_w": 131.60497484708245
+          }
+        },
+        "overlap_a7_width": 1
+      }
+    },
+    {
+      "days": 182,
+      "start_month": 10,
+      "start": "2010-10-01",
+      "n_days_with_data": 154,
+      "n_calibration": 7699,
+      "knn_k": 200,
+      "n_queries": 7529,
+      "a7_rate": 0.2415991499535131,
+      "a7_count": 1819,
+      "ess_quartiles": [
+        9.426458217161791,
+        20.768033201584437,
+        36.82924634954745
+      ],
+      "ess_below_threshold_share": 0.2415991499535131,
+      "n_infinite_interval": 0,
+      "picp_all_queries": 0.4878469916323549,
+      "dev_query_mae": 8.334914835116827,
+      "accepted_set": {
+        "a7": {
+          "abstained": 1819,
+          "accepted": 5710,
+          "picp_accepted": 0.415061295971979,
+          "gap_vs_nominal": -0.48493870402802103,
+          "picp_abstained": 0.7163276525563497,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              },
+              {
+                "hour": 7,
+                "n": 278,
+                "picp": 0.697841726618705,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 616,
+                "picp": 0.37337662337662336,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 598,
+                "picp": 0.4197324414715719,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 566,
+                "picp": 0.45229681978798586,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 535,
+                "picp": 0.3401869158878505,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 567,
+                "picp": 0.3474426807760141,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 541,
+                "picp": 0.3659889094269871,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 518,
+                "picp": 0.3783783783783784,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 622,
+                "picp": 0.4115755627009646,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 546,
+                "picp": 0.40293040293040294,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 323,
+                "picp": 0.5882352941176471,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 0,
+                "picp": null,
+                "status": "insufficient (n = 0)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 107,
+                "picp": 0.8504672897196262,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 1394,
+                "picp": 0.48708751793400284,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 4209,
+                "picp": 0.38013779995248276,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 5710,
+            "mean_hour": 12.403882078225337,
+            "mean_month": 5.997373029772329,
+            "mean_csi": 0.8647643659448417,
+            "mean_pred_w": 112.29907931280245
+          },
+          "abstained_profile": {
+            "n": 1819,
+            "mean_hour": 12.338372732270479,
+            "mean_month": 7.034634414513469,
+            "mean_csi": 0.5571842646793381,
+            "mean_pred_w": 45.16156657699416
+          }
+        },
+        "width": {
+          "abstained": 1819,
+          "accepted": 5710,
+          "picp_accepted": 0.45253940455341507,
+          "gap_vs_nominal": -0.44746059544658495,
+          "picp_abstained": 0.5986805937328202,
+          "strata": {
+            "hour": [
+              {
+                "hour": 6,
+                "n": 32,
+                "picp": null,
+                "status": "insufficient (n = 32)"
+              },
+              {
+                "hour": 7,
+                "n": 556,
+                "picp": 0.5575539568345323,
+                "status": "scored"
+              },
+              {
+                "hour": 8,
+                "n": 708,
+                "picp": 0.3870056497175141,
+                "status": "scored"
+              },
+              {
+                "hour": 9,
+                "n": 630,
+                "picp": 0.4714285714285714,
+                "status": "scored"
+              },
+              {
+                "hour": 10,
+                "n": 426,
+                "picp": 0.45539906103286387,
+                "status": "scored"
+              },
+              {
+                "hour": 11,
+                "n": 286,
+                "picp": 0.3146853146853147,
+                "status": "scored"
+              },
+              {
+                "hour": 12,
+                "n": 281,
+                "picp": 0.3736654804270463,
+                "status": "scored"
+              },
+              {
+                "hour": 13,
+                "n": 316,
+                "picp": 0.29430379746835444,
+                "status": "scored"
+              },
+              {
+                "hour": 14,
+                "n": 525,
+                "picp": 0.40190476190476193,
+                "status": "scored"
+              },
+              {
+                "hour": 15,
+                "n": 707,
+                "picp": 0.4526166902404526,
+                "status": "scored"
+              },
+              {
+                "hour": 16,
+                "n": 680,
+                "picp": 0.47794117647058826,
+                "status": "scored"
+              },
+              {
+                "hour": 17,
+                "n": 533,
+                "picp": 0.6135084427767354,
+                "status": "scored"
+              },
+              {
+                "hour": 18,
+                "n": 30,
+                "picp": null,
+                "status": "insufficient (n = 30)"
+              }
+            ],
+            "csi_bin": [
+              {
+                "csi_bin": "overcast",
+                "n": 503,
+                "picp": 0.8667992047713717,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "partly cloudy",
+                "n": 1295,
+                "picp": 0.525096525096525,
+                "status": "scored"
+              },
+              {
+                "csi_bin": "clear",
+                "n": 3912,
+                "picp": 0.37525562372188137,
+                "status": "scored"
+              }
+            ]
+          },
+          "accepted_profile": {
+            "n": 5710,
+            "mean_hour": 12.45385288966725,
+            "mean_month": 6.0040280210157615,
+            "mean_csi": 0.8293064346657729,
+            "mean_pred_w": 90.07242073594053
+          },
+          "abstained_profile": {
+            "n": 1819,
+            "mean_hour": 12.181509987172438,
+            "mean_month": 7.013743815283123,
+            "mean_csi": 0.6684898103656945,
+            "mean_pred_w": 114.9329906967751
+          }
+        },
+        "overlap_a7_width": 643
+      }
+    }
+  ],
+  "by_volume": {
+    "7": {
+      "a7_rate_mean": 0.9828228535152843,
+      "a7_rate_range": [
+        0.9689457729875379,
+        0.9898962863834059
+      ],
+      "ess_median_mean": 0.0,
+      "picp_a7_accepted_mean": 0.7542690502063062,
+      "picp_width_accepted_mean": 0.9221963153704315,
+      "picp_all_mean": 0.7422100369951665,
+      "dev_query_mae_mean": 9.487049166992303
+    },
+    "14": {
+      "a7_rate_mean": 0.9507881811601602,
+      "a7_rate_range": [
+        0.9309606081548031,
+        0.9653093027982925
+      ],
+      "ess_median_mean": 0.0,
+      "picp_a7_accepted_mean": 0.819116928022897,
+      "picp_width_accepted_mean": 0.7623044071780865,
+      "picp_all_mean": 0.6327024668155571,
+      "dev_query_mae_mean": 8.710488123576583
+    },
+    "30": {
+      "a7_rate_mean": 0.8688025309070755,
+      "a7_rate_range": [
+        0.7998980928810598,
+        0.9529578990117774
+      ],
+      "ess_median_mean": 0.0,
+      "picp_a7_accepted_mean": 0.7989249318949411,
+      "picp_width_accepted_mean": 0.8429273209157646,
+      "picp_all_mean": 0.7746604924156693,
+      "dev_query_mae_mean": 8.72752038984843
+    },
+    "61": {
+      "a7_rate_mean": 0.34929101235460314,
+      "a7_rate_range": [
+        0.2314080225402239,
+        0.44601962922573607
+      ],
+      "ess_median_mean": 11.944350497590436,
+      "picp_a7_accepted_mean": 0.701051114133829,
+      "picp_width_accepted_mean": 0.7068564634784069,
+      "picp_all_mean": 0.7370729014329609,
+      "dev_query_mae_mean": 8.28340342553158
+    },
+    "91": {
+      "a7_rate_mean": 0.19315308778463253,
+      "a7_rate_range": [
+        0.017590791180285344,
+        0.3520842474769636
+      ],
+      "ess_median_mean": 20.218774901759996,
+      "picp_a7_accepted_mean": 0.6540659313462326,
+      "picp_width_accepted_mean": 0.6785201855643601,
+      "picp_all_mean": 0.6897463834547074,
+      "dev_query_mae_mean": 8.002455005687379
+    },
+    "182": {
+      "a7_rate_mean": 0.14815868261556253,
+      "a7_rate_range": [
+        0.05559163527730874,
+        0.2415991499535131
+      ],
+      "ess_median_mean": 22.503023273800835,
+      "picp_a7_accepted_mean": 0.7192430850729575,
+      "picp_width_accepted_mean": 0.7221372540996466,
+      "picp_all_mean": 0.7427037664801037,
+      "dev_query_mae_mean": 6.960525314198239
+    }
+  },
+  "a7_crossover_days": null,
+  "a7_crossover_rule": "smallest volume whose mean A7 firing rate across starts is below 5 %",
+  "accuracy_crossover_days_part_a": 91,
+  "accuracy_crossover_all_starts_part_a": 91,
+  "accuracy_crossover_surface": "Part A, evaluation period (existing artifact learning_curve.json), not recomputed"
+}

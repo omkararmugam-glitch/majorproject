@@ -104,10 +104,16 @@ def compute(evidence: list[Evidence], verdicts: list[dict], supporting_ids: Opti
             if r.get("_interval") is None:
                 put("prediction_reliability", old_val, old_detail)          # no v2 artifacts: unchanged behaviour
             elif cell.get("picp") is not None:
-                # prediction v2: the measured conditional coverage of the interval in force, in this query's cell
+                # prediction v2: the conditional coverage of the interval in force, in this query's cell. Labelled:
+                # "by construction" (split interval, its own Gt stratum: nominal by design) vs "measured" (closeout 7)
+                by_c = cell.get("basis") == "by_construction"
                 put("prediction_reliability", cell["picp"],
-                    f"measured coverage {cell['picp']:.3f} of the {r['_interval']['scheme']} interval in "
-                    f"{cell['by']} {cell['cell']} (n = {cell['n']}, dev calibration surface)")
+                    ("by construction: " if by_c else "measured: ")
+                    + f"coverage {cell['picp']:.3f} of the {r['_interval']['scheme']} interval in "
+                    f"{cell['by']} {cell['cell']} (n = {cell['n']}, dev calibration surface)"
+                    + ("; the split interval is calibrated per Gt regime, so this is ~0.90 by design, not a measurement"
+                       if by_c else ""))
+                comp["prediction_reliability"]["basis"] = "by_construction" if by_c else "measured"
             else:
                 put("prediction_reliability", None, f"{cell.get('by')} {cell.get('cell')}: {cell.get('status')}")
             comp["prediction_reliability_old"] = {"value": round(float(old_val), 4), "applies": False,

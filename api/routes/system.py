@@ -91,12 +91,15 @@ def limitations() -> dict:
          "statement": "Unauthenticated and intended for localhost only. Do not expose it on a network."},
         # prediction v2 (branch only; post-evaluation, not part of the graded run)
         {"id": "no_valid_interval", "applies_to": ["/ask", "/predict/conditional"], "code": "A7_NO_VALID_INTERVAL",
-         "statement": "A claim about the predicted quantity is verified against the model's conformal interval at "
-                      "the stated level. Where fewer comparable calibration residuals exist than that level needs "
+         "statement": "A claim about the predicted quantity is checked against the model's conformal interval at "
+                      "the stated level: inside it the verdict is NOT_REFUTED (the model cannot rule the claim out; "
+                      "this does not mean it is correct), outside it REFUTED. Only the deterministic exact match of a "
+                      "quoted model output earns 'verified'. Where fewer comparable calibration residuals exist than that level needs "
                       "(effective sample size < (1 - alpha)/alpha), or the weighted calibration mass cannot reach "
                       "it, no valid interval exists and the system abstains with A7 instead of judging the claim. "
                       "Without a timestamp there is no context, so A7 cannot be evaluated and the split interval "
                       "is used. A1 still covers hard physical-domain violations.",
+         "verdicts": ["NOT_REFUTED", "REFUTED", "A7_NO_VALID_INTERVAL"],
          "level": 1 - CFG.CONFORMAL_ALPHA, "ess_threshold": (1 - CFG.CONFORMAL_ALPHA) / CFG.CONFORMAL_ALPHA},
     ]
     return plain({"limitations": items})

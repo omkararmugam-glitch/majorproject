@@ -5,11 +5,16 @@ Built ALONGSIDE ``src.verify.verify``; both stay runnable. Only WORLD claims (nu
 ("the model predicts 162.0 W") keep the existing exact-match path, so "quoted, never computed" still holds.
 Non-model claims (documents, dataset statistics) never route here.
 
-Verdicts at level 1 - alpha (recorded in every verdict):
+Verdicts at level 1 - alpha (recorded in every verdict), three-valued:
   A7_NO_VALID_INTERVAL  ESS < (1 - alpha)/alpha, or the interval in force is infinite (deviation D1)
-  VERIFIED              the claimed value lies inside the interval in force
+  NOT_REFUTED           the claimed value lies inside a conditionally valid interval: the model cannot rule it out.
+                        It does NOT mean the claim is correct (closeout item 1; formerly named VERIFIED). Only the
+                        typed verifier's deterministic exact match earns SUPPORTED ("verified").
   REFUTED               it lies outside
 The interval is the model's own, never widened.
+
+In the agent (``verify_interval_all``) the graph's routing category stays SUPPORTED / UNSUPPORTED so that the graph is
+unchanged; the verdict a reader sees is ``Verdict.strength`` (NOT_REFUTED | REFUTED | A7_NO_VALID_INTERVAL).
 """
 from __future__ import annotations
 
@@ -23,7 +28,10 @@ from src.conformal_context import ess_threshold
 from src.evidence import Evidence, EvidenceType
 from src.verify.extract_claims import Claim
 
-VERIFIED, REFUTED, A7 = "VERIFIED", "REFUTED", "A7_NO_VALID_INTERVAL"
+NOT_REFUTED, REFUTED, A7 = "NOT_REFUTED", "REFUTED", "A7_NO_VALID_INTERVAL"
+VERIFIED = NOT_REFUTED          # legacy name: imported by scripts/prediction_v2/final_test.py as run at c428e0c
+NOT_REFUTED_NOTE = ("consistent with the model's prediction interval at {level:.0%}; the model cannot distinguish "
+                    "claims closer than its own uncertainty")
 # a claim citing MODEL evidence that names the model or its act is a restatement of the model's output
 RESTATEMENT = re.compile(r"\b(model|predict\w*|estimat\w*|forecast\w*)\b", re.IGNORECASE)
 
@@ -44,7 +52,7 @@ class IntervalVerdict:
     claim_id: str
     claim: str
     route: str                              # "world" | "restatement"
-    verdict: str                            # VERIFIED | REFUTED | A7 | (restatement: the existing verdict)
+    verdict: str                            # NOT_REFUTED | REFUTED | A7 | (restatement: the existing verdict)
     value: Optional[float] = None
     interval: Optional[tuple] = None
     level: Optional[float] = None
@@ -91,8 +99,9 @@ def verify_world(c: Claim, info: IntervalInfo) -> IntervalVerdict:
                                detail="the weighted calibration mass cannot reach the stated level: no finite interval")
     lo, hi = info.point - info.half_width, info.point + info.half_width
     inside = lo <= v <= hi
-    return IntervalVerdict(**base, verdict=VERIFIED if inside else REFUTED, interval=(lo, hi),
-                           detail=f"{v:g} {'inside' if inside else 'outside'} the {info.level:.0%} interval "
+    return IntervalVerdict(**base, verdict=NOT_REFUTED if inside else REFUTED, interval=(lo, hi),
+                           detail=(NOT_REFUTED_NOTE.format(level=info.level) + ". " if inside else "")
+                                  + f"{v:g} {'inside' if inside else 'outside'} the {info.level:.0%} interval "
                                   f"[{lo:.1f}, {hi:.1f}] ({info.scheme})"
                                   + ("" if info.ess is not None else "; context unavailable: split interval, A7 not evaluated"))
 
@@ -108,8 +117,9 @@ def info_from(evidence: Evidence) -> Optional[IntervalInfo]:
 
 def verify_interval_all(claims: list[Claim], evidence: list[Evidence]) -> list:
     """The ``interval`` verifier for the agent: Verdict objects, so the graph's pass/retry logic is unchanged.
-    VERIFIED -> SUPPORTED (method interval_conformal); REFUTED -> UNSUPPORTED; A7 -> UNSUPPORTED with method
-    ``interval_a7`` (the decision node turns that into an A7 abstention). Full verdict in ``Verdict.nli``."""
+    Graph category / strength: NOT_REFUTED -> SUPPORTED (method interval_not_refuted, strength NOT_REFUTED);
+    REFUTED -> UNSUPPORTED (method interval_refuted); A7 -> UNSUPPORTED (method ``interval_a7``, which the decision node
+    turns into an A7 abstention). The full interval verdict is in ``Verdict.nli``."""
     from src.verify.verify import SUPPORTED, UNSUPPORTED, Verdict, verify_claim
     out = []
     for c in claims:
@@ -119,10 +129,11 @@ def verify_interval_all(claims: list[Claim], evidence: list[Evidence]) -> list:
             out.append(verify_claim(c, evidence))
             continue
         v = verify_world(c, info)
-        method = {VERIFIED: "interval_conformal", REFUTED: "interval_conformal", A7: "interval_a7"}[v.verdict]
-        out.append(Verdict(c.claim_id, c.text, c.type, SUPPORTED if v.verdict == VERIFIED else UNSUPPORTED,
-                           ev.evidence_id, 1.0 if v.verdict == VERIFIED else 0.0, method, True, "", v.detail,
-                           {k: (list(x) if isinstance(x, tuple) else x) for k, x in v.to_dict().items()}))
+        method = {NOT_REFUTED: "interval_not_refuted", REFUTED: "interval_refuted", A7: "interval_a7"}[v.verdict]
+        out.append(Verdict(c.claim_id, c.text, c.type, SUPPORTED if v.verdict == NOT_REFUTED else UNSUPPORTED,
+                           ev.evidence_id, 1.0 if v.verdict == NOT_REFUTED else 0.0, method, True, "", v.detail,
+                           {k: (list(x) if isinstance(x, tuple) else x) for k, x in v.to_dict().items()},
+                           strength=v.verdict))
     return out
 
 
