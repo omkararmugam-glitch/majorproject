@@ -97,6 +97,35 @@ def verify_world(c: Claim, info: IntervalInfo) -> IntervalVerdict:
                                   + ("" if info.ess is not None else "; context unavailable: split interval, A7 not evaluated"))
 
 
+def info_from(evidence: Evidence) -> Optional[IntervalInfo]:
+    """The IntervalInfo carried by MODEL evidence (``raw["_interval"]``, src.interval_runtime), or None."""
+    iv = (evidence.raw or {}).get("_interval")
+    if not iv:
+        return None
+    return IntervalInfo(point=iv["point"], half_width=iv["half_width"] if iv.get("finite", True) else math.inf,
+                        level=iv["level"], scheme=iv["scheme"], ess=iv.get("ess"))
+
+
+def verify_interval_all(claims: list[Claim], evidence: list[Evidence]) -> list:
+    """The ``interval`` verifier for the agent: Verdict objects, so the graph's pass/retry logic is unchanged.
+    VERIFIED -> SUPPORTED (method interval_conformal); REFUTED -> UNSUPPORTED; A7 -> UNSUPPORTED with method
+    ``interval_a7`` (the decision node turns that into an A7 abstention). Full verdict in ``Verdict.nli``."""
+    from src.verify.verify import SUPPORTED, UNSUPPORTED, Verdict, verify_claim
+    out = []
+    for c in claims:
+        ev = next((e for e in evidence if e.evidence_id in c.cited and e.type is EvidenceType.MODEL), None)
+        info = info_from(ev) if ev is not None else None
+        if info is None or route(c, evidence) != "world":
+            out.append(verify_claim(c, evidence))
+            continue
+        v = verify_world(c, info)
+        method = {VERIFIED: "interval_conformal", REFUTED: "interval_conformal", A7: "interval_a7"}[v.verdict]
+        out.append(Verdict(c.claim_id, c.text, c.type, SUPPORTED if v.verdict == VERIFIED else UNSUPPORTED,
+                           ev.evidence_id, 1.0 if v.verdict == VERIFIED else 0.0, method, True, "", v.detail,
+                           {k: (list(x) if isinstance(x, tuple) else x) for k, x in v.to_dict().items()}))
+    return out
+
+
 def verify_claim_interval(c: Claim, evidence: list[Evidence], info: Optional[IntervalInfo]) -> IntervalVerdict:
     """Route a claim: world claims to the interval, restatements (and everything else) to the existing verifier."""
     r = route(c, evidence)

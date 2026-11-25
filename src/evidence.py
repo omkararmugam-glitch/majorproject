@@ -59,7 +59,9 @@ def _walk_numbers(obj: Any) -> list[str]:
     elif isinstance(obj, str):
         out.extend(NUMBER_RE.findall(obj))
     elif isinstance(obj, dict):
-        for v in obj.values():
+        for k, v in obj.items():
+            if isinstance(k, str) and k.startswith("_"):     # verifier metadata (e.g. "_interval"), not a stated number
+                continue
             out.extend(_walk_numbers(v))
     elif isinstance(obj, (list, tuple)):
         for v in obj:

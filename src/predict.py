@@ -401,7 +401,7 @@ def _finish(raw_pred: float, *, mode: PredictionMode, horizon: int, inputs: Feat
 def predict_conditional(gt: float, temp_mid_avg: Optional[float] = None, tamb: Optional[float] = None,
                         ws: Optional[float] = None, timestamp: Optional[datetime] = None,
                         site_id: Optional[str] = None) -> PredictionResult:
-    """Predict Pmax from environmental inputs (Task A, what-if).
+    """Predict Pmax from environmental inputs (Task 1, PV performance model: what-if).
 
     With ``timestamp`` the time-aware model (``timed_conditional_model()``: the incumbent
     ``conditional_env_time`` unless a solar variant passed the promotion gate) is used, without it the environment-only model
@@ -417,6 +417,13 @@ def predict_conditional(gt: float, temp_mid_avg: Optional[float] = None, tamb: O
         ``PredictionResult`` with ``mode=CONDITIONAL`` and ``horizon_minutes=0``.
     """
     name = timed_conditional_model() if timestamp is not None else "conditional_env"
+    if timestamp is not None and site_id in (None, CFG.DEFAULT_SITE_ID):
+        # prediction v2 (branch only): the pre-registered selected PV performance model, when it is on disk.
+        # Day-ahead and the API keep timed_conditional_model(), whose Tier 2 error was measured.
+        from src.interval_runtime import PERFORMANCE_MODEL_V2
+        from src.models import model_paths
+        if model_paths(PERFORMANCE_MODEL_V2)[0].exists():
+            name = PERFORMANCE_MODEL_V2
     model, meta = _model(name, site_id)
     fs = meta["feature_set"]
     supplied = {IRRADIANCE: gt, MODULE_TEMP: temp_mid_avg, AMBIENT_TEMP: tamb, WIND_SPEED: ws}

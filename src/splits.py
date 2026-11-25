@@ -71,7 +71,7 @@ def month_blocked_rolling_origin(df: pd.DataFrame, n_splits: int | None = None
 
 def day_blocked_kfold(df: pd.DataFrame, k: int = CFG.CV_KFOLD_SPLITS, seed: int = CFG.RANDOM_SEED
                       ) -> Iterator[tuple[np.ndarray, np.ndarray]]:
-    """Day-blocked K-fold over the days present in ``df`` (conditional task).
+    """Day-blocked K-fold over the days present in ``df`` (Task 1, PV performance model).
 
     Whole days only, never individual rows. Same construction as the hold-out: within every
     month the days are shuffled and dealt round-robin to the ``k`` folds (the deal continues

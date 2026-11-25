@@ -1,7 +1,9 @@
 """Section 12 — model zoo, grid search inside CV (scheme per task, CFG.CV_SCHEME_BY_TASK), persistence.
 
 Generic over task: ``compare_models`` takes design matrices + CV folds and is
-reused by Task A (conditional) and Task B (forecast).
+reused by Task 1, the PV performance model (code name: conditional), and Task 2, the PV power
+forecast (code name: forecast). The two are never mixed in one table: Task 1's reference is the physical
+model chain, Task 2's is CP (prediction v2).
 """
 from __future__ import annotations
 
@@ -272,7 +274,7 @@ def _optional(module: str) -> Any | None:
 def model_registry(task: str = "conditional", horizon_minutes: int = 0
                    ) -> dict[str, tuple[Callable[[], Any], dict]]:
     """Return ``{name: (factory, param_grid)}``. Same fitted zoo for both tasks; the
-    forecast task adds three baselines (plain persistence, clear-sky-index persistence,
+    PV power forecast adds three baselines (plain persistence, clear-sky-index persistence,
     climatology). Baselines are scored on identical folds but never selected.
 
     Grids are deliberately small (light search, Section 12.2).

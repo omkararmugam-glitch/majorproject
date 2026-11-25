@@ -46,6 +46,11 @@ from src.evidence import Evidence, from_chunk, from_data, from_prediction
 from src.verify.verify import CONTRADICTED, EXEMPT, SUPPORTED, UNSUPPORTED
 
 
+# prediction v2 (branch only): the pre-registered default rule made the interval verifier the default for world
+# claims (artifacts/prediction_v2/final_test.json). "typed" remains runnable and is unchanged.
+DEFAULT_VERIFIER = "interval"
+
+
 class AgentState(TypedDict, total=False):
     question: str
     policy: dict
@@ -113,6 +118,10 @@ def prediction_node(state: AgentState) -> dict:
         res = run_tool(r["tool_call"])
         attr = shapley_conditional(res)
         ev = from_prediction(res, 1, r["tool_call"], attribution=attr)
+        from src.interval_runtime import annotate          # prediction v2: the interval in force, ESS, coverage cell
+        iv = annotate(res)
+        if iv is not None:
+            ev.raw["_interval"] = iv
     except Exception as exc:
         return {"tool_errors": [f"prediction: {type(exc).__name__}: {exc}"], "_trace": {"error": str(exc)[:200]}}
     return {"evidence": [ev], "_trace": {"tool": r["tool_call"]["tool"], "attribution": attr is not None,
@@ -213,7 +222,7 @@ def verification_node(state: AgentState) -> dict:
         return {"claims": [], "verdicts": [], "_trace": {"skipped": True}}
     d, ev = state["draft"], state.get("evidence", [])
     claims = extract(d, state["question"])
-    verifier = state.get("verifier", "typed")
+    verifier = state.get("verifier", DEFAULT_VERIFIER)
     verdicts = VERIFIERS[verifier](claims, ev) if claims else []
     counted = [v for v in verdicts if v.verdict != EXEMPT]
     share = (sum(v.verdict == UNSUPPORTED for v in counted) / len(counted)) if counted else 0.0
@@ -240,6 +249,9 @@ def decision_node(state: AgentState) -> dict:
     verdicts = state.get("verdicts", [])
     if d.insufficient_evidence and all(v.verdict == EXEMPT for v in verdicts):
         return {"decision": "abstain", "_trace": {"decision": "abstain", "why": "A2 from synthesis"}}
+    if any(v.method == "interval_a7" for v in verdicts):        # no retry can create calibration data
+        return {"decision": "abstain", "_trace": {"decision": "abstain", "why": "A7 no valid interval",
+                                                  "a7": [v.nli for v in verdicts if v.method == "interval_a7"]}}
     att = state["attempts"][-1]
     if not att["passes"]:
         if state.get("retries", 0) < CFG.GRAPH_MAX_RETRIES:
@@ -333,6 +345,17 @@ def abstain_node(state: AgentState) -> dict:
                           partial_evidence=AB.partial(ev), needed=AB.NEEDED[AB.A2])
         ans.status, ans.abstain_code, ans.abstain_reason, ans.abstention = "abstained", a.code, a.explanation, a.to_dict()
         ans.final_sentences = _sentences(state)
+    elif any(v.method == "interval_a7" for v in state.get("verdicts", [])):
+        a7 = [v.nli for v in state["verdicts"] if v.method == "interval_a7"]
+        a = AB.Abstention(AB.A7, "no valid conformal interval for this query's conditions",
+                          "A number in the draft states the predicted quantity, but too few comparable calibration "
+                          "observations exist to issue an interval at the stated level, so the claim can be neither "
+                          "verified nor refuted.", route="interval_verifier",
+                          partial_evidence=AB.partial(ev), needed=AB.NEEDED[AB.A7],
+                          detail={"a7": a7, "ess": [x.get("ess") for x in a7],
+                                  "ess_threshold": a7[0].get("ess_threshold"), "level": a7[0].get("level")})
+        ans.status, ans.abstain_code, ans.abstain_reason, ans.abstention = "abstained", a.code, a.explanation, a.to_dict()
+        ans.final_sentences = _sentences(state)
     else:
         a = AB.Abstention(AB.A4, "claims failed verification after one retry",
                           "The draft answer contained claims that could not be verified against the evidence, and one "
@@ -369,12 +392,13 @@ def build():
 _GRAPH = None
 
 
-def run(question: str, policy: Policy = Policy(), retrieval: str = "hybrid_rerank", verifier: str = "typed") -> dict:
+def run(question: str, policy: Policy = Policy(), retrieval: str = "hybrid_rerank", verifier: str = None) -> dict:
     """Run the graph once. Returns {"answer", "routing", "trace", "tool_errors"} (all JSON-serialisable)."""
     global _GRAPH
     if _GRAPH is None:
         _GRAPH = build()
     t = time.perf_counter()
+    verifier = verifier or DEFAULT_VERIFIER
     s = _GRAPH.invoke({"question": question, "policy": policy.to_dict(), "retrieval": retrieval, "verifier": verifier},
                       {"recursion_limit": 25})
     return {"answer": s["answer"], "routing": s["routing"], "trace": s.get("trace", []),

@@ -47,7 +47,7 @@ def conditional(body: ConditionalIn) -> PredictionOut:
 
 
 @router.post("/forecast", response_model=PredictionOut, responses=ERRORS,
-             summary="Short-horizon forecast (10/30/60 min) from ≥ 50 min of history")
+             summary="PV power forecast (10/30/60 min) from ≥ 50 min of history")
 def forecast(body: ForecastIn) -> PredictionOut:
     from src.answer import run_tool
     from src.predict import predict_forecast

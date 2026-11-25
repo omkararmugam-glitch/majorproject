@@ -93,3 +93,32 @@ def test_a7_on_low_ess_and_on_an_infinite_interval():
     none = verify_claim_interval(_claim("The module will produce 165.0 W."), [ev],
                                  IntervalInfo(point=162.0, half_width=12.0, ess=None))
     assert none.verdict == VERIFIED and "context unavailable" in none.detail
+
+
+def test_agent_interval_verifier_maps_verdicts_and_flags_a7():
+    from src.verify.interval import verify_interval_all
+    ev = _evidence()
+    ev.raw["_interval"] = {"point": 162.0, "half_width": 12.0, "finite": True, "level": 0.9, "scheme": "knn:200",
+                           "ess": 300.0, "ess_threshold": 9.0, "context_available": True}
+    ok, bad, restate = verify_interval_all([_claim("The module will produce 170.0 W."),
+                                            _claim("The module will produce 190.0 W."),
+                                            _claim("The model predicts 162.0 W.")], [ev])
+    assert (ok.verdict, ok.method) == ("SUPPORTED", "interval_conformal") and ok.nli["level"] == 0.9
+    assert bad.verdict == "UNSUPPORTED" and restate.method == "numeric_exact"
+    ev.raw["_interval"]["ess"] = 3.0
+    (a7,) = verify_interval_all([_claim("The module will produce 170.0 W.")], [ev])
+    assert a7.method == "interval_a7" and a7.nli["ess"] == 3.0
+    assert "300.0" not in ev.numbers() and "3.0" not in ev.numbers()     # verifier metadata is not citable
+
+
+def test_confidence_uses_measured_coverage_and_keeps_the_old_value():
+    from src.confidence import compute
+    ev = _evidence()
+    base = compute([ev], [])["components"]["prediction_reliability"]
+    ev.raw["_interval"] = {"scheme": "knn:200", "coverage_cell": {"by": "hour", "cell": 12, "picp": 0.872, "n": 1606,
+                                                                  "status": "scored"}}
+    comp = compute([ev], [])["components"]
+    assert comp["prediction_reliability"]["value"] == 0.872 and "hour 12" in comp["prediction_reliability"]["detail"]
+    assert comp["prediction_reliability_old"]["value"] == base["value"] and not comp["prediction_reliability_old"]["applies"]
+    ev.raw["_interval"]["coverage_cell"] = {"by": "hour", "cell": 6, "picp": None, "n": 4, "status": "insufficient (n = 4)"}
+    assert not compute([ev], [])["components"]["prediction_reliability"]["applies"]

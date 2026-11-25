@@ -16,6 +16,11 @@ partial evidence was found, and what would be needed to answer.
     A6_FALSE_PREMISE         the question presupposes something the evidence contradicts: detected locally by
                              NLI before synthesis (src/premise.py), or reported by the synthesis (prompt rule 5)
                              with verified contradicting sentences. ``route`` records which.
+    A7_NO_VALID_INTERVAL     (prediction v2, branch only) a claim about the predicted quantity cannot be checked:
+                             too few comparable calibration residuals exist to issue the conformal interval at the
+                             stated level (effective sample size < (1 - alpha)/alpha), or the weighted calibration
+                             mass cannot reach that level. Narrower than A1, which stays for hard physical-domain
+                             violations; A7 is a measured statement about the calibration data.
 
 Every gate here is local and deterministic; only synthesis calls the LLM.
 """
@@ -30,7 +35,8 @@ from src.evidence import Evidence, EvidenceType
 
 A1, A2, A3, A4, A5, A6 = ("A1_OUT_OF_DISTRIBUTION", "A2_INSUFFICIENT_EVIDENCE", "A3_CONFLICTING_SOURCES",
                           "A4_UNVERIFIABLE_CLAIM", "A5_OUT_OF_SCOPE", "A6_FALSE_PREMISE")
-CODES = (A1, A2, A3, A4, A5, A6)
+A7 = "A7_NO_VALID_INTERVAL"
+CODES = (A1, A2, A3, A4, A5, A6, A7)
 
 NEEDED = {
     A1: "Inputs inside the model's validated domain (irradiance >= 100 W/m², within the training ranges of "
@@ -41,6 +47,9 @@ NEEDED = {
     A4: "Evidence that directly states the claims, or a narrower question the retrieved evidence can answer.",
     A5: "A question about solar PV, renewable energy or the measured 2010 PV dataset.",
     A6: "None: the premise itself is contradicted. Rephrase the question without the assumption.",
+    A7: "More measured observations under comparable conditions (time of day, season, sky state, output level), "
+        "so that at least (1 - alpha)/alpha comparable calibration residuals exist; or a claim about the model's "
+        "output rather than the physical quantity.",
 }
 
 

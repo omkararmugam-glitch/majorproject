@@ -244,7 +244,7 @@ def _physics_test(physics: dict | None, n_test: int) -> EvaluationResult | None:
 
 
 def conditional_section_md(summary: dict, top_n: int = 3, physics: dict | None = None) -> str:
-    """Render one Task A results summary (from ``models.train_and_compare``) as markdown.
+    """Render one Task 1 (PV performance model) results summary (from ``models.train_and_compare``) as markdown.
 
     ``physics``: the physics validation summary; when it was scored on the same test rows it is
     added as a baseline row (no CV: it is never trained) and as a column of the stratified table.
@@ -440,7 +440,7 @@ def censoring_md(c: dict) -> str:
 
 
 def forecast_section_md(summary: dict, top_n: int = 3) -> str:
-    """Render one Task B (forecast, single horizon) summary as markdown."""
+    """Render one Task 2 (PV power forecast, single horizon) summary as markdown."""
     h = summary["horizon_minutes"]
     runs = summary["runs"]
     rows = [{"name": r["name"] + (" *(baseline)*" if r["name"] in ALL_BASELINES else ""),

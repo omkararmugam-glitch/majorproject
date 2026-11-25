@@ -406,4 +406,11 @@ def verify_off(claims: list[Claim], evidence: list[Evidence]) -> list[Verdict]:
             for c in claims]
 
 
-VERIFIERS = {"typed": verify_all, "uniform": verify_uniform, "off": verify_off}
+def verify_interval(claims: list[Claim], evidence: list[Evidence]) -> list[Verdict]:
+    """Prediction v2 (branch only): ``typed`` plus interval-grounded verification of WORLD claims about a model
+    output (src.verify.interval). Restatements and every other claim take the ``typed`` path unchanged."""
+    from src.verify.interval import verify_interval_all
+    return verify_interval_all(claims, evidence)
+
+
+VERIFIERS = {"typed": verify_all, "uniform": verify_uniform, "off": verify_off, "interval": verify_interval}

@@ -184,7 +184,7 @@ def gt_ramp(df: pd.DataFrame, minutes: int = CFG.RAMP_WINDOW_MINUTES) -> pd.Seri
 def conditional_features(df: pd.DataFrame, feature_set: str = "env_time",
                          site: dict | None = None, features: list[str] | None = None,
                          excluded: Iterable[str] = ()) -> pd.DataFrame:
-    """Build the Task A feature frame for any rows (training or inference).
+    """Build the Task 1 (PV performance model) feature frame for any rows (training or inference).
 
     ``df`` needs the environmental columns present for this dataset and, for every set except
     ``env``, a ``timestamp`` column. Features whose inputs are absent (or ``excluded`` as leakage)
@@ -214,7 +214,7 @@ def conditional_features(df: pd.DataFrame, feature_set: str = "env_time",
 
 def build_conditional_matrix(df: pd.DataFrame, feature_set: str = "env_time", excluded: Iterable[str] = ()
                              ) -> tuple[pd.DataFrame, pd.Series, list[str]]:
-    """Task A design matrix on trainable rows only (reduced automatically when optional inputs are
+    """Task 1 (PV performance model) design matrix on trainable rows only (reduced automatically when optional inputs are
     absent or excluded as leakage).
 
     Returns:
@@ -257,7 +257,7 @@ FORECAST_SOLAR_FEATURES: tuple[str, ...] = ("csi_lag0", "csi_mean30", "csi_std30
 
 def forecast_feature_names(feature_set: str = "lags", available: Iterable[str] | None = None,
                            excluded: Iterable[str] = ()) -> list[str]:
-    """Canonical Task B feature order (identical for every horizon). With ``available`` (the
+    """Canonical Task 2 (PV power forecast) feature order (identical for every horizon). With ``available`` (the
     dataset's columns) features of absent optional inputs are dropped."""
     names = [f"pmax_lag{k}" for k in LAG_STEPS_MIN] + [f"gt_lag{k}" for k in LAG_STEPS_MIN]
     for w in ROLL_WINDOWS_MIN:
@@ -274,7 +274,7 @@ def forecast_feature_names(feature_set: str = "lags", available: Iterable[str] |
 def forecast_features(df: pd.DataFrame, horizon_minutes: int,
                       require_trainable_history: bool = True, feature_set: str = "lags",
                       excluded: Iterable[str] = ()) -> tuple[pd.DataFrame, pd.Series]:
-    """Build Task B features for EVERY row of ``df`` treated as forecast origin t.
+    """Build Task 2 (PV power forecast) features for EVERY row of ``df`` treated as forecast origin t.
 
     Only information available at t is used: power/irradiance at t-k (k <= MAX_LOOKBACK_MIN),
     current module/ambient temperature and wind (those present), and calendar features of the
@@ -377,7 +377,7 @@ def forecast_target(df: pd.DataFrame, horizon_minutes: int) -> tuple[pd.Series, 
 
 def build_forecast_matrix(df: pd.DataFrame, horizon_minutes: int, feature_set: str = "lags",
                           excluded: Iterable[str] = ()) -> tuple[pd.DataFrame, pd.Series, list[str]]:
-    """Task B design matrix for one horizon: rows whose whole lag window and target are
+    """Task 2 (PV power forecast) design matrix for one horizon: rows whose whole lag window and target are
     observed, same-day and trainable.
 
     Returns:
@@ -392,7 +392,7 @@ def build_forecast_matrix(df: pd.DataFrame, horizon_minutes: int, feature_set: s
 
 
 def forecast_context(df: pd.DataFrame, horizon_minutes: int) -> pd.DataFrame:
-    """Stratification context for Task B: calendar of the TARGET time, irradiance/temperature/
+    """Stratification context for Task 2 (PV power forecast): calendar of the TARGET time, irradiance/temperature/
     ramp at the ORIGIN (what is known when the forecast is issued)."""
     ctx = evaluation_context(df)
     target_time = df[CFG.TIME_COL] + pd.Timedelta(minutes=horizon_minutes)

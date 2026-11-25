@@ -10,6 +10,11 @@ Components (each in [0, 1], or ``None`` when it does not apply to the question):
     prediction_reliability  MODEL evidence only: 0 for hard OOD (no number); else
                             max(0, 1 - (expected_mae / |predicted|) / CFG.A1_MAE_RATIO_MAX), halved when the
                             input is soft out-of-domain or the error estimate is extrapolated.
+                            Prediction v2 (branch only), when the evidence carries ``_interval``: REPLACED by the
+                            measured conditional coverage of the interval in force in the query's cell (hour with
+                            a timestamp, else Gt regime) on the dev calibration surface; not applicable for a cell
+                            with < 100 points. The formula above is kept as ``prediction_reliability_old``
+                            (not weighted).
     supporting_breadth      min(1, distinct supporting documents / 2): two independent documents = full.
     source_quality          mean tier score of the supporting documents (CFG.TIER_SCORE; tier 1 best).
     tool_success            1 if every tool / data query returned without error, else 0.
@@ -94,8 +99,20 @@ def compute(evidence: list[Evidence], verdicts: list[dict], supporting_ids: Opti
             ratio = abs(r["expected_mae"]) / abs(r["predicted_pmax"]) if r.get("expected_mae") is not None and r["predicted_pmax"] else 1.0
             val = max(0.0, 1.0 - ratio / CFG.A1_MAE_RATIO_MAX)
             soft = (not r.get("in_domain", True)) or bool(r.get("expected_mae_extrapolated"))
-            put("prediction_reliability", val * (0.5 if soft else 1.0),
-                f"mae/pred={ratio:.3f}" + (f"; soft OOD {r.get('ood_reasons')} (x0.5)" if soft else ""))
+            old_val, old_detail = val * (0.5 if soft else 1.0),                 f"mae/pred={ratio:.3f}" + (f"; soft OOD {r.get('ood_reasons')} (x0.5)" if soft else "")
+            cell = ((r.get("_interval") or {}).get("coverage_cell")) or {}
+            if r.get("_interval") is None:
+                put("prediction_reliability", old_val, old_detail)          # no v2 artifacts: unchanged behaviour
+            elif cell.get("picp") is not None:
+                # prediction v2: the measured conditional coverage of the interval in force, in this query's cell
+                put("prediction_reliability", cell["picp"],
+                    f"measured coverage {cell['picp']:.3f} of the {r['_interval']['scheme']} interval in "
+                    f"{cell['by']} {cell['cell']} (n = {cell['n']}, dev calibration surface)")
+            else:
+                put("prediction_reliability", None, f"{cell.get('by')} {cell.get('cell')}: {cell.get('status')}")
+            comp["prediction_reliability_old"] = {"value": round(float(old_val), 4), "applies": False,
+                                                  "detail": "pre-v2 component, kept for comparison; not weighted: "
+                                                            + old_detail}
     else:
         put("prediction_reliability", None, "no model evidence")
 
