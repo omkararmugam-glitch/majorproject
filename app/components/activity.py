@@ -94,6 +94,7 @@ COLUMNS = {
         "weather_tier": "TEXT NOT NULL", "weather_source": "TEXT", "weather_resolution": "TEXT",
         "grid_lat": "REAL", "grid_lon": "REAL", "grid_distance_km": "REAL", "grid_elevation_m": "REAL",
         "requested_elevation_m": "REAL", "notes": "TEXT",
+        "provenance": "TEXT DEFAULT 'PREDICTED'", "in_metrics": "INTEGER DEFAULT 1", "cleaning_record": "TEXT",
         "actual_w": "REAL", "actual_source": "TEXT", "actual_attached_at": "TEXT"},
 }
 FORECAST_FIELDS = tuple(c for c in COLUMNS["forecasts"] if c not in ("id", "actual_w", "actual_source",
@@ -155,9 +156,13 @@ def _migrate(con: sqlite3.Connection) -> None:
         have = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
         if not have:
             continue
+        added = False
         for c, d in cols.items():
             if c not in have and "PRIMARY KEY" not in d and "NOT NULL" not in d:
                 con.execute(f"ALTER TABLE {table} ADD COLUMN {c} {d}")
+                added = True
+        if added and table == "forecasts":           # the append-only trigger must cover the new columns too
+            con.execute("DROP TRIGGER IF EXISTS forecasts_append_only")
 
 
 def _move_aside(path: Path) -> None:
@@ -688,6 +693,9 @@ def backfill_record_quarantine() -> int:
 
 
 def utc_iso_q(ts) -> str:
+    return utc_iso(ts)
+
+
 # --------------------------------------------------------------------------- forecast archive (live sites)
 def utc_iso(ts) -> str:
     """A timestamp as the archive stores it: UTC, ISO 8601 with a Z suffix (naive input is taken as UTC)."""
@@ -712,6 +720,8 @@ def provenance_counts() -> dict:
             out[t] = {str(r[0]): int(r[1]) for r in con.execute(
                 f"SELECT provenance, COUNT(*) FROM {t} GROUP BY provenance")}
     return out
+
+
 def forecast_row(*, mode: str, site_id: str, issue_time, target_time, model_name: str, site_state: str,
                  weather_tier: str, **kw) -> dict:
     """One archive row. ``horizon_min`` is DERIVED from the timestamps; passing it is an error."""

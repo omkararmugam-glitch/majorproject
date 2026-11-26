@@ -44,8 +44,8 @@ class StageResult:
     def reject(self, targets_utc: Optional[list] = None) -> Optional[dict]:
         """A8 for a prediction resting on ``targets_utc`` (default: the whole window), or None."""
         a8 = load(self.record["rule_version"])["a8"]
-        ok_times = (set(self.frame.loc[self.frame["ghi"].notna(), "time_utc"]) if "ghi" in self.frame
-                    else set())
+        irr = [c for c in IRRADIANCE if c in self.frame]                 # GHI, or GTI for a GTI-only series
+        ok_times = set(self.frame.loc[self.frame[irr].notna().any(axis=1), "time_utc"]) if irr else set()
         if targets_utc is not None and a8["reject_if_target_missing"]:
             missing = [pd.Timestamp(t) for t in targets_utc if pd.Timestamp(t) not in ok_times]
             if missing:

@@ -1,0 +1,10 @@
+{
+ "range": "2010-03-01..2010-03-14",
+ "rows_new": 435,
+ "rows_matched": 435,
+ "max_abs_diff_predicted_w": 0.0,
+ "identical_model_names": true,
+ "max_abs_diff_interval_low": 0.0,
+ "actuals_identical": true,
+ "new_rows_with_cleaning_record": 435
+}

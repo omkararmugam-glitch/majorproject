@@ -1,0 +1,18 @@
+{
+ "rule_version": "v1",
+ "source": "reanalysis",
+ "averaging": "instant",
+ "series_id": "reanalysis:28.5000,77.2500",
+ "provenance": "REANALYSIS",
+ "hours_requested": 8808,
+ "hours_clean": 8808,
+ "hours_imputed": 0,
+ "impute_method": "linear in time between the two neighbouring valid hourly values",
+ "hours_missing": 0,
+ "hours_quarantined": {},
+ "hours_quarantined_total": 0,
+ "flags": {},
+ "night_rows_kept": 4371,
+ "rows_in_metrics": 4437,
+ "satellite_dropped_high_zenith": 0
+}

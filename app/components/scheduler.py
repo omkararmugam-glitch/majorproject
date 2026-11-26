@@ -15,6 +15,7 @@ Replay is idempotent: an (issue, target) already archived is neither recomputed 
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from typing import Iterator, Optional, Protocol
 
@@ -92,7 +93,8 @@ def issue_validated(now: pd.Timestamp, mode: str, horizons=CFG.FORECAST_HORIZONS
             interval_low=lo, interval_high=hi, alpha=ALPHA if lo is not None else None, model_version=r.model_version,
             weather_source="measured", weather_resolution="native 10-min (on-site sensors)",
             grid_lat=meta["latitude"], grid_lon=meta["longitude"], grid_distance_km=0.0,
-            notes="fallback: " + str(r.fallback_reason) if r.used_fallback else None))
+            notes="fallback: " + str(r.fallback_reason) if r.used_fallback else None, provenance="PREDICTED",
+            in_metrics=1, cleaning_record=json.dumps(r.cleaning, default=str) if r.cleaning else None))
     return rows, []
 
 
@@ -140,27 +142,55 @@ def issue_remote(now: pd.Timestamp, site_id: str, mode: str = "live", horizons_m
         if not p.horizon_allowed:
             skips.append({"issue": activity.utc_iso(now), "horizon_min": int(h), "reason": p.refusals[-1]})
     issue_hour = now.floor("h")
-    start, end = issue_hour.date(), (issue_hour + pd.Timedelta(hours=LIVE_HORIZON_HOURS + 1)).date()
-    wx = W.fetch("forecast", meta["latitude"], meta["longitude"], start, end, averaging="instant",
-                 tilt=meta["tilt"], azimuth_pvlib=meta["azimuth"], elevation=meta.get("elevation_m"),
-                 issue_hour=issue_hour.to_pydatetime(),
-                 variables=("global_tilted_irradiance", "temperature_2m", "wind_speed_10m", "cloud_cover"))
-    wx = wx[(wx["time_utc"] > now) & (wx["time_utc"] <= now + pd.Timedelta(hours=LIVE_HORIZON_HOURS))]
-    wx = wx[(wx["time_utc"] - now) >= pd.Timedelta(minutes=60)]      # horizon gate: hourly and longer only
-    wx = wx[wx["gti"] > 0]
-    if wx.empty:
-        return [], skips + [{"issue": activity.utc_iso(now), "reason": "no daylight target in the next 24 h"}]
-    p_w, _ = pvwatts_live(wx["gti"], wx["temp_air"], wx["wind_speed"], meta)
+    wx, stage = remote_weather(site_id, issue_hour, issue_hour + pd.Timedelta(hours=LIVE_HORIZON_HOURS + 1))
+    targets = [t for t in pd.date_range(issue_hour + pd.Timedelta(hours=1), now + pd.Timedelta(hours=LIVE_HORIZON_HOURS),
+                                        freq="h") if (t - now) >= pd.Timedelta(minutes=60)]   # horizon gate
+    rows, refused = [], []
+    for t in targets:
+        a8 = stage.reject([t])
+        if a8:                                                    # the cleaning layer refused this target hour
+            refused.append({"issue": activity.utc_iso(now), "target": activity.utc_iso(t), "reason": a8["reason"],
+                            "code": a8["code"]})
+    ok = wx[wx["time_utc"].isin([t for t in targets if not any(r["target"] == activity.utc_iso(t) for r in refused)])]
+    if ok.empty:
+        return [], skips + refused + [{"issue": activity.utc_iso(now), "reason": "no target survived"}]
+    p_w, _ = pvwatts_live(ok["gti"].fillna(0.0), ok["temp_air"], ok["wind_speed"], meta)
     note = ("assumed: " + ", ".join(meta.get("assumed") or [])) if meta.get("assumed") else None
+    rec = {k: v for k, v in stage.record.items() if k != "quarantine_rows"}
     rows = [activity.forecast_row(
         mode=mode, site_id=site_id, issue_time=now, target_time=t, model_name="pvwatts_live",
         model_version=f"pvlib {pvlib.__version__}", site_state=state, weather_tier="3",
         predicted_w=float(pw), weather_source="Open-Meteo forecast (GTI, instant)",
         weather_resolution=str(r["resolution_kind"]), grid_lat=float(r["grid_lat"]), grid_lon=float(r["grid_lon"]),
         grid_distance_km=float(r["grid_distance_km"]), grid_elevation_m=float(r["grid_elevation_m"]),
-        requested_elevation_m=None if meta.get("elevation_m") is None else float(meta["elevation_m"]), notes=note)
-        for (_, r), t, pw in zip(wx.iterrows(), wx["time_utc"], p_w)]
-    return rows, skips
+        requested_elevation_m=None if meta.get("elevation_m") is None else float(meta["elevation_m"]), notes=note,
+        provenance="PREDICTED", in_metrics=int(bool(r["in_metrics"])),                  # night kept, out of metrics
+        cleaning_record=json.dumps({**rec, "target_provenance": r["provenance"]}, default=str))
+        for (_, r), t, pw in zip(ok.iterrows(), ok["time_utc"], p_w)]
+    return rows, skips + refused
+
+
+def remote_weather(site_id: str, start_utc: pd.Timestamp, end_utc: pd.Timestamp, issue_hour=None):
+    """Tier 3 forecast weather for a registered remote site, through the ONE cleaning layer (src.cleaning.stage)
+    before any derivation. Quarantine rows are persisted. Returns (cleaned canonical frame, StageResult)."""
+    from src.cleaning.stage import clean_weather
+    from src.registry import site_metadata
+    from src.weather import client as W
+    meta = site_metadata(site_id)
+    issue_hour = issue_hour or pd.Timestamp.now(tz="UTC").floor("h")
+    raw = W.fetch("forecast", meta["latitude"], meta["longitude"], start_utc.date(), end_utc.date(), averaging="instant",
+                  tilt=meta["tilt"], azimuth_pvlib=meta["azimuth"], elevation=meta.get("elevation_m"),
+                  issue_hour=pd.Timestamp(issue_hour).to_pydatetime(),
+                  variables=("global_tilted_irradiance", "temperature_2m", "wind_speed_10m", "cloud_cover"))
+    stage = clean_weather(raw, source="forecast", averaging="instant", lat=meta["latitude"], lon=meta["longitude"],
+                          site_id=site_id, issue_time=issue_hour, source_table="weather:forecast (live)")
+    activity.record_quarantine([{**q, "provenance": "FORECAST"} for q in stage.quarantine])
+    wx = stage.frame.merge(raw[["time_utc", "resolution_kind", "grid_lat", "grid_lon", "grid_elevation_m",
+                                "grid_distance_km"]], on="time_utc", how="left", suffixes=("", "_raw"))
+    for c in ("grid_lat", "grid_lon"):
+        if f"{c}_raw" in wx:
+            wx[c] = wx[f"{c}_raw"]
+    return wx, stage
 
 
 # --------------------------------------------------------------------------- the loop
