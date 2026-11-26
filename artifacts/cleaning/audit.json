@@ -1,0 +1,281 @@
+{
+  "sources": {
+    "measured_2010_record": {
+      "name": "the 2010 record (record cleaner: flag, never delete)",
+      "rows": 18581,
+      "quarantined_by_reason": {
+        "ratio_high": 277,
+        "null_target": 171,
+        "ratio_low": 162,
+        "temp_inversion_midday": 16
+      },
+      "trainable": 17955,
+      "provenance": {
+        "MEASURED": 18581
+      },
+      "night_rows": 0,
+      "note": "the record holds no night rows and no row below Gt = 100 W/m2 (min 100.0113)"
+    },
+    "reanalysis": {
+      "source": "era5",
+      "averaging": "preceding_hour",
+      "hours_requested": 8760,
+      "hours_clean": 8760,
+      "hours_imputed": 0,
+      "hours_missing": 0,
+      "hours_quarantined": {},
+      "hours_quarantined_total": 0,
+      "flags": {},
+      "night_rows_kept": 4334,
+      "satellite_dropped_high_zenith": 0,
+      "provenance": {
+        "REANALYSIS": 8760
+      },
+      "rows_in_metrics": 4426,
+      "rows_excluded_from_metrics": 4334,
+      "a8_target_hours_tested": 4415,
+      "a8_target_hours_fired": 0,
+      "name": "ERA5 reanalysis, hit_2010, 2010 (hour means)"
+    },
+    "forecast": [
+      {
+        "source": "forecast",
+        "averaging": "preceding_hour",
+        "hours_requested": 24,
+        "hours_clean": 24,
+        "hours_imputed": 0,
+        "hours_missing": 0,
+        "hours_quarantined": {},
+        "hours_quarantined_total": 0,
+        "flags": {},
+        "night_rows_kept": 14,
+        "satellite_dropped_high_zenith": 0,
+        "provenance": {
+          "FORECAST": 24
+        },
+        "rows_in_metrics": 10,
+        "rows_excluded_from_metrics": 14,
+        "a8_target_hours_tested": 10,
+        "a8_target_hours_fired": 0,
+        "name": "Open-Meteo forecast, cached run forecast_26.2400_73.0200_2026-11-20_2026"
+      },
+      {
+        "source": "forecast",
+        "averaging": "preceding_hour",
+        "hours_requested": 24,
+        "hours_clean": 24,
+        "hours_imputed": 0,
+        "hours_missing": 0,
+        "hours_quarantined": {},
+        "hours_quarantined_total": 0,
+        "flags": {},
+        "night_rows_kept": 14,
+        "satellite_dropped_high_zenith": 0,
+        "provenance": {
+          "FORECAST": 24
+        },
+        "rows_in_metrics": 10,
+        "rows_excluded_from_metrics": 14,
+        "a8_target_hours_tested": 10,
+        "a8_target_hours_fired": 0,
+        "name": "Open-Meteo forecast, cached run forecast_26.2400_73.0200_2026-11-21_2026"
+      },
+      {
+        "source": "forecast",
+        "averaging": "preceding_hour",
+        "hours_requested": 24,
+        "hours_clean": 24,
+        "hours_imputed": 0,
+        "hours_missing": 0,
+        "hours_quarantined": {},
+        "hours_quarantined_total": 0,
+        "flags": {},
+        "night_rows_kept": 13,
+        "satellite_dropped_high_zenith": 0,
+        "provenance": {
+          "FORECAST": 24
+        },
+        "rows_in_metrics": 11,
+        "rows_excluded_from_metrics": 13,
+        "a8_target_hours_tested": 10,
+        "a8_target_hours_fired": 0,
+        "name": "Open-Meteo forecast, cached run forecast_26.9000_75.8000_2026-11-20_2026"
+      },
+      {
+        "source": "forecast",
+        "averaging": "preceding_hour",
+        "hours_requested": 48,
+        "hours_clean": 48,
+        "hours_imputed": 0,
+        "hours_missing": 0,
+        "hours_quarantined": {},
+        "hours_quarantined_total": 0,
+        "flags": {},
+        "night_rows_kept": 26,
+        "satellite_dropped_high_zenith": 0,
+        "provenance": {
+          "FORECAST": 48
+        },
+        "rows_in_metrics": 22,
+        "rows_excluded_from_metrics": 26,
+        "a8_target_hours_tested": 20,
+        "a8_target_hours_fired": 0,
+        "name": "Open-Meteo forecast, cached run forecast_28.5000_77.2500_2026-11-19_2026"
+      },
+      {
+        "source": "forecast",
+        "averaging": "preceding_hour",
+        "hours_requested": 24,
+        "hours_clean": 24,
+        "hours_imputed": 0,
+        "hours_missing": 0,
+        "hours_quarantined": {},
+        "hours_quarantined_total": 0,
+        "flags": {},
+        "night_rows_kept": 13,
+        "satellite_dropped_high_zenith": 0,
+        "provenance": {
+          "FORECAST": 24
+        },
+        "rows_in_metrics": 11,
+        "rows_excluded_from_metrics": 13,
+        "a8_target_hours_tested": 10,
+        "a8_target_hours_fired": 0,
+        "name": "Open-Meteo forecast, cached run forecast_28.5000_77.2500_2026-11-20_2026"
+      },
+      {
+        "source": "forecast",
+        "averaging": "preceding_hour",
+        "hours_requested": 48,
+        "hours_clean": 48,
+        "hours_imputed": 0,
+        "hours_missing": 0,
+        "hours_quarantined": {},
+        "hours_quarantined_total": 0,
+        "flags": {},
+        "night_rows_kept": 26,
+        "satellite_dropped_high_zenith": 0,
+        "provenance": {
+          "FORECAST": 48
+        },
+        "rows_in_metrics": 22,
+        "rows_excluded_from_metrics": 26,
+        "a8_target_hours_tested": 20,
+        "a8_target_hours_fired": 0,
+        "name": "Open-Meteo forecast, cached run forecast_28.5000_77.2500_2026-11-20_2026"
+      },
+      {
+        "source": "forecast",
+        "averaging": "preceding_hour",
+        "hours_requested": 24,
+        "hours_clean": 24,
+        "hours_imputed": 0,
+        "hours_missing": 0,
+        "hours_quarantined": {},
+        "hours_quarantined_total": 0,
+        "flags": {},
+        "night_rows_kept": 13,
+        "satellite_dropped_high_zenith": 0,
+        "provenance": {
+          "FORECAST": 24
+        },
+        "rows_in_metrics": 11,
+        "rows_excluded_from_metrics": 13,
+        "a8_target_hours_tested": 10,
+        "a8_target_hours_fired": 0,
+        "name": "Open-Meteo forecast, cached run forecast_28.5000_77.2500_2026-11-21_2026"
+      },
+      {
+        "source": "forecast",
+        "averaging": "preceding_hour",
+        "hours_requested": 24,
+        "hours_clean": 24,
+        "hours_imputed": 0,
+        "hours_missing": 0,
+        "hours_quarantined": {},
+        "hours_quarantined_total": 0,
+        "flags": {},
+        "night_rows_kept": 13,
+        "satellite_dropped_high_zenith": 0,
+        "provenance": {
+          "FORECAST": 24
+        },
+        "rows_in_metrics": 11,
+        "rows_excluded_from_metrics": 13,
+        "a8_target_hours_tested": 10,
+        "a8_target_hours_fired": 0,
+        "name": "Open-Meteo forecast, cached run forecast_28.5000_77.2500_2026-11-25_2026"
+      }
+    ],
+    "satellite": [
+      {
+        "name": "satellite jma_jaxa_himawari (4 probed days, native 10-min)",
+        "source": "satellite",
+        "rows_in": 576,
+        "rows_clean": 541,
+        "dropped_null_high_zenith": 17,
+        "imputed": 0,
+        "quarantined": {
+          "satellite_null_at_high_zenith (dropped, not imputed)": 17
+        },
+        "night_rows_kept": 310,
+        "rows_excluded_from_metrics": 310
+      },
+      {
+        "name": "satellite eumetsat_lsa_saf_iodc (7 probed days, native 15-min)",
+        "source": "satellite",
+        "rows_in": 672,
+        "rows_clean": 653,
+        "dropped_null_high_zenith": 19,
+        "imputed": 0,
+        "quarantined": {
+          "satellite_null_at_high_zenith (dropped, not imputed)": 19
+        },
+        "night_rows_kept": 354,
+        "rows_excluded_from_metrics": 354
+      }
+    ]
+  },
+  "provenance": {
+    "clean_dataset (2010 record, tagged on read)": {
+      "MEASURED": 18581
+    },
+    "reconstructed_pmax.csv (model gap-fill)": {
+      "PREDICTED": 171
+    },
+    "activity store": {
+      "predictions": {},
+      "queries": {},
+      "quarantine": {
+        "MEASURED": 626
+      }
+    }
+  },
+  "quarantine_store": [
+    {
+      "source_table": "clean_dataset (2010 record)",
+      "reason": "ratio_high",
+      "rule_version": "record_2010 (src/cleaning/record.py)",
+      "n": 277
+    },
+    {
+      "source_table": "clean_dataset (2010 record)",
+      "reason": "null_target",
+      "rule_version": "record_2010 (src/cleaning/record.py)",
+      "n": 171
+    },
+    {
+      "source_table": "clean_dataset (2010 record)",
+      "reason": "ratio_low",
+      "rule_version": "record_2010 (src/cleaning/record.py)",
+      "n": 162
+    },
+    {
+      "source_table": "clean_dataset (2010 record)",
+      "reason": "temp_inversion_midday",
+      "rule_version": "record_2010 (src/cleaning/record.py)",
+      "n": 16
+    }
+  ],
+  "quarantine_backfill_rows_added_this_run": 626
+}

@@ -31,3 +31,4 @@ __pycache__/
 .venv/
 .env
 !artifacts/prediction_v2/
+!artifacts/cleaning/

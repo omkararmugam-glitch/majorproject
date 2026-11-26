@@ -121,6 +121,14 @@ def compute(evidence: list[Evidence], verdicts: list[dict], supporting_ids: Opti
                                                             + old_detail}
     else:
         put("prediction_reliability", None, "no model evidence")
+    rec = (model[0].raw.get("_cleaning") if model else None) or None
+    if rec and rec.get("hours_requested"):
+        share = rec["hours_clean"] / rec["hours_requested"]
+        put("input_data", share, f"{rec['hours_clean']}/{rec['hours_requested']} inputs survived cleaning "
+                                 f"({rec.get('hours_imputed', 0)} imputed, {rec.get('hours_quarantined_total', 0)} "
+                                 f"quarantined; rules {rec.get('rule_version')})")
+    else:
+        put("input_data", None, "no cleaning record")
 
     if sup_docs or doc_only:
         n = len({e.raw.get("doc_id") for e in sup_docs})

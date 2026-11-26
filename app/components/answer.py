@@ -36,6 +36,7 @@ ABSTENTION_TITLE = {
     "A5_OUT_OF_SCOPE": "Outside this system's scope",
     "A6_FALSE_PREMISE": "The question's premise is not supported",
     "A7_NO_VALID_INTERVAL": "Too few comparable observations to check this number",
+    "A8_INPUT_DATA_REJECTED": "The input data did not survive cleaning",
 }
 COMPONENT_LABEL = {
     "verification_pass_rate": "Claims verified", "citation_correctness": "Citations that support their claim",
@@ -87,6 +88,8 @@ def evidence_block(ev: dict) -> None:
         else:
             st.text(plain(ev["content"]))
             attribution(raw)
+        from app.components.prediction_card import cleaning_record
+        cleaning_record(raw.get("_cleaning"))                    # the inputs' cleaning record: DATA evidence
     elif ev["type"] == "data":
         st.caption("The query, re-executed by the verifier")
         st.code(str(raw.get("query")), language="python", wrap_lines=True)

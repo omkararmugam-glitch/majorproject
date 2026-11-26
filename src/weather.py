@@ -177,9 +177,34 @@ class _OpenMeteoProvider:
             raise WeatherUnavailable(f"{self.name}: no data between {s} and {e}")
         return hf
 
+    def clean_raw(self, hf: pd.DataFrame):
+        """Steps 1-4 of the cleaning layer on the raw hourly API rows, BEFORE any derivation (src.cleaning.stage).
+        Returns the surviving rows in the provider's raw layout and the StageResult."""
+        from src.cleaning.stage import clean_weather
+        canon = pd.DataFrame({"time_utc": pd.to_datetime(hf["interval_end_utc"]).dt.tz_localize("UTC"),
+                              "ghi": hf["shortwave_radiation"], "dhi": hf["diffuse_radiation"],
+                              "dni": hf["direct_normal_irradiance"], "temp_air": hf["temperature_2m"],
+                              "wind_speed": hf["wind_speed_10m"]})
+        res = clean_weather(canon, source=self.name, averaging="preceding_hour", lat=self.lat, lon=self.lon,
+                            issue_time=getattr(self, "issued", None), source_table=f"weather:{self.name}")
+        c = res.frame
+        end_utc = c["time_utc"].dt.tz_localize(None)
+        back = pd.DataFrame({CFG.TIME_COL: end_utc - pd.Timedelta(minutes=30) + pd.Timedelta(hours=self.utc_offset),
+                             "interval_end_utc": end_utc, "shortwave_radiation": c["ghi"],
+                             "diffuse_radiation": c["dhi"], "direct_normal_irradiance": c["dni"],
+                             "temperature_2m": c["temp_air"], "wind_speed_10m": c["wind_speed"],
+                             "provenance": c["provenance"], "night": c["night"], "in_metrics": c["in_metrics"],
+                             "above_clear_sky_tolerance": c.get("above_clear_sky_tolerance", False)})
+        return back.reset_index(drop=True), res
+
     def get(self, start, end) -> pd.DataFrame:
         from src.solar import module_temperature, solar_position, transpose_ghi
-        hf = self.raw(start, end)
+        hf, stage = self.clean_raw(self.raw(start, end))          # clean first; derive only from what survives
+        if hf.empty:
+            out = pd.DataFrame(columns=[CFG.TIME_COL, "irradiance", "ambient_temp", "wind_speed", "module_temp",
+                                        "interval_end_utc", "time_utc", "ghi", "provenance", "night", "in_metrics"])
+            out.attrs.update(cleaning=stage.record, quarantine=stage.quarantine)
+            return out
         sp = solar_position(hf[CFG.TIME_COL], self.lat, self.lon, self.utc_offset)
         ghi = hf["shortwave_radiation"].to_numpy(float)
         dhi, dni = hf["diffuse_radiation"].to_numpy(float), hf["direct_normal_irradiance"].to_numpy(float)
@@ -194,9 +219,14 @@ class _OpenMeteoProvider:
         out["module_temp"] = module_temperature(out["irradiance"], out["ambient_temp"], out["wind_speed"], self.temp_model)
         out["ghi"], out["solar_elevation"] = ghi, sp["elevation"].to_numpy()
         out["interval_end_utc"] = hf["interval_end_utc"].to_numpy()
+        out["time_utc"] = pd.to_datetime(hf["interval_end_utc"]).dt.tz_localize("UTC").to_numpy()
+        for c in ("provenance", "night", "in_metrics", "above_clear_sky_tolerance"):
+            out[c] = hf[c].to_numpy()
+        from src.cleaning.stage import metric_mask
+        out["in_metrics"] = metric_mask(out["irradiance"], out["night"])     # night gate + data-derived domain
         out.attrs.update(source=self.source.value, transposition="isotropic" if have_split else "erbs+isotropic",
                          temp_model=self.temp_model, lat=self.lat, lon=self.lon, tilt=self.tilt,
-                         azimuth=self.azimuth)
+                         azimuth=self.azimuth, cleaning=stage.record, quarantine=stage.quarantine)
         return out
 
 

@@ -220,6 +220,8 @@ def build_conditional_matrix(df: pd.DataFrame, feature_set: str = "env_time", ex
     Returns:
         ``(X, y, feature_names)`` indexed like ``df``; leakage-checked.
     """
+    from src.cleaning.provenance import assert_training
+    assert_training(df, where="training path (conditional matrix)")      # MEASURED rows only, never PREDICTED
     sub = df.loc[df["is_trainable"]]
     X = conditional_features(sub, feature_set, excluded=excluded)
     y = sub[CFG.TARGET].astype(float)
@@ -383,6 +385,8 @@ def build_forecast_matrix(df: pd.DataFrame, horizon_minutes: int, feature_set: s
     Returns:
         ``(X, y, feature_names)`` indexed by the origin row of ``df``; leakage-checked.
     """
+    from src.cleaning.provenance import assert_training
+    assert_training(df, where="training path (forecast matrix)")         # MEASURED rows only, never PREDICTED
     X, valid_hist = forecast_features(df, horizon_minutes, feature_set=feature_set, excluded=excluded)
     y, valid_tgt = forecast_target(df, horizon_minutes)
     keep = valid_hist & valid_tgt

@@ -123,7 +123,8 @@ def from_prediction(r, idx: int, call: dict, attribution: Optional[dict] = None)
            "expected_mae_extrapolated": r.expected_mae_extrapolated, "observed_pmax": r.observed_pmax,
            "inputs": {"irradiance": r.inputs.gt, "module_temp": r.inputs.temp_mid_avg, "ambient_temp": r.inputs.tamb,
                       "wind_speed": r.inputs.ws, "timestamp": str(r.inputs.timestamp) if r.inputs.timestamp else None},
-           "notes": list(r.notes), "used_fallback": r.used_fallback, "mode": r.mode.value,
+           "notes": list(r.notes), "used_fallback": r.used_fallback, "fallback_reason": getattr(r, "fallback_reason", None),
+           "_cleaning": getattr(r, "cleaning", None), "mode": r.mode.value,
            "horizon_minutes": r.horizon_minutes}
     if attribution is not None:
         from src.attribution import describe

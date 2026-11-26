@@ -16,6 +16,10 @@ partial evidence was found, and what would be needed to answer.
     A6_FALSE_PREMISE         the question presupposes something the evidence contradicts: detected locally by
                              NLI before synthesis (src/premise.py), or reported by the synthesis (prompt rule 5)
                              with verified contradicting sentences. ``route`` records which.
+    A8_INPUT_DATA_REJECTED   (cleaning layer) the inputs this prediction would rest on did not survive cleaning:
+                             the target hour quarantined or missing and not imputable, or more of the window
+                             quarantined than artifacts/cleaning/rules_v1.json allows. Kept distinct from A1 (a
+                             requested input outside the physical domain): A8 may resolve on a refetch, A1 never will.
     A7_NO_VALID_INTERVAL     (prediction v2, branch only) a claim about the predicted quantity cannot be checked:
                              too few comparable calibration residuals exist to issue the conformal interval at the
                              stated level (effective sample size < (1 - alpha)/alpha), or the weighted calibration
@@ -38,7 +42,8 @@ from src.evidence import Evidence, EvidenceType
 A1, A2, A3, A4, A5, A6 = ("A1_OUT_OF_DISTRIBUTION", "A2_INSUFFICIENT_EVIDENCE", "A3_CONFLICTING_SOURCES",
                           "A4_UNVERIFIABLE_CLAIM", "A5_OUT_OF_SCOPE", "A6_FALSE_PREMISE")
 A7 = "A7_NO_VALID_INTERVAL"
-CODES = (A1, A2, A3, A4, A5, A6, A7)
+A8 = "A8_INPUT_DATA_REJECTED"
+CODES = (A1, A2, A3, A4, A5, A6, A7, A8)
 
 NEEDED = {
     A1: "Inputs inside the model's validated domain (irradiance >= 100 W/m², within the training ranges of "
@@ -52,6 +57,8 @@ NEEDED = {
     A7: "More measured observations under comparable conditions (time of day, season, sky state, output level), "
         "so that at least (1 - alpha)/alpha comparable calibration residuals exist; or a claim about the model's "
         "output rather than the physical quantity.",
+    A8: "The same request again later: the inputs it would rest on did not survive cleaning (a missing or "
+        "physically impossible weather hour), which a refetch may resolve. Distinct from A1, which no refetch fixes.",
 }
 
 
@@ -110,6 +117,14 @@ def prediction_gate(evidence: list[Evidence]) -> Optional[Abstention]:
         if e.type is not EvidenceType.MODEL:
             continue
         r = e.raw
+        if r.get("fallback_reason") == "input_data_rejected":           # A8 before A1: transient, not permanent
+            a8 = (r.get("_cleaning") or {}).get("a8") or {}
+            return Abstention(A8, f"input data rejected by the cleaning layer: {a8.get('reason', 'see record')}",
+                              "No prediction was made because the data it would rest on did not survive cleaning "
+                              f"({a8.get('reason', 'see the cleaning record')}). This is not an out-of-domain input "
+                              "and may resolve on a refetch.", route="cleaning_layer",
+                              partial_evidence=partial(evidence, [e.evidence_id]), needed=NEEDED[A8],
+                              detail={"a8": a8, "rule_version": a8.get("rule_version"), "evidence_id": e.evidence_id})
         if r.get("predicted_pmax") is None:
             reasons = ", ".join(r.get("ood_reasons") or []) or "unknown"
             return Abstention(A1, f"hard out-of-domain input ({reasons}): the model returned no prediction",

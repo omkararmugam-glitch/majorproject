@@ -97,6 +97,7 @@ RECONSTRUCTED_CSV = CFG.CLEAN_PARQUET.parent / "reconstructed_pmax.csv"
 FALLBACK_INSUFFICIENT_HISTORY = "insufficient_history"
 FALLBACK_WEATHER_UNAVAILABLE = "weather_unavailable"
 FALLBACK_NO_SITE_MODEL = "no_model_for_site"      # unregistered site and no capacity for the physics fallback
+FALLBACK_INPUT_REJECTED = "input_data_rejected"   # A8: the inputs did not survive the cleaning layer
 ENERGY_EXCLUSION_NOTE = ("EXCLUDES every hour whose forecast plane-of-array irradiance is below 100 W/m² "
                          "(dawn, dusk, night, heavy overcast): the model has no validity there, so the "
                          "true daily energy is HIGHER than this figure.")
@@ -621,6 +622,14 @@ def _site_label(name: str, site_id: Optional[str]) -> str:
     return name if site_id in (None, CFG.DEFAULT_SITE_ID) else f"{name}@{site_id}"
 
 
+def _cleaning_reject(w: pd.DataFrame, targets_utc) -> Optional[dict]:
+    """A8 from the cleaning layer's record on a provider frame (None when the frame carries no record)."""
+    if "cleaning" not in w.attrs or "time_utc" not in w.columns:
+        return None
+    from src.cleaning.stage import StageResult
+    return StageResult(w, w.attrs.get("quarantine", []), w.attrs["cleaning"]).reject(targets_utc)
+
+
 def _empty_result(site: _DayAheadSite, target_utc: pd.Timestamp, lead: int, model_version: str, reason: str,
                   fallback_reason: str, model_name: str = "none") -> PredictionResult:
     """A no-prediction result (weather failure, or no model and no capacity for physics). Never raised."""
@@ -780,14 +789,24 @@ def predict_dayahead(target_datetime, latitude: Optional[float] = None, longitud
         w = prov.get(tau - pd.Timedelta(hours=1), tau + pd.Timedelta(hours=1))
     except WeatherUnavailable as exc:
         return _weather_failure(site, target_utc, lead, _version(meta), str(exc))
+    rejected = _cleaning_reject(w, [target_utc.ceil("h")])
+    if rejected:
+        r = _empty_result(site, target_utc, lead, _version(meta),
+                          f"{rejected['code']}: {rejected['reason']}. Nothing was predicted: the data this prediction "
+                          "would rest on did not survive cleaning (a refetch may resolve it).", FALLBACK_INPUT_REJECTED)
+        return dc_replace(r, cleaning={**w.attrs.get("cleaning", {}), "a8": rejected})
     gap = (w[CFG.TIME_COL] - tau).abs()
     if gap.min() > pd.Timedelta(minutes=30):
         return _weather_failure(site, target_utc, lead, _version(meta),
                                 "no hourly forecast interval contains the target time")
     extra = [] if lead >= 0 else ["Target time is in the past: this is the forecast that was available, "
                                   "not a measurement."]
-    return _dayahead_row(w.loc[gap.idxmin()], site, sid, name, model, meta, target_utc, lead, extra,
-                         rated_capacity_w, temp_coefficient)
+    row = w.loc[gap.idxmin()]
+    res = _dayahead_row(row, site, sid, name, model, meta, target_utc, lead, extra, rated_capacity_w, temp_coefficient)
+    if "cleaning" in w.attrs:
+        res = dc_replace(res, cleaning={**w.attrs["cleaning"], "target_provenance": row.get("provenance"),
+                                        "target_above_clear_sky_tolerance": bool(row.get("above_clear_sky_tolerance", False))})
+    return res
 
 
 def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optional[float] = None,
@@ -824,6 +843,14 @@ def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optio
                                                  "hours_counted": 0, "hours_excluded": 0},
                          weather_source=WeatherSource.FORECAST.value, model_name=used)
         return out
+    rejected = _cleaning_reject(w, None)
+    if rejected:
+        out = pd.DataFrame(columns=cols)
+        out.attrs.update(error=f"{rejected['code']}: {rejected['reason']}", a8=rejected,
+                         cleaning=w.attrs.get("cleaning"),
+                         energy={"wh": None, "excludes": ENERGY_EXCLUSION_NOTE, "hours_counted": 0, "hours_excluded": 0},
+                         weather_source=WeatherSource.FORECAST.value, model_name=used)
+        return out
     if sid is None and not rated_capacity_w:
         out = pd.DataFrame(columns=cols)
         msg = (f"no trained model is registered for {site.describe()} and no rated_capacity_w was given for "
@@ -845,7 +872,9 @@ def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optio
                      "predicted_pmax": float("nan") if res.predicted_pmax is None else res.predicted_pmax,
                      "in_domain": res.in_domain, "ood_reasons": "|".join(x.value for x in res.ood_reasons),
                      "expected_mae": res.expected_mae, "interval_low": lo, "interval_high": hi,
-                     "lead_minutes": lead, "counted_in_energy": not hard})
+                     "lead_minutes": lead,
+                     # the cleaning layer's metric gate (night + data-derived domain) as well as the hard OOD check
+                     "counted_in_energy": (not hard) and bool(r.get("in_metrics", True))})
     out = pd.DataFrame(rows, columns=cols)
     counted = out["counted_in_energy"].astype(bool)
     energy = float(out.loc[counted, "predicted_pmax"].sum()) * 1.0     # hourly mean power x 1 h = Wh
@@ -898,3 +927,54 @@ def reconstruct_null_targets(path: Path = RECONSTRUCTED_CSV) -> pd.DataFrame:
     out.to_csv(path, index=False)
     log.info("Reconstructed %d null-target rows -> %s", len(out), path)
     return out
+
+
+# --------------------------------------------------------------------------- cleaning records (src.cleaning)
+from dataclasses import replace as dc_replace  # noqa: E402
+def _attach_conditional_record(res: PredictionResult) -> PredictionResult:
+    """A what-if prediction rests on one supplied set of inputs. A physically impossible one is A1 (a requested
+    input outside the physical domain), recorded here as quarantined by the physical rule."""
+    from src.cleaning.provenance import Provenance
+    from src.cleaning.stage import point_record
+    bad = OODReason.PHYSICALLY_INCONSISTENT in res.ood_reasons
+    return dc_replace(res, cleaning=point_record(
+        provenance=Provenance.MEASURED, hours_requested=1, hours_clean=0 if bad else 1,
+        quarantined={"physically_inconsistent (requested input: A1)": 1} if bad else {},
+        note="supplied values of the kind an on-site instrument measures"))
+
+
+def _attach_forecast_record(res: PredictionResult, history_df: pd.DataFrame, horizon_minutes: int) -> PredictionResult:
+    """A short-horizon forecast rests on the lag window [t - MAX_LOOKBACK, t] of the cleaned record."""
+    from src.cleaning.provenance import Provenance
+    from src.cleaning.stage import point_record
+    from src.features import MAX_LOOKBACK_MIN
+    if history_df is None or history_df.empty:
+        return res
+    h = history_df.sort_values(CFG.TIME_COL)
+    t = pd.Timestamp(h[CFG.TIME_COL].iloc[-1])
+    win = h[h[CFG.TIME_COL] >= t - pd.Timedelta(minutes=MAX_LOOKBACK_MIN)]
+    expected = MAX_LOOKBACK_MIN // CFG.SAMPLING_MINUTES + 1
+    ok = win["is_trainable"].astype(bool) if "is_trainable" in win else pd.Series(True, index=win.index)
+    flags = win.get("quality_flag", pd.Series("", index=win.index))
+    q = {}
+    for f in flags[~ok]:
+        for rule in (str(f).split("|") if f else ["flagged"]):
+            q[rule] = q.get(rule, 0) + 1
+    return dc_replace(res, cleaning=point_record(
+        provenance=Provenance.MEASURED, hours_requested=expected, hours_clean=int(ok.sum()), quarantined=q,
+        note=f"{expected} ten-minute samples of the cleaned 2010 record (the lag window); the unit is samples, not hours"))
+
+
+_predict_conditional_core, _predict_forecast_core = predict_conditional, predict_forecast
+
+
+def predict_conditional(*args, **kwargs) -> PredictionResult:  # noqa: F811
+    return _attach_conditional_record(_predict_conditional_core(*args, **kwargs))
+
+
+def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int) -> PredictionResult:  # noqa: F811
+    return _attach_forecast_record(_predict_forecast_core(history_df, horizon_minutes), history_df, horizon_minutes)
+
+
+predict_conditional.__doc__ = _predict_conditional_core.__doc__
+predict_forecast.__doc__ = _predict_forecast_core.__doc__

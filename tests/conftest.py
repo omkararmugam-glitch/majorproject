@@ -43,5 +43,7 @@ def leakage_columns(bundled):
 @pytest.fixture(scope="session")
 def cleaned(bundled):
     from src.clean import clean
+    from src.cleaning.provenance import Provenance, tag
     df, mapping = bundled
-    return clean(df, mapping)
+    out, report = clean(df, mapping)
+    return tag(out, Provenance.MEASURED), report            # the bundled 2010 workbook: on-site instruments

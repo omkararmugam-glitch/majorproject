@@ -60,13 +60,14 @@ COLUMNS = {
         "outcome": "TEXT NOT NULL CHECK (outcome IN ('answered','partial','abstained'))", "abstain_code": "TEXT",
         "confidence": "REAL", "n_claims": "INTEGER", "n_verified": "INTEGER", "evidence_ids": "TEXT",
         "answer_text": "TEXT", "calls": "INTEGER", "tokens": "INTEGER", "latency_ms": "INTEGER",
-        "model_version": "TEXT", "corpus_version": "TEXT", "trace_id": "TEXT", "trace": "TEXT"},
+        "model_version": "TEXT", "corpus_version": "TEXT", "trace_id": "TEXT", "trace": "TEXT",
+        "provenance": "TEXT DEFAULT 'PREDICTED'"},                    # an agent answer is model output
     "predictions": {
         "id": "INTEGER PRIMARY KEY AUTOINCREMENT", "ts": "TEXT NOT NULL", "site_id": "TEXT", "mode": "TEXT",
         "inputs": "TEXT", "predicted_pmax": "REAL", "interval_low": "REAL", "interval_high": "REAL",
         "expected_mae": "REAL", "extrapolated": "INTEGER", "in_domain": "INTEGER", "ood_reasons": "TEXT",
         "weather_source": "TEXT", "model_name": "TEXT", "model_version": "TEXT", "actual_pmax": "REAL",
-        "actual_source": "TEXT"},
+        "actual_source": "TEXT", "provenance": "TEXT DEFAULT 'PREDICTED'"},
     "ingestions": {
         "id": "INTEGER PRIMARY KEY AUTOINCREMENT", "ts": "TEXT NOT NULL", "doc_id": "TEXT NOT NULL", "filename": "TEXT",
         "title": "TEXT", "publisher": "TEXT", "year": "INTEGER", "tier": "INTEGER", "family": "TEXT", "pages": "INTEGER",
@@ -76,11 +77,21 @@ COLUMNS = {
     "errors": {
         "id": "INTEGER PRIMARY KEY AUTOINCREMENT", "ts": "TEXT NOT NULL", "site_id": "TEXT", "question": "TEXT",
         "kind": "TEXT", "detail": "TEXT"},
+    # the cleaning layer: every excluded row, with its reason and the rule version. Never deleted (trigger below).
+    "quarantine": {
+        "row_id": "INTEGER PRIMARY KEY AUTOINCREMENT", "source_table": "TEXT NOT NULL", "timestamp_utc": "TEXT",
+        "site_id": "TEXT", "reason": "TEXT NOT NULL", "rule_version": "TEXT NOT NULL", "excluded_at": "TEXT NOT NULL",
+        "values_json": "TEXT", "provenance": "TEXT"},
 }
 SCHEMA = "\n".join(f"CREATE TABLE IF NOT EXISTS {t} ({', '.join(f'{c} {d}' for c, d in cols.items())});"
                    for t, cols in COLUMNS.items()) + """
 CREATE INDEX IF NOT EXISTS predictions_site ON predictions (site_id, id);
 CREATE INDEX IF NOT EXISTS ingestions_ts ON ingestions (ts);
+CREATE UNIQUE INDEX IF NOT EXISTS quarantine_once ON quarantine (source_table, timestamp_utc, site_id, reason, rule_version);
+CREATE TRIGGER IF NOT EXISTS quarantine_no_delete BEFORE DELETE ON quarantine
+    BEGIN SELECT RAISE(ABORT, 'quarantine rows are never deleted'); END;
+CREATE TRIGGER IF NOT EXISTS quarantine_no_update BEFORE UPDATE ON quarantine
+    BEGIN SELECT RAISE(ABORT, 'quarantine rows are never edited'); END;
 """
 
 
@@ -101,6 +112,7 @@ def _open(path: Path) -> sqlite3.Connection:
     con = sqlite3.connect(path, timeout=5)
     try:                                   # an open handle locks the file on Windows: close it before moving aside
         con.row_factory = sqlite3.Row
+        _migrate(con)
         con.executescript(SCHEMA)
         for table, cols in COLUMNS.items():
             have = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
@@ -110,6 +122,18 @@ def _open(path: Path) -> sqlite3.Connection:
         con.close()
         raise
     return con
+
+
+def _migrate(con: sqlite3.Connection) -> None:
+    """Add columns introduced later (with their defaults) to an existing database, so a schema extension never
+    reads as corruption and never wipes the history."""
+    for table, cols in COLUMNS.items():
+        have = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
+        if not have:
+            continue
+        for c, d in cols.items():
+            if c not in have and "PRIMARY KEY" not in d and "NOT NULL" not in d:
+                con.execute(f"ALTER TABLE {table} ADD COLUMN {c} {d}")
 
 
 def _move_aside(path: Path) -> None:
@@ -397,7 +421,11 @@ def record_prediction(result: Any, *, site_id: str, extra_inputs: Optional[dict]
     row = prediction_row(result, site_id=site_id, extra_inputs=extra_inputs, source_ref=source_ref, actual=actual,
                          actual_source=actual_source)
     with connection() as con:
-        return _insert(con, "predictions", row)
+        rid = _insert(con, "predictions", row)
+    cl = result.get("_cleaning") if isinstance(result, dict) else getattr(result, "cleaning", None)
+    if cl and cl.get("quarantine_rows"):                      # what the inputs lost to cleaning, kept for audit
+        record_quarantine([{**q, "provenance": cl.get("provenance")} for q in cl["quarantine_rows"]])
+    return rid
 
 
 @_quiet(0)
@@ -603,3 +631,57 @@ def ingestions(include_superseded: bool = False) -> pd.DataFrame:
     with connection() as con:
         return pd.read_sql_query("SELECT * FROM ingestions" + ("" if include_superseded else
                                  " WHERE status != 'superseded'") + " ORDER BY ts DESC, status, family, year DESC", con)
+
+
+
+# --------------------------------------------------------------------------- quarantine (the cleaning layer)
+def record_quarantine(rows: list) -> int:
+    """Append quarantine rows (an identical row already recorded is skipped). Never deletes. Raises on failure."""
+    if not rows:
+        return 0
+    cols = ["source_table", "timestamp_utc", "site_id", "reason", "rule_version", "excluded_at", "values_json",
+            "provenance"]
+    with connection() as con:
+        before = con.total_changes
+        con.executemany(f"INSERT OR IGNORE INTO quarantine ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+                        [[r.get(c) if c != "excluded_at" else (r.get(c) or _now()) for c in cols] for r in rows])
+        return con.total_changes - before
+
+
+def backfill_record_quarantine() -> int:
+    """The 2010 record's flagged rows (the record cleaner flags in place, never deletes) as quarantine rows."""
+    from src.clean import load_clean
+    df = load_clean()
+    bad = df[df["quality_flag"] != ""]
+    off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)
+    vals = [c for c in ("power", "irradiance", "module_temp", "ambient_temp", "wind_speed", "ratio") if c in bad]
+    rows = [{"source_table": "clean_dataset (2010 record)",
+             "timestamp_utc": utc_iso_q(pd.Timestamp(r[CFG.TIME_COL]) - off), "site_id": CFG.DEFAULT_SITE_ID,
+             "reason": r["quality_flag"], "rule_version": "record_2010 (src/cleaning/record.py)",
+             "values_json": json.dumps({k: (None if pd.isna(r[k]) else float(r[k])) for k in vals}),
+             "provenance": r.get("provenance", "MEASURED")} for _, r in bad.iterrows()]
+    return record_quarantine(rows)
+
+
+def utc_iso_q(ts) -> str:
+    t = pd.Timestamp(ts)
+    t = t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+@_quiet(list)
+def quarantine_counts() -> list:
+    with connection() as con:
+        return [dict(r) for r in con.execute(
+            "SELECT source_table, reason, rule_version, COUNT(*) AS n FROM quarantine GROUP BY source_table, reason, "
+            "rule_version ORDER BY source_table, n DESC")]
+
+
+@_quiet(dict)
+def provenance_counts() -> dict:
+    out = {}
+    with connection() as con:
+        for t in ("predictions", "queries", "quarantine"):
+            out[t] = {str(r[0]): int(r[1]) for r in con.execute(
+                f"SELECT provenance, COUNT(*) FROM {t} GROUP BY provenance")}
+    return out

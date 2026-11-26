@@ -1,0 +1,28 @@
+{
+ "committed_file": "data/processed/clean_dataset.parquet",
+ "committed_file_sha256": "2d3141b60aadecde86fa3a71f77bd91fead43ed725f95038156294a11d673a44",
+ "committed_content_sha256": "5de66331761ada4eca680f8680b11ecfd03c13becd4e8b965454c3b850405c86",
+ "old_code_rerun_file_sha256": "2d3141b60aadecde86fa3a71f77bd91fead43ed725f95038156294a11d673a44",
+ "old_code_rerun_content_sha256": "5de66331761ada4eca680f8680b11ecfd03c13becd4e8b965454c3b850405c86",
+ "rows": 18581,
+ "columns": [
+  "time",
+  "Isc",
+  "Voc",
+  "Ipmax",
+  "Vpmax",
+  "Pmax",
+  "Temp_Mid_avg",
+  "Gt",
+  "WS",
+  "Tamb",
+  "quality_flag",
+  "ratio",
+  "ratio_expected",
+  "ratio_robust_z",
+  "gt_ramp_2step",
+  "is_trainable"
+ ],
+ "old_code_reproduces_committed_bytes": true,
+ "old_code_reproduces_committed_content": true
+}

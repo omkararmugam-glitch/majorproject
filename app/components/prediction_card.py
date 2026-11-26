@@ -46,6 +46,9 @@ FALLBACK_PLAIN = {
     "weather_unavailable": "Forecast weather could not be retrieved, so no prediction was made.",
     "no_model_for_site": "No trained model is registered for this location, and the physics model needs the "
                          "plant's rated capacity, which was not given. No prediction was made.",
+    "input_data_rejected": "A8_INPUT_DATA_REJECTED: the weather this prediction would rest on did not survive the "
+                           "cleaning layer (a missing or physically impossible hour). Nothing was predicted; a refetch "
+                           "may resolve it. This is not an out-of-domain input (A1).",
 }
 SOURCE_PLAIN = {"measured": "measured on site (Tier 1)", "reanalysis": "ERA5 reanalysis (Tier 2)",
                 "forecast": "Open-Meteo forecast (Tier 3)"}
@@ -76,6 +79,7 @@ def _fields(r: Any) -> dict:
             "expected_mae": r.expected_mae, "in_domain": r.in_domain, "ood_reasons": [_reason(x) for x in r.ood_reasons],
             "expected_mae_extrapolated": r.expected_mae_extrapolated, "used_fallback": r.used_fallback,
             "fallback_reason": r.fallback_reason, "model_name": r.model_name, "model_version": r.model_version,
+            "_cleaning": getattr(r, "cleaning", None),
             "mode": r.mode.value, "horizon_minutes": r.horizon_minutes, "regime": r.regime, "notes": r.notes,
             "weather_source": getattr(r.weather_source, "value", r.weather_source)}
 
@@ -124,6 +128,35 @@ def _chips(f: dict) -> list[str]:
     return out
 
 
+def cleaning_record(rec: Optional[dict]) -> None:
+    """The cleaning record of the inputs, rendered as DATA evidence. A prediction resting on imputed or partly
+    quarantined inputs is marked: it is not the same object as one resting on complete measured data."""
+    if not rec:
+        return
+    imputed, quarantined = rec.get("hours_imputed", 0), rec.get("hours_quarantined_total", 0)
+    if rec.get("a8"):
+        tone, head = "refused", "Inputs rejected by cleaning (A8)"
+    elif imputed or quarantined:
+        tone, head = "caution", f"Inputs partly imputed or quarantined ({imputed} imputed, {quarantined} quarantined)"
+    else:
+        tone, head = "", ""
+    if head:
+        ui.notice("", tone, "caution" if tone == "caution" else "refused", head)
+    with st.expander(f"{ui.provenance_md('data')} Inputs after cleaning · rules {rec.get('rule_version')}"):
+        st.html('<div class="ui-row">' + "".join(f'<span class="chip num">{ui.e(x)}</span>' for x in (
+            f"{rec.get('provenance', '').lower()}", f"requested {rec.get('hours_requested')}",
+            f"clean {rec.get('hours_clean')}", f"imputed {imputed}", f"quarantined {quarantined}",
+            f"missing {rec.get('hours_missing', 0)}")) + "</div>")
+        for k, v in (rec.get("hours_quarantined") or {}).items():
+            st.markdown(f"- quarantined: {k} ({v})")
+        for k, v in (rec.get("flags") or {}).items():
+            st.markdown(f"- flagged, kept: {k.replace('_', ' ')} ({v})")
+        if imputed:
+            st.caption(f"Imputed by: {rec.get('impute_method')}")
+        if rec.get("note"):
+            st.caption(rec["note"])
+
+
 def prediction_card(result: Any, *, title: Optional[str] = None, actual: Optional[float] = None,
                     actual_label: str = "Measured Pmax") -> None:
     f = _fields(result)
@@ -162,6 +195,7 @@ def prediction_card(result: Any, *, title: Optional[str] = None, actual: Optiona
             near = near_domain_edge(f.get("gt"), f["ood_reasons"])
             if near:
                 ui.note(near)
+        cleaning_record(f.get("_cleaning"))
         # the model's own note on a rejection spells out the Python value ("... are None"): the card already says it
         notes = [n for n in f.get("notes") or [] if not (state == "hard" and str(n).startswith("Hard out-of-domain"))]
         if notes:

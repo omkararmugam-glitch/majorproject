@@ -1,0 +1,70 @@
+{
+  "version": "v1",
+  "created_utc": "2026-11-26T18:10:43+00:00",
+  "clear_sky_tolerance": {
+    "value": 1.3132,
+    "applies_to": "clear-sky index (irradiance / clear-sky irradiance); above it a row is FLAGGED (cloud-edge enhancement is real), never capped",
+    "derivation": "the 99.9% quantile of measured Gt / clear-sky POA (Ineichen, Linke 4.0, inferred hit_2010 geometry) over every row of the 341-day record with clear-sky POA >= 200 W/m2",
+    "n_rows": 17436,
+    "max_observed": 1.6153,
+    "median": 0.8478
+  },
+  "physical": {
+    "irradiance_negative": "clamp to 0 and flag (twilight artefact of reanalysis and satellite)",
+    "ghi_above_extraterrestrial": "quarantine (physically impossible); reference = extraterrestrial normal irradiance x cos(zenith), zenith < 90 deg",
+    "temp_air_c": [
+      -10.0,
+      60.0
+    ],
+    "wind_speed_m_s": [
+      0.0,
+      40.0
+    ],
+    "cloud_cover_pct": [
+      0.0,
+      100.0
+    ],
+    "out_of_range": "quarantine, never clamp"
+  },
+  "domain": {
+    "night": "solar elevation <= 0 deg: kept in the archive, excluded from every metric and baseline",
+    "irradiance_min_w_m2": 100.0113,
+    "irradiance_min_source": "data-derived validity domain of the 2010 record (min Gt over trainable rows; cleaning_report.json), replacing the inherited Gt >= 100 shape",
+    "below_domain": "kept, excluded from every metric and baseline"
+  },
+  "gaps": {
+    "max_impute_steps": 1,
+    "method": "linear in time between the two neighbouring valid hourly values",
+    "provenance": "IMPUTED",
+    "longer": "left missing (rows quarantined as gap); a missing target -> A8",
+    "note": "no weather gap-fill existed before this layer; the only earlier gap-fill (predict.reconstruct_null_targets) is model output, i.e. PREDICTED, and barred from training"
+  },
+  "satellite": {
+    "null_at_high_zenith": "drop, never impute",
+    "high_zenith_deg": 80.0
+  },
+  "structural": {
+    "timestamps": "UTC",
+    "averaging": "explicit per source (instant | preceding_hour), recorded",
+    "dedupe_key": [
+      "source",
+      "target_time_utc",
+      "issue_time_utc"
+    ],
+    "grid_cell_change": "a new series (series_id changes), never a continuation"
+  },
+  "a8": {
+    "code": "A8_INPUT_DATA_REJECTED",
+    "reject_if_target_missing": true,
+    "max_quarantined_fraction_of_window": 0.25,
+    "meaning": "the data this prediction would rest on did not survive cleaning; may resolve on a refetch (unlike A1, a requested input outside the physical domain)"
+  },
+  "carried_from_2010_record": [
+    "null_target (all electrical columns null together)",
+    "ratio_low and ratio_high (temperature-conditioned power/irradiance; binned-median lookup, not a model)",
+    "bound_violation",
+    "temp_inversion_midday",
+    "stuck_sensor"
+  ],
+  "never_references_model_output": true
+}

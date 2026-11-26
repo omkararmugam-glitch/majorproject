@@ -15,6 +15,7 @@ def test_prediction_result_is_frozen_with_agreed_fields():
     with pytest.raises(dataclasses.FrozenInstanceError):
         r.predicted_pmax = 0.0  # type: ignore[misc]
     names = {f.name for f in dataclasses.fields(PredictionResult)}
+    names = names - {"cleaning"}          # cleaning layer: the inputs' cleaning record, an appended optional field
     assert names == {"predicted_pmax", "mode", "horizon_minutes", "inputs", "model_name",
                      "model_version", "in_domain", "ood_reasons", "expected_mae",
                      "prediction_interval", "regime", "feature_contributions", "notes",

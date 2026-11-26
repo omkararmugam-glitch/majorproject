@@ -39,6 +39,7 @@ def test_2010_leakage_is_exactly_the_four_electrical_columns_with_rules(bundled)
 
 def test_clean_parquet_is_byte_identical_to_the_pre_refactor_file(cleaned, bundled, tmp_path):
     df, report = cleaned
+    df = df.drop(columns=["provenance"])          # the read-time origin tag is not part of the cleaner's output
     p = tmp_path / "clean.parquet"
     bundled[1].rename_to_source(df).to_parquet(p, index=False)
     assert hashlib.md5(p.read_bytes()).hexdigest() == CLEAN_MD5_2010

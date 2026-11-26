@@ -283,7 +283,7 @@ class Settings:
     CONFIDENCE_WEIGHTS: tuple[tuple[str, float], ...] = (
         ("verification_pass_rate", 0.25), ("citation_correctness", 0.15), ("retrieval_relevance", 0.20),
         ("prediction_reliability", 0.15), ("supporting_breadth", 0.10), ("source_quality", 0.10),
-        ("tool_success", 0.05))
+        ("tool_success", 0.05), ("input_data", 0.05))   # input_data: share of inputs that survived cleaning
     CONFIDENCE_BUCKETS: tuple[tuple[str, float], ...] = (("High", 0.75), ("Medium", 0.50), ("Low", 0.0))
     TIER_SCORE: tuple[tuple[int, float], ...] = ((1, 1.0), (2, 0.6), (3, 0.3))
 

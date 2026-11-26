@@ -101,5 +101,12 @@ def limitations() -> dict:
                       "is used. A1 still covers hard physical-domain violations.",
          "verdicts": ["NOT_REFUTED", "REFUTED", "A7_NO_VALID_INTERVAL"],
          "level": 1 - CFG.CONFORMAL_ALPHA, "ess_threshold": (1 - CFG.CONFORMAL_ALPHA) / CFG.CONFORMAL_ALPHA},
+        {"id": "input_data_rejected", "applies_to": ["/predict/dayahead", "/predict/day-profile", "/ask"],
+         "code": "A8_INPUT_DATA_REJECTED",
+         "statement": "Every prediction's inputs pass through one cleaning layer first. If the hour a prediction "
+                      "rests on is missing and not imputable, or physically impossible, or more of the window was "
+                      "quarantined than the frozen rule set allows, nothing is predicted (A8). Unlike A1 (a requested "
+                      "input outside the physical domain), A8 may resolve on a refetch.",
+         "rule_version": "v1", "max_quarantined_fraction_of_window": 0.25, "target_hour_must_survive": True},
     ]
     return plain({"limitations": items})

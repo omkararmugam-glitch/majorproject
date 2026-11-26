@@ -110,6 +110,8 @@ def train_site_models(df: pd.DataFrame, site_id: str, site_metadata: dict,
         raise ValueError(f"schema errors: {errors}")
     limits = cleaning_limits(site_metadata.get("rated_capacity_w"))
     clean_df, report = clean(canon, mapping, limits)
+    from src.cleaning.provenance import Provenance, tag
+    clean_df = tag(clean_df, Provenance.MEASURED)          # the plant's own export: on-site instruments
     verdict = volume_assessment(history_days(clean_df))
     if not verdict["allowed"]:
         raise InsufficientHistory(verdict["refusal"])
