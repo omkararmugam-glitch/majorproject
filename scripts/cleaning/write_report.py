@@ -49,9 +49,12 @@ def main() -> None:
       "to hash.\n")
 
     a("## 2. One implementation\n")
-    a("The rules were **moved**, not rewritten: `git mv src/clean.py src/cleaning/record.py`, so git records the "
-      "rename. `src/clean.py` is now three lines that make it the same module object as `src.cleaning.record`; it "
-      "contains no function. Everything else in the layer is new: `provenance.py`, `rules.py`, `stage.py`, "
+    a("The rules were **moved**, not rewritten, with `git mv src/clean.py src/cleaning/record.py`. Because "
+      "`src/clean.py` was then recreated as an alias, a plain commit diff shows `record.py` as a new file. Compared "
+      "file to file (`git diff prediction-v2:src/clean.py cleaning-layer:src/cleaning/record.py`), the move changed "
+      "7 lines and no rule. They add the PREDICTED check at the top of `clean()` and the MEASURED tag in "
+      "`load_clean()`. `src/clean.py` is now a few lines that make it the same module object as "
+      "`src.cleaning.record`; it contains no function. Everything else in the layer is new: `provenance.py`, `rules.py`, `stage.py`, "
       "`equivalence.py`.\n")
     a("Every path now reaches cleaning through the layer:\n"
       "- **the 2010 record and uploaded plant files:** `src.cleaning.record.clean` (`run_pipeline`, the Data page, "
