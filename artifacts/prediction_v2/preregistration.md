@@ -258,3 +258,57 @@ done. Choosing a shipped α on the evaluation period would also be selection on 
 - **A7 crossover:** the smallest volume whose mean A7 firing rate is below 5 %. It is compared with Part A's accuracy
   crossover (`learning_curve.json`, `crossover_mean_days`; measured on the evaluation period in Part A, an existing
   artifact). The two are reported as measured on their own surfaces, never merged.
+
+---
+
+# Addendum (live sites): the GTI experiment, pre-registered 2026-11-26 before any Open-Meteo request on this branch
+
+## G1. Question
+
+How accurate is Open-Meteo's `global_tilted_irradiance` (fixed 20 % albedo, isotropic sky, computed by the provider)
+against our own pvlib transposition of Open-Meteo GHI, when both are scored against **measured plane-of-array
+irradiance** (Gt) at `hit_2010`, whose tilt (33°) and azimuth (180°, pvlib convention) were fitted from the data?
+
+## G2. Data and alignment
+
+- Reference: measured Gt in the cleaned 2010 record. The record holds only rows with Gt ≥ 100 W/m² (minimum exactly
+  100), so **every comparison is conditional on measured Gt ≥ 100**: low-light and night hours are absent from the
+  reference by construction. No row is excluded on its quality flag (the flags concern power, not irradiance).
+- Weather: **Tier 2 reanalysis only** (Open-Meteo Historical Weather API, `models=era5`, the same model as Part A's
+  Tier 2), so the comparison isolates the transposition, not forecast error.
+- Averaging: the **`_instant`** variables (`shortwave_radiation_instant`, `direct_normal_irradiance_instant`,
+  `diffuse_radiation_instant`, `global_tilted_irradiance_instant`), requested explicitly. They are values at the UTC
+  timestamp. At UTC+5:30 a UTC whole hour falls at local :30, so each instant row is matched to the measured row at
+  exactly that local :30 timestamp (3,108 rows, 341 days). No interpolation. If the API refuses the instant variables
+  for this model, that is reported and the experiment is **not** silently run on hour-mean values.
+- GTI request geometry: `tilt=33`, `azimuth=0` (Open-Meteo convention, = 180° in pvlib), through the single
+  conversion function, which is unit-tested before the request.
+
+## G3. The five rows
+
+1. measured Gt (the reference; MAE 0, listed for counts and mean);
+2. Open-Meteo GTI, direct;
+3. Open-Meteo GHI/DNI/DHI transposed with pvlib, **isotropic** sky;
+4. the same, **Hay–Davies**;
+5. the same, **Perez** (pvlib default coefficient set, `allsitescomposite1990`).
+
+pvlib rows use albedo 0.20 (the value Open-Meteo assumes, so the sky model is the only difference), the fitted
+geometry, sun position at the UTC instant, `dni_extra` from pvlib, and relative air mass (Kasten–Young) for Perez.
+No other sky model is run.
+
+## G4. Metrics
+
+Primary: MAE in W/m² over all matched rows. Secondary: mean bias (modelled − measured), and MAE stratified by
+clear-sky-index bin (measured Gt / clear-sky POA: < 0.40 overcast, < 0.80 partly cloudy, ≥ 0.80 clear) and by local
+hour. A cell with fewer than 100 rows is reported as insufficient, not scored.
+
+## G5. Decision rule for live mode (fixed now)
+
+Live mode transposes with the path of **lowest overall MAE** among rows 2–5. If GTI (row 2) is within **2.0 W/m²**
+of that lowest MAE, GTI is used, because it needs no client-side transposition and no DNI/DHI split. The answer is
+accepted as it stands. One run; a disappointing result is reported, not re-run.
+
+## G6. Not claimed
+
+The result holds for one site, one module plane, one reanalysis model and Gt ≥ 100 W/m². It says nothing about
+Tier 3 (forecast) or satellite irradiance: neither reaches 2010.
