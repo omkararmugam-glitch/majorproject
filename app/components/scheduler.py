@@ -170,7 +170,7 @@ def issue_remote(now: pd.Timestamp, site_id: str, mode: str = "live", horizons_m
     return rows, skips + refused
 
 
-def remote_weather(site_id: str, start_utc: pd.Timestamp, end_utc: pd.Timestamp, issue_hour=None):
+def remote_weather(site_id: str, start_utc: pd.Timestamp, end_utc: pd.Timestamp, issue_hour=None, fault=None):
     """Tier 3 forecast weather for a registered remote site, through the ONE cleaning layer (src.cleaning.stage)
     before any derivation. Quarantine rows are persisted. Returns (cleaned canonical frame, StageResult)."""
     from src.cleaning.stage import clean_weather
@@ -182,6 +182,8 @@ def remote_weather(site_id: str, start_utc: pd.Timestamp, end_utc: pd.Timestamp,
                   tilt=meta["tilt"], azimuth_pvlib=meta["azimuth"], elevation=meta.get("elevation_m"),
                   issue_hour=pd.Timestamp(issue_hour).to_pydatetime(),
                   variables=("global_tilted_irradiance", "temperature_2m", "wind_speed_10m", "cloud_cover"))
+    if fault is not None:                 # DEMO ONLY: a labelled fault injection applied BEFORE cleaning
+        raw = fault(raw.copy())
     stage = clean_weather(raw, source="forecast", averaging="instant", lat=meta["latitude"], lon=meta["longitude"],
                           site_id=site_id, issue_time=issue_hour, source_table="weather:forecast (live)")
     activity.record_quarantine([{**q, "provenance": "FORECAST"} for q in stage.quarantine])

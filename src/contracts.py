@@ -86,6 +86,7 @@ class PredictionResult:
     observed_pmax: Optional[float] = None         # HISTORICAL: the measured Pmax when available
     weather_source: WeatherSource = WeatherSource.MEASURED   # measured | reanalysis | forecast
     cleaning: Optional[dict] = None               # the cleaning record of the inputs (src.cleaning): DATA evidence
+    target: Optional[dict] = None                 # the resolved target (src.targets.resolve_target), echoed back
 
 
 @dataclass

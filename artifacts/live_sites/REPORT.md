@@ -4,7 +4,7 @@ Branch `live-sites`, cut from `prediction-v2` after the closeout (`22579ab`). `m
 
 ## 1. Pre-registration of the GTI experiment
 
-Commit **`b7f0087 2026-11-26T22:16:44+05:30`**, addendum G1–G6 of `artifacts/prediction_v2/preregistration.md`, committed before the first Open-Meteo request on this branch.
+Commit **`2cb2ea6 2026-11-27T00:21:53+05:30`**, addendum G1–G6 of `artifacts/prediction_v2/preregistration.md`, committed before the first Open-Meteo request on this branch.
 
 ## 2. GTI versus transposition, against measured Gt
 
@@ -89,7 +89,7 @@ Daily and hourly horizons are allowed at remote sites. Sub-hourly horizons are r
 
 ## 7. The forecast archive
 
-`forecasts` lives in the existing store (`data/activity.db`, beside `predictions`): `id, mode, site_id, issue_time_utc, target_time_utc, horizon_min, predicted_w, interval_low, interval_high, alpha, model_name, model_version, site_state, weather_tier, weather_source, weather_resolution, grid_lat, grid_lon, grid_distance_km, grid_elevation_m, requested_elevation_m, notes, actual_w, actual_source, actual_attached_at`. The database enforces the rules itself. A unique key is one row per (mode, site, issue, target, model, tier). A CHECK derives `horizon_min` from the two timestamps. Triggers refuse every DELETE, every UPDATE of a forecast column, and any overwrite of an actual. Only an empty actual can be filled.
+`forecasts` lives in the existing store (`data/activity.db`, beside `predictions`): `id, mode, site_id, issue_time_utc, target_time_utc, horizon_min, predicted_w, interval_low, interval_high, alpha, model_name, model_version, site_state, weather_tier, weather_source, weather_resolution, grid_lat, grid_lon, grid_distance_km, grid_elevation_m, requested_elevation_m, notes, provenance (PREDICTED), in_metrics (night rows kept, excluded from metrics), cleaning_record (the layer's record for that row), actual_w, actual_source, actual_attached_at`. The database enforces the rules itself. A unique key is one row per (mode, site, issue, target, model, tier). A CHECK derives `horizon_min` from the two timestamps. Triggers refuse every DELETE, every UPDATE of a forecast column, and any overwrite of an actual. Only an empty actual can be filled.
 
 | mode | site | tier | horizon (min) | rows | with actual |
 |---|---|---|---:|---:|---:|
@@ -110,13 +110,51 @@ Daily and hourly horizons are allowed at remote sites. Sub-hourly horizons are r
 
 Counts come from the archive (60-min horizon, replay, paired hours). Each aggregate is calibrated on its own residuals, leaving the period out. **Asked for a 95 % interval on a monthly total, the system abstains: 11 calibration months; a 95 % split-conformal interval needs ceil((n+1)(1-alpha)) <= n, i.e. n >= 19: no valid interval exists.** At 90 % the monthly interval exists (leave-one-out coverage over the 12 months 0.917). Daily and weekly leave-one-out coverage at 90 %: 0.900 over 340 days, 0.902 over 51 weeks. Hourly bounds are never summed. This is the A7 demonstration the closeout lacked: arithmetic anyone can check, against the closeout's learning-curve run, where A7 fired on 98 % of queries at one week but never fell below 5 % within six months. The daily-energy caveat rides on every aggregate at day level and above: *Excludes hours below 100 W/m² irradiance and outside about 06–18 h (the record holds no others) and any hour without both a forecast and a measured value: not a true daily, weekly or monthly total.*
 
-## 9. The residual series at weekly aggregation
+## 9. Target resolution: tomorrow, a day, an hour
+
+One resolver, `src.targets.resolve_target(request, site)`, turns "next hour", "today", "tomorrow", a date or a date and hour into a UTC window. Both surfaces use it:
+- **the target control:** on Sites, and on the Models page beside the what-if prediction card;
+- **the agent's prediction tool:** `src.answer.run_tool` sends every timestamp argument through it in instant mode, which keeps the exact time.
+
+Relative dates resolve in the **site's** timezone (the geocoded IANA zone; hit_2010's fixed IST clock), never the server's. A test sets a UTC container clock to 20:30 on 27 November, already 02:00 on the 28th in IST, and checks that "tomorrow" resolves to the IST day of the 29th. Every result echoes its resolution, for example "tomorrow → 2026-11-28, 00:00–23:59 IST (day, tier 3)": beneath the control, and in the agent's evidence as `_target`, outside the prompt text, so cached answers stay valid.
+
+**Source horizon, queried** (Forecast API, `forecast_days` 16, `past_days` 92, best_match (default), at the demonstration site): non-null data from **2026-09-27 to 2026-12-11** (last hour 2026-12-11T23:00 UTC). The request asked for 92 past days, but values start 2026-09-27; that window is recorded as served, not as documented. A target past it is refused with the furthest date named.
+
+| site state, tier | sub-hourly | hourly | daily | weekly | monthly |
+|---|---:|---:|---:|---:|---:|
+| VALIDATED, Tier 1 measured | yes | yes | yes | yes | yes |
+| VALIDATED, Tier 2 / 3 | no | yes | yes | yes | yes |
+| ACCUMULATING | no | yes | yes | yes | yes |
+| UNVALIDATED | no | yes | yes | no | no |
+
+*As enforced in `src.targets.permitted_granularities`. ACCUMULATING weekly and monthly totals come from its own record only. A VALIDATED site on forecast weather may ask for a weekly or monthly total, which comes with no interval (no forecast-weather residuals exist to calibrate one), and the source horizon still bounds it. In the UI an option the site cannot support is absent, and one line names why.*
+
+| site | request | resolved | value | interval | outcome |
+|---|---|---|---|---|---|
+| pune_demo | tomorrow | tomorrow → 2026-11-28, 00:00–23:59 IST (day, tier 3) | 22,299 Wh | — | answered |
+| pune_demo | next hour | next hour → 2026-11-27 01:00–02:00 IST (hour, tier 3) | 0.0 W | — | answered |
+| hit_2010 | tomorrow | tomorrow → 2026-11-28, 00:00–23:59 IST (day, tier 3) | 1,038 Wh | — | answered |
+| hit_2010 | 2010-06-15 | 2010-06-15 → 2010-06-15, 00:00–23:59 IST (day, tier 1) | 693 Wh | 607–778 | answered |
+| hit_2010 | 2010-03-10 12:00 | 2010-03-10 12:00 → 2010-03-10 12:00–13:00 IST (hour, tier 1) | 193.0 W | 164–222 | answered |
+| hit_2010 | 2010-06-15 (month) | 2010-06-15 → 2010-06-01 to 2010-06-30 IST (month, tier 1) | 25,602 Wh | — | A7 |
+| pune_demo | 2026-12-16 | 2026-12-16 → 2026-12-16, 00:00–23:59 IST (day, tier 3) | — | — | REFUSED: beyond_horizon |
+| pune_demo | next hour | next hour → 2026-11-27 01:00–01:10 IST (sub_hourly, tier 3) | — | — | REFUSED: granularity |
+| pune_demo | tomorrow | tomorrow → 2026-11-28, 00:00–23:59 IST (day, tier 3) | — | — | A8_INPUT_DATA_REJECTED (fault injected) |
+
+**A day-ahead answer shows no expected-error figure of any kind.** "Tomorrow" is Tier 3 forecast weather; its error has never been measured. The 9.5 / 14.2 / 19.8 % skill is intra-hour and Tier 1, and the 4.6× Tier 1 → Tier 2 penalty is not a day-ahead number, so neither is shown. **A daily target is a daily total.** On the record (Tier 1) it carries the interval calibrated on daily residuals, leave-one-out. On forecast weather it carries none, because no daily residuals of that tier exist. Hourly bounds are never summed, and the daily-energy caveat rides along.
+
+**The three refusals, reachable from one control:**
+1. **Beyond the source horizon:** the target ends after the furthest time the forecast source serves for this site (2026-12-11T23:00 UTC, i.e. 2026-12-11); it is refused, not extrapolated.
+2. **Sub-hourly at a remote site:** refused, with decorrelation given as the cause.
+3. **A8:** 46% of the window's hours were quarantined → A8_INPUT_DATA_REJECTED. The real forecast was clean, so this case uses a **labelled fault injection**: an impossible 95 °C air temperature written into the fetched weather before cleaning (`target_demo.py`). The control shows the label whenever a fault was injected.
+
+## 10. The residual series at weekly aggregation
 
 ![weekly residuals](weekly_residuals.png)
 
 51 weeks. Mean weekly residual -152 Wh, range -500 to +252 Wh; 0 weeks lie above the weekly interval and 5 below it. The negative mean says the 60-min forecasts under-predict measured energy at weekly scale (fallback hours at the start of each day are among them), the opposite of the soiling signature, which is a sustained positive residual. The series is plotted against the aggregate interval and left to be read. No detection or alerting logic exists.
 
-## 10. What got worse
+## 11. What got worse
 
 - **Live forecasts for remote sites never get an actual**, so nothing measures their skill.
 - **Live mode uses Open-Meteo GTI, which over-estimated measured plane-of-array irradiance by 79 W/m² on average** at the one site where it can be checked. The better choice under the rule is still a biased one, and live cards carry no correction.
@@ -125,11 +163,25 @@ Counts come from the archive (60-min horizon, replay, paired hours). Each aggreg
 - **Weekly and monthly totals mix the persistence-fallback hours** (morning starts) with model hours.
 - **`src/weather.py` became a package** (`src/weather/__init__.py`); every existing import is unchanged.
 - **No remote site can become VALIDATED in this pass.** The transition is implemented and tested, but no remote site has measured power, and the own-model path for a remote site is not built.
+- **Ask cannot forecast "tomorrow".** The agent's prediction tool uses the one resolver, and grounding now accepts a relative word written in the question. But the agent has no day-ahead tool, and adding one changes the router prompt, which invalidates every cached router answer, including the evaluation's. The day-ahead target lives in the control.
+- **A8 was demonstrated only by fault injection**: the real forecast windows were clean.
+- **The replay archive's 9,324 rows predate the cleaning layer.** The append-only design forbids rebuilding them. Two weeks were re-run through the layer path and reproduced them exactly (435/435 rows, maximum difference 0.0 W), so the values stand; those rows simply carry no stored `cleaning_record`.
+- **Night hours are now archived for live sites** (with `in_metrics` 0), so live row counts grew.
+- **The Models page crashed for a site without a trained model** (a live site), a bug introduced by the first live-sites commit. It now shows an empty state and the target control.
 
-## 11. What this does not establish
+## 12. What this does not establish
 
 - **No Tier 3 figure is validated.** Archived forecast runs do not reach 2010, and no live forecast has an actual. No Tier 3 error is reported anywhere, extrapolated or otherwise.
 - **No satellite product can be checked against our measurements**: the earliest data is 2025-01-01 (IODC) and 2025-10-29 (Himawari).
 - **The GTI result holds for one site, one plane, ERA5 and Gt ≥ 100 W/m² only**; low-light hours are absent from the reference.
 - **Replay over the measured record is not live operation.** The 2010 forecasters use measured on-site history; nothing here shows how a remote site would perform.
 - **The PVWatts chain at a new site is unvalidated** (and its mounting and technology parameters are defaults unless entered).
+- **No day-ahead figure is validated**, for any site.
+
+## 13. The cleaning-layer dependency
+
+This branch was rebased onto `cleaning-layer` and defines no cleaning rule of its own. Each path's cleaning:
+- **the live path:** cleans every forecast frame with `src.cleaning.stage.clean_weather` before derivation (`scheduler.remote_weather`), refuses a target hour that does not survive with A8, and writes quarantine rows to the shared table;
+- **replay:** reads the record through the same layer's record cleaner, and each forecast carries its cleaning record;
+- **the GTI experiment's ERA5 input:** passes the layer untouched (8,808 hours, 0 quarantined, 0 imputed), so its result stands;
+- **replay through the layer:** reproduces the archived rows (435/435, maximum difference 0.0 W).

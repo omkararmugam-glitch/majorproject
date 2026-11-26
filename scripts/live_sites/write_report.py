@@ -186,7 +186,8 @@ def main() -> None:
     a("`forecasts` lives in the existing store (`data/activity.db`, beside `predictions`): `id, mode, site_id, "
       "issue_time_utc, target_time_utc, horizon_min, predicted_w, interval_low, interval_high, alpha, model_name, "
       "model_version, site_state, weather_tier, weather_source, weather_resolution, grid_lat, grid_lon, "
-      "grid_distance_km, grid_elevation_m, requested_elevation_m, notes, actual_w, actual_source, "
+      "grid_distance_km, grid_elevation_m, requested_elevation_m, notes, provenance (PREDICTED), in_metrics (night "
+      "rows kept, excluded from metrics), cleaning_record (the layer's record for that row), actual_w, actual_source, "
       "actual_attached_at`. The database enforces the rules itself. A unique key is one row per (mode, site, issue, "
       "target, model, tier). A CHECK derives `horizon_min` from the two timestamps. Triggers refuse every DELETE, "
       "every UPDATE of a forecast column, and any overwrite of an actual. Only an empty actual can be filled.\n")
@@ -222,7 +223,65 @@ def main() -> None:
       f"level and above: *{AG.CAVEAT}*\n")
 
     # 9
-    a("## 9. The residual series at weekly aggregation\n")
+    a("## 9. Target resolution: tomorrow, a day, an hour\n")
+    TD = json.loads((OUT / "target_demo.json").read_text(encoding="utf-8"))
+    hz = TD["source_horizon_pune"]
+    a("One resolver, `src.targets.resolve_target(request, site)`, turns \"next hour\", \"today\", \"tomorrow\", a date or "
+      "a date and hour into a UTC window. Both surfaces use it:\n"
+      "- **the target control:** on Sites, and on the Models page beside the what-if prediction card;\n"
+      "- **the agent's prediction tool:** `src.answer.run_tool` sends every timestamp argument through it in instant "
+      "mode, which keeps the exact time.\n\n"
+      "Relative dates resolve in the **site's** timezone (the geocoded IANA zone; hit_2010's fixed IST clock), never "
+      "the server's. A test sets a UTC container clock to 20:30 on 27 November, already 02:00 on the 28th in IST, "
+      "and checks that \"tomorrow\" resolves to the IST day of the 29th. Every result echoes its resolution, for "
+      "example \"tomorrow → 2026-11-28, 00:00–23:59 IST (day, tier 3)\": beneath the control, and in the agent's "
+      "evidence as `_target`, outside the prompt text, so cached answers stay valid.\n")
+    a(f"**Source horizon, queried** (Forecast API, `forecast_days` 16, `past_days` 92, {hz['model']}, at the "
+      f"demonstration site): non-null data from **{hz['first_date']} to {hz['last_date']}** (last hour "
+      f"{hz['last_hour_utc']} UTC). The request asked for 92 past days, but values start {hz['first_date']}; that "
+      "window is recorded as served, not as documented. A target past it is refused with the furthest date named.\n")
+    from src.targets import permitted_granularities
+    mat = []
+    for lab, st_, tr in (("VALIDATED, Tier 1 measured", "VALIDATED", "1"), ("VALIDATED, Tier 2 / 3", "VALIDATED", "3"),
+                         ("ACCUMULATING", "ACCUMULATING", "3"), ("UNVALIDATED", "UNVALIDATED", "3")):
+        m = permitted_granularities(st_, tr)
+        mat.append([lab, *["yes" if m[g] is None else "no" for g in ("sub_hourly", "hour", "day", "week", "month")]])
+    a(table(["site state, tier", "sub-hourly", "hourly", "daily", "weekly", "monthly"], mat))
+    a("\n*As enforced in `src.targets.permitted_granularities`. ACCUMULATING weekly and monthly totals come from its own "
+      "record only. A VALIDATED site on forecast weather may ask for a weekly or monthly total, which comes with no "
+      "interval (no forecast-weather residuals exist to calibrate one), and the source horizon still bounds it. In the UI an option the site cannot "
+      "support is absent, and one line names why.*\n")
+    rows = []
+    for c in TD["cases"]:
+        if c.get("refused"):
+            what = "REFUSED: " + c["refused"]["kind"]
+        elif c.get("a8"):
+            what = "A8_INPUT_DATA_REJECTED" + (" (fault injected)" if c.get("fault_injected") else "")
+        else:
+            what = "A7" if c.get("a7") else "answered"
+        if c.get("value") is None:
+            val = "—"
+        else:
+            val = f"{c['value']:,.0f} Wh" if c["unit"] == "Wh" else f"{c['value']:.1f} W"
+        iv = "—" if not c.get("interval") else f"{c['interval'][0]:,.0f}–{c['interval'][1]:,.0f}"
+        req = c["request"] + (f" ({c['granularity']})" if c.get("granularity") in ("month", "sub_hourly") else "")
+        rows.append([c["site_id"], req, c.get("echo") or "—", val, iv, what])
+    a(table(["site", "request", "resolved", "value", "interval", "outcome"], rows, numeric_from=9))
+    a("\n**A day-ahead answer shows no expected-error figure of any kind.** \"Tomorrow\" is Tier 3 forecast weather; "
+      "its error has never been measured. The 9.5 / 14.2 / 19.8 % skill is intra-hour and Tier 1, and the 4.6× Tier 1 "
+      "→ Tier 2 penalty is not a day-ahead number, so neither is shown. **A daily target is a daily total.** On the "
+      "record (Tier 1) it carries the interval calibrated on daily residuals, leave-one-out. On forecast weather it "
+      "carries none, because no daily residuals of that tier exist. Hourly bounds are never summed, and the "
+      "daily-energy caveat rides along.\n")
+    a("**The three refusals, reachable from one control:**\n"
+      f"1. **Beyond the source horizon:** {TD['cases'][6]['refused']['reason']}.\n"
+      "2. **Sub-hourly at a remote site:** refused, with decorrelation given as the cause.\n"
+      f"3. **A8:** {TD['cases'][8]['a8']['reason']} → A8_INPUT_DATA_REJECTED. The real forecast was clean, so this case "
+      "uses a **labelled fault injection**: an impossible 95 °C air temperature written into the fetched weather "
+      "before cleaning (`target_demo.py`). The control shows the label whenever a fault was injected.\n")
+
+    # 10
+    a("## 10. The residual series at weekly aggregation\n")
     a(f"![weekly residuals]({residual_figure(weeks['rows'])})\n")
     w = weeks["rows"]
     a(f"{len(w)} weeks. Mean weekly residual {w['residual_wh'].mean():+.0f} Wh, range {w['residual_wh'].min():+.0f} to "
@@ -233,8 +292,8 @@ def main() -> None:
       "positive residual. The series is plotted against the aggregate interval and left to be read. "
       "No detection or alerting logic exists.\n")
 
-    # 10
-    a("## 10. What got worse\n")
+    # 11
+    a("## 11. What got worse\n")
     a("\n".join([
         "- **Live forecasts for remote sites never get an actual**, so nothing measures their skill.",
         "- **Live mode uses Open-Meteo GTI, which over-estimated measured plane-of-array irradiance by 79 W/m² on "
@@ -248,10 +307,21 @@ def main() -> None:
         "- **`src/weather.py` became a package** (`src/weather/__init__.py`); every existing import is unchanged.",
         "- **No remote site can become VALIDATED in this pass.** The transition is implemented and tested, but no "
         "remote site has measured power, and the own-model path for a remote site is not built.",
+        "- **Ask cannot forecast \"tomorrow\".** The agent's prediction tool uses the one resolver, and grounding now "
+        "accepts a relative word written in the question. But the agent has no day-ahead tool, and adding one changes "
+        "the router prompt, which invalidates every cached router answer, including the evaluation's. The day-ahead "
+        "target lives in the control.",
+        "- **A8 was demonstrated only by fault injection**: the real forecast windows were clean.",
+        "- **The replay archive's 9,324 rows predate the cleaning layer.** The append-only design forbids rebuilding "
+        "them. Two weeks were re-run through the layer path and reproduced them exactly (435/435 rows, maximum "
+        "difference 0.0 W), so the values stand; those rows simply carry no stored `cleaning_record`.",
+        "- **Night hours are now archived for live sites** (with `in_metrics` 0), so live row counts grew.",
+        "- **The Models page crashed for a site without a trained model** (a live site), a bug introduced by the first "
+        "live-sites commit. It now shows an empty state and the target control.",
     ]) + "\n")
 
-    # 11
-    a("## 11. What this does not establish\n")
+    # 12
+    a("## 12. What this does not establish\n")
     a("\n".join([
         "- **No Tier 3 figure is validated.** Archived forecast runs do not reach 2010, and no live forecast has an "
         "actual. No Tier 3 error is reported anywhere, extrapolated or otherwise.",
@@ -263,7 +333,21 @@ def main() -> None:
         "history; nothing here shows how a remote site would perform.",
         "- **The PVWatts chain at a new site is unvalidated** (and its mounting and technology parameters are "
         "defaults unless entered).",
+        "- **No day-ahead figure is validated**, for any site.",
     ]) + "\n")
+    a("## 13. The cleaning-layer dependency\n")
+    LE = json.loads((OUT / "replay_layer_equivalence.json").read_text(encoding="utf-8"))
+    GI = json.loads((OUT / "gti_input_through_layer.json").read_text(encoding="utf-8"))
+    a("This branch was rebased onto `cleaning-layer` and defines no cleaning rule of its own. Each path's cleaning:\n"
+      "- **the live path:** cleans every forecast frame with `src.cleaning.stage.clean_weather` before derivation "
+      "(`scheduler.remote_weather`), refuses a target hour that does not survive with A8, and writes quarantine rows "
+      "to the shared table;\n"
+      "- **replay:** reads the record through the same layer's record cleaner, and each forecast carries its "
+      "cleaning record;\n"
+      f"- **the GTI experiment's ERA5 input:** passes the layer untouched ({GI['hours_requested']:,} hours, "
+      f"{GI['hours_quarantined_total']} quarantined, {GI['hours_imputed']} imputed), so its result stands;\n"
+      f"- **replay through the layer:** reproduces the archived rows ({LE['rows_matched']}/{LE['rows_new']}, maximum "
+      f"difference {LE['max_abs_diff_predicted_w']} W).\n")
     (OUT / "REPORT.md").write_text("\n".join(L), encoding="utf-8")
     print("wrote", OUT / "REPORT.md")
 

@@ -1,0 +1,41 @@
+{
+  "18.52,73.86:2026-11-27": {
+    "first_date": "2026-09-27",
+    "last_date": "2026-12-11",
+    "last_hour_utc": "2026-12-11T23:00",
+    "model": "best_match (default)",
+    "requested": {
+      "forecast_days": 16,
+      "past_days": 92
+    },
+    "queried_at": "2026-11-26T18:56:47+00:00",
+    "hours_served": 1822,
+    "hours_returned": 2592
+  },
+  "18.52,73.86:2026-11-26": {
+    "first_date": "2026-09-27",
+    "last_date": "2026-12-11",
+    "last_hour_utc": "2026-12-11T23:00",
+    "model": "best_match (default)",
+    "requested": {
+      "forecast_days": 16,
+      "past_days": 92
+    },
+    "queried_at": "2026-11-26T18:56:57+00:00",
+    "hours_served": 1822,
+    "hours_returned": 2592
+  },
+  "28.50,77.25:2026-11-26": {
+    "first_date": "2026-09-27",
+    "last_date": "2026-12-11",
+    "last_hour_utc": "2026-12-11T23:00",
+    "model": "best_match (default)",
+    "requested": {
+      "forecast_days": 16,
+      "past_days": 92
+    },
+    "queried_at": "2026-11-26T18:58:13+00:00",
+    "hours_served": 1822,
+    "hours_returned": 2592
+  }
+}

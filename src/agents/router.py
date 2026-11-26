@@ -112,7 +112,14 @@ def number_in_question(v, q: str) -> bool:
 
 
 def timestamp_in_question(ts: str, q: str) -> bool:
-    """The parsed timestamp's date AND time must both be written in the question (any common format)."""
+    """The parsed timestamp's date AND time must both be written in the question (any common format).
+
+    A relative timestamp ("tomorrow 12:00") is grounded only if the relative word AND the time are written in the
+    question; the date is then resolved by src.targets.resolve_target in the site's timezone, never by the LLM."""
+    rel = re.match(r"\s*(tomorrow|today)\s+(\d{1,2}:\d{2})\s*$", ts.strip().lower())
+    if rel:
+        ql = q.lower()
+        return rel.group(1) in ql and re.search(rf"(?<!\d){re.escape(rel.group(2))}(?!\d)", ql) is not None
     try:
         t = datetime.strptime(ts.strip()[:16], "%Y-%m-%d %H:%M")
     except ValueError:

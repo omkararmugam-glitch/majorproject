@@ -243,6 +243,8 @@ def render() -> None:
         LS.live_view(sid)
     else:
         LS.archive_view(sid)
+    st.subheader(f"Ask for a target: {sid}", anchor=False)
+    LS.target_control(sid)
 
     st.subheader("Add a site", anchor=False)
     how = st.segmented_control("How", ["Register by location", "Train on uploaded data",

@@ -111,7 +111,16 @@ def check(sid: str, is_default: bool) -> None:
     which = st.segmented_control("Check", ["PV performance model (what-if)", "PV power forecast (replay)"], default="PV performance model (what-if)", required=True,
                                  key="models_check", label_visibility="collapsed")
     if which == "PV performance model (what-if)":
-        tools.what_if(sid, is_default)
+        from src.registry import has_model
+        if is_default or has_model("conditional_env", sid):
+            tools.what_if(sid, is_default)
+        else:                              # a site with no trained model has no what-if; it still has targets
+            ui.empty_state("No trained model for this site", f"Site '{sid}' has no history of its own, so it has no "
+                           "what-if model (the hit_2010 model never runs on another site).",
+                           "ask for a target below: it uses the PVWatts chain.")
+        with st.expander("Or ask for a target: next hour, today, tomorrow, a date"):
+            from app.components.live_sites import target_control
+            target_control(sid, key="models_target")
         return
     if not is_default:
         ui.empty_state("No short-horizon forecasters for this site", "They are trained for the 2010 site and need its "

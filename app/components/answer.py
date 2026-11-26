@@ -88,6 +88,8 @@ def evidence_block(ev: dict) -> None:
         else:
             st.text(plain(ev["content"]))
             attribution(raw)
+        if (raw.get("_target") or {}).get("echo"):              # what the request resolved to, echoed back
+            st.caption(f"Resolved: {raw['_target']['echo']}")
         from app.components.prediction_card import cleaning_record
         cleaning_record(raw.get("_cleaning"))                    # the inputs' cleaning record: DATA evidence
     elif ev["type"] == "data":

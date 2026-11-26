@@ -21,6 +21,7 @@ from app.components import activity
 from src.config import CFG
 
 GRANULARITIES = ("hour", "day", "week", "month")
+ADJ = {"hour": "hourly", "day": "daily", "week": "weekly", "month": "monthly"}
 CAVEAT = ("Excludes hours below 100 W/m² irradiance and outside about 06–18 h (the record holds no others) and any "
           "hour without both a forecast and a measured value: not a true daily, weekly or monthly total.")
 

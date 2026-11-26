@@ -182,7 +182,7 @@ def archive_view(site_id: str) -> None:
         ui.note("60-min horizon; the newest 500 rows. Hourly intervals are the model's own (90 %).")
     else:
         if a["a7"]:
-            ui.notice(a["a7"]["reason"], "refused", "refused", f"A7_NO_VALID_INTERVAL for {g}ly totals at {level}")
+            ui.notice(a["a7"]["reason"], "refused", "refused", f"A7_NO_VALID_INTERVAL for {AG.ADJ[g]} totals at {level}")
         ui.data_table(pd.DataFrame({
             g: rows["period"].dt.strftime("%Y-%m-%d" if g != "month" else "%Y-%m"), "paired hours": rows["hours"],
             "predicted (Wh)": rows["predicted_wh"], "actual (Wh)": rows["actual_wh"],
@@ -192,7 +192,7 @@ def archive_view(site_id: str) -> None:
             formats={"paired hours": "count", "predicted (Wh)": lambda v: f"{v:,.0f}", "actual (Wh)": lambda v: f"{v:,.0f}",
                      "residual pred − actual (Wh)": lambda v: f"{v:+,.0f}"}, max_height=420)
         ui.note(AG.CAVEAT)
-        ui.note(f"Interval: split conformal on {g}ly residuals, leave-one-{g}-out, {a.get('n_calibration')} calibration "
+        ui.note(f"Interval: split conformal on {AG.ADJ[g]} residuals, leave-one-{g}-out, {a.get('n_calibration')} calibration "
                 f"{g}s. Hourly bounds are never summed.")
         if g == "week":
             residual_chart(rows)
@@ -213,3 +213,113 @@ def residual_chart(rows: pd.DataFrame) -> None:
     st.altair_chart(alt.layer(*layers).properties(height=240))
     ui.note("A sustained positive residual means the plant produced less than its healthy-trained baseline; it is "
             "shown, not acted on. The band is the weekly interval centred on zero.")
+
+
+# --------------------------------------------------------------------------- the target control (section 8A)
+def target_control(site_id: str, key: str = "target") -> None:
+    """Next hour / today / tomorrow, or an explicit date and hour, bounded by the source horizon; granularity options
+    filtered by the site-state x tier matrix (unsupported ones are absent, with one line saying why)."""
+    from datetime import date as _date, timedelta
+
+    from app.components.target_forecast import forecast_target
+    from src.registry import site_metadata
+    from src.site_state import site_state
+    from src.targets import permitted_granularities, source_horizon
+    from src.weather import WeatherUnavailable
+    meta, state = site_metadata(site_id), site_state(site_id)
+    is_hit = site_id == CFG.DEFAULT_SITE_ID
+    modes = ["next hour", "today", "tomorrow", "a date"] + (["a date in the 2010 record"] if is_hit else [])
+    c1, c2 = st.columns([3, 2])
+    mode = c1.segmented_control("Target", modes, default="tomorrow", required=True, key=f"{key}_mode_{site_id}",
+                                label_visibility="collapsed")
+    tier = "1" if mode == "a date in the 2010 record" else "3"
+    allowed = permitted_granularities(state, tier)
+    defaults = {"next hour": "hour", "today": "day", "tomorrow": "day"}
+    options = [g for g in ("sub_hourly", "hour", "day", "week", "month") if allowed[g] is None]
+    absent = {g: why for g, why in allowed.items() if why}
+    g = c2.selectbox("Granularity", options, index=options.index(defaults.get(mode, "day")) if defaults.get(mode, "day")
+                     in options else 0, key=f"{key}_g_{site_id}", format_func=lambda x: x.replace("_", "-"))
+    if absent:
+        ui.note("Not offered here: " + "; ".join(f"{k.replace('_', '-')} ({v.split(':')[0] if ':' in v else v})"
+                                                for k, v in absent.items()))
+    request = mode
+    if mode == "a date":
+        try:
+            hz = source_horizon(meta)
+            lo, hi = _date.fromisoformat(hz["first_date"]), _date.fromisoformat(hz["last_date"])
+        except WeatherUnavailable:
+            lo, hi = _date.today(), _date.today() + timedelta(days=6)
+        d1, d2 = st.columns(2)
+        d = d1.date_input("Date (site local)", _date.today() + timedelta(days=1), min_value=lo, max_value=hi,
+                          key=f"{key}_d_{site_id}")
+        h = d2.number_input("Hour (site local, optional)", 0, 23, value=None, key=f"{key}_h_{site_id}")
+        request = {"date": d.isoformat(), **({"hour": int(h)} if h is not None else {})}
+        st.caption(f"The forecast source serves {lo} to {hi} for this site (queried).")
+    elif mode == "a date in the 2010 record":
+        d1, d2 = st.columns(2)
+        d = d1.date_input("Date", _date(2010, 6, 15), min_value=_date(2010, 1, 1), max_value=_date(2010, 12, 31),
+                          key=f"{key}_r_{site_id}")
+        h = d2.number_input("Hour (optional)", 0, 23, value=None, key=f"{key}_rh_{site_id}")
+        request = {"date": d.isoformat(), **({"hour": int(h)} if h is not None else {})}
+    level = st.segmented_control("Interval level", ["90 %", "95 %"], default="90 %", required=True,
+                                 key=f"{key}_lvl_{site_id}", label_visibility="collapsed") if g in ("day", "week", "month") \
+        else "90 %"
+    if st.button("Forecast this target", key=f"{key}_go_{site_id}", type="primary"):
+        try:
+            st.session_state[f"{key}_res_{site_id}"] = forecast_target(site_id, request, g,
+                                                                       alpha=0.10 if level == "90 %" else 0.05)
+        except WeatherUnavailable as exc:
+            ui.error_state("Forecast weather unavailable", str(exc)[:200], "try again later.", glyph="offline")
+            return
+    res = st.session_state.get(f"{key}_res_{site_id}")
+    if res:
+        target_result(res)
+
+
+def target_result(res: dict) -> None:
+    if res.get("echo"):
+        st.html(f'<div class="meta">Resolved: <span class="num">{ui.e(res["echo"])}</span></div>')
+    if res.get("refused"):
+        r = res["refused"]
+        ui.notice(r["reason"], "refused", "refused", {"beyond_horizon": "Beyond the source horizon",
+                                                     "granularity": "Not available for this site"}.get(r["kind"],
+                                                                                                        "No value"))
+        return
+    if res.get("a8"):
+        ui.notice(res["a8"]["reason"] + ". Nothing was predicted; a refetch may resolve it.", "refused", "refused",
+                  "A8_INPUT_DATA_REJECTED")
+        if res.get("fault_injected"):
+            ui.note("Demonstration: a fault was injected into the weather before cleaning.")
+        return
+    unit = res.get("unit")
+    value = fmt.power(res["value"]) if unit == "W" else (f"{res['value']:,.0f} Wh" if fmt.ok(res.get("value")) else fmt.MISSING)
+    items = [ui.metric_tile(res.get("label") or ("Predicted" if res.get("tier") == "1" else "Forecast"), value,
+                            f"tier {res.get('tier')}")]
+    if res.get("interval"):
+        lo, hi = res["interval"]
+        items.append(ui.metric_tile("Interval", f"{lo:,.0f} – {hi:,.0f} {unit}"))
+    if fmt.ok(res.get("actual")):
+        items.append(ui.metric_tile("Measured", f"{res['actual']:,.0f} {unit}"))
+    ui.tiles(items)
+    if res.get("a7"):
+        ui.notice(res["a7"]["reason"], "refused", "refused", "A7_NO_VALID_INTERVAL")
+    elif not res.get("interval") and res.get("interval_absent_reason"):
+        ui.note(res["interval_absent_reason"])
+    if res.get("interval_basis"):
+        ui.note(res["interval_basis"])
+    if res.get("caveat"):
+        ui.note(res["caveat"])
+    pv = res.get("provenance")
+    if pv:
+        from src.site_state import elevation_flag
+        st.html('<div class="foot">' + " · ".join(f'<span class="num">{ui.e(x)}</span>' for x in (
+            f"tier {res.get('tier')}", "Open-Meteo forecast (GTI, instant)", pv.get("resolution"),
+            f"grid cell {pv['grid_lat']:.3f}, {pv['grid_lon']:.3f} ({pv['grid_distance_km']:.1f} km)",
+            f"elevation requested {fmt.num(pv.get('requested_elevation_m'), 'irradiance', 'm')} vs grid "
+            f"{fmt.num(pv.get('grid_elevation_m'), 'irradiance', 'm')}", f"model {res.get('model')}",
+            f"site state {res.get('state')}")) + "</div>")
+        flag = elevation_flag(pv.get("requested_elevation_m"), pv.get("grid_elevation_m"))
+        if flag:
+            ui.notice(flag, "caution", "caution", "Elevation difference")
+    if res.get("assumed"):
+        ui.note("Assumed, not entered: " + ", ".join(res["assumed"]))

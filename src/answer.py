@@ -121,17 +121,31 @@ def run_tool(spec: dict):
     import pandas as pd
     from src.clean import load_clean
     from src.predict import predict_conditional, predict_forecast, predict_historical
+    from dataclasses import replace
+
+    from src.targets import resolve_target
     a = dict(spec["args"])
+
+    def when(text):
+        """Every timestamp goes through the ONE resolver (the same as the Sites target control), in the site's clock.
+        Instant mode keeps the exact time; the echo travels with the result."""
+        tg = resolve_target(text, CFG.DEFAULT_SITE_ID, granularity="instant", check_horizon=False)
+        local = pd.Timestamp(tg.start_utc).tz_convert("UTC").tz_localize(None) + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)
+        return local, tg.to_dict()
+
     if spec["tool"] == "predict_conditional":
-        ts = pd.Timestamp(a.pop("timestamp")).to_pydatetime() if "timestamp" in a else None
-        return predict_conditional(a["gt"], a.get("temp_mid_avg"), a.get("tamb"), a.get("ws"), timestamp=ts)
+        ts, tg = when(a.pop("timestamp")) if "timestamp" in a else (None, None)
+        r = predict_conditional(a["gt"], a.get("temp_mid_avg"), a.get("tamb"), a.get("ws"),
+                                timestamp=None if ts is None else ts.to_pydatetime())
+        return replace(r, target=tg) if tg else r
     if spec["tool"] == "predict_forecast":
         df = load_clean()
-        o = pd.Timestamp(a["origin"])
+        o, tg = when(a["origin"])
         hist = df.loc[(df[CFG.TIME_COL].dt.normalize() == o.normalize()) & (df[CFG.TIME_COL] <= o)]
-        return predict_forecast(hist, a["horizon"])
+        return replace(predict_forecast(hist, a["horizon"]), target=tg)
     if spec["tool"] == "predict_historical":
-        return predict_historical(pd.Timestamp(a["timestamp"]).to_pydatetime())
+        ts, tg = when(a["timestamp"])
+        return replace(predict_historical(ts.to_pydatetime()), target=tg)
     raise ValueError(f"unknown tool {spec['tool']!r}")
 
 
