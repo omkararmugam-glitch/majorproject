@@ -82,7 +82,22 @@ COLUMNS = {
         "row_id": "INTEGER PRIMARY KEY AUTOINCREMENT", "source_table": "TEXT NOT NULL", "timestamp_utc": "TEXT",
         "site_id": "TEXT", "reason": "TEXT NOT NULL", "rule_version": "TEXT NOT NULL", "excluded_at": "TEXT NOT NULL",
         "values_json": "TEXT", "provenance": "TEXT"},
+    # live sites: the forecast archive. APPEND-ONLY (triggers below); one row per (mode, site, issue, target, model,
+    # tier); horizon_min is derived from the two timestamps (CHECK); only the actual_* columns are ever filled later.
+    "forecasts": {
+        "id": "INTEGER PRIMARY KEY AUTOINCREMENT", "mode": "TEXT NOT NULL CHECK (mode IN ('replay','live'))",
+        "site_id": "TEXT NOT NULL", "issue_time_utc": "TEXT NOT NULL", "target_time_utc": "TEXT NOT NULL",
+        "horizon_min": "INTEGER NOT NULL CHECK (horizon_min = CAST(ROUND((julianday(target_time_utc) - "
+                       "julianday(issue_time_utc)) * 1440) AS INTEGER) AND horizon_min > 0)",
+        "predicted_w": "REAL", "interval_low": "REAL", "interval_high": "REAL", "alpha": "REAL",
+        "model_name": "TEXT NOT NULL", "model_version": "TEXT", "site_state": "TEXT NOT NULL",
+        "weather_tier": "TEXT NOT NULL", "weather_source": "TEXT", "weather_resolution": "TEXT",
+        "grid_lat": "REAL", "grid_lon": "REAL", "grid_distance_km": "REAL", "grid_elevation_m": "REAL",
+        "requested_elevation_m": "REAL", "notes": "TEXT",
+        "actual_w": "REAL", "actual_source": "TEXT", "actual_attached_at": "TEXT"},
 }
+FORECAST_FIELDS = tuple(c for c in COLUMNS["forecasts"] if c not in ("id", "actual_w", "actual_source",
+                                                                     "actual_attached_at"))
 SCHEMA = "\n".join(f"CREATE TABLE IF NOT EXISTS {t} ({', '.join(f'{c} {d}' for c, d in cols.items())});"
                    for t, cols in COLUMNS.items()) + """
 CREATE INDEX IF NOT EXISTS predictions_site ON predictions (site_id, id);
@@ -92,6 +107,15 @@ CREATE TRIGGER IF NOT EXISTS quarantine_no_delete BEFORE DELETE ON quarantine
     BEGIN SELECT RAISE(ABORT, 'quarantine rows are never deleted'); END;
 CREATE TRIGGER IF NOT EXISTS quarantine_no_update BEFORE UPDATE ON quarantine
     BEGIN SELECT RAISE(ABORT, 'quarantine rows are never edited'); END;
+CREATE UNIQUE INDEX IF NOT EXISTS forecasts_one_per_pair
+    ON forecasts (mode, site_id, issue_time_utc, target_time_utc, model_name, weather_tier);
+CREATE INDEX IF NOT EXISTS forecasts_target ON forecasts (site_id, mode, target_time_utc);
+CREATE TRIGGER IF NOT EXISTS forecasts_no_delete BEFORE DELETE ON forecasts
+    BEGIN SELECT RAISE(ABORT, 'forecasts are append-only: rows are never deleted'); END;
+CREATE TRIGGER IF NOT EXISTS forecasts_append_only BEFORE UPDATE ON forecasts
+    WHEN """ + " OR ".join(f"NEW.{c} IS NOT OLD.{c}" for c in ("id", *FORECAST_FIELDS)) + """
+         OR OLD.actual_w IS NOT NULL
+    BEGIN SELECT RAISE(ABORT, 'forecasts are append-only: only an empty actual may be attached'); END;
 """
 
 
@@ -664,6 +688,9 @@ def backfill_record_quarantine() -> int:
 
 
 def utc_iso_q(ts) -> str:
+# --------------------------------------------------------------------------- forecast archive (live sites)
+def utc_iso(ts) -> str:
+    """A timestamp as the archive stores it: UTC, ISO 8601 with a Z suffix (naive input is taken as UTC)."""
     t = pd.Timestamp(ts)
     t = t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
     return t.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -685,3 +712,63 @@ def provenance_counts() -> dict:
             out[t] = {str(r[0]): int(r[1]) for r in con.execute(
                 f"SELECT provenance, COUNT(*) FROM {t} GROUP BY provenance")}
     return out
+def forecast_row(*, mode: str, site_id: str, issue_time, target_time, model_name: str, site_state: str,
+                 weather_tier: str, **kw) -> dict:
+    """One archive row. ``horizon_min`` is DERIVED from the timestamps; passing it is an error."""
+    if "horizon_min" in kw:
+        raise ValueError("horizon_min is derived from issue_time and target_time, never supplied")
+    i, t = utc_iso(issue_time), utc_iso(target_time)
+    h = int(round((pd.Timestamp(t) - pd.Timestamp(i)).total_seconds() / 60))
+    unknown = set(kw) - set(FORECAST_FIELDS)
+    if unknown:
+        raise ValueError(f"not forecast fields: {sorted(unknown)}")
+    return {"mode": mode, "site_id": site_id, "issue_time_utc": i, "target_time_utc": t, "horizon_min": h,
+            "model_name": model_name, "site_state": site_state, "weather_tier": str(weather_tier),
+            **{k: (_num(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v) for k, v in kw.items()}}
+
+
+def append_forecasts(rows: list[dict]) -> int:
+    """Append rows; a row whose (mode, site, issue, target, model, tier) already exists is skipped (idempotent).
+    Returns the number actually inserted. Raises on any schema or append-only violation."""
+    if not rows:
+        return 0
+    cols = list(FORECAST_FIELDS)
+    with connection() as con:
+        before = con.total_changes
+        con.executemany(f"INSERT OR IGNORE INTO forecasts ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+                        [[r.get(c) for c in cols] for r in rows])
+        return con.total_changes - before
+
+
+def attach_forecast_actuals(mode: str, site_id: str, actuals: dict, source: str) -> int:
+    """Fill ``actual_w`` for every row of (mode, site) whose target time has a measured value and no actual yet.
+    ``actuals``: {target_time_utc ISO: watts}. Attaching an actual is not an update to the forecast."""
+    if not actuals:
+        return 0
+    at = utc_iso(pd.Timestamp.now(tz="UTC"))
+    with connection() as con:
+        before = con.total_changes
+        con.executemany("UPDATE forecasts SET actual_w = ?, actual_source = ?, actual_attached_at = ? "
+                        "WHERE mode = ? AND site_id = ? AND target_time_utc = ? AND actual_w IS NULL",
+                        [(float(v), source, at, mode, site_id, k) for k, v in actuals.items()])
+        return con.total_changes - before
+
+
+@_quiet(pd.DataFrame)
+def forecasts(site_id: str, mode: str, horizon_min: Optional[int] = None) -> pd.DataFrame:
+    q, p = "SELECT * FROM forecasts WHERE site_id = ? AND mode = ?", [site_id, mode]
+    if horizon_min is not None:
+        q, p = q + " AND horizon_min = ?", p + [int(horizon_min)]
+    with connection() as con:
+        df = pd.read_sql_query(q + " ORDER BY target_time_utc, issue_time_utc", con, params=p)
+    for c in ("issue_time_utc", "target_time_utc"):
+        df[c] = pd.to_datetime(df[c], utc=True)
+    return df
+
+
+@_quiet(list)
+def forecast_counts() -> list[dict]:
+    with connection() as con:
+        return [dict(r) for r in con.execute(
+            "SELECT mode, site_id, weather_tier, horizon_min, COUNT(*) AS n, SUM(actual_w IS NOT NULL) AS with_actual "
+            "FROM forecasts GROUP BY mode, site_id, weather_tier, horizon_min ORDER BY mode, site_id, horizon_min")]

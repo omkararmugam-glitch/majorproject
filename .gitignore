@@ -32,3 +32,4 @@ __pycache__/
 .env
 !artifacts/prediction_v2/
 !artifacts/cleaning/
+!artifacts/live_sites/

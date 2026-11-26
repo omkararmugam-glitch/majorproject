@@ -100,6 +100,10 @@ def site_flags(site_id: str) -> list[str]:
     """Sidebar line shown only when the selected site is not the validated one."""
     if site_id == CFG.DEFAULT_SITE_ID:
         return []
+    from src.registry import site_metadata
+    if site_metadata(site_id).get("live_site"):
+        from src.site_state import site_state
+        return [f"{site_state(site_id)}: physics estimate only, no error figure"]
     return [f"Unvalidated site: errors borrowed from {CFG.DEFAULT_SITE_ID}, never lower"]
 
 

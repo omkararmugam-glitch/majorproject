@@ -18,12 +18,22 @@ def registry_rows() -> list[dict]:
             continue
         trained = [n for n in ("conditional_env", "conditional_env_time", *(forecast_model(h) for h in CFG.FORECAST_HORIZONS))
                    if has_model(n, sid)]
-        rows.append({"site": sid, "name": m.get("name"), "latitude (°)": m.get("latitude"),
+        from src.site_state import VALIDATED, site_state
+        state = site_state(sid)
+        err = ""                                   # an unvalidated site shows NO error figure: not greyed, absent
+        if state == VALIDATED:
+            try:
+                err = fmt.mae(P.model_metadata("conditional_env_time", None if sid == CFG.DEFAULT_SITE_ID else sid)
+                              ["test_metrics"]["mae"])
+            except Exception:
+                err = ""
+        rows.append({"site": sid, "state": state, "name": m.get("name"), "latitude (°)": m.get("latitude"),
                      "longitude (°)": m.get("longitude"), "tilt (°)": m.get("tilt"), "azimuth (°)": m.get("azimuth"),
                      "capacity (W)": m.get("rated_capacity_w"),
                      "geometry": "inferred" if m.get("coordinates_inferred") else "supplied",
                      "capacity source": "assumed" if m.get("rated_capacity_assumed") else "supplied",
-                     "trained models": len(trained)})
+                     "trained models": len(trained), "expected error (MAE)": err,
+                     "assumed": ", ".join(m.get("assumed") or []) or ("capacity" if m.get("rated_capacity_assumed") else "")})
     return rows
 
 
@@ -227,11 +237,21 @@ def render() -> None:
         st.subheader(f"Prediction log: {sid}", anchor=False)
         prediction_log(sid)
 
+    from app.components import live_sites as LS
+    st.subheader(f"Forecast archive: {sid}", anchor=False)
+    if LS.is_live_site(sid):
+        LS.live_view(sid)
+    else:
+        LS.archive_view(sid)
+
     st.subheader("Add a site", anchor=False)
-    how = st.segmented_control("How", ["Train on uploaded data", "Physics model (specification only)",
-                                       "Estimate a plant with no data"], default="Train on uploaded data",
+    how = st.segmented_control("How", ["Register by location", "Train on uploaded data",
+                                       "Physics model (specification only)",
+                                       "Estimate a plant with no data"], default="Register by location",
                                required=True, key="add_site_how", label_visibility="collapsed")
-    if how == "Train on uploaded data":
+    if how == "Register by location":
+        LS.register_view()
+    elif how == "Train on uploaded data":
         ds = P.require_dataset(need_clean=True, what="Training a site model")
         if ds is not None:
             if ds["gate"]["tier"] == P.SAME_SITE:
@@ -244,6 +264,9 @@ def render() -> None:
     else:
         tools.estimate_site_view()
 
+    if LS.is_live_site(sid):           # the tier gate: no day-ahead card with a borrowed error for an unvalidated site
+        ui.provenance_footer(site=sid, model="pvwatts_live", computed=artifacts.now())
+        return
     st.subheader("Forecast for a site", anchor=False)
     physics = st.session_state.get(P.PHYSICS_KEY)
     spec = physics or site_metadata(sid)

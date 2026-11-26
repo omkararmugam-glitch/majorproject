@@ -1,0 +1,58 @@
+{
+  "jma_jaxa_himawari": {
+    "earliest": "2025-10-29",
+    "probe_at_earliest": {
+      "available": true,
+      "steps": 144,
+      "step_min": 10,
+      "non_null": 113
+    },
+    "probe_day_before": {
+      "available": false,
+      "steps": 144,
+      "step_min": 10,
+      "non_null": 0
+    }
+  },
+  "eumetsat_lsa_saf_iodc": {
+    "earliest": "2025-01-01",
+    "probe_at_earliest": {
+      "available": true,
+      "steps": 96,
+      "step_min": 15,
+      "non_null": 96
+    },
+    "probe_day_before": {
+      "available": false,
+      "steps": 96,
+      "step_min": 15,
+      "non_null": 0
+    }
+  },
+  "satellite_radiation_seamless": {
+    "earliest": "2025-01-01",
+    "probe_at_earliest": {
+      "available": true,
+      "steps": 96,
+      "step_min": 15,
+      "non_null": 96
+    },
+    "probe_day_before": {
+      "available": false,
+      "steps": 96,
+      "step_min": 15,
+      "non_null": 0
+    }
+  },
+  "_site": {
+    "lat": 28.5,
+    "lon": 77.25,
+    "note": "hit_2010 (Delhi area)"
+  },
+  "_covers_2010_2011": {
+    "jma_jaxa_himawari": false,
+    "eumetsat_lsa_saf_iodc": false,
+    "satellite_radiation_seamless": false
+  },
+  "_requests_today": 63
+}

@@ -1,0 +1,196 @@
+"""The forecast scheduler: replay over the measured record, or live, through ONE code path with an injected clock.
+
+``now()`` is a dependency: ``ReplayClock`` walks the 2010 record in fixed steps (default hourly); ``SystemClock`` is
+the wall clock. Nothing else differs. The scheduler makes MODEL calls only: it never calls the LLM or the agent,
+and it never writes to ``artifacts/evaluation/`` (it writes the forecast archive in ``data/activity.db`` through
+``app.components.activity``).
+
+Per site:
+* ``hit_2010`` (VALIDATED, Tier 1 measured): the trained short-horizon forecasters at 10 / 30 / 60 min from the
+  measured history up to the issue time, with their intervals. Actuals come from the record once the target passes.
+* any other site: the PVWatts chain on Tier 3 forecast weather (Open-Meteo GTI, the GTI experiment's decision),
+  hourly targets only; sub-hourly horizons are refused by the horizon gate. No interval, no expected error.
+
+Replay is idempotent: an (issue, target) already archived is neither recomputed nor re-inserted.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Iterator, Optional, Protocol
+
+import numpy as np
+import pandas as pd
+
+from app.components import activity
+from src.config import CFG
+
+ALPHA = CFG.CONFORMAL_ALPHA
+LIVE_HORIZON_HOURS = 24
+
+
+class Clock(Protocol):
+    def now(self) -> pd.Timestamp: ...
+
+
+class SystemClock:
+    def now(self) -> pd.Timestamp:
+        return pd.Timestamp.now(tz="UTC")
+
+
+@dataclass
+class ReplayClock:
+    """Walks [start, end] (UTC) in fixed steps. ``now()`` is the current step."""
+    start: pd.Timestamp
+    end: pd.Timestamp
+    step: pd.Timedelta = pd.Timedelta(hours=1)
+    _t: pd.Timestamp = field(init=False)
+
+    def __post_init__(self):
+        self.start, self.end = (pd.Timestamp(x).tz_convert("UTC") if pd.Timestamp(x).tzinfo else
+                                pd.Timestamp(x).tz_localize("UTC") for x in (self.start, self.end))
+        self._t = self.start
+
+    def now(self) -> pd.Timestamp:
+        return self._t
+
+    def ticks(self) -> Iterator[pd.Timestamp]:
+        while self._t <= self.end:
+            yield self._t
+            self._t = self._t + self.step
+
+
+# --------------------------------------------------------------------------- the validated site (Tier 1)
+def _record():
+    from src.clean import load_clean
+    df = load_clean()
+    return df.set_index(CFG.TIME_COL, drop=False).sort_index()
+
+
+def issue_validated(now: pd.Timestamp, mode: str, horizons=CFG.FORECAST_HORIZONS, record=None) -> tuple[list, list]:
+    """hit_2010 at ``now`` (UTC): rows for each horizon, plus skips with their reason."""
+    from src.predict import predict_forecast
+    from src.registry import site_metadata
+    from src.site_state import site_state
+    sid = CFG.DEFAULT_SITE_ID
+    meta = site_metadata(sid)
+    off = meta["utc_offset_hours"]
+    rec = _record() if record is None else record
+    local = now.tz_convert("UTC").tz_localize(None) + pd.Timedelta(hours=off)
+    day = rec.loc[rec.index.normalize() == local.normalize()]
+    hist = day.loc[day.index <= local]
+    if hist.empty or hist.index[-1] != local:
+        return [], [{"issue": activity.utc_iso(now), "reason": "no observation at the issue time"}]
+    cols = [c for c in (CFG.TIME_COL, "irradiance", CFG.TARGET, "module_temp", "ambient_temp", "wind_speed",
+                        "is_trainable") if c in hist.columns]
+    rows, state = [], site_state(sid)
+    for h in horizons:
+        r = predict_forecast(hist[cols].reset_index(drop=True), h)
+        lo, hi = r.prediction_interval if r.prediction_interval else (None, None)
+        rows.append(activity.forecast_row(
+            mode=mode, site_id=sid, issue_time=now, target_time=now + pd.Timedelta(minutes=h),
+            model_name=r.model_name, site_state=state, weather_tier="1", predicted_w=r.predicted_pmax,
+            interval_low=lo, interval_high=hi, alpha=ALPHA if lo is not None else None, model_version=r.model_version,
+            weather_source="measured", weather_resolution="native 10-min (on-site sensors)",
+            grid_lat=meta["latitude"], grid_lon=meta["longitude"], grid_distance_km=0.0,
+            notes="fallback: " + str(r.fallback_reason) if r.used_fallback else None))
+    return rows, []
+
+
+def actuals_validated(now: pd.Timestamp, mode: str, record=None, targets: Optional[set] = None) -> int:
+    """Attach the measured power to archived hit_2010 targets that have passed (``targets``: the pending target
+    ISO stamps; None = read every row still without an actual)."""
+    from src.registry import site_metadata
+    sid = CFG.DEFAULT_SITE_ID
+    off = site_metadata(sid)["utc_offset_hours"]
+    rec = _record() if record is None else record
+    if targets is None:
+        p = activity.forecasts(sid, mode)
+        targets = set() if p.empty else set(p.loc[p["actual_w"].isna(), "target_time_utc"].map(activity.utc_iso))
+    due = sorted(t for t in targets if pd.Timestamp(t) <= now)
+    if not due:
+        return 0
+    local = pd.DatetimeIndex([pd.Timestamp(t) for t in due]).tz_localize(None) + pd.Timedelta(hours=off)
+    vals = rec[CFG.TARGET].reindex(local)
+    got = {t: float(v) for t, v in zip(due, vals.to_numpy()) if pd.notna(v)}
+    for t in due:                                         # due targets leave the pending set, measured or not
+        targets.discard(t)
+    return activity.attach_forecast_actuals(mode, sid, got, "measured (2010 record)")
+
+
+# --------------------------------------------------------------------------- remote sites (Tier 3, PVWatts)
+def issue_remote(now: pd.Timestamp, site_id: str, mode: str = "live", horizons_min: Optional[list] = None) -> tuple[list, list]:
+    """A registered remote site at ``now``: PVWatts on Open-Meteo forecast GTI, hourly targets. Sub-hourly horizons
+    are refused (decorrelation), not computed."""
+    import pvlib
+
+    from src.registry import site_metadata
+    from src.site_state import assert_own_model, model_for_site, permitted, pvwatts_live, site_state
+    from src.weather import client as W
+    if site_id == CFG.DEFAULT_SITE_ID:
+        raise ValueError("hit_2010 uses the Tier 1 path")
+    meta = site_metadata(site_id)
+    state = site_state(site_id)
+    choice = model_for_site(site_id)
+    if choice != "pvwatts":
+        assert_own_model(site_id, site_id)                    # a VALIDATED remote site: only its own model
+        raise NotImplementedError("no remote site is VALIDATED; its own model path is not built in this pass")
+    skips = []
+    for h in horizons_min or []:
+        p = permitted(state, "3", int(h), remote=True)
+        if not p.horizon_allowed:
+            skips.append({"issue": activity.utc_iso(now), "horizon_min": int(h), "reason": p.refusals[-1]})
+    issue_hour = now.floor("h")
+    start, end = issue_hour.date(), (issue_hour + pd.Timedelta(hours=LIVE_HORIZON_HOURS + 1)).date()
+    wx = W.fetch("forecast", meta["latitude"], meta["longitude"], start, end, averaging="instant",
+                 tilt=meta["tilt"], azimuth_pvlib=meta["azimuth"], elevation=meta.get("elevation_m"),
+                 issue_hour=issue_hour.to_pydatetime(),
+                 variables=("global_tilted_irradiance", "temperature_2m", "wind_speed_10m", "cloud_cover"))
+    wx = wx[(wx["time_utc"] > now) & (wx["time_utc"] <= now + pd.Timedelta(hours=LIVE_HORIZON_HOURS))]
+    wx = wx[(wx["time_utc"] - now) >= pd.Timedelta(minutes=60)]      # horizon gate: hourly and longer only
+    wx = wx[wx["gti"] > 0]
+    if wx.empty:
+        return [], skips + [{"issue": activity.utc_iso(now), "reason": "no daylight target in the next 24 h"}]
+    p_w, _ = pvwatts_live(wx["gti"], wx["temp_air"], wx["wind_speed"], meta)
+    note = ("assumed: " + ", ".join(meta.get("assumed") or [])) if meta.get("assumed") else None
+    rows = [activity.forecast_row(
+        mode=mode, site_id=site_id, issue_time=now, target_time=t, model_name="pvwatts_live",
+        model_version=f"pvlib {pvlib.__version__}", site_state=state, weather_tier="3",
+        predicted_w=float(pw), weather_source="Open-Meteo forecast (GTI, instant)",
+        weather_resolution=str(r["resolution_kind"]), grid_lat=float(r["grid_lat"]), grid_lon=float(r["grid_lon"]),
+        grid_distance_km=float(r["grid_distance_km"]), grid_elevation_m=float(r["grid_elevation_m"]),
+        requested_elevation_m=None if meta.get("elevation_m") is None else float(meta["elevation_m"]), notes=note)
+        for (_, r), t, pw in zip(wx.iterrows(), wx["time_utc"], p_w)]
+    return rows, skips
+
+
+# --------------------------------------------------------------------------- the loop
+def run(clock: Clock, site_id: str, mode: str, horizons=CFG.FORECAST_HORIZONS) -> dict:
+    """Issue at every tick of ``clock`` (one tick for a SystemClock), attach passed actuals, return counts."""
+    ticks = clock.ticks() if hasattr(clock, "ticks") else iter([clock.now()])
+    rec = _record() if site_id == CFG.DEFAULT_SITE_ID else None
+    done, pending = set(), set()
+    if site_id == CFG.DEFAULT_SITE_ID:
+        prev = activity.forecasts(site_id, mode)
+        if not prev.empty:
+            done = set(prev["issue_time_utc"].map(activity.utc_iso))
+            pending = set(prev.loc[prev["actual_w"].isna(), "target_time_utc"].map(activity.utc_iso))
+    inserted = issued = skipped = attached = 0
+    skips = []
+    for now in ticks:
+        if site_id == CFG.DEFAULT_SITE_ID:
+            if activity.utc_iso(now) in done:                 # idempotent: never recomputed
+                continue
+            rows, sk = issue_validated(now, mode, horizons, rec)
+        else:
+            rows, sk = issue_remote(now, site_id, mode, list(horizons))
+        issued += len(rows)
+        skipped += len(sk)
+        skips += sk[:5]
+        inserted += activity.append_forecasts(rows)
+        if site_id == CFG.DEFAULT_SITE_ID:
+            pending |= {r["target_time_utc"] for r in rows}
+            attached += actuals_validated(now, mode, rec, pending)
+    if site_id == CFG.DEFAULT_SITE_ID and hasattr(clock, "ticks"):
+        attached += actuals_validated(clock.end + pd.Timedelta(hours=2), mode, rec, pending)   # targets just past the end
+    return {"issued": issued, "inserted": inserted, "skipped": skipped, "actuals_attached": attached,
+            "skip_examples": skips}
