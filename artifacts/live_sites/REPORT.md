@@ -4,7 +4,7 @@ Branch `live-sites`, cut from `prediction-v2` after the closeout (`22579ab`). `m
 
 ## 1. Pre-registration of the GTI experiment
 
-Commit **`2cb2ea6 2026-11-27T00:21:53+05:30`**, addendum G1–G6 of `artifacts/prediction_v2/preregistration.md`, committed before the first Open-Meteo request on this branch.
+Commit **`b7f0087`**, committed **2026-11-26 22:16:44 +05:30**: addendum G1–G6 of `artifacts/prediction_v2/preregistration.md`, committed before the first Open-Meteo request on this branch. When `live-sites` was later rebased onto `cleaning-layer`, that commit was rewritten as `2cb2ea6`. Its author date is unchanged (22:16:44), but its committer date is the rebase time. The original commit, with both dates intact, is kept on branch `backup/live-sites-pre-rebase` as the timestamp evidence; the first request was logged after it (the request counter file and the first cached response).
 
 ## 2. GTI versus transposition, against measured Gt
 

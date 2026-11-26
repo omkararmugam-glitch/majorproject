@@ -81,8 +81,13 @@ def main() -> None:
 
     # 1
     a("## 1. Pre-registration of the GTI experiment\n")
-    a(f"Commit **`{commit_of('artifacts/prediction_v2/preregistration.md') or 'b7f0087'}`**, addendum G1–G6 of "
-      "`artifacts/prediction_v2/preregistration.md`, committed before the first Open-Meteo request on this branch.\n")
+    a("Commit **`b7f0087`**, committed **2026-11-26 22:16:44 +05:30**: addendum G1–G6 of "
+      "`artifacts/prediction_v2/preregistration.md`, committed before the first Open-Meteo request on this branch. "
+      f"When `live-sites` was later rebased onto `cleaning-layer`, that commit was rewritten as "
+      f"`{commit_of('artifacts/prediction_v2/preregistration.md').split()[0] or '2cb2ea6'}`. Its author date is "
+      "unchanged (22:16:44), but its committer date is the rebase time. The original commit, with both dates intact, "
+      "is kept on branch `backup/live-sites-pre-rebase` as the timestamp evidence; the first request was logged "
+      "after it (the request counter file and the first cached response).\n")
 
     # 2
     a("## 2. GTI versus transposition, against measured Gt\n")
