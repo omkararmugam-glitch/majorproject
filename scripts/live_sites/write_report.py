@@ -194,7 +194,9 @@ def main() -> None:
     a(table(["mode", "site", "tier", "horizon (min)", "rows", "with actual"],
             [[c["mode"], c["site_id"], c["weather_tier"], c["horizon_min"], c["n"], c["with_actual"]]
              for c in counts if c["mode"] == "replay"] +
-            [[m, s, "3", "60–1,440", int(sum(c["n"] for c in counts if c["mode"] == m and c["site_id"] == s)), 0]
+            [[m, s, "3", "–".join(f"{x:,}" for x in (min(c["horizon_min"] for c in counts if c["mode"] == m and c["site_id"] == s),
+                                                      max(c["horizon_min"] for c in counts if c["mode"] == m and c["site_id"] == s))),
+              int(sum(c["n"] for c in counts if c["mode"] == m and c["site_id"] == s)), 0]
              for m, s in {(c["mode"], c["site_id"]) for c in counts if c["mode"] == "live"}], numeric_from=3))
     a(f"\n**Idempotency:** a second replay of {idem['range'][0]} to {idem['range'][1]} issued {idem['issued']} and "
       f"inserted {idem['inserted']} rows ({idem['seconds']} s). Replay skips issue times with no observation (night, "
@@ -225,7 +227,10 @@ def main() -> None:
     w = weeks["rows"]
     a(f"{len(w)} weeks. Mean weekly residual {w['residual_wh'].mean():+.0f} Wh, range {w['residual_wh'].min():+.0f} to "
       f"{w['residual_wh'].max():+.0f} Wh; {int((w['residual_wh'] > w['interval_high_wh'] - w['predicted_wh']).sum())} "
-      "weeks lie above the weekly interval. The series is plotted against the aggregate interval and left to be read. "
+      f"weeks lie above the weekly interval and {int((w['residual_wh'] < w['interval_low_wh'] - w['predicted_wh']).sum())} "
+      "below it. The negative mean says the 60-min forecasts under-predict measured energy at weekly scale (fallback "
+      "hours at the start of each day are among them), the opposite of the soiling signature, which is a sustained "
+      "positive residual. The series is plotted against the aggregate interval and left to be read. "
       "No detection or alerting logic exists.\n")
 
     # 10
