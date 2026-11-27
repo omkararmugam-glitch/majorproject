@@ -25,7 +25,7 @@ if str(ROOT) not in sys.path:
 import json  # noqa: E402
 
 from src import validate as V  # noqa: E402
-from src.clean import CleaningAbort, clean, load_clean  # noqa: E402
+from src.clean import clean, load_clean  # noqa: E402
 from src.config import CFG  # noqa: E402
 from src.contracts import CleaningReport  # noqa: E402
 from src.ingest import load_raw  # noqa: E402
@@ -85,20 +85,57 @@ def site_option(site_id: str) -> str:
     return site_label(site_id) + ("" if site_id == CFG.DEFAULT_SITE_ID else " · unvalidated")
 
 
+def visible_sites() -> list[str]:
+    """Registered sites. A site trained from an upload stays out of every selector until its Register step ran."""
+    from src.registry import list_sites, site_metadata
+    out = []
+    for sid in list_sites():
+        try:
+            if site_metadata(sid).get("registration") == "pending":
+                continue
+        except KeyError:
+            continue
+        out.append(sid)
+    return out
+
+
 def site_selector() -> None:
-    """Sidebar selector over the registry; every prediction states the site model it used."""
-    from src.registry import list_sites
-    sites = list_sites()
+    """Sidebar selector over the registry. Every surface reads the selected site's artifacts."""
+    sites = visible_sites()
     sel = st.session_state.get(SITE_KEY)
     if sel not in sites:
         sel = st.session_state[SITE_KEY] = CFG.DEFAULT_SITE_ID
-    # SITE_KEY is plain state (not widget-bound) so train_site() can switch it programmatically;
+    # SITE_KEY is plain state (not widget-bound) so Register can switch it programmatically;
     # the widget mirrors it through ``index``.
     choice = st.selectbox("Site", sites, index=sites.index(sel), format_func=site_option,
                           label_visibility="collapsed")
     if choice != sel:
         st.session_state[SITE_KEY] = choice
         st.rerun()
+
+
+def require_dataset(need_same_site: bool = False) -> Optional[dict]:
+    """The selected site's cleaned dataset, or the chain's current state (with a link to Data) and None."""
+    from app.components import states, ui
+    from app.components import upload_chain as U
+    ds = current()
+    if ds is None or U.status(ds, "clean") != "ok":
+        title, cause, action = U.current_state(ds)
+        ui.empty_state(title, cause, action)
+        st.page_link(states.DATA_PAGE, label="Go to Data")
+        return None
+    if need_same_site:
+        gate = (ds["steps"].get("check") or {}).get("gate") or site_check(ds["canonical"], ds["report"])
+        if gate["tier"] != SAME_SITE:
+            states.different_site(gate["reasons"])
+            return None
+    return ds
+
+
+def predict_cache_clear() -> None:
+    """src.predict keeps its own model cache (not the app's): drop it after a site is trained."""
+    from src import predict
+    predict._model.cache_clear()
 
 
 def site_flags(site_id: str) -> list[str]:
@@ -110,27 +147,6 @@ def site_flags(site_id: str) -> list[str]:
         from src.site_state import site_state
         return [f"{site_state(site_id)}: physics estimate only, no error figure"]
     return [f"Unvalidated site: errors borrowed from {CFG.DEFAULT_SITE_ID}, never lower"]
-
-
-def require_dataset(need_clean: bool = True, need_same_site: bool = False,
-                    what: Optional[str] = None) -> Optional[dict]:
-    """Return the dataset bundle, or render the state that explains why not (and return None)."""
-    from app.components import states
-    ds = current()
-    if ds is None:
-        states.no_dataset(what or "This section")
-        return None
-    if need_clean and ds["gate"]["tier"] == MAPPING_PENDING:
-        states.mapping_pending(ds["name"], ["answer it on Data; cleaning, EDA and training stay off until then"])
-        st.page_link(states.DATA_PAGE, label="Complete the detection on Data")
-        return None
-    if need_clean and ds["gate"]["tier"] == SCHEMA_INVALID:
-        states.schema_rejected(ds["name"], ds.get("schema_failures") or [], ds.get("clean_error"))
-        return None
-    if need_same_site and ds["gate"]["tier"] != SAME_SITE:
-        states.different_site(ds["gate"]["reasons"])
-        return None
-    return ds
 
 
 # --------------------------------------------------------------------------- reading
@@ -170,31 +186,9 @@ def data_key(df: pd.DataFrame) -> str:
     return hashlib.sha1(h.tobytes() + ",".join(map(str, df.columns)).encode()).hexdigest()[:16]
 
 
-# --------------------------------------------------------------------------- step 0: mapping
+# --------------------------------------------------------------------------- mapping
 def _mapping_key(m: ColumnMapping) -> str:
     return json.dumps({"c": m.columns, "u": m.units, "o": sorted(m.leakage_overrides)}, sort_keys=True)
-
-
-def propose_dataset(raw: pd.DataFrame, name: str) -> dict:
-    """Profile an uploaded frame and store the PROPOSED mapping (``detect_and_proceed`` acts on it)."""
-    from src.profiler import profile_dataset
-    prof = profile_dataset(raw, name=name)
-    bundle: dict[str, Any] = {"name": name, "key": data_key(raw), "raw": raw, "profile": prof,
-                              "mapping": prof.proposed_mapping(), "schema_failures": [], "clean": None,
-                              "report": None, "clean_error": None, "bundled": False, "capacity": None,
-                              "gate": {"tier": MAPPING_PENDING, "reasons": ["Column mapping not confirmed yet."]}}
-    return _store(bundle)
-
-
-@st.cache_data(show_spinner=False, max_entries=8)
-def _detected_mapping(data_key_: str, k: K.SiteKey, _raw: pd.DataFrame) -> dict:
-    from src.profiler import profile_dataset
-    return profile_dataset(_raw).proposed_mapping().to_dict()
-
-
-def detected_mapping(data_key_: str, raw: pd.DataFrame) -> dict:
-    """What detection proposes for this file: the base of every correction, whatever is applied now."""
-    return _detected_mapping(data_key_, K.key(), raw)
 
 
 def assumed_capacity(raw: pd.DataFrame, mapping: ColumnMapping) -> tuple[float, str]:
@@ -208,22 +202,6 @@ def assumed_capacity(raw: pd.DataFrame, mapping: ColumnMapping) -> tuple[float, 
     if np.isfinite(top) and top > 0 and not 0.5 * CFG.RATED_CAPACITY_W <= top <= CFG.PMAX_BOUNDS[1]:
         return round(top, 1), "assumed from the highest observed power (99.9th percentile); the nameplate may be higher"
     return float(CFG.RATED_CAPACITY_W), "assumed equal to the 2010 module's, whose power range this file matches"
-
-
-def detect_and_proceed(raw: pd.DataFrame, name: str) -> dict:
-    """Act on an unambiguous detection and show it for correction. What cannot be detected (an ambiguous
-    or missing required column) is asked, never guessed. The automatic acceptance is recorded in the mapping."""
-    bundle = propose_dataset(raw, name)
-    m = ColumnMapping.from_dict(bundle["mapping"].to_dict())
-    if m.missing_required or m.ambiguities:
-        return bundle
-    m.confirm_conversions()
-    m.leakage = live_leakage(bundle["key"], _mapping_key(m), raw, m)
-    m.choices["accepted"] = {"chosen": "automatic: detected, shown to the user for correction", "candidates": []}
-    m.confirm()
-    bundle["capacity"], bundle["capacity_source"] = assumed_capacity(raw, m)
-    bundle["mapping"] = m
-    return confirm_dataset(bundle)
 
 
 def live_leakage(data_key_: str, mapping_key: str, raw: pd.DataFrame, mapping: ColumnMapping) -> dict:
@@ -242,17 +220,6 @@ def _live_leakage(data_key_: str, mapping_key: str, k: K.SiteKey, _raw: pd.DataF
     can = tentative_canonical(_raw, _mapping)
     inv = {c: s for c, s in _mapping.columns.items()}
     return {inv.get(c, c): v for c, v in detect_leakage(can, POWER).items()}
-
-
-def load_bundled_dataset() -> dict:
-    """The bundled file with its reviewed, confirmed mapping (detect_schema must reproduce it)."""
-    from src.ingest import check_bundled_mapping
-    raw = bundled_raw()
-    bundle: dict[str, Any] = {"name": f"{CFG.RAW_PATH.name} [{CFG.SHEET_NAME}]", "key": data_key(raw), "raw": raw,
-                              "profile": None, "mapping": check_bundled_mapping(raw), "bundled": True,
-                              "capacity": CFG.RATED_CAPACITY_W,
-                              "capacity_source": "from the reviewed configuration of the bundled dataset"}
-    return confirm_dataset(bundle)
 
 
 # --------------------------------------------------------------------------- tier 1: schema
@@ -352,27 +319,6 @@ def clean_cached(data_key_: str, mapping_key: str, capacity: Optional[float], k:
     return clean(_canon, _mapping, cleaning_limits(capacity))
 
 
-def confirm_dataset(bundle: dict) -> dict:
-    """Run the schema / site / full gate on a bundle whose mapping is CONFIRMED."""
-    mapping: ColumnMapping = bundle["mapping"]
-    if not mapping.ready:
-        raise ValueError("mapping not ready: " + "; ".join(mapping.blocking_reasons()))
-    parsed, canon, failures = schema_check(bundle["raw"], mapping)
-    bundle.update({"parsed": parsed, "canonical": canon, "schema_failures": failures, "clean": None,
-                   "report": None, "clean_error": None})
-    if failures:
-        bundle["gate"] = {"tier": SCHEMA_INVALID, "reasons": ["Schema validation failed."]}
-    else:
-        try:
-            bundle["clean"], bundle["report"] = clean_cached(bundle["key"], _mapping_key(mapping),
-                                                             bundle.get("capacity"), K.key(), canon, mapping)
-            bundle["gate"] = site_check(canon, bundle["report"])
-        except (CleaningAbort, ValueError) as exc:
-            bundle["clean_error"] = str(exc)
-            bundle["gate"] = {"tier": SCHEMA_INVALID, "reasons": [f"Cleaning stopped: {exc}"]}
-    return _store(bundle)
-
-
 # --------------------------------------------------------------------------- models (read-only)
 @st.cache_data(show_spinner=False)
 def _model_metadata(name: str, k: K.SiteKey) -> dict:
@@ -385,19 +331,6 @@ def model_metadata(name: str, site_id: Optional[str] = None) -> dict:
     """Sidecar metadata of one site's persisted model. Raises when that site has no such model: there is no
     fallback to another site's."""
     return _model_metadata(name, K.key(site_id or CFG.DEFAULT_SITE_ID))
-
-
-def train_site(raw: pd.DataFrame, site_id: str, site_meta: dict, mapping: Optional[ColumnMapping] = None) -> dict:
-    """Run src.site_training.train_site_models with the CONFIRMED mapping (stored with the site's models)
-    and refresh the caches that hold site models."""
-    from src import predict
-    from src.site_training import train_site_models
-    summary = train_site_models(raw, site_id, site_meta, mapping=ColumnMapping.from_dict(mapping.to_dict())
-                                if mapping is not None else None)
-    predict._model.cache_clear()           # src's own model cache; the app's caches are keyed and need no clearing
-    st.session_state[SITE_KEY] = site_id
-    st.session_state[K.skey("last_training", site_id)] = summary
-    return summary
 
 
 # --------------------------------------------------------------------------- EDA (src.eda)
@@ -448,20 +381,6 @@ def _eda_figures(data_key_: str, variant: str, k: K.SiteKey, _df: pd.DataFrame,
 
 
 # --------------------------------------------------------------------------- markdown artifacts
-def read_md(path: Path) -> str:
-    if not path.exists():
-        return ""
-    text = path.read_text(encoding="utf-8")
-    # collapse blank lines between consecutive table rows so tables render
-    lines, out = text.splitlines(), []
-    for i, ln in enumerate(lines):
-        if ln.strip() == "" and out and out[-1].lstrip().startswith("|") \
-                and i + 1 < len(lines) and lines[i + 1].lstrip().startswith("|"):
-            continue
-        out.append(ln)
-    return "\n".join(out)
-
-
 def md_sections(text: str, level: int = 2) -> dict[str, str]:
     """Split markdown into ``{heading: body}`` at the given heading level."""
     marker = "#" * level + " "
@@ -475,3 +394,17 @@ def md_sections(text: str, level: int = 2) -> dict[str, str]:
             buf.append(ln)
     sections[head] = "\n".join(buf).strip()
     return sections
+
+
+def filter_rows(md: str, keep) -> str:
+    """Keep a markdown table's header and the body rows for which ``keep(cells)`` is true."""
+    out, header = [], 0
+    for ln in md.splitlines():
+        if ln.startswith("|"):
+            header += 1
+            cells = [c.strip() for c in ln.strip("|").split("|")]
+            if header <= 2 or keep(cells):
+                out.append(ln)
+        elif not out:
+            out.append(ln)
+    return "\n".join(out)

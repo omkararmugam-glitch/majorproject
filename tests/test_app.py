@@ -151,13 +151,13 @@ def test_hard_out_of_domain_shows_no_number_none_or_nan():
     at, turn = _ask(_question("T3-10"))
     assert turn["out"]["answer"]["abstain_code"] == "A1_OUT_OF_DISTRIBUTION"
     text = _shown(at)
-    assert "Rejected: no prediction" in text and "Predicted Pmax" not in text
+    assert "rejected, no value" in text and "model Pmax" not in text
     assert not re.search(r"\bNone\b|\bnan\b", text)
 
 
-@pytest.mark.parametrize("state,marker,has_number", [("in_domain", "In domain", True),
+@pytest.mark.parametrize("state,marker,has_number", [("in_domain", "Performance model: in domain", True),
                                                      ("soft", "extrapolated", True),
-                                                     ("hard", "Rejected: no prediction", False)])
+                                                     ("hard", "Performance model: rejected, no value", False)])
 def test_prediction_card_three_states(state, marker, has_number):
     def script(state):
         from app.components.prediction_card import prediction_card
@@ -172,7 +172,7 @@ def test_prediction_card_three_states(state, marker, has_number):
 
     at = AppTest.from_function(script, args=(state,), default_timeout=60).run()
     text = _shown(at)
-    assert not at.exception and marker in text and ("Predicted Pmax" in text) is has_number
+    assert not at.exception and marker in text and ("Performance model Pmax" in text) is has_number
     assert not re.search(r"\bNone\b|\bnan\b", text)
 
 
@@ -237,37 +237,80 @@ def test_model_and_document_text_cannot_inject_markup():
 
 
 # --------------------------------------------------------------------------- workspace and assurance
-def test_data_page_detects_proceeds_and_keeps_it_editable():
+def _step(at, label):
+    """Press the one button of a chain step and rerun."""
+    btn = next(b for b in at.button if b.label.endswith(label))
+    assert not btn.disabled, f"{label} is disabled"
+    btn.click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at
+
+
+def _upload(df, name="plant.csv"):
     at = _open("data")
-    assert "No dataset loaded" in _shown(at)
+    at.file_uploader[0].set_value((name, df.to_csv(index=False).encode(), "text/csv")).run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at
+
+
+def test_data_page_chain_runs_in_order_and_each_step_can_be_rerun():
+    at = _open("data")
+    assert "No dataset uploaded" in _shown(at)
     next(b for b in at.button if "bundled" in b.label).click().run()
-    assert not at.exception
-    text = _shown(at)
-    assert "`Gt` → irradiance" in text and "Excluded as leakage" in text and "Same site: full pipeline enabled" in text
-    next(b for b in at.button if "Apply and re-run" in b.label).click().run()
-    assert not at.exception and at.session_state["datasets"]["hit_2010"]["gate"]["tier"] == "same_site"
+    assert "Uploaded, not yet detected" in _shown(at)
+    later = [b for b in at.button if b.label.endswith(("Clean", "Run the leakage check", "Explore"))]
+    assert not later, "a step below Detect must not offer its button before Detect succeeded"
+    _step(at, "Detect the schema")
+    assert "Detected, not yet confirmed" in _shown(at)
+    _step(at, "Confirm this mapping")
+    assert "Confirmed, not yet cleaned" in _shown(at)
+    _step(at, "Clean")
+    assert "Rows in" in _html(at) and "Cleaned, not yet checked for leakage" in _shown(at)
+    _step(at, "Run the leakage check")
+    assert "Pass" in _html(at) and "Excluded before training" in _shown(at)
+    _step(at, "Explore")
+    assert "already trained and registered" in _html(at)          # hit_2010's own dataset: no second training
+    ds = at.session_state["datasets"]["hit_2010"]
+    assert all(ds["steps"][s]["status"] == "ok" for s in ("detect", "confirm", "clean", "check", "explore"))
+    _step(at, "Re-run: Clean")                                      # a re-run clears every step below it
+    ds = at.session_state["datasets"]["hit_2010"]
+    assert "check" not in ds["steps"] and "explore" not in ds["steps"]
 
 
 def test_rejected_and_different_site_datasets_get_their_designed_states():
     from src.ingest import load_raw
     bad = load_raw().assign(time=lambda d: d["time"].astype(str).where(d.index > 20, "not a date"))
-    for df, expect in ((bad, "was rejected at schema validation"),
-                       (load_raw().assign(module="X300"), "Different site")):
-        at = _open("data")
-        at.file_uploader[0].set_value(("plant.csv", df.to_csv(index=False).encode(), "text/csv")).run()
-        assert not at.exception, [e.value for e in at.exception]
-        assert expect in _shown(at), expect
+    at = _upload(bad)
+    for label in ("Detect the schema", "Confirm this mapping", "Clean"):
+        _step(at, label)
+    assert "Cleaning rejected the dataset" in _html(at) and "schema validation" in _html(at)
+    assert not [b for b in at.button if b.label.endswith("Run the leakage check")]
+    at = _upload(load_raw().assign(module="X300"))
+    for label in ("Detect the schema", "Confirm this mapping", "Clean", "Run the leakage check"):
+        _step(at, label)
+    assert "different from hit_2010" in _shown(at)
+
+
+def test_detection_failure_names_the_unmapped_columns():
+    from src.ingest import load_raw
+    df = load_raw().rename(columns={"Pmax": "Leistung"}).assign(Leistung=lambda d: d["Leistung"].astype(str) + "x")
+    at = _upload(df)
+    _step(at, "Detect the schema")
+    text = _html(at)
+    assert "Detection failed" in text and "power" in text and "Leistung" in text
 
 
 @pytest.mark.parametrize("column", ["Pmax (kW)", "Pmax"])
 def test_kilowatt_file_is_converted_and_flagged(column):
     from src.ingest import load_raw
     df = load_raw().assign(Pmax=lambda d: d["Pmax"] / 1000).rename(columns={"Pmax": column})
-    at = _open("data")
-    at.file_uploader[0].set_value(("kw.csv", df.to_csv(index=False).encode(), "text/csv")).run()
+    at = _upload(df, "kw.csv")
+    _step(at, "Detect the schema")
     ds = at.session_state["datasets"]["hit_2010"]
-    assert ds["mapping"].units["power"] == "kW" and ds["capacity"] == 205.0
-    assert "1000× error" in _shown(at) and "Detected kilowatts" in _shown(at)
+    assert ds["mapping"].units["power"] == "kW"
+    assert "1000× error" in _shown(at)
+    _step(at, "Confirm this mapping")
+    assert at.session_state["datasets"]["hit_2010"]["capacity"] == 205.0
 
 
 def test_knowledge_probe_reports_nothing_above_threshold():

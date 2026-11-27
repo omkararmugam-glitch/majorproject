@@ -141,3 +141,26 @@ def test_switching_away_from_hit_2010_leaves_nothing_behind(empty_site):
         at = _open_as(empty_site, page, at)
         hits = sentinels_in(page_text(at))
         assert not hits, f"{page} after switching from {CFG.DEFAULT_SITE_ID}: {hits}"
+
+
+def test_performance_model_and_forecast_never_share_a_page():
+    """Models is the PV performance model, Sites the PV power forecast. Neither page carries the other's metrics:
+    the performance model's test MAE beside a forecast is read as the forecast's accuracy."""
+    import json
+
+    from src.config import CFG
+    from src.registry import site_dir
+    perf = json.loads((site_dir(CFG.DEFAULT_SITE_ID) / "conditional_env_time.json").read_text(encoding="utf-8"))
+    perf_mae = f"{perf['test_metrics']['mae']:.2f}"
+    fc = json.loads((site_dir(CFG.DEFAULT_SITE_ID) / "forecast_h30_solar.json").read_text(encoding="utf-8")) \
+        if (site_dir(CFG.DEFAULT_SITE_ID) / "forecast_h30_solar.json").exists() else None
+    models = page_text(_open_as(CFG.DEFAULT_SITE_ID, "models"))
+    sites = page_text(_open_as(CFG.DEFAULT_SITE_ID, "sites"))
+    assert perf_mae in models, "precondition: the performance model's test MAE is on Models"
+    assert perf_mae not in sites, f"performance-model MAE {perf_mae} on Sites"
+    for marker in ("Task B", "skill vs reference", "min ahead", "Forecast skill"):
+        assert marker not in models, f"forecast content on Models: {marker}"
+    assert "Forecast skill against the best simple baseline" in sites
+    assert "Performance model:" not in sites
+    if fc:
+        assert f"{fc['test_metrics']['mae']:.2f}" not in models

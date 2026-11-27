@@ -14,15 +14,15 @@ DATA_PAGE, SITES_PAGE, ASK_PAGE = "app_pages/data.py", "app_pages/sites.py", "ap
 
 
 def no_site() -> None:
-    ui.empty_state("No site is registered", "There is no site with trained models in artifacts/models/, so nothing "
-                   "can be predicted for a measured plant.", "on Sites, train a model on uploaded data, or enter the "
-                   "plant's specification to use the physics model.", glyph="site")
-    st.page_link(SITES_PAGE, label="Go to Sites")
+    ui.empty_state("No site is registered", "There is no site with trained models in artifacts/sites/, so nothing "
+                   "can be predicted for a measured plant.", "on Data, upload a plant's measured data and run the chain "
+                   "to Register.", glyph="site")
+    st.page_link(DATA_PAGE, label="Go to Data")
 
 
 def no_dataset(what_needs_it: str) -> None:
     ui.empty_state("No dataset loaded", f"{what_needs_it} needs a dataset, and none is loaded in this session.",
-                   "on Data, upload a .csv or .xlsx file, or use the bundled 2010 dataset.")
+                   "on Data, upload a .csv or .xlsx file.")
     st.page_link(DATA_PAGE, label="Go to Data")
 
 
@@ -47,12 +47,10 @@ def schema_rejected(name: str, failures: list[dict], clean_error: Optional[str] 
 def different_site(reasons: list[str]) -> None:
     with ui.card("caution"):
         ui.card_head("Different site: the 2010 models are not used for this data", "caution", glyph="site")
-        st.markdown("Cleaning and EDA ran.")
         for r in reasons:
             st.markdown(f"- {r}")
-        st.html('<div class="meta">Next: on Sites, train a model on this file, or enter the plant\'s capacity, tilt and '
-                "azimuth to use the physics model now.</div>")
-    st.page_link(SITES_PAGE, label="Train a model or use the physics model")
+        st.html('<div class="meta">Next: on Data, train this file\'s own model (6. Train) and register it.</div>')
+    st.page_link(DATA_PAGE, label="Go to Data")
 
 
 def quota_exhausted(used: int, limit: int, resets: str) -> None:
@@ -94,20 +92,3 @@ def retrieval_empty(best: Optional[float], threshold: float) -> None:
               "from it. The knowledge base does not cover this; the agent would abstain (A2) rather than guess. "
               "Next: rephrase with the terms a report would use, or check the known gaps below.",
               "refused", "search", "Nothing relevant enough was retrieved")
-
-
-# Measured 2026-11-23 on this machine: train_site_models on the bundled 2010 file (18,581 rows, both conditional
-# models, no forecast horizons) took 479 s. The estimate scales that measurement by row count.
-MEASURED_TRAINING_S, MEASURED_TRAINING_ROWS = 479.0, 18_581
-
-
-def training_estimate(n_rows: int, n_days: int) -> str:
-    minutes = MEASURED_TRAINING_S * n_rows / MEASURED_TRAINING_ROWS / 60
-    return (f"Expect about {max(1, round(minutes))} min for {fmt.count(n_rows)} rows ({fmt.count(n_days)} days): the "
-            f"2010 file's {fmt.count(MEASURED_TRAINING_ROWS)} rows took {MEASURED_TRAINING_S / 60:.0f} min on this "
-            "machine. The page waits until it finishes")
-
-
-def training_progress(n_rows: int, n_days: int):
-    """Training blocks for minutes: say so, with the estimate from a measured run, before it starts."""
-    return ui.progress("Training models for this site", training_estimate(n_rows, n_days))

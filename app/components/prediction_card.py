@@ -163,11 +163,14 @@ def prediction_card(result: Any, *, title: Optional[str] = None, actual: Optiona
     state = state_of(result)
     reasons = [OOD_PLAIN.get(x, str(x)) for x in f["ood_reasons"] if x != OODReason.NONE]
     tone = {"hard": "refused", "unavailable": "notice", "fallback": "caution", "soft": "caution", "in_domain": "ok"}[state]
-    head = {"hard": "Rejected: no prediction",
-            "unavailable": "No prediction available",
-            "fallback": "Fallback: the trained model was not applied",
-            "soft": "Outside training coverage: value shown, error unvalidated",
-            "in_domain": "In domain"}[state]
+    task = "Performance model" if f.get("mode") in (None, "conditional") else "Forecast"
+    head = {"hard": f"{task}: rejected, no value",
+            "unavailable": f"{task}: no value available",
+            "fallback": f"{task}: fallback, the trained model was not applied",
+            "soft": f"{task}: outside training coverage, value shown, error unvalidated",
+            "in_domain": f"{task}: in domain"}[state]
+    # a forecast on forecast weather has no measured error: the performance model's validation MAE is not one
+    own_error = not (task == "Forecast" and f.get("weather_source") == "forecast")
     with ui.card(tone):
         ui.card_head(f"{title}: {head}" if title else head, tone, glyph={"notice": "info"}.get(tone),
                      chips=_chips(f))
@@ -183,11 +186,12 @@ def prediction_card(result: Any, *, title: Optional[str] = None, actual: Optiona
             for t in reasons if state == "soft" else []:
                 st.markdown(f"- {t}")
             iv = f.get("prediction_interval") or (None, None)
-            items = [ui.metric_tile("Predicted Pmax", fmt.power(f["predicted_pmax"]),
+            items = [ui.metric_tile(f"{task} Pmax", fmt.power(f["predicted_pmax"]),
                                     tone="caution" if state != "in_domain" else ""),
-                     ui.metric_tile("90 % interval", fmt.interval(*iv)),
-                     ui.metric_tile("Expected error (MAE)", fmt.mae(f.get("expected_mae")),
-                                    "extrapolated" if f.get("expected_mae_extrapolated") else "")]
+                     ui.metric_tile("90 % interval", fmt.interval(*iv))]
+            if own_error:
+                items.append(ui.metric_tile("Expected error (MAE)", fmt.mae(f.get("expected_mae")),
+                                            "extrapolated" if f.get("expected_mae_extrapolated") else ""))
             if fmt.ok(actual):
                 items.append(ui.metric_tile(actual_label, fmt.power(actual),
                                             f"error {float(f['predicted_pmax']) - float(actual):+.1f} W"))

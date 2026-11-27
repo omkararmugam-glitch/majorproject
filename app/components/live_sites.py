@@ -276,6 +276,28 @@ def target_control(site_id: str, key: str = "target") -> None:
         target_result(res)
 
 
+def forecast_chart(res: dict) -> None:
+    """The hours behind a forecast, with the model's own interval as a band where one exists."""
+    h = pd.DataFrame(res.get("hourly") or [])
+    if h.empty or h["value"].isna().all():
+        return
+    h["time"] = pd.to_datetime(h["local"])
+    band = h["low"].notna().any()
+    base = alt.Chart(h).encode(x=alt.X("time:T", title="Site time"))
+    layers = []
+    if band:
+        layers.append(base.mark_area(opacity=0.18, color=token("accent")).encode(
+            y=alt.Y("low:Q", title="Forecast power (W)"), y2="high:Q"))
+    layers.append(base.mark_line(point=True, strokeWidth=2, color=token("accent")).encode(
+        y=alt.Y("value:Q", title="Forecast power (W)"),
+        tooltip=[alt.Tooltip("time:T", format="%H:%M"), alt.Tooltip("value:Q", format=",.1f", title="forecast (W)")]))
+    if h["actual"].notna().any():
+        layers.append(base.mark_point(filled=True, size=50, color=token("text")).encode(
+            y="actual:Q", tooltip=[alt.Tooltip("actual:Q", format=",.1f", title="measured (W)")]))
+    title = "Forecast by hour" + (", 90 % interval band, measured points" if band else "")
+    st.altair_chart(alt.layer(*layers).properties(height=280, title=title))
+
+
 def target_result(res: dict) -> None:
     if res.get("echo"):
         st.html(f'<div class="meta">Resolved: <span class="num">{ui.e(res["echo"])}</span></div>')
@@ -293,7 +315,7 @@ def target_result(res: dict) -> None:
         return
     unit = res.get("unit")
     value = fmt.power(res["value"]) if unit == "W" else (f"{res['value']:,.0f} Wh" if fmt.ok(res.get("value")) else fmt.MISSING)
-    items = [ui.metric_tile(res.get("label") or ("Predicted" if res.get("tier") == "1" else "Forecast"), value,
+    items = [ui.metric_tile(res.get("label") or "Forecast", value,
                             f"tier {res.get('tier')}")]
     if res.get("interval"):
         lo, hi = res["interval"]
@@ -301,6 +323,7 @@ def target_result(res: dict) -> None:
     if fmt.ok(res.get("actual")):
         items.append(ui.metric_tile("Measured", f"{res['actual']:,.0f} {unit}"))
     ui.tiles(items)
+    forecast_chart(res)
     if res.get("a7"):
         ui.notice(res["a7"]["reason"], "refused", "refused", "A7_NO_VALID_INTERVAL")
     elif not res.get("interval") and res.get("interval_absent_reason"):

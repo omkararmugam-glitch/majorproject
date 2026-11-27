@@ -74,6 +74,13 @@ def _from_record(site_id: str, tg, alpha: float) -> dict:
     res = {"value": float(r["predicted_wh"]), "unit": "Wh", "actual": float(r["actual_wh"]), "hours": int(r["hours"]),
            "caveat": AG.CAVEAT, "source": "replay over the measured record (60-min horizon)",
            "n_calibration": a.get("n_calibration")}
+    if tg.granularity == "day":                      # the hours behind the total, each with the model's own interval
+        s = AG.series(site_id, "replay", 60)
+        win = s[(s["target_time_utc"] >= start) & (s["target_time_utc"] < end)] if len(s) else s
+        res["hourly"] = [{"local": str(t), "value": _f(v), "low": _f(lo), "high": _f(hi), "actual": _f(act)}
+                         for t, v, lo, hi, act in zip(win.get("local", []), win.get("predicted_w", []),
+                                                      win.get("interval_low", []), win.get("interval_high", []),
+                                                      win.get("actual_w", []))]
     if a["a7"]:
         res.update(interval=None, a7=a["a7"])
     else:
@@ -120,7 +127,9 @@ def _forecast_weather(site_id: str, meta: dict, tg, now, fault) -> dict:
             return {**base, "refused": {"kind": "weather_unavailable", "reason": prof.attrs.get("error", "no forecast")}}
         e = prof.attrs["energy"]
         return {**base, "value": e["wh"], "unit": "Wh", "hours": e["hours_counted"], "caveat": AG.CAVEAT,
-                "model": prof.attrs.get("model_name"), "energy_excludes": e["excludes"]}
+                "model": prof.attrs.get("model_name"), "energy_excludes": e["excludes"],
+                "hourly": [{"local": str(t), "value": _f(v), "low": None, "high": None, "actual": None}
+                           for t, v in zip(prof[CFG.TIME_COL], prof["predicted_pmax"])]}
     from app.components.scheduler import remote_weather
     from src.site_state import pvwatts_live
     wx, stage = remote_weather(site_id, start.floor("D"), end + pd.Timedelta(hours=1), issue_hour=issue.floor("h"),
@@ -145,10 +154,16 @@ def _forecast_weather(site_id: str, meta: dict, tg, now, fault) -> dict:
                 "label": "physics estimate, uncalibrated", "model": "pvwatts_live", "provenance": prov,
                 "cleaning": _slim(stage.record), "assumed": meta.get("assumed")}
     counted = win[win["in_metrics"]]
+    off = meta.get("utc_offset_hours", 0)
     return {**base, "value": float(counted["power_w"].sum()), "unit": "Wh", "hours": int(len(counted)),
             "caveat": AG.CAVEAT, "label": "physics estimate, uncalibrated", "model": "pvwatts_live", "provenance": prov,
             "cleaning": _slim(stage.record), "assumed": meta.get("assumed"),
-            "profile": [{"time_utc": str(t), "power_w": float(v)} for t, v in zip(win["time_utc"], win["power_w"])]}
+            "hourly": [{"local": str(pd.Timestamp(t).tz_localize(None) + pd.Timedelta(hours=off)), "value": _f(v),
+                        "low": None, "high": None, "actual": None} for t, v in zip(win["time_utc"], win["power_w"])]}
+
+
+def _f(v) -> Optional[float]:
+    return None if v is None or pd.isna(v) else float(v)
 
 
 def _slim(rec: Optional[dict]) -> Optional[dict]:

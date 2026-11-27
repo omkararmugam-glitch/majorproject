@@ -202,14 +202,14 @@ def test_ask_writes_history_and_reopens_without_running(offline, monkeypatch):
     assert not at.exception and ACT.recent_queries() == []
 
 
-def test_sites_log_shows_a_hard_rejection_without_a_number(offline):
+def test_performance_model_log_shows_a_hard_rejection_without_a_number(offline):
     ACT.record_prediction(_result(50, 12.3, [OODReason.GT_BELOW_DOMAIN], in_domain=False), site_id="hit_2010")
     ACT.record_prediction(_result(800, 161.7), site_id="hit_2010", actual=120.0, actual_source="csv")
     at = AppTest.from_file(MAIN, default_timeout=240).run()
-    at.switch_page("app_pages/sites.py").run()
+    at.switch_page("app_pages/models.py").run()
     assert not at.exception
     html = _html(at)
-    assert "Prediction log: hit_2010" in [s.value for s in at.subheader]
+    assert "Performance model: log" in [s.value for s in at.subheader]
     table = html[html.index("<th>made</th>") if "<th>made</th>" in html else html.index(">made<"):]
     table = table[:table.index("</table>")]
     rejected = next(r for r in table.split("<tr>") if "rejected" in r)

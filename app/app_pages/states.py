@@ -1,15 +1,23 @@
 """STATE PREVIEWS (hidden page, /states): every designed state with illustrative inputs, for a demo of the cases
 that cannot be produced on demand (no site, quota used, service unreachable). Nothing here is a real result."""
+import pandas as pd
 import streamlit as st
 
 from app.components import agent as A
 from app.components import states, ui
+from app.components import upload_chain as U
 from src.config import CFG
 
 
+def chain_state(title: str, steps: dict) -> None:
+    ds = {"name": "plant_b.csv", "raw": pd.DataFrame({"a": range(3)}), "steps": steps}
+    t, cause, action = U.current_state(ds)
+    assert t == title, (t, title)
+    ui.empty_state(t, cause, action)
+
+
 def render() -> None:
-    ui.notice("Every state below is drawn with illustrative inputs. In use, each appears where its cause occurs.",
-              "caution", "caution", "Preview: not real data")
+    ui.notice("Every state below is drawn with illustrative inputs.", "caution", "caution", "Preview: not real data")
     st.subheader("1. No site registered", anchor=False)
     states.no_site()
     st.subheader("2. No dataset uploaded", anchor=False)
@@ -32,10 +40,23 @@ def render() -> None:
     states.retrieval_empty(0.041, CFG.A2_MIN_RERANK_PROB)
     st.subheader("9. A long-running operation", anchor=False)
     # drawn without its context manager, which would mark it complete on exit: the preview stays "running"
-    s = st.status(f"Training models for this site. {states.training_estimate(18_581, 341)}", state="running",
-                  expanded=True)
-    s.markdown("Cross-validated model comparison runs here; the label changes to done, or to refused with the "
-               "reason, when it finishes.")
+    st.status(f"Training models for this site. {U.training_estimate(12_000)}", state="running", expanded=True)
+    st.subheader("10. The upload chain", anchor=False)
+    ok = {"status": "ok"}
+    title, cause, action = U.current_state(None)
+    ui.empty_state(title, cause, action)
+    chain_state("Uploaded, not yet detected", {})
+    chain_state("Detection failed", {"detect": {"status": "failed", "missing": ["power"], "unmapped": ["Leistung"]}})
+    chain_state("Confirmed, not yet cleaned", {"detect": ok, "confirm": ok})
+    chain_state("Cleaning rejected the dataset", {"detect": ok, "confirm": ok, "clean": {
+        "status": "failed", "rule": "schema validation", "rows": "timestamp: 14 unparseable timestamps",
+        "action": "fix those columns in the file and upload it again."}})
+    chain_state("Leakage check failed", {"detect": ok, "confirm": ok, "clean": ok, "check": {
+        "status": "failed", "fired": [{"test": "correlation with the target", "column": "Pdc",
+                                       "reason": "|r| = 0.999 with power"}]}})
+    chain_state("Cleaned, not yet trained", {"detect": ok, "confirm": ok, "clean": ok, "check": ok, "explore": ok})
+    chain_state("Trained, not yet registered", {"detect": ok, "confirm": ok, "clean": ok, "check": ok, "explore": ok,
+                                                "train": {"status": "ok", "site_id": "plant_b"}})
 
 
 render()

@@ -13,170 +13,21 @@ import streamlit as st
 from app.components import activity, fmt, ui
 from app.components import pipeline as P
 from app.components import sitekey as K
-from app.components.prediction_card import prediction_card, short_reasons
+from app.components.prediction_card import prediction_card
 from app.theme import token
 from src.config import CFG
 
 
-def _site_inputs(prefix: str, spec: dict) -> tuple[float, float, float, float, float]:
-    c = st.columns(5)
-    lat = c[0].number_input("Latitude (°)", -90.0, 90.0, float(spec["latitude"]), 0.25, key=f"{prefix}_lat")
-    lon = c[1].number_input("Longitude (°)", -180.0, 180.0, float(spec["longitude"]), 0.25, key=f"{prefix}_lon")
-    tilt = c[2].number_input("Tilt (°)", 0.0, 90.0, float(spec["tilt"]), 1.0, key=f"{prefix}_tilt")
-    az = c[3].number_input("Azimuth (°, 180 = south)", 0.0, 360.0, float(spec["azimuth"]), 5.0, key=f"{prefix}_az")
-    cap = c[4].number_input("Rated capacity (W)", 1.0, 1e7, float(spec["rated_capacity_w"]), 5.0, key=f"{prefix}_cap",
-                            help="Used by the physics model when no trained model is registered at this location.")
-    return lat, lon, tilt, az, cap
-
-
-def _where(lat, lon, tilt, az, cap, physics_only) -> dict:
-    """The location and geometry a forecast was made for, kept with its prediction log row."""
-    return {"latitude": lat, "longitude": lon, "tilt": tilt, "azimuth": az, "rated_capacity_w": cap,
-            "physics_requested": bool(physics_only)}
-
-
-def _site_today() -> date:
-    return (pd.Timestamp.now(tz="UTC") + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)).date()
-
-
-def dayahead_note(sid: str) -> None:
-    """On a day-ahead result only: its accuracy is unvalidated, and the best proxy is THIS site's reanalysis-driven
-    MAE, a lower bound. A site without that measurement gets no figure (never another site's)."""
-    from src.predict import timed_conditional_model
-    try:
-        t2 = P.model_metadata(timed_conditional_model(), sid).get("tier2", {})
-    except Exception:  # noqa: BLE001  (this site has no time-aware model)
-        t2 = {}
-    mae = t2.get("reliability_by_input_regime", {}).get("global", {}).get("mae")
-    if fmt.ok(mae):
-        ui.note(f"Day-ahead unvalidated: the reanalysis-driven MAE of {fmt.mae(mae)} is a lower bound on its error.")
-
-
-def _issue_hour() -> str:
-    """The forecast run a weather request sees: the source issues hourly, so a cached result is keyed on the hour."""
-    return pd.Timestamp.now(tz="UTC").floor("h").isoformat()
-
-
-@st.cache_data(show_spinner="Fetching forecast weather and predicting", max_entries=64)
-def _dayahead(ts_iso: str, lat: float, lon: float, tilt: float, az: float, cap: float, force: bool, k: K.SiteKey,
-              issue_hour: str):
-    from src.predict import predict_dayahead
-    return predict_dayahead(pd.Timestamp(ts_iso), lat, lon, tilt, az, rated_capacity_w=cap, force_physics=force)
-
-
-@st.cache_data(show_spinner="Fetching the day's forecast and predicting every hour", max_entries=32)
-def _profile(date_iso: str, lat: float, lon: float, tilt: float, az: float, cap: float, force: bool, k: K.SiteKey,
-             issue_hour: str):
-    from src.predict import format_energy, predict_day_profile
-    prof = predict_day_profile(pd.Timestamp(date_iso), lat, lon, tilt, az, rated_capacity_w=cap, force_physics=force)
-    return prof, dict(prof.attrs), format_energy(prof)
-
-
-def dayahead(spec: dict, physics_only: bool) -> None:
-    today = _site_today()
-    with st.form("dayahead"):
-        c1, c2 = st.columns(2)
-        d = c1.date_input("Date (site local)", today + timedelta(days=1), min_value=today,
-                          max_value=today + timedelta(days=CFG.FORECAST_MAX_DAYS - 1), key="da_date")
-        tt = c2.time_input("Time (site local, UTC+5:30)", time(12, 0), step=3600, key="da_time")
-        lat, lon, tilt, az, cap = _site_inputs("da", spec)
-        go = st.form_submit_button("Get the day-ahead prediction", type="primary")
-    slot = K.skey("da_result")
-    if go:
-        st.session_state[slot] = _dayahead(datetime.combine(d, tt).isoformat(), lat, lon, tilt, az, cap,
-                                           physics_only, K.key(), _issue_hour())
-        activity.record_prediction(st.session_state[slot], site_id=P.selected_site(),
-                                   extra_inputs=_where(lat, lon, tilt, az, cap, physics_only))
-    res = st.session_state.get(slot)
-    if res is not None:
-        if fmt.ok(res.inputs.gt):
-            ui.tiles([ui.metric_tile("Irradiance (plane of array)", fmt.irradiance(res.inputs.gt), "forecast"),
-                      ui.metric_tile("Module temperature", fmt.temp(res.inputs.temp_mid_avg), "estimated"),
-                      ui.metric_tile("Air temperature", fmt.temp(res.inputs.tamb)),
-                      ui.metric_tile("Wind", fmt.wind(res.inputs.ws))])
-        prediction_card(res, title=f"Day-ahead for {res.inputs.timestamp:%Y-%m-%d %H:%M} site time")
-        dayahead_note(P.selected_site())
-
-
-def day_profile(spec: dict, physics_only: bool) -> None:
-    today = _site_today()
-    with st.form("profile"):
-        d = st.date_input("Date (site local)", today + timedelta(days=1), min_value=today,
-                          max_value=today + timedelta(days=CFG.FORECAST_MAX_DAYS - 1), key="pr_date")
-        with st.expander("Location and capacity (defaults to the selected site)"):
-            lat, lon, tilt, az, cap = _site_inputs("pr", spec)
-        go = st.form_submit_button("Predict the day", type="primary")
-    slot = K.skey("pr_result")
-    if go:
-        st.session_state[slot] = _profile(pd.Timestamp(d).isoformat(), lat, lon, tilt, az, cap, physics_only,
-                                          K.key(), _issue_hour())
-        prof_, attrs_, _ = st.session_state[slot]
-        activity.record_profile(prof_, attrs_, site_id=P.selected_site(),
-                                extra_inputs=_where(lat, lon, tilt, az, cap, physics_only))
-    if slot not in st.session_state:
-        return
-    prof, attrs, energy_text = st.session_state[slot]
-    if attrs.get("error"):
-        ui.error_state("No profile", attrs["error"], "try again later, or another date within the forecast range.",
-                       glyph="offline")
-        return
-    # the energy figure ALWAYS travels with its exclusion statement (src.predict.format_energy)
-    st.markdown(energy_text)
-    dayahead_note(P.selected_site())
-    plot = prof.assign(time=pd.to_datetime(prof[CFG.TIME_COL]))
-    base = alt.Chart(plot).encode(x=alt.X("time:T", title="Site time (hour midpoint)"))
-    st.altair_chart(alt.layer(
-        base.mark_area(opacity=0.18, color=token("accent")).encode(y=alt.Y("interval_low:Q", title="Pmax (W)"),
-                                                                   y2="interval_high:Q"),
-        base.mark_line(point=True, strokeWidth=2, color=token("accent")).encode(
-            y="predicted_pmax:Q", tooltip=[alt.Tooltip("time:T", format="%H:%M"),
-                                           alt.Tooltip("predicted_pmax:Q", format=".1f", title="Pmax (W)")]),
-    ).properties(height=300))
-    ui.data_table(pd.DataFrame({
-        "time": pd.to_datetime(prof[CFG.TIME_COL]).dt.strftime("%H:%M"),
-        "irradiance POA (W/m²)": prof["irradiance"], "air (°C)": prof["ambient_temp"], "wind (m/s)": prof["wind_speed"],
-        "Pmax (W)": prof["predicted_pmax"], "expected error (W)": prof["expected_mae"],
-        "out-of-domain": [short_reasons(v) for v in prof["ood_reasons"]],
-        "counted in energy": prof["counted_in_energy"].map({True: "yes", False: "no"})}),
-        formats={"irradiance POA (W/m²)": "irradiance", "air (°C)": "temp", "wind (m/s)": "wind", "Pmax (W)": "power",
-                 "expected error (W)": "mae"})
-
-
-def physics(spec: dict) -> None:
-    from src.physics_model import predict_physics
-    with st.form("physics"):
-        kind = st.segmented_control("Irradiance input", ["poa", "ghi"], default="poa", required=True, key="px_kind",
-                                    format_func={"poa": "Plane of array (Gt)", "ghi": "Horizontal (GHI)"}.get)
-        c1, c2, c3 = st.columns(3)
-        g = c1.slider("Irradiance (W/m²)", 0.0, 1600.0, 700.0, 10.0, key="px_g")
-        ta = c2.slider("Air temperature (°C)", -15.0, 65.0, 30.0, 0.5, key="px_ta")
-        ws = c3.slider("Wind speed (m/s)", 0.0, 45.0, 2.0, 0.1, key="px_ws")
-        t1, t2, t3 = st.columns(3)
-        d = t1.date_input("Date", datetime(2010, 6, 15).date(), key="px_date", help="Needed to transpose GHI")
-        tt = t2.time_input("Time (site local)", time(12, 0), step=600, key="px_time")
-        gamma = t3.number_input("Temperature coefficient (1/°C)", -0.01, 0.0, CFG.PHYSICS_TEMP_COEFF, 0.0005,
-                                format="%.4f", key="px_gamma")
-        lat, lon, tilt, az, cap = _site_inputs("px", spec)
-        go = st.form_submit_button("Predict with physics", type="primary")
-    slot = K.skey("px_result")
-    if go:
-        st.session_state[slot] = predict_physics(g, ta, ws, datetime.combine(d, tt), lat, lon, tilt, az, cap,
-                                                 gamma, irradiance_is_poa=(kind == "poa"))
-        activity.record_prediction(st.session_state[slot], site_id=P.selected_site(),
-                                   extra_inputs=_where(lat, lon, tilt, az, cap, True) | {"irradiance_input": kind})
-    if slot in st.session_state:
-        prediction_card(st.session_state[slot])
-
-
-def what_if(sid: str, is_default: bool) -> None:
+def what_if(sid: str) -> None:
+    """The performance model under conditions the user sets: one site's model, its domain states, nothing borrowed."""
     from src.predict import predict_conditional
-    meta = P.model_metadata("conditional_env", None if is_default else sid)
+    meta = P.model_metadata("conditional_env", sid)
     rng, used = meta["feature_ranges"], set(meta["features"])
 
     def rhelp(col, unit):
         r = rng.get(col)
         return None if not r else (f"Training range at this site {r['min']:.1f} to {r['max']:.1f} {unit}. The slider "
-                                   "goes beyond it so out-of-domain behaviour can be tested.")
+                                   "goes beyond it so out-of-domain behaviour can be tested: try 50, 1300 or 1550 W/m².")
 
     with st.form("conditional"):
         c1, c2 = st.columns(2)
@@ -187,16 +38,15 @@ def what_if(sid: str, is_default: bool) -> None:
             if "ambient_temp" in used else None
         ws = c2.slider("Wind speed (m/s)", 0.0, 45.0, 2.0, 0.1, help=rhelp("wind_speed", "m/s")) \
             if "wind_speed" in used else None
-        use_ts = st.checkbox("Add a timestamp (selects the time-aware model)")
+        use_ts = st.checkbox("Add a timestamp (selects the time-aware performance model)")
         t1, t2 = st.columns(2)
         d = t1.date_input("Date", datetime(2010, 6, 15).date(), key="cond_date")
         tt = t2.time_input("Time (site local)", time(12, 0), step=600, key="cond_time")
-        go = st.form_submit_button("Predict", type="primary")
-    st.caption("Try 50, 1300 or 1550 W/m².")
+        go = st.form_submit_button("Run the performance model", type="primary")
     slot = K.skey("cond_result", sid)
     if go:
         st.session_state[slot] = predict_conditional(gt, tm, ta, ws, datetime.combine(d, tt) if use_ts else None,
-                                                     site_id=None if is_default else sid)
+                                                     site_id=None if sid == CFG.DEFAULT_SITE_ID else sid)
         activity.record_prediction(st.session_state[slot], site_id=sid)
     if slot in st.session_state:
         prediction_card(st.session_state[slot])

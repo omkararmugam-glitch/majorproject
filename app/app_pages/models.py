@@ -1,14 +1,16 @@
-"""MODELS, per site: comparison table, the three baselines, stratified metrics, interval coverage, and
-the models checked against measured data. Read from the artifacts the pipeline wrote; nothing is recomputed."""
+"""MODELS: the selected site's PV performance model. What would this module produce under these conditions?
+Metrics, baselines, the validity domain, and the condition inputs with the three domain states (in domain, soft out of
+domain, hard out of domain). Read from artifacts/sites/<site>/; nothing is recomputed. PV power forecasts (a site and a
+target time) are on Sites, never here."""
 import pandas as pd
 import streamlit as st
 
-from app.components import artifacts, fmt, tools, ui
+from app.components import artifacts, states, tools, ui
 from app.components import pipeline as P
-from src.config import CFG
-from src.predict import forecast_model, timed_conditional_model
+from src.predict import timed_conditional_model
 
-ART = CFG.MODELS_DIR.parent
+PERFORMANCE = (("performance model, no timestamp", "conditional_env"),
+               ("performance model, with timestamp", None))          # None: timed_conditional_model()
 
 
 def sections(md: str, level: int = 2) -> dict:
@@ -19,40 +21,28 @@ def sub(body: str, startswith: str) -> str:
     return next((v for k, v in sections(body, 3).items() if k.startswith(startswith)), "")
 
 
-def filter_table(md: str, prefix: str) -> str:
-    out, header = [], 0
-    for ln in md.splitlines():
-        if ln.startswith("|"):
-            header += 1
-            if header <= 2 or ln.split("|")[1].strip().startswith(prefix):
-                out.append(ln)
-        elif not out:
-            out.append(ln)
-    return "\n".join(out)
-
-
-def models_in_use(sid: str, is_default: bool) -> None:
+def metrics(sid: str) -> bool:
     rows = []
-    for label, name in [("PV performance model, no timestamp", "conditional_env"),
-                        ("PV performance model, with timestamp", timed_conditional_model()),
-                        *((f"Forecast {h} min", forecast_model(h)) for h in CFG.FORECAST_HORIZONS)]:
+    for label, name in PERFORMANCE:
+        name = name or timed_conditional_model()
         try:
-            m = P.model_metadata(name, None if is_default else sid)
-        except Exception:
+            m = P.model_metadata(name, sid)
+        except Exception:  # noqa: BLE001  (this site has no such model)
             continue
-        conf = m.get("conformal", {})
-        rows.append({"task": label, "artifact": name, "algorithm": m["model_name"], "version": m.get("model_version"),
-                     "CV MAE (W)": m["cv_mae_mean"], "test MAE (W)": m["test_metrics"]["mae"],
-                     "test R²": m["test_metrics"]["r2"],
-                     "90 % interval coverage": (conf.get("test_coverage") or {}).get("coverage"),
-                     "interval width (W)": (conf.get("test_coverage") or {}).get("mean_width")})
+        cov = (m.get("conformal") or {}).get("test_coverage") or {}
+        rows.append({"model": label, "artifact": name, "algorithm": m["model_name"], "version": m.get("model_version"),
+                     "CV MAE (W)": m["cv_mae_mean"], "test MAE (W)": (m.get("test_metrics") or {}).get("mae"),
+                     "test R²": (m.get("test_metrics") or {}).get("r2"), "90 % interval coverage": cov.get("coverage"),
+                     "interval width (W)": cov.get("mean_width")})
     if not rows:
-        ui.empty_state("No trained models for this site", f"Site '{sid}' has no model artifacts.",
-                       "train one on Sites, or use the physics model there.")
-        return
+        ui.empty_state(f"No performance model for {sid}", f"{artifacts.rel(artifacts.site_dir(sid))}/ holds no "
+                       "trained performance model.", "on Data, upload this site's measured data and run the chain "
+                       "to 6. Train.")
+        st.page_link(states.DATA_PAGE, label="Go to Data")
+        return False
     ui.data_table(pd.DataFrame(rows), formats={"CV MAE (W)": "mae", "test MAE (W)": "mae", "test R²": "ratio",
-                                               "90 % interval coverage": "ratio",
-                                               "interval width (W)": "power"})
+                                               "90 % interval coverage": "ratio", "interval width (W)": "power"})
+    return True
 
 
 def reports(sid: str) -> None:
@@ -60,46 +50,41 @@ def reports(sid: str) -> None:
     cmp_md = artifacts.read_md(path)
     if not cmp_md:
         ui.empty_state(f"No model comparison for {sid}", f"{artifacts.rel(path)} has not been written.",
-                       "train this site's models on Data (step 6, Train).")
+                       "train this site's models on Data (6. Train).")
         return
     cmp_s = sections(cmp_md)
-    tasks = [k for k in cmp_s if k.startswith("Task A") or k.startswith("Task B — forecast")]
+    tasks = [k for k in cmp_s if k.startswith("Task A")]
     view = st.segmented_control("Report", ["Comparison", "Baselines", "Stratified", "Interval coverage"],
                                 default="Comparison", required=True, key="models_view", label_visibility="collapsed")
     if view == "Comparison":
-        head = next((k for k in cmp_s if k.startswith("Task B summary")), None)
-        if head:
-            st.markdown(f"**{head}**")
-            ui.markdown_with_tables(cmp_s[head])
-        sel = st.selectbox("Full comparison table", tasks, key="pm_task")
+        sel = st.selectbox("Feature set", tasks, key="pm_task")
         ui.markdown_with_tables(sections(cmp_s[sel], 3)["_preamble"])
-        skill = sub(cmp_s[sel], "Skill against")
-        if skill:
-            st.markdown("**Skill against the best simple baseline**")
-            ui.markdown_with_tables(skill)
     elif view == "Baselines":
         base = next((v for k, v in cmp_s.items() if k.startswith("Baselines at a glance")), "")
         phys = next((v for k, v in cmp_s.items() if k.startswith("Physics baseline")), "")
         if base:
-            ui.markdown_with_tables(base)
+            ui.markdown_with_tables(P.filter_rows(base, lambda c: len(c) > 2 and c[2] == "conditional"))
         if phys:
             st.markdown("**Physics baseline: PVWatts, zero training data**")
             ui.markdown_with_tables(sections(phys, 3)["_preamble"])
+        if not (base or phys):
+            ui.empty_state(f"No baseline for {sid}", "The physics baseline needs a physics validation run on this "
+                           "site's own test rows, and none was written.", "compare against the zoo's simple models "
+                           "under Comparison.")
     elif view == "Stratified":
         c1, c2 = st.columns([3, 2])
-        sel = c1.selectbox("Task", tasks, key="pm_strat_task")
-        group = c2.segmented_control("Stratum", ["gt:", "month:", "tod:", "ramp:", "temp:"], default="gt:", required=True,
-                                     key="pm_strat_group",
+        sel = c1.selectbox("Feature set", tasks, key="pm_strat_task")
+        group = c2.segmented_control("Stratum", ["gt:", "month:", "tod:", "ramp:", "temp:"], default="gt:",
+                                     required=True, key="pm_strat_group",
                                      format_func={"gt:": "Irradiance", "month:": "Month", "tod:": "Time of day",
                                                   "ramp:": "Ramping", "temp:": "Module temp"}.get)
         body = sub(cmp_s[sel], "Stratified test MAE")
         if body:
-            intro, _, table = body.partition("\n|")
-            ui.markdown_with_tables(filter_table("|" + table, group))
-            ui.note(intro.strip().replace("`", ""))                   # defines the strata (ramp threshold, 'unknown')
+            _, _, table = body.partition("\n|")
+            ui.markdown_with_tables(P.filter_rows("|" + table, lambda c: c[0].startswith(group)))
         else:
-            ui.empty_state("No stratified table", "This task has no stratified table in the report.",
-                           "choose another task.")
+            ui.empty_state("No stratified table", f"{sel} has no stratified table in the report.",
+                           "choose another feature set.")
     else:
         for k in tasks:
             iv = next(((h, v) for h, v in sections(cmp_s[k], 3).items() if h.startswith("Prediction interval")), None)
@@ -108,39 +93,53 @@ def reports(sid: str) -> None:
                 ui.markdown_with_tables(iv[1])
 
 
-def check(sid: str, is_default: bool) -> None:
-    which = st.segmented_control("Check", ["PV performance model (what-if)", "PV power forecast (replay)"], default="PV performance model (what-if)", required=True,
-                                 key="models_check", label_visibility="collapsed")
-    if which == "PV performance model (what-if)":
-        from src.registry import has_model
-        if is_default or has_model("conditional_env", sid):
-            tools.what_if(sid, is_default)
-        else:                              # a site with no trained model has no what-if; it still has targets
-            ui.empty_state("No trained model for this site", f"Site '{sid}' has no history of its own, so it has no "
-                           "what-if model (the hit_2010 model never runs on another site).",
-                           "ask for a target below: it uses the PVWatts chain.")
-        with st.expander("Or ask for a target: next hour, today, tomorrow, a date"):
-            from app.components.live_sites import target_control
-            target_control(sid, key="models_target")
+def validity(sid: str) -> None:
+    try:
+        meta = P.model_metadata("conditional_env", sid)
+    except Exception:  # noqa: BLE001
         return
-    if not is_default:
-        ui.empty_state("No short-horizon forecasters for this site", "They are trained for the 2010 site and need its "
-                       "measured history.", "train them with `scripts/train_site.py --horizons 10 30 60`.")
+    units = {"irradiance": "W/m²", "module_temp": "°C", "ambient_temp": "°C", "wind_speed": "m/s"}
+    dom = meta.get("validity_domain") or {}
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("**Validity domain** (inputs the model has seen)")
+        ui.data_table(pd.DataFrame([{"input": k, "unit": units.get(k, ""), "min": v["min"], "max": v["max"]}
+                                    for k, v in dom.items()]),
+                      formats={"min": lambda v: f"{v:,.1f}", "max": lambda v: f"{v:,.1f}"})
+    with c2:
+        st.markdown("**Expected error by irradiance regime** (validation MAE)")
+        reg = meta.get("validation_mae_by_regime") or {}
+        ui.data_table(pd.DataFrame([{"regime (W/m²)": k, "MAE (W)": v} for k, v in reg.items()]),
+                      formats={"MAE (W)": "mae"})
+
+
+LOG_ROWS = 200
+
+
+def performance_log(sid: str) -> None:
+    from app.components.prediction_log import log_rows, rows_for
+    df = rows_for(sid, performance=True, limit=LOG_ROWS)
+    if df.empty:
+        ui.empty_state(f"No performance-model runs logged for {sid}", "Every run of the conditions above is kept "
+                       "here, rejections included.", "set the conditions above and press Run the performance model.")
         return
-    ds = P.require_dataset(need_clean=True, need_same_site=True, what="Replaying the forecasters on measured data")
-    if ds is not None:
-        tools.short_horizon(ds)
+    ui.data_table(log_rows(df), wide=["inputs", "domain"], max_height=420)
 
 
 def render() -> None:
     sid = P.selected_site()
-    is_default = sid == CFG.DEFAULT_SITE_ID
-    st.subheader("Models in use", anchor=False)
-    models_in_use(sid, is_default)
-    st.subheader("Reports", anchor=False)
+    st.subheader("Performance model: metrics", anchor=False)
+    if not metrics(sid):
+        ui.provenance_footer(site=sid, model=artifacts.model_version(sid))
+        return
+    st.subheader("Performance model: reports", anchor=False)
     reports(sid)
-    st.subheader("Check the models", anchor=False)
-    check(sid, is_default)
+    st.subheader("Performance model: validity domain", anchor=False)
+    validity(sid)
+    st.subheader("Performance model: conditions", anchor=False)
+    tools.what_if(sid)
+    st.subheader("Performance model: log", anchor=False)
+    performance_log(sid)
     ui.provenance_footer(site=sid, model=artifacts.model_version(sid),
                          computed=artifacts.written(artifacts.site_file("model_comparison.md", sid)))
 
