@@ -25,7 +25,7 @@ VERDICT_WORD = {"SUPPORTED": "supported", "UNSUPPORTED": "not supported", "CONTR
                 "EXEMPT": "nothing to verify",
                 # interval verifier (prediction v2): weaker than "supported", never an error
                 "NOT_REFUTED": "not refuted", "REFUTED": "refuted", "A7_NO_VALID_INTERVAL": "no valid interval"}
-NOT_REFUTED_LINE = ("consistent with the model's prediction interval at 90 %; the model cannot distinguish claims "
+NOT_REFUTED_LINE = ("consistent with the model's 90 % interval; the model cannot distinguish claims "
                     "closer than its own uncertainty")
 ABSTENTION_TITLE = {
     "A1_OUT_OF_DISTRIBUTION": "Outside the model's validated domain",
@@ -39,11 +39,11 @@ ABSTENTION_TITLE = {
 }
 COMPONENT_LABEL = {
     "verification_pass_rate": "Claims verified", "citation_correctness": "Citations that support their claim",
-    "retrieval_relevance": "Retrieval relevance", "prediction_reliability": "Prediction reliability",
+    "retrieval_relevance": "Retrieval relevance", "prediction_reliability": "Model output reliability",
     "supporting_breadth": "Independent supporting documents", "source_quality": "Source tier",
     "tool_success": "Tools ran without error",
 }
-CAPABILITY = {"PREDICTION": "predict", "RAG": "retrieve", "DATA_QUERY": "query the dataset"}
+CAPABILITY = {"PREDICTION": "run the performance model or a forecast", "RAG": "retrieve", "DATA_QUERY": "query the dataset"}
 
 
 def plain(text) -> str:
@@ -80,7 +80,7 @@ def evidence_block(ev: dict) -> None:
     elif ev["type"] == "model":
         call = raw.get("call") or {}
         st.markdown("**Model call**")
-        st.code(f"{call.get('tool', 'prediction')}({', '.join(f'{k}={v!r}' for k, v in call.get('args', {}).items())})",
+        st.code(f"{call.get('tool', 'model')}({', '.join(f'{k}={v!r}' for k, v in call.get('args', {}).items())})",
                 language="python", wrap_lines=True)
         if state_of(raw) in ("hard", "unavailable"):
             st.markdown("No number was returned.")
@@ -103,7 +103,7 @@ def attribution(raw: dict) -> None:
     a = raw.get("attribution")
     if not a:
         return
-    st.markdown(f"**Shapley attribution**, relative to an average prediction of {fmt.power(a['base_value'])}")
+    st.markdown(f"**Shapley attribution**, relative to the model's average output of {fmt.power(a['base_value'])}")
     ui.data_table(pd.DataFrame([{"input group": k, "contribution (W)": v} for k, v in a["attributions"].items()]),
                   formats={"contribution (W)": lambda v: f"{v:+.1f}"})
 
@@ -284,6 +284,14 @@ def _graph(trace: list) -> str:
     return "\n".join([*dot, "}"])
 
 
+def task_served(routing: dict) -> str:
+    """Which task served this answer (PV performance model or PV power forecast), from the router's tool."""
+    tool = ((routing or {}).get("tool_call") or {}).get("tool") or ""
+    if not tool:
+        return "neither: no model ran"
+    return "PV performance model" if ("conditional" in tool or "historical" in tool) else "PV power forecast"
+
+
 @st.dialog("Agent trace", width="large")
 def trace_drawer(turn: dict, api_attempts: int) -> None:
     """Routing rationale, nodes executed, claims and verdicts, retries, per-node timing. Escape closes it."""
@@ -291,6 +299,7 @@ def trace_drawer(turn: dict, api_attempts: int) -> None:
     trace, routing, answer = out["trace"], out["routing"], out["answer"]
     st.markdown(f"**{esc(turn['question'])}**")
     ui.tiles([ui.metric_tile("Route", routing.get("route") or "none"),
+              ui.metric_tile("Task", task_served(routing)),
               ui.metric_tile("Outcome", "partial" if answer.get("partial") else answer["status"]),
               ui.metric_tile("Retries", fmt.count(out["retries"])),
               ui.metric_tile("Total", fmt.seconds(out["total_s"])),

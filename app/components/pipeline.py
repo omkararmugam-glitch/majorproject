@@ -1,7 +1,7 @@
 """Thin presentation-layer glue between the dashboard and the frozen Part A pipeline.
 
 Everything here CALLS ``src`` functions; nothing re-implements cleaning, features,
-prediction or evaluation. The only logic that lives here is dashboard-specific:
+performance models, forecasts or evaluation. The only logic that lives here is dashboard-specific:
 three-tier upload gating (schema / site / full) and per-session caching.
 """
 from __future__ import annotations

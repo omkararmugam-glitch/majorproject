@@ -1,4 +1,4 @@
-"""``prediction_card(result)``: every prediction, rendered one way, in one of three visually distinct states.
+"""``prediction_card(result)``: every performance-model value or forecast, rendered one way, in one of three visually distinct states.
 
 * in domain   — a value, its interval and its validated error;
 * soft OOD    — the value, marked: the error is borrowed (``expected_mae_extrapolated``), reasons listed;
@@ -20,7 +20,7 @@ from src.contracts import HARD_OOD_REASONS, OODReason
 
 OOD_PLAIN = {
     OODReason.GT_BELOW_DOMAIN: "Irradiance is below 100 W/m², the model's validity floor. The training data "
-                               "contains no samples there, so no prediction is made.",
+                               "contains no samples there, so no value is given.",
     OODReason.PHYSICALLY_INCONSISTENT: "The inputs cannot occur physically (a value outside its plausible "
                                        "bounds, such as Gt above 1500 W/m², or a sunlit module colder than the air).",
     OODReason.GT_ABOVE_RANGE: "Irradiance is above the highest value seen in training (about 1100 W/m²). "
@@ -43,10 +43,10 @@ FALLBACK_PLAIN = {
     "insufficient_history": "The 50 minutes of clean history the forecaster needs were not available (a gap, a "
                             "flagged row, or the start of the day). Plain persistence, the last measured Pmax, is "
                             "shown instead of the trained model.",
-    "weather_unavailable": "Forecast weather could not be retrieved, so no prediction was made.",
+    "weather_unavailable": "Forecast weather could not be retrieved, so no forecast was made.",
     "no_model_for_site": "No trained model is registered for this location, and the physics model needs the "
-                         "plant's rated capacity, which was not given. No prediction was made.",
-    "input_data_rejected": "A8_INPUT_DATA_REJECTED: the weather this prediction would rest on did not survive the "
+                         "plant's rated capacity, which was not given. No value was given.",
+    "input_data_rejected": "A8_INPUT_DATA_REJECTED: the weather this forecast would rest on did not survive the "
                            "cleaning layer (a missing or physically impossible hour). Nothing was predicted; a refetch "
                            "may resolve it. This is not an out-of-domain input (A1).",
 }
@@ -107,7 +107,7 @@ def near_domain_edge(gt, reasons) -> str:
     dom = limit("irradiance_domain")
     lo, hi, gt = dom.get("min_w_m2"), dom.get("max_trained_w_m2"), float(gt)
     if fmt.ok(lo) and gt < lo * (1 + NEAR_EDGE):
-        return f"Irradiance {fmt.irradiance(gt)} is near the {fmt.irradiance(lo)} floor: below it, no prediction."
+        return f"Irradiance {fmt.irradiance(gt)} is near the {fmt.irradiance(lo)} floor: below it, no value."
     if fmt.ok(hi) and gt > hi * (1 - NEAR_EDGE):
         return f"Irradiance {fmt.irradiance(gt)} is near the {fmt.irradiance(hi)} training maximum: above it, the " \
                "error is extrapolated."
@@ -129,7 +129,7 @@ def _chips(f: dict) -> list[str]:
 
 
 def cleaning_record(rec: Optional[dict]) -> None:
-    """The cleaning record of the inputs, rendered as DATA evidence. A prediction resting on imputed or partly
+    """The cleaning record of the inputs, rendered as DATA evidence. A value resting on imputed or partly
     quarantined inputs is marked: it is not the same object as one resting on complete measured data."""
     if not rec:
         return
@@ -159,7 +159,7 @@ def prediction_card(result: Any, *, title: Optional[str] = None, actual: Optiona
     state = state_of(result)
     reasons = [OOD_PLAIN.get(x, str(x)) for x in f["ood_reasons"] if x != OODReason.NONE]
     tone = {"hard": "refused", "unavailable": "notice", "fallback": "caution", "soft": "caution", "in_domain": "ok"}[state]
-    task = "Performance model" if f.get("mode") in (None, "conditional") else "Forecast"
+    task = "Performance model" if f.get("mode") in (None, "conditional", "historical") else "Forecast"
     head = {"hard": f"{task}: rejected, no value",
             "unavailable": f"{task}: no value available",
             "fallback": f"{task}: fallback, the trained model was not applied",

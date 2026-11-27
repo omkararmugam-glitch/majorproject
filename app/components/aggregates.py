@@ -5,7 +5,7 @@
   (a forecast and a measured value both present). The daily-energy caveat rides on every aggregate at day level and
   above: the record holds only Gt >= 100 W/m2 within about 06-18 h, so a "daily" total is not a true daily total.
 * Intervals do not add. Each granularity gets its own split-conformal interval, calibrated directly on that
-  granularity's aggregate residuals |predicted - actual|, leave-one-period-out: period i is calibrated on the others.
+  granularity's aggregate residuals |forecast - actual|, leave-one-period-out: period i is calibrated on the others.
 * A7: a split-conformal quantile at miscoverage alpha needs n >= (1 - alpha)/alpha calibration periods
   (index ceil((n+1)(1-alpha)) <= n). With fewer, no interval is issued and the reason is A7_NO_VALID_INTERVAL.
 """

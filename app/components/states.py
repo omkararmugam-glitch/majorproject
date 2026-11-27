@@ -15,7 +15,7 @@ DATA_PAGE, SITES_PAGE, ASK_PAGE = "app_pages/data.py", "app_pages/sites.py", "ap
 
 def no_site() -> None:
     ui.empty_state("No site is registered", "There is no site with trained models in artifacts/sites/, so nothing "
-                   "can be predicted for a measured plant.", "on Data, upload a plant's measured data and run the chain "
+                   "has a performance model or a forecast.", "on Data, upload a plant's measured data and run the chain "
                    "to Register.", glyph="site")
     st.page_link(DATA_PAGE, label="Go to Data")
 
@@ -35,7 +35,7 @@ def schema_rejected(name: str, failures: list[dict], clean_error: Optional[str] 
     with ui.card("refused"):
         ui.card_head(f"{name} was rejected at schema validation", "refused",
                      chips=[f"{len(failures)} problem{'s' if len(failures) != 1 else ''}"] if failures else [])
-        st.markdown("Cleaning, EDA and prediction stay off for this file.")
+        st.markdown("Cleaning, EDA and training stay off for this file.")
         if failures:
             ui.data_table(pd.DataFrame(failures), wide=["problem"])
         if clean_error:

@@ -219,8 +219,9 @@ def test_held_out_question_is_refused_until_scored():
         assert A.held_out_while_grading(q["question"]) is (q["split"] == "test"), q["id"]
 
 
-@pytest.mark.parametrize("label", ["Look up a fact", "Predict:", "Predict and explain", "Query the data", "Not covered",
-                                   "False premise", "Outside the domain"])
+@pytest.mark.parametrize("label", ["Look up a fact", "Run the performance model:", "Performance model, explained",
+                                   "Query the data", "Not covered", "False premise",
+                                   "Performance model outside its domain"])
 def test_every_example_is_served_from_the_cache(label):
     at = AppTest.from_file(MAIN, default_timeout=240).run()
     next(b for b in at.button if b.label.startswith(label)).click().run()
@@ -283,7 +284,7 @@ def test_rejected_and_different_site_datasets_get_their_designed_states():
     at = _upload(bad)
     for label in ("Detect the schema", "Confirm this mapping", "Clean"):
         _step(at, label)
-    assert "Cleaning rejected the dataset" in _html(at) and "schema validation" in _html(at)
+    assert "Cleaning rejected the dataset" in _html(at) and "Timestamp unparseable" in _html(at)
     assert not [b for b in at.button if b.label.endswith("Run the leakage check")]
     at = _upload(load_raw().assign(module="X300"))
     for label in ("Detect the schema", "Confirm this mapping", "Clean", "Run the leakage check"):
@@ -298,6 +299,54 @@ def test_detection_failure_names_the_unmapped_columns():
     _step(at, "Detect the schema")
     text = _html(at)
     assert "Detection failed" in text and "power" in text and "Leistung" in text
+
+
+def _through_clean(df):
+    at = _upload(df)
+    for label in ("Detect the schema", "Confirm this mapping", "Clean"):
+        _step(at, label)
+    return at
+
+
+def _short():
+    from src.ingest import load_raw
+    raw = load_raw()
+    return raw[raw["time"] < "2010-02-15"].reset_index(drop=True)
+
+
+def test_broken_upload_with_sentinels_is_cleaned_and_every_count_shown():
+    df = _short().astype({"Tamb": object})
+    df.loc[5:24, "Gt"] = -999
+    df.loc[30:39, "Tamb"] = "N/A"
+    at = _through_clean(df)
+    html = _html(at)
+    assert "Cleaning rejected" not in html and "Rows in" in html
+    assert "Sentinel standing in for null (numeric: -999, -9999 ...)" in html and ">20<" in html
+    assert "Mixed units in one column" in html and "none found" in html          # zero counts are listed too
+
+
+def test_broken_upload_with_duplicate_and_unsorted_timestamps_is_fixed_and_reported():
+    import pandas as pd
+    base = _short()
+    df = pd.concat([base, base.iloc[100:110]]).sample(frac=1.0, random_state=0)
+    at = _through_clean(df)
+    html = _html(at)
+    assert "Cleaning rejected" not in html
+    assert "10 agreed exactly, 0 disagreed" in html and "sorted by timestamp" in html
+
+
+def test_broken_upload_with_no_daylight_rows_is_refused_with_the_rule():
+    at = _upload(_short().assign(Gt=5.0, Pmax=0.0))
+    _step(at, "Detect the schema")
+    ds = at.session_state["datasets"]["hit_2010"]
+    if ds["steps"]["detect"]["status"] == "failed":                  # no plausible irradiance column at all
+        assert "Detection failed" in _html(at)
+        return
+    _step(at, "Confirm this mapping")
+    _step(at, "Clean")
+    html = _html(at)
+    assert "Cleaning rejected the dataset" in html and "No daylight rows" in html
+    assert not [b for b in at.button if b.label.endswith("Run the leakage check")]
 
 
 @pytest.mark.parametrize("column", ["Pmax (kW)", "Pmax"])
@@ -377,3 +426,13 @@ def test_numbers_have_one_format_per_quantity():
     from app.components import fmt
     assert (fmt.power(113.2049), fmt.mae(4.6700001), fmt.irradiance(800.4)) == ("113.2 W", "4.67 W", "800 W/m²")
     assert all(fmt.power(x) == fmt.MISSING for x in (None, float("nan"), float("inf"), "x"))
+
+
+def test_the_ask_trace_names_which_task_served_the_answer():
+    from app.components.answer import task_served
+    assert task_served({"tool_call": {"tool": "predict_conditional"}}) == "PV performance model"
+    assert task_served({"tool_call": {"tool": "predict_historical"}}) == "PV performance model"
+    assert task_served({"tool_call": {"tool": "predict_forecast"}}) == "PV power forecast"
+    assert task_served({"route": "RAG"}) == "neither: no model ran"
+    at, turn = _ask(_question("T3-03"))
+    assert task_served(turn["out"]["routing"]) == "PV performance model"

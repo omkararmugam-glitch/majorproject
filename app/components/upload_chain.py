@@ -36,8 +36,11 @@ SECONDS_PER_1000_ROWS = 479.0 / 18.581
 
 # --------------------------------------------------------------------------- state
 def new_bundle(raw: pd.DataFrame, name: str, bundled: bool = False) -> dict:
-    return P._store({"name": name, "key": P.data_key(raw), "raw": raw, "bundled": bundled, "steps": {},
-                     "assign": {}, "site_id": K.selected_site()})
+    """Sentinels and text in numeric columns are converted BEFORE detection: no statistic ever sees a -999."""
+    from src.cleaning.intake import intake_raw
+    fixed, first = intake_raw(raw)
+    return P._store({"name": name, "key": P.data_key(fixed), "raw": fixed, "raw_original_rows": len(raw),
+                     "intake_raw": first, "bundled": bundled, "steps": {}, "assign": {}, "site_id": K.selected_site()})
 
 
 def status(ds: dict, step: str) -> Optional[str]:
@@ -230,8 +233,21 @@ def confirm_output(ds: dict) -> None:
 # --------------------------------------------------------------------------- 3. clean
 def _clean(ds: dict) -> None:
     from src.clean import CleaningAbort
-    m: ColumnMapping = ds["steps"]["confirm"]["mapping"]
-    parsed, canon, failures = P.schema_check(ds["raw"], m)
+    from src.cleaning.intake import intake_mapped
+    m: ColumnMapping = ColumnMapping.from_dict(ds["steps"]["confirm"]["mapping"].to_dict())
+    raw, intake = intake_mapped(ds["raw"], m)
+    ds["intake"] = intake
+    if intake.refusal:
+        r = intake.refusal
+        _set(ds, "clean", False, rule=r["rule"], rows=f"{r['count']} ({r['detail']})", failures=[],
+             action="correct that in the file and upload it again.")
+        return
+    for c in intake.dropped_features:                    # constant column: out of the features, noted in the report
+        m.resolve(c, None)
+    m._refresh_auxiliary([str(c) for c in raw.columns])
+    m.confirm()
+    ds["raw_clean"], ds["key_clean"] = raw, P.data_key(raw)
+    parsed, canon, failures = P.schema_check(raw, m)
     if failures:
         _set(ds, "clean", False, rule="schema validation", rows="; ".join(f"{f['column']}: {f['problem']}"
                                                                           for f in failures),
@@ -239,7 +255,7 @@ def _clean(ds: dict) -> None:
                                        "in 2. Confirm if a column was matched wrongly.")
         return
     try:
-        clean, report = P.clean_cached(ds["key"], P._mapping_key(m), ds.get("capacity"), K.key(), canon, m)
+        clean, report = P.clean_cached(ds["key_clean"], P._mapping_key(m), ds.get("capacity"), K.key(), canon, m)
     except (CleaningAbort, ValueError) as exc:
         _set(ds, "clean", False, rule=type(exc).__name__, rows=str(exc), failures=[],
              action="correct the file or the capacity in 2. Confirm, then clean again.")
@@ -248,9 +264,17 @@ def _clean(ds: dict) -> None:
     _set(ds, "clean", True)
 
 
+def defect_table(ds: dict) -> None:
+    """Every defect looked for, with its count, zero included."""
+    rows = ds["intake_raw"].table() + (ds["intake"].table() if ds.get("intake") else [])
+    ui.data_table(pd.DataFrame(rows).rename(columns={"count": "rows"}), formats={"rows": "count"},
+                  wide=["detail"])
+
+
 def clean_output(ds: dict) -> None:
     from app.components.report_tables import render_cleaning_report
     s = ds["steps"]["clean"]
+    defect_table(ds)
     if s["status"] == "failed":
         if s.get("failures"):
             ui.data_table(pd.DataFrame(s["failures"]), wide=["problem"])
@@ -263,7 +287,7 @@ def _check(ds: dict) -> None:
     from src.leakage import RULE_TEXT, detect_leakage
     from src.schema import POWER
     m: ColumnMapping = ds["mapping_confirmed"]
-    flagged = P.live_leakage(ds["key"], P._mapping_key(m), ds["raw"], m)
+    flagged = P.live_leakage(ds["key_clean"], P._mapping_key(m), ds["raw_clean"], m)
     fired = [{"test": ", ".join(v["rule_names"]), "column": col, "reason": "kept as an ordinary input although "
               "the test flags it: " + (v.get("reason") or "")} for col, v in flagged.items()
              if col in m.leakage_overrides]
@@ -297,7 +321,7 @@ def check_output(ds: dict) -> None:
 
 # --------------------------------------------------------------------------- 5. explore
 def explore_output(ds: dict) -> None:
-    figs = P.eda_figures(ds["key"], "unflagged", ds["clean"], ds["report"])
+    figs = P.eda_figures(ds["key_clean"], "unflagged", ds["clean"], ds["report"])
 
     def show(fid, title):
         val = figs.get(fid)
@@ -367,7 +391,7 @@ def _train(ds: dict, sid: str, meta: dict, horizons: tuple[int, ...]) -> None:
         src_log = logging.getLogger("src")
         src_log.addHandler(handler)
         try:
-            summary = train_site_models(ds["raw"], sid, meta, horizons=horizons or None,
+            summary = train_site_models(ds["raw_clean"], sid, meta, horizons=horizons or None,
                                         mapping=ColumnMapping.from_dict(ds["mapping_confirmed"].to_dict()))
         except (InsufficientHistory, ValueError) as exc:
             box.update(label=f"Training refused after {time.monotonic() - start:.0f} s", state="error")

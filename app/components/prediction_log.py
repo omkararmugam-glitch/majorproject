@@ -10,7 +10,7 @@ import pandas as pd
 
 from app.components import activity, fmt
 
-PERFORMANCE_MODES = ("conditional",)
+PERFORMANCE_MODES = ("conditional", "historical")   # historical: the performance model on a past row
 
 
 def is_performance(mode) -> bool:

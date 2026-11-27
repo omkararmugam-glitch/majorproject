@@ -50,7 +50,7 @@ def history_sidebar() -> None:
             if rows:
                 with st.popover("Clear history", use_container_width=True):
                     st.markdown(f"Delete all {fmt.count(len(rows))}{'+' if len(rows) == 50 else ''} stored questions? "
-                                "Predictions and the corpus record are kept.")
+                                "Performance-model runs, forecasts and the corpus record are kept.")
                     st.button("Delete question history", type="primary", key="clear_history", on_click=clear_history)
 
 

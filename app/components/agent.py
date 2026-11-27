@@ -33,8 +33,8 @@ RUN_ID = "demo"
 NEAR_DUPLICATE = 0.95
 
 # DEV questions of the ablation subset and the hard out-of-domain example: rehearsed, so served from the cache
-EXAMPLE_IDS = {"T1-06": "Look up a fact", "T3-03": "Predict", "T4-10": "Predict and explain", "T5-10": "Query the data",
-               "T6-04": "Not covered", "T7-06": "False premise", "T3-10": "Outside the domain"}
+EXAMPLE_IDS = {"T1-06": "Look up a fact", "T3-03": "Run the performance model", "T4-10": "Performance model, explained", "T5-10": "Query the data",
+               "T6-04": "Not covered", "T7-06": "False premise", "T3-10": "Performance model outside its domain"}
 
 
 def scored() -> bool:

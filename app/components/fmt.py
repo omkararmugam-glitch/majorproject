@@ -1,7 +1,7 @@
 """One formatter per quantity, so the same quantity has the same decimals and unit everywhere.
 
 Every function returns a string and never 'None', 'nan' or 'inf': a missing value is ``MISSING``. Where a value
-must not be shown at all (a hard out-of-domain prediction), the caller does not call these.
+must not be shown at all (a hard out-of-domain performance-model value), the caller does not call these.
 """
 from __future__ import annotations
 

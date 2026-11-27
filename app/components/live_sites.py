@@ -163,23 +163,23 @@ def archive_view(site_id: str) -> None:
     if g == "hour":
         show = rows.tail(500)
         ui.data_table(pd.DataFrame({"target (site time)": show["local"].dt.strftime("%Y-%m-%d %H:%M"),
-                                    "predicted (W)": show["predicted_w"],
+                                    "forecast (W)": show["predicted_w"],
                                     "interval": [fmt.interval(lo, hi) for lo, hi in zip(show["interval_low"], show["interval_high"])],
-                                    "actual (W)": show["actual_w"], "residual pred − actual (W)": show["residual_w"],
+                                    "actual (W)": show["actual_w"], "residual forecast − actual (W)": show["residual_w"],
                                     "model": show["model_name"]}),
-                      formats={"predicted (W)": "power", "actual (W)": "power",
-                               "residual pred − actual (W)": lambda v: f"{v:+.1f}"}, max_height=420)
+                      formats={"forecast (W)": "power", "actual (W)": "power",
+                               "residual forecast − actual (W)": lambda v: f"{v:+.1f}"}, max_height=420)
     else:
         if a["a7"]:
             ui.notice(a["a7"]["reason"], "refused", "refused", f"A7_NO_VALID_INTERVAL for {AG.ADJ[g]} totals at {level}")
         ui.data_table(pd.DataFrame({
             g: rows["period"].dt.strftime("%Y-%m-%d" if g != "month" else "%Y-%m"), "paired hours": rows["hours"],
-            "predicted (Wh)": rows["predicted_wh"], "actual (Wh)": rows["actual_wh"],
-            "residual pred − actual (Wh)": rows["residual_wh"],
+            "forecast (Wh)": rows["predicted_wh"], "actual (Wh)": rows["actual_wh"],
+            "residual forecast − actual (Wh)": rows["residual_wh"],
             "interval (Wh)": [fmt.MISSING if pd.isna(lo) else f"{lo:,.0f} – {hi:,.0f}"
                               for lo, hi in zip(rows["interval_low_wh"], rows["interval_high_wh"])]}),
-            formats={"paired hours": "count", "predicted (Wh)": lambda v: f"{v:,.0f}", "actual (Wh)": lambda v: f"{v:,.0f}",
-                     "residual pred − actual (Wh)": lambda v: f"{v:+,.0f}"}, max_height=420)
+            formats={"paired hours": "count", "forecast (Wh)": lambda v: f"{v:,.0f}", "actual (Wh)": lambda v: f"{v:,.0f}",
+                     "residual forecast − actual (Wh)": lambda v: f"{v:+,.0f}"}, max_height=420)
         ui.note(AG.CAVEAT)
         if g == "week":
             residual_chart(rows)
@@ -195,7 +195,7 @@ def residual_chart(rows: pd.DataFrame) -> None:
     if d["low"].notna().any():
         layers.append(base.mark_area(opacity=0.15, color=token("accent")).encode(y="low:Q", y2="high:Q"))
     layers.append(base.mark_line(point=True, color=token("prov_model")).encode(
-        y=alt.Y("residual_wh:Q", title="Residual, predicted − actual (Wh)"),
+        y=alt.Y("residual_wh:Q", title="Residual, forecast − actual (Wh)"),
         tooltip=[alt.Tooltip("week:T"), alt.Tooltip("residual_wh:Q", format="+,.0f")]))
     st.altair_chart(alt.layer(*layers).properties(height=240))
 
@@ -288,7 +288,7 @@ def target_result(res: dict) -> None:
                                                                                                         "No value"))
         return
     if res.get("a8"):
-        ui.notice(res["a8"]["reason"] + ". Nothing was predicted; a refetch may resolve it.", "refused", "refused",
+        ui.notice(res["a8"]["reason"] + ". No forecast was made; a refetch may resolve it.", "refused", "refused",
                   "A8_INPUT_DATA_REJECTED")
         return
     unit = res.get("unit")

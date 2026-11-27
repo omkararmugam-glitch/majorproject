@@ -1,4 +1,4 @@
-"""The interactive prediction tools, as components the Workspace pages compose.
+"""The interactive performance-model and forecast tools, as components the pages compose.
 
 They call ``src`` and render; nothing is recomputed here. Colours come from theme tokens, numbers from ``fmt``.
 """
@@ -89,9 +89,9 @@ def short_horizon(ds: dict) -> None:
     prediction_card(res, actual=actual, actual_label=f"Measured Pmax at t+{h}")
     win = rows.loc[(rows[CFG.TIME_COL] >= origin - pd.Timedelta(minutes=90)) & (rows[CFG.TIME_COL] <= target)]
     hist = win.loc[win[CFG.TIME_COL] <= origin, [CFG.TIME_COL, CFG.TARGET]].assign(series="measured history")
-    pts = ([{CFG.TIME_COL: target, CFG.TARGET: res.predicted_pmax, "series": "prediction"}] if fmt.ok(res.predicted_pmax)
+    pts = ([{CFG.TIME_COL: target, CFG.TARGET: res.predicted_pmax, "series": "forecast"}] if fmt.ok(res.predicted_pmax)
            else []) + ([{CFG.TIME_COL: target, CFG.TARGET: actual, "series": "measured at t+h"}] if actual is not None else [])
-    scale = alt.Scale(domain=["measured history", "prediction", "measured at t+h"],
+    scale = alt.Scale(domain=["measured history", "forecast", "measured at t+h"],
                       range=[token("prov_data"), token("prov_model"), token("text")])
     layers = [alt.Chart(pd.DataFrame({"start": [origin - pd.Timedelta(minutes=50)], "end": [origin]}))
               .mark_rect(opacity=0.12, color=token("prov_data")).encode(x="start:T", x2="end:T"),

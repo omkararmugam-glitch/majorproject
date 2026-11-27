@@ -1,7 +1,7 @@
 """A forecast for a resolved target: the next hour, a day (tomorrow), a past day of the record.
 
 ``forecast_target(site_id, request, granularity)`` resolves the request with ``src.targets.resolve_target`` (the
-same resolver the agent's prediction tool uses) and returns one result dict. What it may contain follows the gates:
+same resolver the agent's forecast tool uses) and returns one result dict. What it may contain follows the gates:
 
 * tier 1 (hit_2010 inside 2010): read from the replay archive. An hour carries the model's own interval; a day, week
   or month carries the interval calibrated on that granularity's own residuals (leave-one-period-out), or A7.

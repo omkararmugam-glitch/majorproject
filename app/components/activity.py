@@ -1,4 +1,4 @@
-"""Activity history: questions asked, predictions made, documents ingested. SQLite at ``data/activity.db``.
+"""Activity history: questions asked, performance-model runs and forecasts made, documents ingested. SQLite at ``data/activity.db``.
 
 Written by the dashboard only, never by ``src/``. History is a convenience, never load-bearing:
 
@@ -13,8 +13,9 @@ What is stored, and what is not:
   statistics, as ``LLM_UNAVAILABLE`` once did. Evidence is stored by id (``chunk_id`` for passages), never passage
   text: passages live in the chunk store and are re-read from it on reopen. ``trace`` holds the rest of the turn
   (routing, node path, claims and verdicts, confidence, calls) with passage text removed.
-* ``predictions``: one row per prediction, hard out-of-domain rejections included, stored WITHOUT a number.
-  ``actual_pmax`` is filled later (CSV upload) for predicted-versus-actual comparison.
+* ``predictions`` (table name): one row per performance-model run or forecast, hard out-of-domain rejections
+  included, stored WITHOUT a number.
+  ``actual_pmax`` is filled later (CSV upload) for model-versus-actual comparison.
 * ``ingestions``: the corpus record, synced from ``sources.csv``, the files on disk and the chunk store; documents
   that did not make it into the index stay listed with the reason.
 
@@ -51,7 +52,7 @@ CHUNKS = CFG.KB_INDEX_META.parent / "kb_chunks.parquet"
 PAGES = CFG.KB_INDEX_META.parent / "kb_pages.parquet"
 HARD = {"gt_below_100", "physically_inconsistent"}
 OUTCOMES = ("answered", "partial", "abstained")
-ACTUAL_TOLERANCE = pd.Timedelta(minutes=5)   # a measured row this close to a prediction's target time matches it
+ACTUAL_TOLERANCE = pd.Timedelta(minutes=5)   # a measured row this close to a forecast's target time matches it
 
 COLUMNS = {
     "queries": {
@@ -305,7 +306,7 @@ def record_turn(turn: dict, *, site_id: str, model_version: str, corpus_version:
            "corpus_version": corpus_version, "trace_id": trace_id, "trace": json.dumps(stored, default=str)}
     with connection() as con:
         qid = _insert(con, "queries", row)
-    for e in a.get("evidence") or []:                 # the agent's own predictions are predictions too
+    for e in a.get("evidence") or []:                 # the agent's own model runs are logged too
         if e.get("type") == "model":
             record_prediction(e.get("raw") or {}, site_id=site_id, source_ref=e.get("source_ref"))
     return qid
@@ -384,7 +385,7 @@ def load_turn(query_id: int) -> Optional[dict]:
 
 @_quiet(0)
 def clear_queries() -> int:
-    """Clear the question history (and its error log). Predictions and the corpus record are kept."""
+    """Clear the question history (and its error log). Model runs and the corpus record are kept."""
     with connection() as con:
         n = con.execute("SELECT COUNT(*) FROM queries").fetchone()[0]
         con.execute("DELETE FROM queries")
@@ -392,7 +393,7 @@ def clear_queries() -> int:
     return int(n)
 
 
-# --------------------------------------------------------------------------- predictions
+# --------------------------------------------------------------------------- performance-model runs and forecasts
 def _enum(x):
     return getattr(x, "value", x)
 
@@ -400,7 +401,7 @@ def _enum(x):
 def prediction_row(result: Any, *, site_id: str, extra_inputs: Optional[dict] = None,
                    source_ref: Optional[str] = None, actual: Optional[float] = None,
                    actual_source: Optional[str] = None) -> dict:
-    """A ``PredictionResult``, or the raw dict of an agent's model evidence, as one ``predictions`` row.
+    """A ``PredictionResult`` (performance model or forecast), or an agent's model evidence, as one log row.
     A hard out-of-domain result is stored with NO number, whatever the result object carried."""
     if isinstance(result, dict):
         i = result.get("inputs") or {}
@@ -459,7 +460,7 @@ def record_prediction(result: Any, *, site_id: str, extra_inputs: Optional[dict]
 
 @_quiet(0)
 def record_profile(profile: pd.DataFrame, attrs: dict, *, site_id: str, extra_inputs: Optional[dict] = None) -> int:
-    """A day profile: one row per hour (each is a prediction, and each can be matched to a measured hour)."""
+    """A day-profile forecast: one row per hour (each can be matched to a measured hour)."""
     if profile is None or profile.empty:
         return 0
     rows = []
@@ -503,7 +504,7 @@ def is_hard(ood_json: Optional[str]) -> bool:
 
 
 def residual(row: dict) -> Optional[float]:
-    """predicted - actual (positive when the plant produced less than predicted). None on a rejection."""
+    """model value - actual (positive when the plant produced less than the model). None on a rejection."""
     if is_hard(row.get("ood_reasons")):
         return None
     p, a = _num(row.get("predicted_pmax")), _num(row.get("actual_pmax"))
@@ -558,7 +559,7 @@ def parse_actuals(df: pd.DataFrame) -> pd.DataFrame:
 
 @_quiet(lambda: {"matched": 0, "rows": 0, "error": "the activity store could not be updated"})
 def attach_actuals(df: pd.DataFrame, site_id: str, source: str) -> dict:
-    """Match measured power to this site's predictions by target timestamp (nearest within 5 minutes) and site.
+    """Match measured power to this site's logged forecasts and performance-model runs by target timestamp (nearest within 5 minutes) and site.
     Rows with a site column naming another site are ignored. Returns counts."""
     try:
         act = parse_actuals(df)
