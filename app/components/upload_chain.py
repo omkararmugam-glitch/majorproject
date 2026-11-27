@@ -479,6 +479,10 @@ def _register(ds: dict) -> None:
     st.session_state.setdefault(P.STATE_KEY, {})[sid] = ds
     if old and old != sid:
         st.session_state[P.STATE_KEY].pop(old, None)
+        # the uploader still holds the file: without its marker the new site would ingest it again from scratch
+        marker = st.session_state.pop(K.skey("last_upload", old), None)
+        if marker is not None:
+            st.session_state[K.skey("last_upload", sid)] = marker
     st.session_state[P.SITE_KEY] = sid
 
 
