@@ -4,6 +4,7 @@ import streamlit as st
 
 from app.components import artifacts, fmt, states, tools, ui
 from app.components import pipeline as P
+from app.components import sitekey as K
 from src.config import CFG
 
 
@@ -18,21 +19,14 @@ def registry_rows() -> list[dict]:
             continue
         trained = [n for n in ("conditional_env", "conditional_env_time", *(forecast_model(h) for h in CFG.FORECAST_HORIZONS))
                    if has_model(n, sid)]
-        from src.site_state import VALIDATED, site_state
+        from src.site_state import site_state
         state = site_state(sid)
-        err = ""                                   # an unvalidated site shows NO error figure: not greyed, absent
-        if state == VALIDATED:
-            try:
-                err = fmt.mae(P.model_metadata("conditional_env_time", None if sid == CFG.DEFAULT_SITE_ID else sid)
-                              ["test_metrics"]["mae"])
-            except Exception:
-                err = ""
         rows.append({"site": sid, "state": state, "name": m.get("name"), "latitude (°)": m.get("latitude"),
                      "longitude (°)": m.get("longitude"), "tilt (°)": m.get("tilt"), "azimuth (°)": m.get("azimuth"),
                      "capacity (W)": m.get("rated_capacity_w"),
                      "geometry": "inferred" if m.get("coordinates_inferred") else "supplied",
                      "capacity source": "assumed" if m.get("rated_capacity_assumed") else "supplied",
-                     "trained models": len(trained), "expected error (MAE)": err,
+                     "trained models": len(trained),
                      "assumed": ", ".join(m.get("assumed") or []) or ("capacity" if m.get("rated_capacity_assumed") else "")})
     return rows
 
@@ -196,7 +190,7 @@ def train(ds: dict) -> None:
             else:
                 status.update(label=f"Site '{sid}' trained and registered", state="complete")
                 st.rerun()
-    last = st.session_state.get("last_training")
+    last = st.session_state.get(K.skey("last_training"))
     if last:
         ui.notice(f"Site {last['site_id']} is registered and selected.", "ok", "ok")
         ui.data_table(pd.DataFrame([{"model": k, "algorithm": v["selected"], "CV MAE (W)": v["cv_mae"],
@@ -216,9 +210,9 @@ def physics_spec() -> None:
         lat = i1.number_input("Latitude (°)", -90.0, 90.0, float(CFG.SITE_LATITUDE_DEG), 0.25, key="ph_lat")
         lon = i2.number_input("Longitude (°)", -180.0, 180.0, float(CFG.SITE_LONGITUDE_DEG), 0.25, key="ph_lon")
         if st.form_submit_button("Use the physics model"):
-            st.session_state[P.PHYSICS_KEY] = {"rated_capacity_w": cap, "tilt": tilt, "azimuth": az,
-                                               "latitude": lat, "longitude": lon}
-    spec = st.session_state.get(P.PHYSICS_KEY)
+            st.session_state[K.skey(P.PHYSICS_KEY)] = {"rated_capacity_w": cap, "tilt": tilt, "azimuth": az,
+                                                       "latitude": lat, "longitude": lon}
+    spec = st.session_state.get(K.skey(P.PHYSICS_KEY))
     if spec:
         ui.notice(f"Physics model configured: {fmt.num(spec['rated_capacity_w'], 'power', 'W')}, tilt "
                   f"{spec['tilt']:.0f}°, azimuth {spec['azimuth']:.0f}°.", "ok", "ok")
@@ -270,7 +264,7 @@ def render() -> None:
         ui.provenance_footer(site=sid, model="pvwatts_live", computed=artifacts.now())
         return
     st.subheader("Forecast for a site", anchor=False)
-    physics = st.session_state.get(P.PHYSICS_KEY)
+    physics = st.session_state.get(K.skey(P.PHYSICS_KEY))
     spec = physics or site_metadata(sid)
     which = st.segmented_control("Forecast", ["Day-ahead", "Day profile"], default="Day-ahead", required=True,
                                  key="site_forecast", label_visibility="collapsed")

@@ -245,7 +245,7 @@ def test_data_page_detects_proceeds_and_keeps_it_editable():
     text = _shown(at)
     assert "`Gt` → irradiance" in text and "Excluded as leakage" in text and "Same site: full pipeline enabled" in text
     next(b for b in at.button if "Apply and re-run" in b.label).click().run()
-    assert not at.exception and at.session_state["dataset"]["gate"]["tier"] == "same_site"
+    assert not at.exception and at.session_state["datasets"]["hit_2010"]["gate"]["tier"] == "same_site"
 
 
 def test_rejected_and_different_site_datasets_get_their_designed_states():
@@ -265,7 +265,7 @@ def test_kilowatt_file_is_converted_and_flagged(column):
     df = load_raw().assign(Pmax=lambda d: d["Pmax"] / 1000).rename(columns={"Pmax": column})
     at = _open("data")
     at.file_uploader[0].set_value(("kw.csv", df.to_csv(index=False).encode(), "text/csv")).run()
-    ds = at.session_state["dataset"]
+    ds = at.session_state["datasets"]["hit_2010"]
     assert ds["mapping"].units["power"] == "kW" and ds["capacity"] == 205.0
     assert "1000× error" in _shown(at) and "Detected kilowatts" in _shown(at)
 

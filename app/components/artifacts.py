@@ -1,7 +1,9 @@
 """Read-only access to what the pipeline and the evaluation wrote, with the provenance of each read.
 
-``@st.cache_data`` for parsed artifacts (keyed by path and modification time, so a rewritten file is re-read),
-``@st.cache_resource`` for models and the index (loaded once per process). Nothing here computes a metric.
+Every cached read takes the selected site's :class:`~app.components.sitekey.SiteKey` (site, model version, corpus
+version, artifact mtime) plus the file's own mtime, so a rewritten file or a switched site is re-read. Per-site files
+are resolved under ``artifacts/sites/<site_id>/`` (:func:`site_file`); there is no fallback to another site's.
+Nothing here computes a metric.
 """
 from __future__ import annotations
 
@@ -17,6 +19,8 @@ import streamlit as st
 
 from app.components import fmt
 from app.components import pipeline as P  # noqa: F401  (puts the project root on sys.path)
+from app.components import sitekey as K
+from app.components.sitekey import site_dir, site_file  # noqa: F401  (re-exported for pages)
 from src.config import CFG, PROJECT_ROOT
 
 EVALUATION = PROJECT_ROOT / "artifacts" / "evaluation"
@@ -46,12 +50,12 @@ def rel(path: Path) -> str:
 
 
 @st.cache_data(show_spinner=False)
-def _read_text(path: str, mtime: float) -> str:
+def _read_text(path: str, mtime: float, k: K.SiteKey) -> str:
     return Path(path).read_text(encoding="utf-8") if mtime else ""
 
 
 def read_text(path: Path) -> str:
-    return _read_text(str(path), _mtime(path))
+    return _read_text(str(path), _mtime(path), K.key())
 
 
 def read_md(path: Path) -> str:
@@ -81,14 +85,12 @@ def run_model() -> str:
 
 
 @st.cache_data(show_spinner=False)
-def _corpus(mtime: float) -> dict:
-    meta = json.loads(CFG.KB_INDEX_META.read_text(encoding="utf-8")) if mtime else {}
-    return {"docs": meta.get("n_docs"), "chunks": meta.get("n_chunks"), "built": meta.get("built_at", ""),
-            "embed": meta.get("embed_model", "")}
+def _corpus(mtime: float, k: K.SiteKey) -> dict:
+    return K.corpus_meta() if mtime else {"docs": None, "chunks": None, "built": "", "embed": ""}
 
 
 def corpus() -> dict:
-    return _corpus(_mtime(CFG.KB_INDEX_META))
+    return _corpus(_mtime(CFG.KB_INDEX_META), K.key())
 
 
 def corpus_version() -> str:
@@ -99,19 +101,20 @@ def corpus_version() -> str:
 
 
 def model_version(site_id: str) -> str:
-    try:
-        m = P.model_metadata("conditional_env", None if site_id == CFG.DEFAULT_SITE_ID else site_id)
-    except Exception:
-        return "no trained model"
-    return f"v{m.get('model_version', '?')}, trained {str(m.get('trained_at', ''))[:10]}"
+    """The selected site's own model version, read from its namespace; "no trained model" when it has none."""
+    return K.model_version(site_id)
 
 
 # --------------------------------------------------------------------------- limitations (the /limitations list)
 @st.cache_data(show_spinner=False)
-def limitations() -> list[dict]:
-    """The canonical list: the same function the API's GET /limitations serves."""
+def _limitations(k: K.SiteKey) -> list[dict]:
     from api.routes.system import limitations as served
     return served()["limitations"]
+
+
+def limitations() -> list[dict]:
+    """The canonical list: the same function the API's GET /limitations serves."""
+    return _limitations(K.key())
 
 
 def limit(lid: str) -> dict:
@@ -121,7 +124,7 @@ def limit(lid: str) -> dict:
 
 # --------------------------------------------------------------------------- knowledge base
 @st.cache_data(show_spinner=False)
-def _kb_documents(mtime_sources: float, mtime_chunks: float) -> pd.DataFrame:
+def _kb_documents(mtime_sources: float, mtime_chunks: float, k: K.SiteKey) -> pd.DataFrame:
     rows = list(csv.DictReader((KB / "sources.csv").open(encoding="utf-8-sig")))
     chunks = pd.read_parquet(CFG.KB_INDEX_META.parent / "kb_chunks.parquet", columns=["doc_id"])["doc_id"]
     n = chunks.value_counts()
@@ -132,17 +135,21 @@ def _kb_documents(mtime_sources: float, mtime_chunks: float) -> pd.DataFrame:
 
 
 def kb_documents() -> pd.DataFrame:
-    return _kb_documents(_mtime(KB / "sources.csv"), _mtime(CFG.KB_INDEX_META.parent / "kb_chunks.parquet"))
+    return _kb_documents(_mtime(KB / "sources.csv"), _mtime(CFG.KB_INDEX_META.parent / "kb_chunks.parquet"), K.key())
 
 
-# --------------------------------------------------------------------------- shared resources (loaded once)
-@st.cache_resource(show_spinner="Loading the retrieval index and reranker (once per server)")
-def retrieval_ready() -> bool:
+# --------------------------------------------------------------------------- shared resources
+@st.cache_resource(show_spinner="Loading the retrieval index and reranker")
+def _retrieval_ready(k: K.SiteKey) -> bool:
     from src.rag.rerank import cross_encoder
     from src.rag.retrieve import default_retriever
     default_retriever()
     cross_encoder()
     return True
+
+
+def retrieval_ready() -> bool:
+    return _retrieval_ready(K.key())
 
 
 # --------------------------------------------------------------------------- run log (no per-system figures)
@@ -156,7 +163,7 @@ def _family(run_id: Optional[str]) -> str:
 
 
 @st.cache_data(show_spinner=False)
-def _call_log(mtime: float) -> pd.DataFrame:
+def _call_log(mtime: float, k: K.SiteKey) -> pd.DataFrame:
     rows = []
     if mtime:
         for line in CFG.LLM_CALL_LOG.read_text(encoding="utf-8").splitlines():
@@ -169,7 +176,7 @@ def _call_log(mtime: float) -> pd.DataFrame:
 
 def call_log_by_run() -> pd.DataFrame:
     """API attempts and cache hits per run FAMILY and UTC day. Never per evaluated system (that is a result)."""
-    df = _call_log(_mtime(CFG.LLM_CALL_LOG))
+    df = _call_log(_mtime(CFG.LLM_CALL_LOG), K.key())
     if df.empty:
         return df
     return (df.groupby(["day", "run"], as_index=False).sum(numeric_only=True)

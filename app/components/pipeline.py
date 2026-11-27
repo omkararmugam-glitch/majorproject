@@ -29,9 +29,10 @@ from src.clean import CleaningAbort, clean, load_clean  # noqa: E402
 from src.config import CFG  # noqa: E402
 from src.contracts import CleaningReport  # noqa: E402
 from src.ingest import load_raw  # noqa: E402
-from src.models import load_model  # noqa: E402
 from src.schema import IRRADIANCE, TIMESTAMP, ColumnMapping  # noqa: E402
 from src.utils.io import load_json  # noqa: E402
+
+from app.components import sitekey as K  # noqa: E402
 
 # ---- dashboard-only settings (gating is a presentation-layer rule, not part of Part A) -----
 SITE_GT_PROFILE_MIN_CORR = 0.90   # monthly mean Gt profile correlation below this => different site
@@ -43,26 +44,30 @@ SCHEMA_INVALID = "schema_invalid"
 DIFFERENT_SITE = "different_site"
 SAME_SITE = "same_site"
 
-STATE_KEY = "dataset"
-SITE_KEY = "site_id"            # registry site whose models the Predict page uses
-PHYSICS_KEY = "physics_site"    # site specs entered for the physics model (dict) or None
+STATE_KEY = "datasets"         # {site_id: dataset bundle}: a dataset belongs to the site it was loaded under
+SITE_KEY = K.SITE_KEY           # the selected registry site; every surface reads its artifacts
+PHYSICS_KEY = "physics_site"    # per site (K.skey): site specs entered for the physics model, or absent
 
 
 # --------------------------------------------------------------------------- session state
 def init_state() -> None:
     """Initialise shared session state once (called from main.py before every page)."""
-    st.session_state.setdefault(STATE_KEY, None)
+    st.session_state.setdefault(STATE_KEY, {})
     st.session_state.setdefault(SITE_KEY, CFG.DEFAULT_SITE_ID)
-    st.session_state.setdefault(PHYSICS_KEY, None)
 
 
 def current() -> Optional[dict]:
-    """The loaded dataset bundle, or None when nothing has been loaded yet."""
-    return st.session_state.get(STATE_KEY)
+    """The selected site's dataset bundle, or None when none has been loaded for it."""
+    return st.session_state.setdefault(STATE_KEY, {}).get(selected_site())
+
+
+def _store(bundle: dict) -> dict:
+    st.session_state.setdefault(STATE_KEY, {})[bundle.setdefault("site_id", selected_site())] = bundle
+    return bundle
 
 
 def selected_site() -> str:
-    return st.session_state.get(SITE_KEY) or CFG.DEFAULT_SITE_ID
+    return K.selected_site()
 
 
 def site_label(site_id: str) -> str:
@@ -130,21 +135,33 @@ def require_dataset(need_clean: bool = True, need_same_site: bool = False,
 
 # --------------------------------------------------------------------------- reading
 @st.cache_data(show_spinner=False, max_entries=4)
-def excel_sheets(data: bytes) -> list[str]:
+def _excel_sheets(data: bytes, k: K.SiteKey) -> list[str]:
     return pd.ExcelFile(io.BytesIO(data)).sheet_names
 
 
+def excel_sheets(data: bytes) -> list[str]:
+    return _excel_sheets(data, K.key())
+
+
 @st.cache_data(show_spinner="Reading file…", max_entries=4)
-def read_upload(data: bytes, name: str, sheet: Optional[str]) -> pd.DataFrame:
+def _read_upload(data: bytes, name: str, sheet: Optional[str], k: K.SiteKey) -> pd.DataFrame:
     buf = io.BytesIO(data)
     if name.lower().endswith(".csv"):
         return pd.read_csv(buf)
     return pd.read_excel(buf, sheet_name=sheet)
 
 
+def read_upload(data: bytes, name: str, sheet: Optional[str]) -> pd.DataFrame:
+    return _read_upload(data, name, sheet, K.key())
+
+
 @st.cache_data(show_spinner="Loading the bundled 2010 dataset…")
-def bundled_raw() -> pd.DataFrame:
+def _bundled_raw(k: K.SiteKey, raw_mtime: float) -> pd.DataFrame:
     return load_raw()  # src.ingest: cached parquet of the bundled workbook
+
+
+def bundled_raw() -> pd.DataFrame:
+    return _bundled_raw(K.key(CFG.DEFAULT_SITE_ID), K._mtime(CFG.INTERIM_RAW_PARQUET) or K._mtime(CFG.RAW_PATH))
 
 
 def data_key(df: pd.DataFrame) -> str:
@@ -166,15 +183,18 @@ def propose_dataset(raw: pd.DataFrame, name: str) -> dict:
                               "mapping": prof.proposed_mapping(), "schema_failures": [], "clean": None,
                               "report": None, "clean_error": None, "bundled": False, "capacity": None,
                               "gate": {"tier": MAPPING_PENDING, "reasons": ["Column mapping not confirmed yet."]}}
-    st.session_state[STATE_KEY] = bundle
-    return bundle
+    return _store(bundle)
 
 
 @st.cache_data(show_spinner=False, max_entries=8)
-def detected_mapping(key: str, _raw: pd.DataFrame) -> dict:
-    """What detection proposes for this file: the base of every correction, whatever is applied now."""
+def _detected_mapping(data_key_: str, k: K.SiteKey, _raw: pd.DataFrame) -> dict:
     from src.profiler import profile_dataset
     return profile_dataset(_raw).proposed_mapping().to_dict()
+
+
+def detected_mapping(data_key_: str, raw: pd.DataFrame) -> dict:
+    """What detection proposes for this file: the base of every correction, whatever is applied now."""
+    return _detected_mapping(data_key_, K.key(), raw)
 
 
 def assumed_capacity(raw: pd.DataFrame, mapping: ColumnMapping) -> tuple[float, str]:
@@ -206,9 +226,14 @@ def detect_and_proceed(raw: pd.DataFrame, name: str) -> dict:
     return confirm_dataset(bundle)
 
 
-@st.cache_data(show_spinner=False, max_entries=16)
-def live_leakage(key: str, mapping_key: str, _raw: pd.DataFrame, _mapping: ColumnMapping) -> dict:
+def live_leakage(data_key_: str, mapping_key: str, raw: pd.DataFrame, mapping: ColumnMapping) -> dict:
     """Leakage on the tentative canonical frame for the CURRENT (edited) mapping, keyed by source name."""
+    return _live_leakage(data_key_, mapping_key, K.key(), raw, mapping)
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def _live_leakage(data_key_: str, mapping_key: str, k: K.SiteKey, _raw: pd.DataFrame,
+                  _mapping: ColumnMapping) -> dict:
     from src.leakage import detect_leakage
     from src.profiler import tentative_canonical
     from src.schema import POWER
@@ -271,9 +296,15 @@ def _constant_identifiers(report: Any) -> dict[str, str]:
     return {c: str(e["value"]) for c, e in drop["evidence"].items() if e.get("why") == "constant" and "value" in e}
 
 
-@st.cache_data(show_spinner=False)
 def training_reference() -> dict:
-    """The 2010 file's constant identifiers (e.g. the module id) and monthly mean irradiance."""
+    """The 2010 file's constant identifiers (e.g. the module id) and monthly mean irradiance: the reference the
+    same-site check compares an upload with."""
+    return _training_reference(K.key(CFG.DEFAULT_SITE_ID), K._mtime(CFG.CLEAN_PARQUET),
+                               K._mtime(CFG.CLEANING_REPORT_JSON))
+
+
+@st.cache_data(show_spinner=False)
+def _training_reference(k: K.SiteKey, clean_mtime: float, report_mtime: float) -> dict:
     report = load_json(CFG.CLEANING_REPORT_JSON)
     tr = load_clean()
     gt = tr.groupby(tr[CFG.TIME_COL].dt.month)[IRRADIANCE].mean()
@@ -315,7 +346,7 @@ def site_check(canon: pd.DataFrame, report: CleaningReport) -> dict:
 
 # --------------------------------------------------------------------------- cleaning
 @st.cache_data(show_spinner="Cleaning (src.clean)…", max_entries=4)
-def clean_cached(key: str, mapping_key: str, capacity: Optional[float], _canon: pd.DataFrame,
+def clean_cached(data_key_: str, mapping_key: str, capacity: Optional[float], k: K.SiteKey, _canon: pd.DataFrame,
                  _mapping: ColumnMapping) -> tuple[pd.DataFrame, CleaningReport]:
     from src.clean import cleaning_limits
     return clean(_canon, _mapping, cleaning_limits(capacity))
@@ -334,21 +365,26 @@ def confirm_dataset(bundle: dict) -> dict:
     else:
         try:
             bundle["clean"], bundle["report"] = clean_cached(bundle["key"], _mapping_key(mapping),
-                                                             bundle.get("capacity"), canon, mapping)
+                                                             bundle.get("capacity"), K.key(), canon, mapping)
             bundle["gate"] = site_check(canon, bundle["report"])
         except (CleaningAbort, ValueError) as exc:
             bundle["clean_error"] = str(exc)
             bundle["gate"] = {"tier": SCHEMA_INVALID, "reasons": [f"Cleaning stopped: {exc}"]}
-    st.session_state[STATE_KEY] = bundle
-    return bundle
+    return _store(bundle)
 
 
 # --------------------------------------------------------------------------- models (read-only)
-@st.cache_resource(show_spinner=False)
+@st.cache_data(show_spinner=False)
+def _model_metadata(name: str, k: K.SiteKey) -> dict:
+    from src.models import model_paths
+    _, sidecar = model_paths(name, k.site_id)
+    return json.loads(sidecar.read_text(encoding="utf-8"))
+
+
 def model_metadata(name: str, site_id: Optional[str] = None) -> dict:
-    """Sidecar metadata of a persisted model (model object cached alongside)."""
-    _, meta = load_model(name, site_id)
-    return meta
+    """Sidecar metadata of one site's persisted model. Raises when that site has no such model: there is no
+    fallback to another site's."""
+    return _model_metadata(name, K.key(site_id or CFG.DEFAULT_SITE_ID))
 
 
 def train_site(raw: pd.DataFrame, site_id: str, site_meta: dict, mapping: Optional[ColumnMapping] = None) -> dict:
@@ -358,10 +394,9 @@ def train_site(raw: pd.DataFrame, site_id: str, site_meta: dict, mapping: Option
     from src.site_training import train_site_models
     summary = train_site_models(raw, site_id, site_meta, mapping=ColumnMapping.from_dict(mapping.to_dict())
                                 if mapping is not None else None)
-    predict._model.cache_clear()
-    model_metadata.clear()
+    predict._model.cache_clear()           # src's own model cache; the app's caches are keyed and need no clearing
     st.session_state[SITE_KEY] = site_id
-    st.session_state["last_training"] = summary
+    st.session_state[K.skey("last_training", site_id)] = summary
     return summary
 
 
@@ -376,8 +411,13 @@ def _eda_specs() -> dict[str, Callable]:
             "availability": eda.plot_availability_calendar, "gt_distribution": eda.plot_gt_distribution}
 
 
+def eda_figures(data_key_: str, variant: str, df: pd.DataFrame, report: CleaningReport) -> dict[str, Any]:
+    return _eda_figures(data_key_, variant, K.key(), df, report)
+
+
 @st.cache_data(show_spinner="Regenerating EDA figures for this dataset (src.eda)…", max_entries=8)
-def eda_figures(key: str, variant: str, _df: pd.DataFrame, _report: CleaningReport) -> dict[str, Any]:
+def _eda_figures(data_key_: str, variant: str, k: K.SiteKey, _df: pd.DataFrame,
+                 _report: CleaningReport) -> dict[str, Any]:
     """Run the src.eda figure functions on THIS dataset into a temp dir; return PNG bytes.
 
     ``variant="unflagged"`` is the pipeline default (trainable rows). ``variant="all"``

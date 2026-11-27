@@ -8,6 +8,7 @@ import streamlit as st
 
 from app.components import fmt, states, ui
 from app.components import pipeline as P
+from app.components import sitekey as K
 from app.components.answer import esc
 from app.components.report_tables import render_cleaning_report
 from app.theme import token
@@ -31,7 +32,7 @@ def source() -> None:
                 sheets = P.excel_sheets(data)
                 sheet = st.selectbox("Sheet", sheets, index=sheets.index(CFG.SHEET_NAME) if CFG.SHEET_NAME in sheets else 0)
             seen = (up.file_id, sheet)
-            if st.session_state.get("last_upload") != seen:
+            if st.session_state.get(K.skey("last_upload")) != seen:
                 try:
                     raw = P.read_upload(data, up.name, sheet)
                     P.detect_and_proceed(raw, f"{up.name}" + (f" [{sheet}]" if sheet else ""))
@@ -39,7 +40,7 @@ def source() -> None:
                     ui.error_state("The file could not be read", f"{type(exc).__name__}: {exc}",
                                    "check that it is a .csv or .xlsx table with a header row, and upload it again.")
                 else:
-                    st.session_state["last_upload"] = seen
+                    st.session_state[K.skey("last_upload")] = seen
                     st.rerun()
         if use_bundled:
             P.load_bundled_dataset()

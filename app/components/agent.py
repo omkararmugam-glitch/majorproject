@@ -15,13 +15,14 @@ import json
 import re
 import time
 from datetime import datetime, timedelta
-from functools import lru_cache
 from typing import Optional
 from zoneinfo import ZoneInfo
 
 import streamlit as st
 
 from app.components import pipeline as P  # puts the project root on sys.path
+from app.components.sitekey import SiteKey
+from app.components.sitekey import key as site_key
 from src.config import CFG, PROJECT_ROOT
 
 EVALUATION = PROJECT_ROOT / "artifacts" / "evaluation"
@@ -40,9 +41,13 @@ def scored() -> bool:
     return (EVALUATION / "hand_grading_scores.json").exists()
 
 
-@lru_cache(maxsize=1)
-def _questions() -> list[dict]:
+@st.cache_data(show_spinner=False)
+def _questions_at(mtime: float, k: SiteKey) -> list[dict]:
     return json.loads(BENCH.read_text(encoding="utf-8"))["questions"]
+
+
+def _questions() -> list[dict]:
+    return _questions_at(BENCH.stat().st_mtime, site_key())
 
 
 def examples() -> list[tuple[str, str]]:

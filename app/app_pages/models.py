@@ -55,11 +55,12 @@ def models_in_use(sid: str, is_default: bool) -> None:
                                                "interval width (W)": "power"})
 
 
-def reports() -> None:
-    cmp_md = artifacts.read_md(CFG.MODEL_COMPARISON_MD)
+def reports(sid: str) -> None:
+    path = artifacts.site_file("model_comparison.md", sid)
+    cmp_md = artifacts.read_md(path)
     if not cmp_md:
-        ui.empty_state("No model comparison report", "artifacts/model_comparison.md has not been written.",
-                       "run `python scripts/run_pipeline.py all`.")
+        ui.empty_state(f"No model comparison for {sid}", f"{artifacts.rel(path)} has not been written.",
+                       "train this site's models on Data (step 6, Train).")
         return
     cmp_s = sections(cmp_md)
     tasks = [k for k in cmp_s if k.startswith("Task A") or k.startswith("Task B — forecast")]
@@ -137,14 +138,11 @@ def render() -> None:
     st.subheader("Models in use", anchor=False)
     models_in_use(sid, is_default)
     st.subheader("Reports", anchor=False)
-    if is_default:
-        reports()
-    else:
-        ui.notice(f"Reports are written for {CFG.DEFAULT_SITE_ID} only.", "notice", "info")
+    reports(sid)
     st.subheader("Check the models", anchor=False)
     check(sid, is_default)
     ui.provenance_footer(site=sid, model=artifacts.model_version(sid),
-                         computed=artifacts.written(CFG.MODEL_COMPARISON_MD) if is_default else None)
+                         computed=artifacts.written(artifacts.site_file("model_comparison.md", sid)))
 
 
 render()
