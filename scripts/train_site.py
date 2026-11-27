@@ -5,7 +5,7 @@ Usage:
         --tilt 26 --azimuth 180 --capacity 5000 [--sheet HIT] [--utc-offset 5.5] [--horizons 10 30 60]
 
 Refuses below CFG.MIN_TRAIN_DAYS days of usable history; warns below CFG.WARN_TRAIN_DAYS
-(citing artifacts/learning_curve.md). Models land in artifacts/models/<site-id>/.
+(citing artifacts/learning_curve.md). Models land in artifacts/sites/<site-id>/.
 """
 import argparse
 import json

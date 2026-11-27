@@ -29,9 +29,9 @@ class Settings:
     INTERIM_RAW_PARQUET: Path = PROJECT_ROOT / "data" / "interim" / "raw.parquet"
     CLEAN_PARQUET: Path = PROJECT_ROOT / "data" / "processed" / "clean_dataset.parquet"
     CLEANING_REPORT_JSON: Path = PROJECT_ROOT / "data" / "processed" / "cleaning_report.json"
-    MODELS_DIR: Path = PROJECT_ROOT / "artifacts" / "models"
-    FIGURES_DIR: Path = PROJECT_ROOT / "artifacts" / "figures"
-    MODEL_COMPARISON_MD: Path = PROJECT_ROOT / "artifacts" / "model_comparison.md"
+    MODELS_DIR: Path = PROJECT_ROOT / "artifacts" / "sites"
+    FIGURES_DIR: Path = PROJECT_ROOT / "artifacts" / "sites" / "hit_2010" / "figures"
+    MODEL_COMPARISON_MD: Path = PROJECT_ROOT / "artifacts" / "sites" / "hit_2010" / "model_comparison.md"
     # reviewed, versioned confirmation of the bundled file's column mapping (detect_schema must
     # reproduce it exactly, otherwise the pipeline stops)
     DATASET_MAPPING_JSON: Path = PROJECT_ROOT / "configs" / "hit_2010_mapping.json"

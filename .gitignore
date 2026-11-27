@@ -10,7 +10,6 @@ data/knowledge_base/*
 # artifacts: ignore everything except the Part A deliverables below
 # (model binaries, results JSON and logs stay untracked)
 artifacts/*
-!artifacts/model_comparison.md
 !artifacts/site_inference.md
 !artifacts/dayahead_extension.md
 !artifacts/learning_curve.md
@@ -18,7 +17,14 @@ artifacts/*
 !artifacts/retrieval_eval.md
 !artifacts/benchmark_summary.md
 !artifacts/phase4_walkthrough.md
-!artifacts/figures/
+# per-site namespace (artifacts/sites/<site_id>/): models stay untracked; hit_2010's report and figures are tracked
+!artifacts/sites/
+artifacts/sites/*
+!artifacts/sites/MOVE_SHA256.json
+!artifacts/sites/hit_2010/
+artifacts/sites/hit_2010/*
+!artifacts/sites/hit_2010/model_comparison.md
+!artifacts/sites/hit_2010/figures/
 *.parquet
 *.pkl
 *.joblib

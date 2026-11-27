@@ -144,8 +144,8 @@ def closeout_section() -> list[str]:
     T, D, L = load_json("final_test.json"), load_json("closeout_dev.json"), load_json("closeout_lc.json")
     C = load_json("closeout_confidence.json")
     f_cov, f_alpha, f_lc = fig_coverage(T), fig_alpha(D), fig_lc(L)
-    model_files = [CFG_MODEL for CFG_MODEL in (ROOT / "artifacts/models/hit_2010/conditional_env_time_physics.joblib",
-                                               ROOT / "artifacts/models/hit_2010/conditional_env_time_physics.json")]
+    model_files = [CFG_MODEL for CFG_MODEL in (ROOT / "artifacts/sites/hit_2010/conditional_env_time_physics.joblib",
+                                               ROOT / "artifacts/sites/hit_2010/conditional_env_time_physics.json")]
     manifest = {"note": "sha256 of git-ignored files after the closeout; lock_manifest.json is unchanged",
                 "lock_manifest_still_matches": all(hashlib.sha256((OUT / k).read_bytes()).hexdigest() == v
                                                    for k, v in load_json("lock_manifest.json")["files"].items()),

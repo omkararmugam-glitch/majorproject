@@ -1,0 +1,753 @@
+{
+  "moved_at": "2026-11-27T12:55:58+00:00",
+  "files": 93,
+  "all_identical": true,
+  "evaluation_untouched": true,
+  "evaluation_files_checked": 276,
+  "moves": [
+    {
+      "from": "artifacts/models/hit_2010/conditional_env.joblib",
+      "to": "artifacts/sites/hit_2010/conditional_env.joblib",
+      "sha256_before": "e90c545ffdc6070df4e931168fe31c9da073c0f02a1c3c0b93c276ce3c6ebf68",
+      "sha256_after": "e90c545ffdc6070df4e931168fe31c9da073c0f02a1c3c0b93c276ce3c6ebf68",
+      "bytes": 548906,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/conditional_env.json",
+      "to": "artifacts/sites/hit_2010/conditional_env.json",
+      "sha256_before": "3dc159b600a191f8c6a6085e8caa30f33834ed5c35671877222c07f905e7c100",
+      "sha256_after": "3dc159b600a191f8c6a6085e8caa30f33834ed5c35671877222c07f905e7c100",
+      "bytes": 4302,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/conditional_env_solar.joblib",
+      "to": "artifacts/sites/hit_2010/conditional_env_solar.joblib",
+      "sha256_before": "59a8887e84fdd2f466b20410e68575f0b2468adcda39f51d0f73a0d0e653d17f",
+      "sha256_after": "59a8887e84fdd2f466b20410e68575f0b2468adcda39f51d0f73a0d0e653d17f",
+      "bytes": 851183,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/conditional_env_solar.json",
+      "to": "artifacts/sites/hit_2010/conditional_env_solar.json",
+      "sha256_before": "808fc22d508b61bca168b843e16785dda883f5d917e1872ecf64d98d2801945f",
+      "sha256_after": "808fc22d508b61bca168b843e16785dda883f5d917e1872ecf64d98d2801945f",
+      "bytes": 5114,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/conditional_env_time.joblib",
+      "to": "artifacts/sites/hit_2010/conditional_env_time.joblib",
+      "sha256_before": "b9a11dcd7ee9040a8354c2895b91365bd68ca7b69f5fcb7d38200580518c69d3",
+      "sha256_after": "b9a11dcd7ee9040a8354c2895b91365bd68ca7b69f5fcb7d38200580518c69d3",
+      "bytes": 550858,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/conditional_env_time.json",
+      "to": "artifacts/sites/hit_2010/conditional_env_time.json",
+      "sha256_before": "4caaffade257618819d243f88ea48ba8a745a1475983e0e29ce30c24b1c8e131",
+      "sha256_after": "4caaffade257618819d243f88ea48ba8a745a1475983e0e29ce30c24b1c8e131",
+      "bytes": 5755,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/conditional_env_time_physics.joblib",
+      "to": "artifacts/sites/hit_2010/conditional_env_time_physics.joblib",
+      "sha256_before": "d5dd89a44e5495dd19f9e813f43db5539ce233e8a00af65f901cb0fc394bbe76",
+      "sha256_after": "d5dd89a44e5495dd19f9e813f43db5539ce233e8a00af65f901cb0fc394bbe76",
+      "bytes": 27497901,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/conditional_env_time_physics.json",
+      "to": "artifacts/sites/hit_2010/conditional_env_time_physics.json",
+      "sha256_before": "7efa3136863f0eeb51622a412c159fc528e0dfe795f4e83c638a9692eaa4ccda",
+      "sha256_after": "7efa3136863f0eeb51622a412c159fc528e0dfe795f4e83c638a9692eaa4ccda",
+      "bytes": 6111,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/conditional_env_time_solar.joblib",
+      "to": "artifacts/sites/hit_2010/conditional_env_time_solar.joblib",
+      "sha256_before": "6f9bae710bf7d9a46085afce7f00aa44a96da3ff295053f8af8baef02507db7c",
+      "sha256_after": "6f9bae710bf7d9a46085afce7f00aa44a96da3ff295053f8af8baef02507db7c",
+      "bytes": 549450,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/conditional_env_time_solar.json",
+      "to": "artifacts/sites/hit_2010/conditional_env_time_solar.json",
+      "sha256_before": "43850269634f1ab0992d6b0b71af0e1ead53eb02ea3383a7497a9f32e9865a6c",
+      "sha256_after": "43850269634f1ab0992d6b0b71af0e1ead53eb02ea3383a7497a9f32e9865a6c",
+      "bytes": 5535,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/era5_irradiance_bias.json",
+      "to": "artifacts/sites/hit_2010/era5_irradiance_bias.json",
+      "sha256_before": "4200bca16493cba0d898480505f58d2d77752ed6776fa7a465a8733ca924984b",
+      "sha256_after": "4200bca16493cba0d898480505f58d2d77752ed6776fa7a465a8733ca924984b",
+      "bytes": 588,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/forecast_h10.joblib",
+      "to": "artifacts/sites/hit_2010/forecast_h10.joblib",
+      "sha256_before": "249e9724f2dc2dcc379def5c37541ffca010d1dd8681047fdf3f74c89f03a0a8",
+      "sha256_after": "249e9724f2dc2dcc379def5c37541ffca010d1dd8681047fdf3f74c89f03a0a8",
+      "bytes": 17884557,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/forecast_h10.json",
+      "to": "artifacts/sites/hit_2010/forecast_h10.json",
+      "sha256_before": "c0951a3af251661db3163cf31fdab5eaaede156d1001be596b031a118a7deb9e",
+      "sha256_after": "c0951a3af251661db3163cf31fdab5eaaede156d1001be596b031a118a7deb9e",
+      "bytes": 6362,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/forecast_h10_solar.joblib",
+      "to": "artifacts/sites/hit_2010/forecast_h10_solar.joblib",
+      "sha256_before": "b272c7378d316574b4075f342eb8684972288e52f59786f64435f56c288db17b",
+      "sha256_after": "b272c7378d316574b4075f342eb8684972288e52f59786f64435f56c288db17b",
+      "bytes": 1953,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/forecast_h10_solar.json",
+      "to": "artifacts/sites/hit_2010/forecast_h10_solar.json",
+      "sha256_before": "1e202e7509d04f0b63d0104430cc5bac573e4e90f367b84e78da15f79e02aa66",
+      "sha256_after": "1e202e7509d04f0b63d0104430cc5bac573e4e90f367b84e78da15f79e02aa66",
+      "bytes": 7117,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/forecast_h30.joblib",
+      "to": "artifacts/sites/hit_2010/forecast_h30.joblib",
+      "sha256_before": "f4bf1b492e9069082d1a84c1195a14877f1d0895fb027940d8aae0cdaee8f943",
+      "sha256_after": "f4bf1b492e9069082d1a84c1195a14877f1d0895fb027940d8aae0cdaee8f943",
+      "bytes": 19176237,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/forecast_h30.json",
+      "to": "artifacts/sites/hit_2010/forecast_h30.json",
+      "sha256_before": "bb5dc65d7c54daf6fa1c4177664fbac9b715a795cdea4a7497c7de26ab504fa1",
+      "sha256_after": "bb5dc65d7c54daf6fa1c4177664fbac9b715a795cdea4a7497c7de26ab504fa1",
+      "bytes": 6371,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/forecast_h30_solar.joblib",
+      "to": "artifacts/sites/hit_2010/forecast_h30_solar.joblib",
+      "sha256_before": "edf7f7f3fced1ac78631e1286a7a8711b6d494068b0a3fc63116a7b346c94cbc",
+      "sha256_after": "edf7f7f3fced1ac78631e1286a7a8711b6d494068b0a3fc63116a7b346c94cbc",
+      "bytes": 1953,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/forecast_h30_solar.json",
+      "to": "artifacts/sites/hit_2010/forecast_h30_solar.json",
+      "sha256_before": "12a2d188736f5dec7bb0b453431f2de8d60659cc5904e55126d92fd77d6cbf7d",
+      "sha256_after": "12a2d188736f5dec7bb0b453431f2de8d60659cc5904e55126d92fd77d6cbf7d",
+      "bytes": 7168,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/forecast_h60.joblib",
+      "to": "artifacts/sites/hit_2010/forecast_h60.joblib",
+      "sha256_before": "3ed3015cb4fd6821b9f8db763550bbdb0eac2d123a7e34b9e264e0a963cb48a5",
+      "sha256_after": "3ed3015cb4fd6821b9f8db763550bbdb0eac2d123a7e34b9e264e0a963cb48a5",
+      "bytes": 15990237,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/forecast_h60.json",
+      "to": "artifacts/sites/hit_2010/forecast_h60.json",
+      "sha256_before": "7080fdd8e917373d147995a0d7ec106797a0566e1e60aee54ae20d56879f9b66",
+      "sha256_after": "7080fdd8e917373d147995a0d7ec106797a0566e1e60aee54ae20d56879f9b66",
+      "bytes": 6364,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/forecast_h60_solar.joblib",
+      "to": "artifacts/sites/hit_2010/forecast_h60_solar.joblib",
+      "sha256_before": "44e0af96f0a503cbe13010289c08927d98645c0f63a701eaea586842d839091a",
+      "sha256_after": "44e0af96f0a503cbe13010289c08927d98645c0f63a701eaea586842d839091a",
+      "bytes": 17730781,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/forecast_h60_solar.json",
+      "to": "artifacts/sites/hit_2010/forecast_h60_solar.json",
+      "sha256_before": "d4c253187db0d0c016bf86ce5ea4c9c65414a4550835b1d6b0536f73897b8f14",
+      "sha256_after": "d4c253187db0d0c016bf86ce5ea4c9c65414a4550835b1d6b0536f73897b8f14",
+      "bytes": 7234,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/pvwatts_physics.json",
+      "to": "artifacts/sites/hit_2010/pvwatts_physics.json",
+      "sha256_before": "55204270af9f2c1ffc5362427058e0aa274aedd0ec14b08770462b0b415dd504",
+      "sha256_after": "55204270af9f2c1ffc5362427058e0aa274aedd0ec14b08770462b0b415dd504",
+      "bytes": 1399,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/hit_2010/site.json",
+      "to": "artifacts/sites/hit_2010/site.json",
+      "sha256_before": "56a9db3f130d06c7eb9507c90836a38ffb0fd51cc56b93794aa6c1007eeac3ce",
+      "sha256_after": "56a9db3f130d06c7eb9507c90836a38ffb0fd51cc56b93794aa6c1007eeac3ce",
+      "bytes": 440,
+      "identical": true
+    },
+    {
+      "from": "artifacts/models/pune_demo/site.json",
+      "to": "artifacts/sites/pune_demo/site.json",
+      "sha256_before": "a4f264a37b37b1d4f8573a3d04006d84dbe0cf243a40dba87f8d57324c2c52ea",
+      "sha256_after": "a4f264a37b37b1d4f8573a3d04006d84dbe0cf243a40dba87f8d57324c2c52ea",
+      "bytes": 968,
+      "identical": true
+    },
+    {
+      "from": "artifacts/model_comparison.md",
+      "to": "artifacts/sites/hit_2010/model_comparison.md",
+      "sha256_before": "848f30e6b504a846bed583fc59226b29e40fb82cd11f2e808d2d1026a6d7134f",
+      "sha256_after": "848f30e6b504a846bed583fc59226b29e40fb82cd11f2e808d2d1026a6d7134f",
+      "bytes": 52539,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/.gitkeep",
+      "to": "artifacts/sites/hit_2010/figures/.gitkeep",
+      "sha256_before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256_after": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/01_pmax_vs_gt.png",
+      "to": "artifacts/sites/hit_2010/figures/01_pmax_vs_gt.png",
+      "sha256_before": "13f9ff14418532df889cf44c8236fc78c69400ece28484af00ba04ee0c9449c6",
+      "sha256_after": "13f9ff14418532df889cf44c8236fc78c69400ece28484af00ba04ee0c9449c6",
+      "bytes": 344153,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/02_monthly_efficiency_ratio.png",
+      "to": "artifacts/sites/hit_2010/figures/02_monthly_efficiency_ratio.png",
+      "sha256_before": "f454db8bc533238a5f2d9390777370cb9874dd92c57e668f46ce41bf3803a07c",
+      "sha256_after": "f454db8bc533238a5f2d9390777370cb9874dd92c57e668f46ce41bf3803a07c",
+      "bytes": 151091,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/03a_diurnal_pmax_by_month.png",
+      "to": "artifacts/sites/hit_2010/figures/03a_diurnal_pmax_by_month.png",
+      "sha256_before": "7a01e934694c7e403e251ebe946254c57050a4490defaef2acff276131f64ffe",
+      "sha256_after": "7a01e934694c7e403e251ebe946254c57050a4490defaef2acff276131f64ffe",
+      "bytes": 176605,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/03b_diurnal_gt_by_month.png",
+      "to": "artifacts/sites/hit_2010/figures/03b_diurnal_gt_by_month.png",
+      "sha256_before": "a513fe4db7cdee5459503fc6ce76c5488a05b04e5ab734d5942865470186754b",
+      "sha256_after": "a513fe4db7cdee5459503fc6ce76c5488a05b04e5ab734d5942865470186754b",
+      "bytes": 182769,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/04_correlation_permitted.png",
+      "to": "artifacts/sites/hit_2010/figures/04_correlation_permitted.png",
+      "sha256_before": "ec14e5e1f355a8c296a1c4eb075ca2967da281cac4bd363bc33543103d5e5ec7",
+      "sha256_after": "ec14e5e1f355a8c296a1c4eb075ca2967da281cac4bd363bc33543103d5e5ec7",
+      "bytes": 74050,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/05_availability_calendar.png",
+      "to": "artifacts/sites/hit_2010/figures/05_availability_calendar.png",
+      "sha256_before": "c3230fdffda29fd9606e33ca565c29835b7ab1065af28b7989c95fb46040338e",
+      "sha256_after": "c3230fdffda29fd9606e33ca565c29835b7ab1065af28b7989c95fb46040338e",
+      "bytes": 73067,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/06_gt_distribution.png",
+      "to": "artifacts/sites/hit_2010/figures/06_gt_distribution.png",
+      "sha256_before": "5cd6bd667fef7dc579a2661cb3dab98c2b9ed2484bf2469ec08ce792929df9f1",
+      "sha256_after": "5cd6bd667fef7dc579a2661cb3dab98c2b9ed2484bf2469ec08ce792929df9f1",
+      "bytes": 38688,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/07_ratio_residual_flags.png",
+      "to": "artifacts/sites/hit_2010/figures/07_ratio_residual_flags.png",
+      "sha256_before": "6d3fc1702c8e5980b9d642411b4e5031860be2253b958d443c1ed44168be46ea",
+      "sha256_after": "6d3fc1702c8e5980b9d642411b4e5031860be2253b958d443c1ed44168be46ea",
+      "bytes": 271053,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_actual_vs_pred.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_actual_vs_pred.png",
+      "sha256_before": "7de4c5bcc46089bf8490aef8d72da2555980878376b164620d1567b6e1fee2f7",
+      "sha256_after": "7de4c5bcc46089bf8490aef8d72da2555980878376b164620d1567b6e1fee2f7",
+      "bytes": 101323,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_error_hist.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_error_hist.png",
+      "sha256_before": "8f04bf1cdd4f92ad31c4132d4ae1dca80c45fe50cc4643c5ebe0ece3e4a51f4e",
+      "sha256_after": "8f04bf1cdd4f92ad31c4132d4ae1dca80c45fe50cc4643c5ebe0ece3e4a51f4e",
+      "bytes": 27738,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_gradient_boosting_importance.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_gradient_boosting_importance.png",
+      "sha256_before": "6e8c4d3b97d6aa32f7d255511e688613175c6634aef6e357e4dc58147eb78eff",
+      "sha256_after": "6e8c4d3b97d6aa32f7d255511e688613175c6634aef6e357e4dc58147eb78eff",
+      "bytes": 56493,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_random_forest_importance.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_random_forest_importance.png",
+      "sha256_before": "1aa29f82532c4116e3aaa1ad1efd9aafb5f773e25084f6d612ece69972e64d14",
+      "sha256_after": "1aa29f82532c4116e3aaa1ad1efd9aafb5f773e25084f6d612ece69972e64d14",
+      "bytes": 51371,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_residuals_over_time.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_residuals_over_time.png",
+      "sha256_before": "e75a9d2f9e7c8f9d754c67a212262f87693bdb11e384159b2b6b6bfd78aeaa5d",
+      "sha256_after": "e75a9d2f9e7c8f9d754c67a212262f87693bdb11e384159b2b6b6bfd78aeaa5d",
+      "bytes": 82259,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_residuals_vs_features.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_residuals_vs_features.png",
+      "sha256_before": "669ffe57c9056bc5c34bfb48931ebbbf7d020a40681c70faf503750edc84ea99",
+      "sha256_after": "669ffe57c9056bc5c34bfb48931ebbbf7d020a40681c70faf503750edc84ea99",
+      "bytes": 312472,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_solar_actual_vs_pred.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_solar_actual_vs_pred.png",
+      "sha256_before": "8893a690f1a6f800d83df4fa9e6aca5681f1410ad6ada43efdfe1bc07e4d3c58",
+      "sha256_after": "8893a690f1a6f800d83df4fa9e6aca5681f1410ad6ada43efdfe1bc07e4d3c58",
+      "bytes": 96621,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_solar_error_hist.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_solar_error_hist.png",
+      "sha256_before": "9aa63331a32b084c3f3bdffd41003760918cd16b6eb64b5a91c7a91b44c45f75",
+      "sha256_after": "9aa63331a32b084c3f3bdffd41003760918cd16b6eb64b5a91c7a91b44c45f75",
+      "bytes": 26586,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_solar_random_forest_importance.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_solar_random_forest_importance.png",
+      "sha256_before": "39d7be0af9d2d5ec7f8df01ff420947a4964fea389ffaa16fe1007c777243d4c",
+      "sha256_after": "39d7be0af9d2d5ec7f8df01ff420947a4964fea389ffaa16fe1007c777243d4c",
+      "bytes": 75451,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_solar_residuals_over_time.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_solar_residuals_over_time.png",
+      "sha256_before": "f86e1a4fab38d61db6683172081416ce8665da70e1ed196165e12dc5f5f071d5",
+      "sha256_after": "f86e1a4fab38d61db6683172081416ce8665da70e1ed196165e12dc5f5f071d5",
+      "bytes": 78480,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_solar_residuals_vs_features.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_solar_residuals_vs_features.png",
+      "sha256_before": "fd272b48b67da563fb52213c769039b6fef837b83d9d4390f97b347089f1ead2",
+      "sha256_after": "fd272b48b67da563fb52213c769039b6fef837b83d9d4390f97b347089f1ead2",
+      "bytes": 631817,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_solar_xgboost_importance.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_solar_xgboost_importance.png",
+      "sha256_before": "85e1660a1337d7f49303dd70182784abbc2da082405bae835a9f3e0124282a6c",
+      "sha256_after": "85e1660a1337d7f49303dd70182784abbc2da082405bae835a9f3e0124282a6c",
+      "bytes": 80147,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_time_actual_vs_pred.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_time_actual_vs_pred.png",
+      "sha256_before": "7286b2ea34afcec003ab7f3bb4dfc766ec6a1022f6eb7b3cb6589d19dcd82724",
+      "sha256_after": "7286b2ea34afcec003ab7f3bb4dfc766ec6a1022f6eb7b3cb6589d19dcd82724",
+      "bytes": 96366,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_time_error_hist.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_time_error_hist.png",
+      "sha256_before": "a8113abfc65edeb05c5cea9d7da1c2e1e1990c55c4bd60f39c4db0864b8f5b50",
+      "sha256_after": "a8113abfc65edeb05c5cea9d7da1c2e1e1990c55c4bd60f39c4db0864b8f5b50",
+      "bytes": 26615,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_time_gradient_boosting_importance.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_time_gradient_boosting_importance.png",
+      "sha256_before": "3c94d2fc177adb3e52eecc01e7aca4dde7f696cb741e0aeccdd000363ebf4d42",
+      "sha256_after": "3c94d2fc177adb3e52eecc01e7aca4dde7f696cb741e0aeccdd000363ebf4d42",
+      "bytes": 67933,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_time_random_forest_importance.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_time_random_forest_importance.png",
+      "sha256_before": "5565f68d03506e1debfa076a1631cb17ce172dc34d03ae1d912c72741cec9e0a",
+      "sha256_after": "5565f68d03506e1debfa076a1631cb17ce172dc34d03ae1d912c72741cec9e0a",
+      "bytes": 62336,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_time_residuals_over_time.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_time_residuals_over_time.png",
+      "sha256_before": "c5df83816dcb3b1552530db5707624faa11bc743439d6e53f0d25c5bc44cfe3a",
+      "sha256_after": "c5df83816dcb3b1552530db5707624faa11bc743439d6e53f0d25c5bc44cfe3a",
+      "bytes": 79020,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_time_residuals_vs_features.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_time_residuals_vs_features.png",
+      "sha256_before": "5d0e39295e0f6ab4081e65d9128409bd8f742e4970e10ff951545b4ab51e6708",
+      "sha256_after": "5d0e39295e0f6ab4081e65d9128409bd8f742e4970e10ff951545b4ab51e6708",
+      "bytes": 449198,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_time_solar_actual_vs_pred.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_time_solar_actual_vs_pred.png",
+      "sha256_before": "3a7712f7ad0e239ffe719f5673d7bff42ccf6e979b1ca9b9fcd1e99c9693686e",
+      "sha256_after": "3a7712f7ad0e239ffe719f5673d7bff42ccf6e979b1ca9b9fcd1e99c9693686e",
+      "bytes": 96048,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_time_solar_error_hist.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_time_solar_error_hist.png",
+      "sha256_before": "3d632ebe0da60a1cb32a2707d277a7f8aad4a23ecd929da0b6feaa5359d67d77",
+      "sha256_after": "3d632ebe0da60a1cb32a2707d277a7f8aad4a23ecd929da0b6feaa5359d67d77",
+      "bytes": 26648,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_time_solar_gradient_boosting_importance.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_time_solar_gradient_boosting_importance.png",
+      "sha256_before": "544eccfba6b9ae00ed5f7950873364428b694ffa7f50bec9e29ed5fe78486501",
+      "sha256_after": "544eccfba6b9ae00ed5f7950873364428b694ffa7f50bec9e29ed5fe78486501",
+      "bytes": 92338,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_time_solar_random_forest_importance.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_time_solar_random_forest_importance.png",
+      "sha256_before": "21440d6fc91b85581ae3b885a059d6ca1e51fb6fcff5bfb53222ad9b110692b3",
+      "sha256_after": "21440d6fc91b85581ae3b885a059d6ca1e51fb6fcff5bfb53222ad9b110692b3",
+      "bytes": 86236,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_time_solar_residuals_over_time.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_time_solar_residuals_over_time.png",
+      "sha256_before": "dd14cc023b17a7b44e52710a7cb3c810b824ed95955368a59c4cbdc7263b30c6",
+      "sha256_after": "dd14cc023b17a7b44e52710a7cb3c810b824ed95955368a59c4cbdc7263b30c6",
+      "bytes": 78843,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_conditional_env_time_solar_residuals_vs_features.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_conditional_env_time_solar_residuals_vs_features.png",
+      "sha256_before": "4f70f611ab4c48b369a9f923bf6d3ba42ede0183f26de176bc7d2ea6ebce9ec4",
+      "sha256_after": "4f70f611ab4c48b369a9f923bf6d3ba42ede0183f26de176bc7d2ea6ebce9ec4",
+      "bytes": 760397,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h10_actual_vs_pred.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h10_actual_vs_pred.png",
+      "sha256_before": "f3ef4e16f60cba9428987bf282ae440f82cc564b1b29b2d5cb59b119b652ab70",
+      "sha256_after": "f3ef4e16f60cba9428987bf282ae440f82cc564b1b29b2d5cb59b119b652ab70",
+      "bytes": 91413,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h10_error_hist.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h10_error_hist.png",
+      "sha256_before": "10ad6bd596aeb8860caa5e2fb5eb0e914b5aa36da1c57da3d564c947cc0b45c7",
+      "sha256_after": "10ad6bd596aeb8860caa5e2fb5eb0e914b5aa36da1c57da3d564c947cc0b45c7",
+      "bytes": 29701,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h10_random_forest_importance.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h10_random_forest_importance.png",
+      "sha256_before": "aa39b5daeaa6b261fbee4ef895da69fc10e23bc5d7ea63c18dc47a4aa70045f4",
+      "sha256_after": "aa39b5daeaa6b261fbee4ef895da69fc10e23bc5d7ea63c18dc47a4aa70045f4",
+      "bytes": 123775,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h10_residuals_over_time.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h10_residuals_over_time.png",
+      "sha256_before": "121b85f8257a45ce05a2a7d4d29d4cbd9d0540aa68695bf00876902d49b74663",
+      "sha256_after": "121b85f8257a45ce05a2a7d4d29d4cbd9d0540aa68695bf00876902d49b74663",
+      "bytes": 72291,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h10_residuals_vs_features.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h10_residuals_vs_features.png",
+      "sha256_before": "1be27bd6ff53364c2945895b783531e7f45bed7cd52a5be55ca6679b35c1e238",
+      "sha256_after": "1be27bd6ff53364c2945895b783531e7f45bed7cd52a5be55ca6679b35c1e238",
+      "bytes": 944707,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h10_solar_actual_vs_pred.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h10_solar_actual_vs_pred.png",
+      "sha256_before": "498a4ac96da26c9c3e6325372b3236b5c82b6bb89ad15b147747c61c4268e66f",
+      "sha256_after": "498a4ac96da26c9c3e6325372b3236b5c82b6bb89ad15b147747c61c4268e66f",
+      "bytes": 92210,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h10_solar_error_hist.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h10_solar_error_hist.png",
+      "sha256_before": "6566505dc8ee49dd24c3c890915b81d3359b5af13c8185fcc96a48bc5ab56bba",
+      "sha256_after": "6566505dc8ee49dd24c3c890915b81d3359b5af13c8185fcc96a48bc5ab56bba",
+      "bytes": 27549,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h10_solar_random_forest_importance.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h10_solar_random_forest_importance.png",
+      "sha256_before": "58c8b9506f01234d6cdf7aa2865fca69daa29b857983c6b354de90e4dd87fbc5",
+      "sha256_after": "58c8b9506f01234d6cdf7aa2865fca69daa29b857983c6b354de90e4dd87fbc5",
+      "bytes": 152369,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h10_solar_residuals_over_time.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h10_solar_residuals_over_time.png",
+      "sha256_before": "bfeb989afd02b0e958869c4fd000019b89fb1d3d4000dd5f6053da58ecfa1a1d",
+      "sha256_after": "bfeb989afd02b0e958869c4fd000019b89fb1d3d4000dd5f6053da58ecfa1a1d",
+      "bytes": 71974,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h10_solar_residuals_vs_features.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h10_solar_residuals_vs_features.png",
+      "sha256_before": "428f74c1c53ac651c81d920a68ec30a29a7e55ace145aaaf849a42f76359dba8",
+      "sha256_after": "428f74c1c53ac651c81d920a68ec30a29a7e55ace145aaaf849a42f76359dba8",
+      "bytes": 1153824,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h30_actual_vs_pred.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h30_actual_vs_pred.png",
+      "sha256_before": "6e29e2e5a3e763373b7473f3de732b94f0f1fd0e5505f70932f2d4cc5e928353",
+      "sha256_after": "6e29e2e5a3e763373b7473f3de732b94f0f1fd0e5505f70932f2d4cc5e928353",
+      "bytes": 87735,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h30_error_hist.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h30_error_hist.png",
+      "sha256_before": "30a07236aeeba4d4bf3dadbcedce36b2e4562ffcb65750ecc96e125a6260ef7d",
+      "sha256_after": "30a07236aeeba4d4bf3dadbcedce36b2e4562ffcb65750ecc96e125a6260ef7d",
+      "bytes": 29030,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h30_random_forest_importance.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h30_random_forest_importance.png",
+      "sha256_before": "42aa043de000099babf382b377b255947fc08cc33f6a03e135625c2382997395",
+      "sha256_after": "42aa043de000099babf382b377b255947fc08cc33f6a03e135625c2382997395",
+      "bytes": 126353,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h30_residuals_over_time.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h30_residuals_over_time.png",
+      "sha256_before": "2ff377a6eb45f33a22f8301284a63c835750f1694f4681b0193e4d9dc233b2eb",
+      "sha256_after": "2ff377a6eb45f33a22f8301284a63c835750f1694f4681b0193e4d9dc233b2eb",
+      "bytes": 71029,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h30_residuals_vs_features.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h30_residuals_vs_features.png",
+      "sha256_before": "d93fc87fe80fb919a8b66d7f080164652908b0fcfe84916140586469fa4a480b",
+      "sha256_after": "d93fc87fe80fb919a8b66d7f080164652908b0fcfe84916140586469fa4a480b",
+      "bytes": 894811,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h30_solar_actual_vs_pred.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h30_solar_actual_vs_pred.png",
+      "sha256_before": "30da5634dc203ae8bd88d8ff80a8d001ca70c11f68dca10938f01c709958cf53",
+      "sha256_after": "30da5634dc203ae8bd88d8ff80a8d001ca70c11f68dca10938f01c709958cf53",
+      "bytes": 89170,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h30_solar_error_hist.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h30_solar_error_hist.png",
+      "sha256_before": "f2c2cbebf1865a3a757d54e0e7c240c7f1bf129b2aa327fef65d4005c51da08d",
+      "sha256_after": "f2c2cbebf1865a3a757d54e0e7c240c7f1bf129b2aa327fef65d4005c51da08d",
+      "bytes": 29638,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h30_solar_random_forest_importance.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h30_solar_random_forest_importance.png",
+      "sha256_before": "2a6c530a2ca345ffe56b427a3a2c2227f0afb33388da0349cf06e304f536c066",
+      "sha256_after": "2a6c530a2ca345ffe56b427a3a2c2227f0afb33388da0349cf06e304f536c066",
+      "bytes": 154766,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h30_solar_residuals_over_time.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h30_solar_residuals_over_time.png",
+      "sha256_before": "3c2679e4bc5b3ab6b7acb150c9d8e2ec8cdd7282af46daec7ff2e9db24470182",
+      "sha256_after": "3c2679e4bc5b3ab6b7acb150c9d8e2ec8cdd7282af46daec7ff2e9db24470182",
+      "bytes": 70307,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h30_solar_residuals_vs_features.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h30_solar_residuals_vs_features.png",
+      "sha256_before": "e98595673abae6c93e5070cc1f82cd4d852af90c567c7a6a699a47786cfe36d2",
+      "sha256_after": "e98595673abae6c93e5070cc1f82cd4d852af90c567c7a6a699a47786cfe36d2",
+      "bytes": 1092697,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h60_actual_vs_pred.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h60_actual_vs_pred.png",
+      "sha256_before": "0a871018d73fe45649cbf1f9f3c21d863a73e7de3f7408fd849d2e4f05c99e8c",
+      "sha256_after": "0a871018d73fe45649cbf1f9f3c21d863a73e7de3f7408fd849d2e4f05c99e8c",
+      "bytes": 91016,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h60_error_hist.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h60_error_hist.png",
+      "sha256_before": "0ce92fb6cf9c0d0c943efef2e392d2b6808ff28da474b3da148d1f6c5bde4160",
+      "sha256_after": "0ce92fb6cf9c0d0c943efef2e392d2b6808ff28da474b3da148d1f6c5bde4160",
+      "bytes": 26651,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h60_random_forest_importance.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h60_random_forest_importance.png",
+      "sha256_before": "f3bb0500d71919babf981e92a8193891a3ae582b3107e3a6f875ff249b87992c",
+      "sha256_after": "f3bb0500d71919babf981e92a8193891a3ae582b3107e3a6f875ff249b87992c",
+      "bytes": 127259,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h60_residuals_over_time.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h60_residuals_over_time.png",
+      "sha256_before": "82e7d724c913e6a01a6fc23d5de61b84f9433ddf3861b557e5c43714822be9f6",
+      "sha256_after": "82e7d724c913e6a01a6fc23d5de61b84f9433ddf3861b557e5c43714822be9f6",
+      "bytes": 81863,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h60_residuals_vs_features.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h60_residuals_vs_features.png",
+      "sha256_before": "2d7d2e592e9e66f107381b2009f1ccd93bcd0b3eb74282df812b65d498441daf",
+      "sha256_after": "2d7d2e592e9e66f107381b2009f1ccd93bcd0b3eb74282df812b65d498441daf",
+      "bytes": 1002918,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h60_solar_actual_vs_pred.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h60_solar_actual_vs_pred.png",
+      "sha256_before": "b82efca426c6bf96a772763ca4b6f8aa08e192265b3b585370193483d2308906",
+      "sha256_after": "b82efca426c6bf96a772763ca4b6f8aa08e192265b3b585370193483d2308906",
+      "bytes": 91085,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h60_solar_error_hist.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h60_solar_error_hist.png",
+      "sha256_before": "270691597d9893f52163e3f96082ff4351058d89b0510b812e3d4d06dcdfc1a7",
+      "sha256_after": "270691597d9893f52163e3f96082ff4351058d89b0510b812e3d4d06dcdfc1a7",
+      "bytes": 28537,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h60_solar_random_forest_importance.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h60_solar_random_forest_importance.png",
+      "sha256_before": "46c02b015c9c56ca60872b801522afa0ddb244a91d8cde80abfc4a9abe8f0aba",
+      "sha256_after": "46c02b015c9c56ca60872b801522afa0ddb244a91d8cde80abfc4a9abe8f0aba",
+      "bytes": 155720,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h60_solar_residuals_over_time.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h60_solar_residuals_over_time.png",
+      "sha256_before": "0055941aab84ebad8549490f9e3a14a548457d588eea38f20b2de3e63b78c02a",
+      "sha256_after": "0055941aab84ebad8549490f9e3a14a548457d588eea38f20b2de3e63b78c02a",
+      "bytes": 81282,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/diag_forecast_h60_solar_residuals_vs_features.png",
+      "to": "artifacts/sites/hit_2010/figures/diag_forecast_h60_solar_residuals_vs_features.png",
+      "sha256_before": "daf77866a3b7b9e3445d8607900992fd6f721d19a51952a149d41df536f35325",
+      "sha256_after": "daf77866a3b7b9e3445d8607900992fd6f721d19a51952a149d41df536f35325",
+      "bytes": 1258794,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/eda_findings.md",
+      "to": "artifacts/sites/hit_2010/figures/eda_findings.md",
+      "sha256_before": "d61460a2855292d2911cb60bf8adf97b0097bc92a190096798e7fce6cc152248",
+      "sha256_after": "d61460a2855292d2911cb60bf8adf97b0097bc92a190096798e7fce6cc152248",
+      "bytes": 1993,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/learning_curve.png",
+      "to": "artifacts/sites/hit_2010/figures/learning_curve.png",
+      "sha256_before": "77a9fcba1518f8f5fd1b933b80b731edee955c9509850625fd07863a8bd4c030",
+      "sha256_after": "77a9fcba1518f8f5fd1b933b80b731edee955c9509850625fd07863a8bd4c030",
+      "bytes": 92254,
+      "identical": true
+    },
+    {
+      "from": "artifacts/figures/site_envelope.png",
+      "to": "artifacts/sites/hit_2010/figures/site_envelope.png",
+      "sha256_before": "716be4483565fd784f0398525944bf71eb34cf802dc78d566c74fa4abe7736a2",
+      "sha256_after": "716be4483565fd784f0398525944bf71eb34cf802dc78d566c74fa4abe7736a2",
+      "bytes": 226334,
+      "identical": true
+    }
+  ]
+}

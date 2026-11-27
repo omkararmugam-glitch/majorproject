@@ -142,7 +142,7 @@ def main() -> None:
     p.add_argument("--forecast-set", default="lags", choices=["lags", "lags_solar"])
     args = p.parse_args()
     from src.registry import migrate_legacy
-    migrate_legacy()                       # idempotent: pre-registry flat models -> artifacts/models/<site>/
+    migrate_legacy()                       # idempotent: pre-registry flat models -> artifacts/sites/<site>/
     if args.stage in ("clean", "all"):
         stage_clean(use_cache=not args.no_cache)
     if args.stage in ("eda", "all"):

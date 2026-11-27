@@ -2,7 +2,7 @@
 
 Usage:
     python scripts/run_site_inference.py
-Writes artifacts/site_inference.{json,md} and artifacts/figures/site_envelope.png.
+Writes artifacts/site_inference.{json,md} and artifacts/sites/hit_2010/figures/site_envelope.png.
 """
 import json
 

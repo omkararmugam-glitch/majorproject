@@ -10,7 +10,7 @@ Scenarios (each derived from the bundled file so the right answer is known):
   2. power in kW                6. ambiguous irradiance (GHI and POA both present)
   3. °F air / K module temp     7. irradiance in the wrong units (rejected, not guessed)
   4. no wind column: profile verdict, cleaning, and a real reduced-feature site model trained in
-     a scratch registry (never touches artifacts/models), then a prediction without wind.
+     a scratch registry (never touches artifacts/sites), then a prediction without wind.
 
 Writes artifacts/schema_generalization.md and artifacts/results/schema_checks.json.
 """
