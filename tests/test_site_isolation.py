@@ -1,0 +1,143 @@
+"""Cross-site contamination: a site with no artifacts must never show another site's numbers.
+
+Every surface reads the SELECTED site's artifacts. A site that has none for a surface shows an empty state naming
+what is missing; it never falls back to hit_2010's figures. The sentinels are hit_2010's own published values:
+performance-model test MAE 4.66 W, physics chain 8.08 W, 18,581 rows, 341 days, 0.430, and forecast skill against
+CP of 9.5 / 14.2 / 19.8 %.
+
+The scrape is deliberately wide: every element's proto (markdown, html, labels, help, chart specs), every
+dataframe cell, every chart dataset. If a number reaches the page by any route, it is caught here.
+"""
+from __future__ import annotations
+
+import io
+import re
+import shutil
+
+import pandas as pd
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from tests.test_app import MAIN, offline  # noqa: F401  (autouse fixture: no API client, temp activity store)
+
+PROBE = "isolation_probe"
+SENTINELS = {
+    "4.66": r"4\.660*",
+    "8.08": r"8\.080*",
+    "18581": r"18,?581",
+    "341": r"341",
+    "0.430": r"0?\.430*",
+    "9.5": r"9\.50*",
+    "14.2": r"14\.20*",
+    "19.8": r"19\.80*",
+}
+PATTERNS = {k: re.compile(r"(?<![\d.,])" + v + r"(?![\d])") for k, v in SENTINELS.items()}
+SITE_PAGES = ("sites", "data", "models", "ask", "knowledge")
+
+
+@pytest.fixture
+def empty_site():
+    """A registered site with metadata and nothing else: no models, no reports, no figures, no predictions."""
+    from src.registry import register_site, site_dir
+    d = site_dir(PROBE)
+    assert not d.exists(), f"{d} already exists; refusing to overwrite it"
+    register_site(PROBE, {"name": "Isolation probe", "latitude": 12.97, "longitude": 77.59, "tilt": 13.0,
+                          "azimuth": 180.0, "rated_capacity_w": 3000.0})
+    yield PROBE
+    shutil.rmtree(d, ignore_errors=True)
+
+
+def _arrow_frames(proto) -> list[pd.DataFrame]:
+    """Dataframes carried as Arrow bytes inside a proto (st.dataframe, vega-lite datasets)."""
+    import pyarrow as pa
+    out = []
+
+    def walk(msg):
+        for field, value in msg.ListFields():
+            if field.type == field.TYPE_MESSAGE:
+                for v in ([value] if hasattr(value, "ListFields") else value):
+                    if hasattr(v, "ListFields"):     # map fields yield keys, not messages
+                        walk(v)
+            elif field.type == field.TYPE_BYTES and value:
+                try:
+                    out.append(pa.ipc.open_stream(io.BytesIO(value)).read_all().to_pandas())
+                except Exception:  # noqa: BLE001  (not an Arrow stream)
+                    pass
+    walk(proto)
+    return out
+
+
+def _cells(df: pd.DataFrame) -> list[str]:
+    """Every cell as the page could display it: floats in each rounding the UI uses."""
+    out = [str(c) for c in df.columns]
+    for v in df.to_numpy().ravel():
+        if isinstance(v, float) and v == v:
+            out += [f"{v:.1f}", f"{v:.2f}", f"{v:.3f}", f"{v:,.0f}", f"{v:.0f}"]
+        else:
+            out.append(str(v))
+    return out
+
+
+def page_text(at: AppTest) -> str:
+    """Everything rendered on the page (main and sidebar), as text."""
+    parts = []
+
+    def walk(node):
+        proto = getattr(node, "proto", None)
+        if proto is not None:
+            parts.append(str(proto))
+            for df in _arrow_frames(proto):
+                parts.extend(_cells(df))
+        for child in getattr(node, "children", {}).values():
+            walk(child)
+    walk(at._tree)
+    return "\n".join(parts)
+
+
+def sentinels_in(text: str) -> dict[str, list[str]]:
+    hits = {}
+    for name, rx in PATTERNS.items():
+        found = [text[max(0, m.start() - 60): m.end() + 40].replace("\n", " ") for m in rx.finditer(text)]
+        if found:
+            hits[name] = found[:3]
+    return hits
+
+
+def _open_as(site: str, page: str, at: AppTest | None = None) -> AppTest:
+    if at is None:
+        at = AppTest.from_file(MAIN, default_timeout=240)
+        at.session_state["site_id"] = site
+        at.run()
+    else:
+        at.session_state["site_id"] = site
+    if page != "ask":
+        at.switch_page(f"app_pages/{page}.py")
+    at.run()
+    assert not at.exception, (page, [e.value for e in at.exception])
+    return at
+
+
+@pytest.mark.parametrize("page", SITE_PAGES)
+def test_a_site_without_artifacts_shows_no_number_of_another_site(empty_site, page):
+    at = _open_as(empty_site, page)
+    hits = sentinels_in(page_text(at))
+    assert not hits, f"{page}: another site's numbers on a site with no artifacts: {hits}"
+
+
+def test_switching_away_from_hit_2010_leaves_nothing_behind(empty_site):
+    """Use hit_2010 first (its dataset on Data, a performance-model check on Models), then select the empty site:
+    the earlier site's dataset and results must not survive the switch in session state or in a cache."""
+    from src.config import CFG
+    at = _open_as(CFG.DEFAULT_SITE_ID, "data")
+    bundled = [b for b in at.button if "bundled" in str(b.label).lower()]
+    assert bundled, "the bundled 2010 dataset must be loadable while hit_2010 is selected"
+    bundled[0].click().run()
+    assert "18,581" in page_text(at), "precondition: hit_2010's dataset is on the page while hit_2010 is selected"
+    at = _open_as(CFG.DEFAULT_SITE_ID, "models", at)
+    submit = [b for b in at.button if str(b.label).startswith("Predict")]
+    if submit:
+        submit[0].click().run()
+    for page in ("data", "models", "sites"):
+        at = _open_as(empty_site, page, at)
+        hits = sentinels_in(page_text(at))
+        assert not hits, f"{page} after switching from {CFG.DEFAULT_SITE_ID}: {hits}"
