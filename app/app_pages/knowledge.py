@@ -53,9 +53,6 @@ def ingestion_record() -> None:
     if len({v for v in counts.values() if v is not None}) > 1:
         ui.notice("The document counts disagree: " + ", ".join(f"{k} {fmt.count(v)}" for k, v in counts.items()) + ".",
                   "caution", "caution")
-    empty = [f"{name} ({code})" for code, name in artifacts.FAMILY.items() if code not in set(indexed["family"])]
-    if empty:
-        ui.note("Families with no indexed document: " + "; ".join(empty))
     show = rec.sort_values(["status", "family", "year"], ascending=[True, True, False])
     ui.data_table(pd.DataFrame({
         "document": show["doc_id"], "title": show["title"], "publisher": show["publisher"], "year": show["year"],
@@ -64,8 +61,6 @@ def ingestion_record() -> None:
         "status": show["status"], "reason": show.get("reason", pd.Series(dtype=object)).fillna("")}),
         formats={"year": lambda v: str(int(v)), "tier": lambda v: str(int(v)), "chunks": "count", "pages": "count"},
         wide=["title", "reason"])
-    ui.note("Tier 1: primary reports and handbooks · Tier 2: papers and secondary sources · ingested = when the index "
-            "holding the document was built")
 
 
 def render() -> None:
@@ -78,7 +73,7 @@ def render() -> None:
     gaps = artifacts.read_md(artifacts.KB / "known_gaps.md")
     import re
     body = gaps.split("\n", 1)[1] if gaps else "No known-gaps list."
-    ui.markdown_with_tables(re.sub(r"(?m)^#{1,3} ", "##### ", body))           # the file's headings sit under this section
+    ui.markdown_with_tables(re.sub(r"(?m)^#{1,3} ", "##### ", body))           # the file's headings nest under Known gaps
     ui.provenance_footer(corpus=artifacts.corpus_version(), computed=c["built"][:16].replace("T", " ") or None)
 
 

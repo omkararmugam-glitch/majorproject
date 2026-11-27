@@ -87,8 +87,6 @@ def short_horizon(ds: dict) -> None:
                                    "origin": str(origin), "dataset": ds.get("name")},
                                    actual=actual, actual_source="dataset (measured)" if actual is not None else None)
     prediction_card(res, actual=actual, actual_label=f"Measured Pmax at t+{h}")
-    if actual is None:
-        st.caption(f"No measured Pmax at {target:%H:%M}.")
     win = rows.loc[(rows[CFG.TIME_COL] >= origin - pd.Timedelta(minutes=90)) & (rows[CFG.TIME_COL] <= target)]
     hist = win.loc[win[CFG.TIME_COL] <= origin, [CFG.TIME_COL, CFG.TARGET]].assign(series="measured history")
     pts = ([{CFG.TIME_COL: target, CFG.TARGET: res.predicted_pmax, "series": "prediction"}] if fmt.ok(res.predicted_pmax)
@@ -202,7 +200,6 @@ def estimate_site_view() -> None:
         h["timestamp"] = pd.to_datetime(h["timestamp"])
         if e.period["kind"] == "year":
             h = h[h["timestamp"].dt.month == 6]
-            st.caption("June of the typical year")
         st.altair_chart(alt.Chart(h).mark_line(strokeWidth=2, color=token("accent")).encode(
             x=alt.X("timestamp:T", title="Local standard time"), y=alt.Y("power_w:Q", title="Power (W)"),
             tooltip=[alt.Tooltip("timestamp:T", format="%d %b %H:%M"), alt.Tooltip("power_w:Q", format=",.1f")]
@@ -215,4 +212,5 @@ def estimate_site_view() -> None:
         for c in e.caveats:
             if not c.startswith(GENERIC_CAVEATS):
                 st.markdown(f"- {c}")
-    ui.note(f"{e.method} (pvlib) · weather {e.weather_source}, {e.period['start'][:10]} to {e.period['end'][:10]}")
+    ui.provenance_footer(source=f"{e.method} (pvlib), weather {e.weather_source}",
+                         computed=f"{e.period['start'][:10]} to {e.period['end'][:10]}")

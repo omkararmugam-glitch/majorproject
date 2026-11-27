@@ -124,7 +124,7 @@ def test_answer_has_badged_sentences_evidence_beneath_and_a_trace_drawer():
     at, turn = _ask(_question("T5-10"))
     assert turn["kind"] == "ok" and not any(c["api_attempts"] for c in turn["calls"])
     assert any(":green-badge[DATA]" in e.label for e in at.expander)          # level 1: badge on the sentence
-    assert "Served from the cache: 0 API calls." in _shown(at)
+    assert "0 API calls" in _html(at)
     assert "Claims verified" in _html(at) and 'class="bar"' in _html(at)       # confidence breakdown, always
     next(b for b in at.button if b.label == "Open trace").click().run()       # level 3: the drawer on this answer
     assert not at.exception and "Path through the graph" in _shown(at)

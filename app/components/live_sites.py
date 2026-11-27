@@ -33,8 +33,6 @@ def register_view() -> None:
     from src.site_state import TECHNOLOGY_GAMMA, MOUNTINGS, ArrayFields, register_live_site
     from src.weather import client as W
     from src.weather import WeatherUnavailable
-    st.caption("Country, then search, then pick. The coordinates, elevation and timezone the geocoding API returns "
-               "are stored; a state or district name is never used as the location.")
     with st.form("live_geocode"):
         c1, c2 = st.columns([1, 3])
         country = c1.text_input("Country (ISO code)", value="IN", max_chars=2)
@@ -107,8 +105,6 @@ def provenance(row: pd.Series, meta: dict, state: str) -> None:
     flag = elevation_flag(row.get("requested_elevation_m"), row.get("grid_elevation_m"))
     if flag:
         ui.notice(flag, "caution", "caution", "Elevation difference")
-    if meta.get("assumed"):
-        ui.note("Assumed, not entered: " + ", ".join(meta["assumed"]))
 
 
 # --------------------------------------------------------------------------- live card (remote sites)
@@ -120,8 +116,6 @@ def live_view(site_id: str) -> None:
     meta, state = site_metadata(site_id), site_state(site_id)
     st.html('<div class="ui-row">' + state_badge(state) + f'<span>{ui.e(meta.get("label") or site_id)}</span></div>')
     perm = permitted(state, "3", 60, remote=True)
-    for n in perm.notes:
-        ui.note(n)
     with st.expander("What this site may not assert"):
         for r in perm.refusals:
             st.markdown(f"- {r}")
@@ -145,8 +139,6 @@ def live_view(site_id: str) -> None:
         "horizon (min)": last["horizon_min"],
         "physics estimate, uncalibrated (W)": last["predicted_w"]}),
         formats={"horizon (min)": "count", "physics estimate, uncalibrated (W)": "power"}, max_height=360)
-    ui.note("No expected error and no interval: this site has no measured power, so neither exists. Live forecasts "
-            "never receive an actual.")
     provenance(last.iloc[0], meta, state)
 
 
@@ -160,8 +152,6 @@ def archive_view(site_id: str) -> None:
         ui.empty_state("No replay archive", "No forecast has been replayed for this site.",
                        "run scripts/live_sites/replay.py.")
         return
-    st.caption("Replay over the measured record: every forecast was issued with the clock walking 2010, and each "
-               "actual was attached once its target passed. Not live, not real-time.")
     c1, c2 = st.columns([3, 1])
     g = c1.segmented_control("Granularity", list(AG.GRANULARITIES), default="day", required=True,
                              key=f"agg_{site_id}", label_visibility="collapsed")
@@ -179,7 +169,6 @@ def archive_view(site_id: str) -> None:
                                     "model": show["model_name"]}),
                       formats={"predicted (W)": "power", "actual (W)": "power",
                                "residual pred − actual (W)": lambda v: f"{v:+.1f}"}, max_height=420)
-        ui.note("60-min horizon; the newest 500 rows. Hourly intervals are the model's own (90 %).")
     else:
         if a["a7"]:
             ui.notice(a["a7"]["reason"], "refused", "refused", f"A7_NO_VALID_INTERVAL for {AG.ADJ[g]} totals at {level}")
@@ -192,8 +181,6 @@ def archive_view(site_id: str) -> None:
             formats={"paired hours": "count", "predicted (Wh)": lambda v: f"{v:,.0f}", "actual (Wh)": lambda v: f"{v:,.0f}",
                      "residual pred − actual (Wh)": lambda v: f"{v:+,.0f}"}, max_height=420)
         ui.note(AG.CAVEAT)
-        ui.note(f"Interval: split conformal on {AG.ADJ[g]} residuals, leave-one-{g}-out, {a.get('n_calibration')} calibration "
-                f"{g}s. Hourly bounds are never summed.")
         if g == "week":
             residual_chart(rows)
     provenance(df.iloc[-1], meta, state)
@@ -211,8 +198,6 @@ def residual_chart(rows: pd.DataFrame) -> None:
         y=alt.Y("residual_wh:Q", title="Residual, predicted − actual (Wh)"),
         tooltip=[alt.Tooltip("week:T"), alt.Tooltip("residual_wh:Q", format="+,.0f")]))
     st.altair_chart(alt.layer(*layers).properties(height=240))
-    ui.note("A sustained positive residual means the plant produced less than its healthy-trained baseline; it is "
-            "shown, not acted on. The band is the weekly interval centred on zero.")
 
 
 # --------------------------------------------------------------------------- the target control (section 8A)
@@ -236,12 +221,8 @@ def target_control(site_id: str, key: str = "target") -> None:
     allowed = permitted_granularities(state, tier)
     defaults = {"next hour": "hour", "today": "day", "tomorrow": "day"}
     options = [g for g in ("sub_hourly", "hour", "day", "week", "month") if allowed[g] is None]
-    absent = {g: why for g, why in allowed.items() if why}
     g = c2.selectbox("Granularity", options, index=options.index(defaults.get(mode, "day")) if defaults.get(mode, "day")
                      in options else 0, key=f"{key}_g_{site_id}", format_func=lambda x: x.replace("_", "-"))
-    if absent:
-        ui.note("Not offered here: " + "; ".join(f"{k.replace('_', '-')} ({v.split(':')[0] if ':' in v else v})"
-                                                for k, v in absent.items()))
     request = mode
     if mode == "a date":
         try:
@@ -254,7 +235,6 @@ def target_control(site_id: str, key: str = "target") -> None:
                           key=f"{key}_d_{site_id}")
         h = d2.number_input("Hour (site local, optional)", 0, 23, value=None, key=f"{key}_h_{site_id}")
         request = {"date": d.isoformat(), **({"hour": int(h)} if h is not None else {})}
-        st.caption(f"The forecast source serves {lo} to {hi} for this site (queried).")
     elif mode == "a date in the 2010 record":
         d1, d2 = st.columns(2)
         d = d1.date_input("Date", _date(2010, 6, 15), min_value=_date(2010, 1, 1), max_value=_date(2010, 12, 31),
@@ -310,8 +290,6 @@ def target_result(res: dict) -> None:
     if res.get("a8"):
         ui.notice(res["a8"]["reason"] + ". Nothing was predicted; a refetch may resolve it.", "refused", "refused",
                   "A8_INPUT_DATA_REJECTED")
-        if res.get("fault_injected"):
-            ui.note("Demonstration: a fault was injected into the weather before cleaning.")
         return
     unit = res.get("unit")
     value = fmt.power(res["value"]) if unit == "W" else (f"{res['value']:,.0f} Wh" if fmt.ok(res.get("value")) else fmt.MISSING)
@@ -326,10 +304,6 @@ def target_result(res: dict) -> None:
     forecast_chart(res)
     if res.get("a7"):
         ui.notice(res["a7"]["reason"], "refused", "refused", "A7_NO_VALID_INTERVAL")
-    elif not res.get("interval") and res.get("interval_absent_reason"):
-        ui.note(res["interval_absent_reason"])
-    if res.get("interval_basis"):
-        ui.note(res["interval_basis"])
     if res.get("caveat"):
         ui.note(res["caveat"])
     pv = res.get("provenance")
@@ -344,5 +318,3 @@ def target_result(res: dict) -> None:
         flag = elevation_flag(pv.get("requested_elevation_m"), pv.get("grid_elevation_m"))
         if flag:
             ui.notice(flag, "caution", "caution", "Elevation difference")
-    if res.get("assumed"):
-        ui.note("Assumed, not entered: " + ", ".join(res["assumed"]))

@@ -188,7 +188,6 @@ def test_ask_writes_history_and_reopens_without_running(offline, monkeypatch):
     assert not at.exception
     rows = ACT.recent_queries()
     assert len(rows) == 1 and rows[0]["outcome"] == "abstained"
-    assert any("1 asked" in c.value and "100.0 % abstained" in c.value for c in at.sidebar.caption)
 
     import src.agents.graph as G
     monkeypatch.setattr(G, "run", lambda *a, **k: pytest.fail("reopening re-ran the pipeline"))

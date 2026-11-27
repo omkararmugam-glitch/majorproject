@@ -50,7 +50,6 @@ def render_cleaning_report(report: CleaningReport) -> None:
               ui.metric_tile("Trainable", fmt.count(report.rows_trainable)),
               ui.metric_tile("Excluded from training", fmt.count(excluded),
                              f"{fmt.pct(excluded / max(report.rows_out, 1))} of rows")])
-    ui.note(f"{report.duplicate_rows_removed} exact duplicate rows removed.")
 
     st.subheader("Flags by rule")
     rows = [{"rule": k, "rows flagged": v, "what it means": _rule_plain(k)}
@@ -80,7 +79,7 @@ def render_cleaning_report(report: CleaningReport) -> None:
     ui.data_table(pd.DataFrame([{"column": c, "reason": _why(c)} for c in report.columns_dropped]))
     leak = _note(report, "leakage_columns_retained_in_file")
     if leak and leak.get("columns"):
-        st.caption("Kept in the file for audit only, never used as features (detected automatically as leakage):")
+        st.markdown("**Excluded as leakage**")
         ui.data_table(pd.DataFrame([{"column": c, "rules": ", ".join(leak.get("detected_by", {}).get(c, [])),
                                      "why": leak.get("reasons", {}).get(c, "")} for c in leak["columns"]]), wide=["why"])
 
@@ -112,9 +111,6 @@ def render_cleaning_report(report: CleaningReport) -> None:
                         f"longest {max(mins)} min ({longest['start'][:16]} → {longest['end'][11:16]}).")
         else:
             st.markdown("**Within-day gaps:** none.")
-        gaps_note = _note(report, "gaps")
-        if gaps_note.get("caveat"):
-            st.caption(gaps_note["caveat"].capitalize())
 
 
 def evaluation_frame(results: list[EvaluationResult], prefix: str, metric: str = "mae") -> pd.DataFrame:

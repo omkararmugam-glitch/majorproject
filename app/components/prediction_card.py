@@ -151,10 +151,6 @@ def cleaning_record(rec: Optional[dict]) -> None:
             st.markdown(f"- quarantined: {k} ({v})")
         for k, v in (rec.get("flags") or {}).items():
             st.markdown(f"- flagged, kept: {k.replace('_', ' ')} ({v})")
-        if imputed:
-            st.caption(f"Imputed by: {rec.get('impute_method')}")
-        if rec.get("note"):
-            st.caption(rec["note"])
 
 
 def prediction_card(result: Any, *, title: Optional[str] = None, actual: Optional[float] = None,
@@ -196,16 +192,7 @@ def prediction_card(result: Any, *, title: Optional[str] = None, actual: Optiona
                 items.append(ui.metric_tile(actual_label, fmt.power(actual),
                                             f"error {float(f['predicted_pmax']) - float(actual):+.1f} W"))
             ui.tiles(items)
-            near = near_domain_edge(f.get("gt"), f["ood_reasons"])
-            if near:
-                ui.note(near)
         cleaning_record(f.get("_cleaning"))
-        # the model's own note on a rejection spells out the Python value ("... are None"): the card already says it
-        notes = [n for n in f.get("notes") or [] if not (state == "hard" and str(n).startswith("Hard out-of-domain"))]
-        if notes:
-            with st.expander("Notes from the model"):
-                for n in notes:
-                    st.markdown(f"- {n}")
 
 
 # kept for callers of the previous name

@@ -11,7 +11,6 @@ document is escaped: it is text, never markup.
 from __future__ import annotations
 
 import re
-from datetime import datetime
 
 import pandas as pd
 import streamlit as st
@@ -80,7 +79,7 @@ def evidence_block(ev: dict) -> None:
         st.text(plain(ev["content"]))
     elif ev["type"] == "model":
         call = raw.get("call") or {}
-        st.caption("The model call")
+        st.markdown("**Model call**")
         st.code(f"{call.get('tool', 'prediction')}({', '.join(f'{k}={v!r}' for k, v in call.get('args', {}).items())})",
                 language="python", wrap_lines=True)
         if state_of(raw) in ("hard", "unavailable"):
@@ -89,11 +88,11 @@ def evidence_block(ev: dict) -> None:
             st.text(plain(ev["content"]))
             attribution(raw)
         if (raw.get("_target") or {}).get("echo"):              # what the request resolved to, echoed back
-            st.caption(f"Resolved: {raw['_target']['echo']}")
+            st.markdown(f"**Resolved:** {esc(raw['_target']['echo'])}")
         from app.components.prediction_card import cleaning_record
         cleaning_record(raw.get("_cleaning"))                    # the inputs' cleaning record: DATA evidence
     elif ev["type"] == "data":
-        st.caption("The query, re-executed by the verifier")
+        st.markdown("**Query re-executed by the verifier**")
         st.code(str(raw.get("query")), language="python", wrap_lines=True)
         st.text(plain(ev["content"]))
     else:
@@ -107,7 +106,6 @@ def attribution(raw: dict) -> None:
     st.markdown(f"**Shapley attribution**, relative to an average prediction of {fmt.power(a['base_value'])}")
     ui.data_table(pd.DataFrame([{"input group": k, "contribution (W)": v} for k, v in a["attributions"].items()]),
                   formats={"contribution (W)": lambda v: f"{v:+.1f}"})
-    ui.note("Temperatures are attributed jointly; attributions describe the model, not physical causes.")
 
 
 # --------------------------------------------------------------------------- claims
@@ -144,7 +142,7 @@ def claim_row(claim: dict, verdict: dict | None = None, by_id: dict | None = Non
         meta.append(f'<span class="meta">{ui.e(NOT_REFUTED_LINE)}</span>')
     st.html('<div class="ui-row">' + " · ".join(meta) + "</div>")
     if v.get("detail"):
-        st.caption(esc(v["detail"].split("uncertainty. ", 1)[-1] if shown == "NOT_REFUTED" else v["detail"]))
+        st.markdown(esc(v["detail"].split("uncertainty. ", 1)[-1] if shown == "NOT_REFUTED" else v["detail"]))
 
 
 def sentence_view(sentence: dict, answer: dict) -> None:
@@ -157,14 +155,11 @@ def sentence_view(sentence: dict, answer: dict) -> None:
     with st.expander(f"{' '.join(ui.provenance_md(k) for k in kinds)} {esc(sentence['text'])}{weak}"):
         claim_row(sentence, v, by_id)
         if v and v.get("premise") and sentence.get("verdict") == "SUPPORTED" and "doc" in kinds:
-            st.caption("What the verifier checked this sentence against:")
+            st.markdown("**Checked against**")
             st.text(plain(v["premise"]))
         for i in dict.fromkeys([*ids, *((sentence.get("evidence_ids") or []) if ids else [])]):
             if i in by_id:
                 evidence_block(by_id[i])
-        if not ids:
-            st.caption("A statement about what the evidence covers. It makes no claim about the world, so there is "
-                       "nothing to verify.")
 
 
 def claims_table(attempt: dict) -> None:
@@ -173,7 +168,6 @@ def claims_table(attempt: dict) -> None:
              "score": v.get("score") if fmt.ok(v.get("score")) else None, "method": v.get("method", "")}
             for c, v in zip(attempt["claims"], attempt["verdicts"])]
     if not rows:
-        st.caption("This draft made no claims.")
         return
     ui.data_table(pd.DataFrame(rows), formats={"score": "score"}, wide=["claim"])
 
@@ -216,7 +210,7 @@ def abstention_card(answer: dict, question: str = "") -> None:
         else:
             st.markdown(esc(answer.get("abstain_reason")))
             if sentences:
-                st.caption("Statements that could be made safely (not an answer to the question):")
+                st.markdown("**Statements that could be made safely**")
         for s in sentences:
             sentence_view(s, answer)
         gate = (answer.get("gates") or {}).get("retrieval") or {}
@@ -232,8 +226,6 @@ def abstention_card(answer: dict, question: str = "") -> None:
                     f'<span class="num">{ui.e(", ".join(f"{x:.1f}" for x in ess) or fmt.MISSING)}</span>, below the '
                     f'<span class="num">{det["ess_threshold"]:g}</span> needed for a '
                     f'<span class="num">{fmt.pct(det.get("level"))}</span> interval.</div>')
-        if code == "A2_INSUFFICIENT_EVIDENCE" and horizon_note(question):
-            ui.note(horizon_note(question))
         if a.get("needed"):
             st.markdown(f"**What would be needed:** {esc(a['needed'])}")
         shown = {i for s in sentences for i in (s.get("evidence_ids") or [])}
@@ -259,9 +251,6 @@ def answer_view(out: dict, question: str = "") -> None:
         ui.notice(f"A required tool did not run. {err}", "caution", "caution")
 
     if a["status"] == "abstained":
-        if any(e["type"] == "model" and state_of(e["raw"]) not in ("hard", "unavailable") for e in a["evidence"]):
-            st.caption("The predicted value above is the tool's raw output. The system abstained, so it is not given "
-                       "as an answer.")
         abstention_card(a, question)
     else:
         if a.get("partial"):
@@ -301,7 +290,6 @@ def trace_drawer(turn: dict, api_attempts: int) -> None:
     out = turn["out"]
     trace, routing, answer = out["trace"], out["routing"], out["answer"]
     st.markdown(f"**{esc(turn['question'])}**")
-    st.caption(f"Asked {datetime.fromtimestamp(turn['at']):%H:%M:%S}")
     ui.tiles([ui.metric_tile("Route", routing.get("route") or "none"),
               ui.metric_tile("Outcome", "partial" if answer.get("partial") else answer["status"]),
               ui.metric_tile("Retries", fmt.count(out["retries"])),
@@ -311,7 +299,7 @@ def trace_drawer(turn: dict, api_attempts: int) -> None:
     st.markdown(f"Rationale: {esc(routing.get('rationale') or 'none given')}")
     args = {k: routing.get(k) for k in ("tool_call", "data_query") if routing.get(k)}
     if args:
-        st.caption("Arguments the router read from the question, after the grounding check")
+        st.markdown("**Router arguments**")
         st.json(args)
     for err in routing.get("grounding_errors") or []:
         ui.notice(f"Grounding refused an argument: {err}", "caution", "caution")
@@ -330,8 +318,6 @@ def trace_drawer(turn: dict, api_attempts: int) -> None:
     for i, att in enumerate(answer.get("attempts") or [], 1):
         st.markdown(f"Draft {i}: {'passed' if att['passes'] else 'failed, so retried or abstained'}")
         claims_table(att)
-    if not answer.get("attempts"):
-        st.caption("No draft: a pre-synthesis gate decided, so no synthesis call was made.")
     if turn["calls"]:
         st.markdown("**LLM calls**")
         ui.data_table(pd.DataFrame([{k: c[k] for k in ("purpose", "cached", "api_attempts", "tokens_in", "tokens_out")}

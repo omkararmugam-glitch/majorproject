@@ -39,15 +39,10 @@ def clear_history() -> None:
 
 
 def history_sidebar() -> None:
-    first = st.session_state.setdefault(SESSION_FIRST, activity.last_query_id() + 1)
-    s = activity.session_stats(first)
+    st.session_state.setdefault(SESSION_FIRST, activity.last_query_id() + 1)
     rows = activity.recent_queries(limit=50)
     with st.sidebar:
-        st.caption(f"This session: {fmt.count(s['asked'])} asked · {fmt.pct(s['abstention_rate'])} abstained · "
-                   f"mean confidence {fmt.score(s['mean_confidence'])}")
         with st.expander(f"Question history ({len(rows)}{'+' if len(rows) == 50 else ''})"):
-            if not rows:
-                st.caption("No questions yet. Each completed question is kept here, abstentions included.")
             for r in rows:
                 st.button(f"**{outcome_marker(r)}** · {fmt.stamp(r['ts'])[5:]} · {esc(_short(r['question']))}",
                           key=f"hist_{r['id']}", on_click=open_history, args=(r["id"],), type="tertiary",
@@ -83,8 +78,8 @@ def reopened() -> None:
             with st.container(horizontal=True, vertical_alignment="center"):
                 if st.button("Open trace", key=f"history_trace_{qid}", type="tertiary"):
                     trace_drawer(turn, int(row["calls"] or 0))
-                st.caption(f"When asked it used {fmt.count(row['calls'])} API call(s); reopening used none.")
             ui.provenance_footer(site=row["site_id"], model=row["model_version"], corpus=row["corpus_version"],
+                                 run=f"{fmt.count(row['calls'])} API calls when asked, 0 reopening",
                                  computed=fmt.stamp(row["ts"]))
 
 
@@ -122,9 +117,9 @@ def render_turn(i: int, turn: dict) -> None:
                 if st.button("Open trace", key=f"trace_{i}_{turn['at']}", type="tertiary",
                              help="Routing, nodes executed, claims and verdicts, retries, timing. Escape closes it."):
                     trace_drawer(turn, n)
-                st.caption("Served from the cache: 0 API calls." if n == 0 else f"{n} API call(s) used.")
             ui.provenance_footer(site=CFG.DEFAULT_SITE_ID, model=artifacts.model_version(CFG.DEFAULT_SITE_ID),
-                                 corpus=artifacts.corpus_version(), computed=ui.fmt.stamp(turn["at"]))
+                                 corpus=artifacts.corpus_version(), run=f"{n} API calls",
+                                 computed=ui.fmt.stamp(turn["at"]))
         return
     if kind == "held_out":
         ui.system_notice("This is a held-out test question. It stays closed until the grading sheet is scored, so "
