@@ -352,22 +352,32 @@ Nothing was written to `artifacts/evaluation/`.
    `test_ingestion_graph`, `test_no_default_site`). The old tests that relied on "no site = the 2010 site" now name
    their site once (`tests/site_calls.py`, `SITE` in `test_app.py` and `test_api.py`). Tests that encoded borrowing
    an error from one site for another were rewritten to assert the opposite.
-2. **The live-sites replay / day-ahead surface** still treats the frozen site as special by identity:
-   `app/components/scheduler.py`, `target_forecast.py`, `live_sites.py`, `src/targets.py`, `src/weather/client.py`
-   (tier 1 "measured record"). The registry now records the property (`measured_record`,
-   `physics_chain_validated_on_own_holdout` in `site.json`), but those modules still test the id. Day-ahead for an
-   unregistered location still feeds a registered site's model an "equivalent clock" and marks `SITE_EXTRAPOLATION`.
-   The borrowed error floor is removed: such a result now carries no error estimate.
-3. **63 single-site CFG reads remain**, in the frozen evaluation scripts and the replay surface (section 1).
-   `CFG.DEFAULT_SITE_ID` still exists as a legacy alias; the new code uses `FROZEN_EVALUATION_SITE_ID` only where the
-   fact is about the frozen evaluation.
-4. **Location on a POA-only file** is degenerate in latitude and tilt, and its 5 % region can be narrow and wrong
-   (−42.5° vs −33.9° on SYNTHETIC A without GHI). On the frozen site's record the region is 50° wide and the rung
-   honestly stops at "none". The earlier inference broke the degeneracy with ERA5, which is out of scope here.
+2. **Day-ahead for an unregistered location** still feeds a registered site's model an "equivalent clock" and marks
+   `SITE_EXTRAPOLATION`. The borrowed error floor is removed: such a result now carries no error estimate.
+   *Fixed on `still-broken-fixes`:* the replay surface (scheduler, target resolver, target forecast, live-sites view,
+   weather tier 1, record quarantine) no longer tests a site id. It tests two properties of the site's own
+   `site.json`:
+   - `replays_measured_record`: the site has its own measured record and its own short-horizon forecasters
+   - `measured_record_span`: tier 1 holds only inside that record
+
+   The frozen site's VALIDATED state is stored in its `site.json` with its evidence rather than implied by its name.
+   `assert_own_model` refuses an unnamed owner.
+3. **The remaining single-site CFG reads** are in the frozen evaluation's own scripts (`run_pipeline`, `tier2`,
+   `extension_report`, `run_checkpoint`), where the fact really is about that evaluation. *Fixed:*
+   `CFG.DEFAULT_SITE_ID` is deleted. Nothing in `src`, `app`, `api`, `scripts` or `tests` refers to it.
+4. *Fixed:* **location on a POA-only file.** A tilted column alone no longer yields a location. The joint
+   latitude–tilt fit is recorded in the rung's `tried` list and not accepted. The SYNTHETIC A POA-only copy now stops
+   at "none" instead of claiming −42.5° (CI −43.75 to −38.75) against a true −33.9°. With a horizontal column,
+   latitude still comes from it (SYNTHETIC A: −35°).
 5. **IEC 61724-1** is not obtained (section 4).
 6. **`SYNTHETIC_holdout_test.xlsx`** is not available, so not run.
 7. **A file with no irradiance column** is refused under "no power or energy column" with the reason "no irradiance".
-   That stretches the five-refusal rule. An energy-only (kWh per interval) column is not converted to power either.
-8. **The self-description block** is wired into the Data page's Detect step. It is not yet on Models and Sites.
-9. **The "same site as the training file" gate** (`pipeline.site_check`) still compares an upload with the frozen
-   site's record. Its result is no longer displayed, but `require_dataset(need_same_site=True)` still uses it.
+   That stretches the five-refusal rule: without irradiance there is no performance model and no physics chain.
+   *Fixed:* **energy-only files** are converted, not refused. A per-interval energy column, or a cumulative meter
+   (differenced first), becomes mean power dE/dt over each interval, with Δt from the file's own timestamps. The
+   unit must be stated in the column name (Wh or kWh). An unlabelled energy column is refused naming it, never
+   guessed. On SYNTHETIC B as hourly Wh, the derived capacity matches the power version.
+8. *Fixed:* **the self-description block** is on Data (Detect), Models and Sites, from each site's own
+   `decision_trace.json`.
+9. *Fixed:* **the "same site as the training file" gate** is deleted, along with the bundled-dataset loader. Replay
+   reads the selected site's own measured record directly; no upload is compared against any other site.

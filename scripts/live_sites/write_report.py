@@ -22,7 +22,7 @@ from src.registry import list_sites, site_metadata  # noqa: E402
 from src.site_state import (UNVALIDATED, decorrelation, decorrelation_scale_m, permitted, site_state)  # noqa: E402
 
 OUT = ROOT / "artifacts" / "live_sites"
-SID = CFG.DEFAULT_SITE_ID
+SID = CFG.FROZEN_EVALUATION_SITE_ID
 LABEL = {"measured_gt": "measured Gt (reference)", "gti_openmeteo": "Open-Meteo GTI (direct)",
          "pvlib_isotropic": "GHI transposed, pvlib isotropic", "pvlib_haydavies": "GHI transposed, pvlib Hay–Davies",
          "pvlib_perez": "GHI transposed, pvlib Perez"}

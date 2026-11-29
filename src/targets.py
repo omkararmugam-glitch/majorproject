@@ -141,7 +141,9 @@ def resolve_target(request: Union[str, dict], site: Union[str, dict], *, now: Op
     from src.registry import site_metadata
     from src.site_state import site_state
     meta = site if isinstance(site, dict) else site_metadata(site)
-    sid = meta.get("site_id", CFG.DEFAULT_SITE_ID)
+    sid = meta.get("site_id")
+    from src.registry import measured_record_span
+    span = measured_record_span(sid)                  # tier 1 only inside THIS site's own measured record
     tz = site_tz(meta)
     now = pd.Timestamp(now or datetime.now(timezone.utc))
     now = now.tz_localize("UTC") if now.tzinfo is None else now.tz_convert("UTC")
@@ -166,7 +168,7 @@ def resolve_target(request: Union[str, dict], site: Union[str, dict], *, now: Op
         g = g or "day"
     if g == "instant":                    # a what-if timestamp: the exact time, no window, no matrix (inputs supplied)
         naive = start.tz_convert(tz).tz_localize(None)
-        tier = "1" if (sid == CFG.DEFAULT_SITE_ID and RECORD_START <= naive <= RECORD_END) else "3"
+        tier = "1" if (span and span[0] <= naive <= span[1] + pd.Timedelta(days=1)) else "3"
         label = _tz_label(tz, start.to_pydatetime())
         return Target(str(request), str(start.tz_convert("UTC")), str(start.tz_convert("UTC")), "instant", tier,
                       str(label), f"{r.get('relative') or request} → {start:%Y-%m-%d %H:%M} {label} (instant)")
@@ -186,9 +188,9 @@ def resolve_target(request: Union[str, dict], site: Union[str, dict], *, now: Op
         end = start + pd.Timedelta(hours=1)
     else:
         end = start + pd.Timedelta(minutes=10)
-    # tier: the measured record (replay) for hit_2010 inside 2010, forecast weather otherwise
+    # tier: the site's own measured record (replay) inside its span, forecast weather otherwise
     naive = start.tz_convert(tz).tz_localize(None)
-    tier = "1" if (sid == CFG.DEFAULT_SITE_ID and RECORD_START <= naive <= RECORD_END) else "3"
+    tier = "1" if (span and span[0].normalize() <= naive <= span[1]) else "3"
     state = site_state(sid)
     why = permitted_granularities(state, tier)[g]
     label = _tz_label(tz, start.to_pydatetime())

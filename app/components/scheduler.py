@@ -61,21 +61,22 @@ class ReplayClock:
 
 
 # --------------------------------------------------------------------------- the validated site (Tier 1)
-def _record():
-    from src.clean import load_clean
-    df = load_clean()
+def _record(site_id: str):
+    from src.site_data import load_site_clean
+    df = load_site_clean(site_id)
     return df.set_index(CFG.TIME_COL, drop=False).sort_index()
 
 
-def issue_validated(now: pd.Timestamp, mode: str, horizons=CFG.FORECAST_HORIZONS, record=None) -> tuple[list, list]:
+def issue_validated(now: pd.Timestamp, mode: str, horizons=CFG.FORECAST_HORIZONS, record=None,
+                    site_id: str = None) -> tuple[list, list]:
     """hit_2010 at ``now`` (UTC): rows for each horizon, plus skips with their reason."""
     from src.predict import predict_forecast
     from src.registry import site_metadata
     from src.site_state import site_state
-    sid = CFG.DEFAULT_SITE_ID
+    sid = site_id
     meta = site_metadata(sid)
     off = meta["utc_offset_hours"]
-    rec = _record() if record is None else record
+    rec = _record(sid) if record is None else record
     local = now.tz_convert("UTC").tz_localize(None) + pd.Timedelta(hours=off)
     day = rec.loc[rec.index.normalize() == local.normalize()]
     hist = day.loc[day.index <= local]
@@ -98,13 +99,14 @@ def issue_validated(now: pd.Timestamp, mode: str, horizons=CFG.FORECAST_HORIZONS
     return rows, []
 
 
-def actuals_validated(now: pd.Timestamp, mode: str, record=None, targets: Optional[set] = None) -> int:
+def actuals_validated(now: pd.Timestamp, mode: str, record=None, targets: Optional[set] = None,
+                      site_id: str = None) -> int:
     """Attach the measured power to archived hit_2010 targets that have passed (``targets``: the pending target
     ISO stamps; None = read every row still without an actual)."""
     from src.registry import site_metadata
-    sid = CFG.DEFAULT_SITE_ID
+    sid = site_id
     off = site_metadata(sid)["utc_offset_hours"]
-    rec = _record() if record is None else record
+    rec = _record(sid) if record is None else record
     if targets is None:
         p = activity.forecasts(sid, mode)
         targets = set() if p.empty else set(p.loc[p["actual_w"].isna(), "target_time_utc"].map(activity.utc_iso))
@@ -116,7 +118,7 @@ def actuals_validated(now: pd.Timestamp, mode: str, record=None, targets: Option
     got = {t: float(v) for t, v in zip(due, vals.to_numpy()) if pd.notna(v)}
     for t in due:                                         # due targets leave the pending set, measured or not
         targets.discard(t)
-    return activity.attach_forecast_actuals(mode, sid, got, "measured (2010 record)")
+    return activity.attach_forecast_actuals(mode, sid, got, "measured (the site's own record)")
 
 
 # --------------------------------------------------------------------------- remote sites (Tier 3, PVWatts)
@@ -128,8 +130,9 @@ def issue_remote(now: pd.Timestamp, site_id: str, mode: str = "live", horizons_m
     from src.registry import site_metadata
     from src.site_state import assert_own_model, model_for_site, permitted, pvwatts_live, site_state
     from src.weather import client as W
-    if site_id == CFG.DEFAULT_SITE_ID:
-        raise ValueError("hit_2010 uses the Tier 1 path")
+    from src.registry import replays_measured_record
+    if replays_measured_record(site_id):
+        raise ValueError(f"{site_id} replays its own measured record: it uses the Tier 1 path")
     meta = site_metadata(site_id)
     state = site_state(site_id)
     choice = model_for_site(site_id)
@@ -199,9 +202,11 @@ def remote_weather(site_id: str, start_utc: pd.Timestamp, end_utc: pd.Timestamp,
 def run(clock: Clock, site_id: str, mode: str, horizons=CFG.FORECAST_HORIZONS) -> dict:
     """Issue at every tick of ``clock`` (one tick for a SystemClock), attach passed actuals, return counts."""
     ticks = clock.ticks() if hasattr(clock, "ticks") else iter([clock.now()])
-    rec = _record() if site_id == CFG.DEFAULT_SITE_ID else None
+    from src.registry import replays_measured_record
+    tier1 = replays_measured_record(site_id)          # a property of the site, never its name
+    rec = _record(site_id) if tier1 else None
     done, pending = set(), set()
-    if site_id == CFG.DEFAULT_SITE_ID:
+    if tier1:
         prev = activity.forecasts(site_id, mode)
         if not prev.empty:
             done = set(prev["issue_time_utc"].map(activity.utc_iso))
@@ -209,20 +214,20 @@ def run(clock: Clock, site_id: str, mode: str, horizons=CFG.FORECAST_HORIZONS) -
     inserted = issued = skipped = attached = 0
     skips = []
     for now in ticks:
-        if site_id == CFG.DEFAULT_SITE_ID:
+        if tier1:
             if activity.utc_iso(now) in done:                 # idempotent: never recomputed
                 continue
-            rows, sk = issue_validated(now, mode, horizons, rec)
+            rows, sk = issue_validated(now, mode, horizons, rec, site_id)
         else:
             rows, sk = issue_remote(now, site_id, mode, list(horizons))
         issued += len(rows)
         skipped += len(sk)
         skips += sk[:5]
         inserted += activity.append_forecasts(rows)
-        if site_id == CFG.DEFAULT_SITE_ID:
+        if tier1:
             pending |= {r["target_time_utc"] for r in rows}
-            attached += actuals_validated(now, mode, rec, pending)
-    if site_id == CFG.DEFAULT_SITE_ID and hasattr(clock, "ticks"):
-        attached += actuals_validated(clock.end + pd.Timedelta(hours=2), mode, rec, pending)   # targets just past the end
+            attached += actuals_validated(now, mode, rec, pending, site_id)
+    if tier1 and hasattr(clock, "ticks"):
+        attached += actuals_validated(clock.end + pd.Timedelta(hours=2), mode, rec, pending, site_id)   # targets just past the end
     return {"issued": issued, "inserted": inserted, "skipped": skipped, "actuals_attached": attached,
             "skip_examples": skips}

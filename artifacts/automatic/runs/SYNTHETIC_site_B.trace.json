@@ -1,7 +1,7 @@
 {
  "site_id": null,
  "dataset": "SYNTHETIC_site_B",
- "created_utc": "2026-11-29T15:18:39+00:00",
+ "created_utc": "2026-11-29T19:23:06+00:00",
  "status": "ok",
  "refusal": null,
  "mapping": {
@@ -553,5 +553,5 @@
   "REPORT"
  ],
  "llm_calls": 0,
- "trace_id": "fd8dcacb2f4d"
+ "trace_id": "019ee56bbe43"
 }

@@ -1,7 +1,7 @@
 {
  "site_id": null,
  "dataset": "SYNTHETIC_site_A__one_irradiance_column",
- "created_utc": "2026-11-29T15:18:52+00:00",
+ "created_utc": "2026-11-29T19:23:16+00:00",
  "status": "ok",
  "refusal": null,
  "mapping": {
@@ -18,54 +18,26 @@
  "ladders": [
   {
    "ladder": "location",
-   "rung": "inferred from the clear-day irradiance envelope",
-   "level": 2,
-   "value": {
-    "latitude": -42.5,
-    "longitude": -11.5,
-    "tilt": 40.0,
-    "azimuth": 0.0,
-    "utc_offset_hours": 0.0,
-    "longitude_is_clock_longitude": true
-   },
-   "ci": [
-    -43.75,
-    -38.75
-   ],
-   "method": "Ineichen clear-sky envelope, free scale; latitude and tilt fitted jointly on a tilted column: they trade off, so the latitude carries that degeneracy",
-   "n_rows": 746,
+   "rung": "none: solar-geometry checks skipped, data-derived bounds only",
+   "level": 3,
+   "value": null,
+   "ci": null,
+   "method": "",
+   "n_rows": 0,
    "tried": [
-    "rung 1 (in the file): no latitude / longitude columns"
+    "rung 1 (in the file): no latitude / longitude columns",
+    "rung 2 (envelope): a tilted column alone fits latitude -42.5 deg with tilt 40 deg, but latitude and tilt trade off on a tilted plane, so the latitude is not established (a horizontal irradiance column would fix it)"
    ],
    "extra": {
-    "fit": {
-     "n_clear_days": 16,
-     "n_samples": 746,
-     "lon_clock": -11.501829361190715,
-     "best": {
-      "lat": -42.5,
-      "tilt": 40.0,
-      "azimuth": 0.0,
-      "scale": 0.9885753204608376,
-      "linke_turbidity": 3.0,
-      "rmse": 8.704958304009805,
-      "lon_clock": -11.5
-     },
-     "region": {
-      "lat": [
-       -43.75,
-       -38.75
-      ],
-      "tilt": [
-       35.0,
-       40.0
-      ]
-     },
-     "ghi_rmse_ratio": 2.5179271095083604,
-     "poa_evidence": true,
-     "ok": true
-    },
-    "latitude_tilt_degenerate": true
+    "rejected_fit": {
+     "lat": -42.5,
+     "tilt": 40.0,
+     "azimuth": 0.0,
+     "scale": 0.9885753204608376,
+     "linke_turbidity": 3.0,
+     "rmse": 8.704958304009805,
+     "lon_clock": -11.5
+    }
    }
   },
   {
@@ -81,16 +53,17 @@
   },
   {
    "ladder": "daylight window",
-   "rung": "solar geometry",
-   "level": 1,
+   "rung": "this dataset's irradiance distribution",
+   "level": 2,
    "value": null,
    "ci": null,
-   "method": "solar elevation > 0",
-   "n_rows": 6192,
-   "tried": [],
+   "method": "pvanalytics daytime.power_or_irradiance",
+   "n_rows": 5888,
+   "tried": [
+    "rung 1 (solar geometry): location not established"
+   ],
    "extra": {
     "daylight_hours": [
-     5,
      6,
      7,
      8,
@@ -104,8 +77,7 @@
      16,
      17,
      18,
-     19,
-     20
+     19
     ],
     "midday_hours": [
      9,
@@ -118,11 +90,11 @@
      16
     ],
     "after_sunrise_hours": [
-     5,
      6,
-     7
+     7,
+     8
     ],
-    "night_rows": 5328
+    "night_rows": 5632
    }
   },
   {
@@ -159,13 +131,15 @@
   },
   {
    "ladder": "cloud-enhancement tolerance",
-   "rung": "fitted to this dataset",
-   "level": 1,
-   "value": 1.2689440693041134,
+   "rung": "none: tilt and location not established",
+   "level": 2,
+   "value": null,
    "ci": null,
-   "method": "99.9% quantile of G / clear-sky POA where clear-sky POA >= 200 W/m²",
-   "n_rows": 4596,
-   "tried": [],
+   "method": "",
+   "n_rows": 0,
+   "tried": [
+    "tilt and location not established"
+   ],
    "extra": {}
   }
  ],
@@ -209,15 +183,15 @@
   },
   {
    "name": "irradiance: POA above clear-sky x tolerance",
-   "state": "ran",
-   "reason": "cloud-edge enhancement is real: reported, not quarantined",
+   "state": "could not run",
+   "reason": "needs tilt, azimuth and location (clear-sky transposition) and this dataset's fitted cloud-enhancement tolerance",
    "source": "pvanalytics",
-   "basis": "clear-sky POA x 1.269 (tolerance FITTED to this dataset)",
+   "basis": "pvanalytics clearsky_limits",
    "action": "suspect",
    "rule": null,
-   "n_evaluated": 6192,
-   "n_flagged": 335,
-   "flag_rate": 0.054102
+   "n_evaluated": 0,
+   "n_flagged": 0,
+   "flag_rate": null
   },
   {
    "name": "closure GHI / (DHI + DNI cos z)",
@@ -513,7 +487,7 @@
    "defect": "No daylight rows",
    "count": 0,
    "action": "none found",
-   "detail": "6192 daylight rows (solar geometry)"
+   "detail": "5888 daylight rows (this dataset's irradiance distribution)"
   },
   {
    "defect": "Too few rows to train",
@@ -527,10 +501,10 @@
  "co_null_groups": [],
  "rows": {
   "in": 11520,
-  "trainable": 5957,
+  "trainable": 5654,
   "flagged": {
    "null_target": 0,
-   "night": 5328,
+   "night": 5632,
    "bound_violation:module_temp": 0,
    "bound_violation:ambient_temp": 0,
    "bound_violation:wind_speed": 0,
@@ -542,11 +516,11 @@
    "ratio_low": 121,
    "temp_inversion_midday": 0,
    "stuck_sensor": 22,
-   "any_flag_total": 5563
+   "any_flag_total": 5866
   }
  },
  "plan": {
-  "solar_geometry_checks": "run",
+  "solar_geometry_checks": "could not run: location not established",
   "qcrad_component_limits": "not applicable: POA (loose Sa bound and clear-sky bound instead)",
   "consistency_tests": "could not run: needs GHI, DHI and DNI",
   "performance_ratio_checks": "run",
@@ -574,8 +548,10 @@
   "class_note": "IEC 61724-1 Tables 1 and 3 not obtained: class not assigned"
  },
  "degradations": [
-  "location: inferred from the clear-day irradiance envelope",
-  "capacity: STC extrapolation"
+  "location: none: solar-geometry checks skipped, data-derived bounds only",
+  "daylight window: this dataset's irradiance distribution",
+  "capacity: STC extrapolation",
+  "cloud-enhancement tolerance: none: tilt and location not established"
  ],
  "cleaning_rule_version": "auto-1",
  "nodes": [
@@ -586,5 +562,5 @@
   "REPORT"
  ],
  "llm_calls": 0,
- "trace_id": "46d62fae3e74"
+ "trace_id": "12495283869b"
 }

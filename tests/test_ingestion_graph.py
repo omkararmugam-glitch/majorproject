@@ -135,6 +135,31 @@ def test_copy_with_one_irradiance_column_records_consistency_could_not_run(site_
     for name in ("closure GHI / (DHI + DNI cos z)", "diffuse ratio DHI / GHI"):
         assert by[name]["state"] == Q.COULD_NOT_RUN
     assert st["result"]["status"] == "ok"
+    # a tilted column alone cannot separate latitude from tilt: the joint fit is recorded but not accepted
+    loc = {x["ladder"]: x for x in st["result"]["ladders"]}["location"]
+    assert loc["level"] == 3 and any("trade off" in t for t in loc["tried"])
+
+
+# --------------------------------------------------------------------------- energy-only files
+def test_energy_only_file_becomes_mean_power_per_interval():
+    """'No power OR energy column' is the refusal: an energy column is converted (dE/dt), never refused."""
+    b = generate(SITE_B)
+    c = SITE_B.columns
+    e = b.assign(energy_wh=b[c["power"]] * 1.0).drop(columns=[c["power"]])        # hourly rows: Wh per interval = W
+    st = G.run(e, "B as per-interval energy")
+    r = st["result"]
+    assert r["status"] == "ok" and r["mapping"]["power"] == "power_from_energy_W"
+    assert any(d["defect"] == "Energy column converted to power" for d in r["defects"])
+    cap = {x["ladder"]: x for x in r["ladders"]}["capacity"]["value"]
+    assert cap == pytest.approx(SITE_B.capacity_w * 0.96, rel=0.05)
+
+
+def test_energy_column_without_a_stated_unit_is_refused_naming_it():
+    b = generate(SITE_B)
+    c = SITE_B.columns
+    st = G.run(b.assign(energy=b[c["power"]]).drop(columns=[c["power"]]), "unit not stated")
+    r = st["result"]
+    assert r["refusal"]["rule"] == "No power or energy column" and "'energy'" in r["refusal"]["detail"]
 
 
 # --------------------------------------------------------------------------- ASSESS

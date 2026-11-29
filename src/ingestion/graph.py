@@ -104,6 +104,39 @@ def _auto_mapping(df: pd.DataFrame, name: str) -> ColumnMapping:
     return m
 
 
+ENERGY_ALIASES = ("energy", "eac", "edc", "yield", "generation", "production", "meter", "export", "kwh", "wh")
+
+
+def power_from_energy(df: pd.DataFrame, tcol: str) -> tuple[Optional[pd.DataFrame], str]:
+    """An energy column (per interval, or a cumulative meter) as mean power over each interval: P = dE / dt.
+
+    The unit must be stated in the column name (Wh or kWh): a bare number could be either, and a 1000x error is never
+    guessed. A non-decreasing column is a cumulative meter and is differenced first. Returns (frame with
+    ``power_from_energy_W`` added, note) or (None, why)."""
+    from src.schema import normalize_name
+    t = pd.to_datetime(df[tcol], errors="coerce", format="mixed")
+    order = np.argsort(t.to_numpy(), kind="stable")
+    for c in df.columns:
+        n = normalize_name(c)
+        if not any(a in n for a in ENERGY_ALIASES) or not pd.api.types.is_numeric_dtype(df[c]):
+            continue
+        scale = 1000.0 if "kwh" in n else 1.0 if n.endswith("wh") or "wh" in n.replace("kwh", "") else None
+        if scale is None:
+            return None, (f"'{c}' looks like an energy column but its unit (Wh or kWh) is not stated in its name, so "
+                          "it is not converted. Fix: name it e.g. energy_kwh")
+        e = pd.to_numeric(df[c], errors="coerce").iloc[order] * scale
+        tt = t.iloc[order]
+        cumulative = bool((e.diff().dropna() >= 0).mean() > 0.99 and e.max() > 10 * e.diff().dropna().max())
+        de = e.diff() if cumulative else e
+        dt_h = tt.diff().dt.total_seconds() / 3600.0
+        p = (de / dt_h).where(dt_h > 0)
+        out = df.copy()
+        out.loc[p.index, "power_from_energy_W"] = p.to_numpy()
+        return out, (f"power derived from {'cumulative meter' if cumulative else 'per-interval energy'} '{c}' "
+                     f"({'kWh' if scale == 1000 else 'Wh'}) as mean power dE/dt over each interval")
+    return None, "no energy column either"
+
+
 @_node("INSPECT")
 def inspect_node(state: IngestState) -> dict:
     from src.cleaning.intake import intake_mapped, intake_raw
@@ -120,8 +153,21 @@ def inspect_node(state: IngestState) -> dict:
     if TIMESTAMP not in m.columns:
         r1.refuse("No parseable timestamp column", len(df), "no column parses as dates. Fix: include a time column")
         return {**out, "refusal": r1.refusal, "_step": {"refused": r1.refusal["rule"]}}
+    energy_note = None
+    if POWER not in m.columns and not state.get("confirmed_mapping"):
+        derived, energy_note = power_from_energy(df, m.source(TIMESTAMP))
+        if derived is not None:                       # an energy-only file: mean power per interval, then as usual
+            df = derived
+            m = _auto_mapping(df, state.get("name", "upload"))
+            if POWER not in m.columns and "power_from_energy_W" in df:
+                m.columns[POWER], m.units[POWER] = "power_from_energy_W", "W"
+                m._refresh_auxiliary([str(c) for c in df.columns])
+            r1.add("Energy column converted to power", 1, "fixed", energy_note)
+            out["mapping"] = m
     if POWER not in m.columns:
         why = "; ".join(f"{r['column']}: {r['reason']}" for r in m.rejected if r["canonical"] == POWER)
+        if energy_note:
+            why = (why + "; " if why else "") + energy_note
         r1.refuse("No power or energy column", 0, "no column is recognisable as power or energy"
                   + (f" ({why})" if why else "") + ". Fix: include the measured power (W or kW) column")
         return {**out, "refusal": r1.refusal, "_step": {"refused": r1.refusal["rule"]}}

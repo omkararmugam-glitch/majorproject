@@ -1,7 +1,7 @@
 {
  "site_id": null,
  "dataset": "SYNTHETIC_ambiguous_test",
- "created_utc": "2026-11-29T15:18:13+00:00",
+ "created_utc": "2026-11-29T19:22:44+00:00",
  "status": "refused",
  "refusal": {
   "rule": "Mixed units in one column",
@@ -179,5 +179,5 @@
   "REPORT"
  ],
  "llm_calls": 0,
- "trace_id": "49013988e02d"
+ "trace_id": "711505d91c14"
 }

@@ -149,12 +149,12 @@ def test_performance_model_and_forecast_never_share_a_page():
 
     from src.config import CFG
     from src.registry import site_dir
-    perf = json.loads((site_dir(CFG.DEFAULT_SITE_ID) / "conditional_env_time.json").read_text(encoding="utf-8"))
+    perf = json.loads((site_dir("hit_2010") / "conditional_env_time.json").read_text(encoding="utf-8"))
     perf_mae = f"{perf['test_metrics']['mae']:.2f}"
-    fc = json.loads((site_dir(CFG.DEFAULT_SITE_ID) / "forecast_h30_solar.json").read_text(encoding="utf-8")) \
-        if (site_dir(CFG.DEFAULT_SITE_ID) / "forecast_h30_solar.json").exists() else None
-    models = page_text(_open_as(CFG.DEFAULT_SITE_ID, "models"))
-    sites = page_text(_open_as(CFG.DEFAULT_SITE_ID, "sites"))
+    fc = json.loads((site_dir("hit_2010") / "forecast_h30_solar.json").read_text(encoding="utf-8")) \
+        if (site_dir("hit_2010") / "forecast_h30_solar.json").exists() else None
+    models = page_text(_open_as("hit_2010", "models"))
+    sites = page_text(_open_as("hit_2010", "sites"))
     assert perf_mae in models, "precondition: the performance model's test MAE is on Models"
     assert perf_mae not in sites, f"performance-model MAE {perf_mae} on Sites"
     for marker in ("Task B", "skill vs reference", "min ahead", "Forecast skill"):

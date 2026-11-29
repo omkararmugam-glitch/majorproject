@@ -32,7 +32,7 @@ SKY = ("isotropic", "haydavies", "perez")
 
 
 def main() -> None:
-    site = site_metadata(CFG.DEFAULT_SITE_ID)
+    site = site_metadata(CFG.FROZEN_EVALUATION_SITE_ID)
     lat, lon, tilt, az, off = site["latitude"], site["longitude"], site["tilt"], site["azimuth"], site["utc_offset_hours"]
     wx = W.fetch("reanalysis", lat, lon, date(2009, 12, 31), date(2011, 1, 1), averaging="instant", tilt=tilt,
                  azimuth_pvlib=az, model="era5",

@@ -17,7 +17,7 @@ PUNE = {"name": "Pune", "latitude": 18.51957, "longitude": 73.85535, "elevation"
 def registry(monkeypatch, tmp_path):
     import src.registry as R
     models = tmp_path / "models"
-    shutil.copytree(CFG.MODELS_DIR / CFG.DEFAULT_SITE_ID, models / CFG.DEFAULT_SITE_ID,
+    shutil.copytree(CFG.MODELS_DIR / "hit_2010", models / "hit_2010",
                     ignore=shutil.ignore_patterns("*.joblib"))
     monkeypatch.setattr(R, "CFG", dataclasses.replace(CFG, MODELS_DIR=models))
     return R
@@ -65,8 +65,10 @@ def test_the_hit_model_cannot_run_on_another_site(registry):
     with pytest.raises(ModelSiteMismatch):
         assert_own_model(sid, None)
     with pytest.raises(ModelSiteMismatch):
-        assert_own_model(sid, CFG.DEFAULT_SITE_ID)
-    assert_own_model(CFG.DEFAULT_SITE_ID, None)
+        assert_own_model(sid, "hit_2010")
+    with pytest.raises(ModelSiteMismatch):
+        assert_own_model("hit_2010", None)                    # an unnamed owner is refused: no default site
+    assert_own_model("hit_2010", "hit_2010")                  # its own model
 
 
 # --------------------------------------------------------------------------- gates
@@ -101,14 +103,14 @@ def test_replay_is_idempotent_and_attaches_actuals():
     off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)
     start = (pd.Timestamp("2010-03-10 08:30") - off).tz_localize("UTC")
     end = (pd.Timestamp("2010-03-10 13:00") - off).tz_localize("UTC")
-    a = scheduler.run(scheduler.ReplayClock(start, end), CFG.DEFAULT_SITE_ID, "replay")
-    b = scheduler.run(scheduler.ReplayClock(start, end), CFG.DEFAULT_SITE_ID, "replay")
+    a = scheduler.run(scheduler.ReplayClock(start, end), "hit_2010", "replay")
+    b = scheduler.run(scheduler.ReplayClock(start, end), "hit_2010", "replay")
     assert a["inserted"] > 0 and b["inserted"] == 0 and b["issued"] == 0
-    df = activity.forecasts(CFG.DEFAULT_SITE_ID, "replay")
+    df = activity.forecasts("hit_2010", "replay")
     assert len(df) == a["inserted"] and df["actual_w"].notna().any()
     assert set(df["horizon_min"]) == set(CFG.FORECAST_HORIZONS)
     assert ((df["target_time_utc"] - df["issue_time_utc"]).dt.total_seconds() / 60 == df["horizon_min"]).all()
-    assert activity.forecasts(CFG.DEFAULT_SITE_ID, "live").empty               # modes never mix
+    assert activity.forecasts("hit_2010", "live").empty               # modes never mix
 
 
 def test_forecast_rows_are_append_only():
@@ -165,20 +167,20 @@ def test_aggregate_intervals_are_calibrated_per_granularity_not_summed(monkeypat
         for h in range(12):
             t = d + pd.Timedelta(hours=h) - pd.Timedelta(hours=5.5)
             p = 100.0 + 10 * rng.normal()
-            rows.append(activity.forecast_row(mode="replay", site_id=CFG.DEFAULT_SITE_ID, issue_time=t - pd.Timedelta(hours=1),
+            rows.append(activity.forecast_row(mode="replay", site_id="hit_2010", issue_time=t - pd.Timedelta(hours=1),
                                               target_time=t, model_name="m", site_state="VALIDATED", weather_tier="1",
                                               predicted_w=p, interval_low=p - 20, interval_high=p + 20))
     activity.append_forecasts(rows)
-    activity.attach_forecast_actuals("replay", CFG.DEFAULT_SITE_ID,
+    activity.attach_forecast_actuals("replay", "hit_2010",
                                      {r["target_time_utc"]: r["predicted_w"] + 8 * rng.normal() for r in rows}, "stub")
-    day = aggregates.aggregate(CFG.DEFAULT_SITE_ID, "replay", "day", 0.10)
+    day = aggregates.aggregate("hit_2010", "replay", "day", 0.10)
     width = (day["rows"]["interval_high_wh"] - day["rows"]["interval_low_wh"]).median()
     assert width < 12 * 40 * 0.5                              # far narrower than summing twelve hourly bounds
     assert day["caveat"] and "not a true daily" in day["caveat"]
-    month95 = aggregates.aggregate(CFG.DEFAULT_SITE_ID, "replay", "month", 0.05)
+    month95 = aggregates.aggregate("hit_2010", "replay", "month", 0.05)
     assert month95["n_periods"] == 12 and month95["a7"]["code"] == "A7_NO_VALID_INTERVAL"
     assert month95["rows"]["interval_low_wh"].isna().all()
-    assert aggregates.aggregate(CFG.DEFAULT_SITE_ID, "replay", "month", 0.10)["a7"] is None
+    assert aggregates.aggregate("hit_2010", "replay", "month", 0.10)["a7"] is None
 
 
 def test_no_llm_or_agent_in_the_scheduler_and_no_evaluation_writes():

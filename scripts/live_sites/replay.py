@@ -34,7 +34,7 @@ def main() -> None:
     clock = S.ReplayClock((pd.Timestamp(args.start) - off).tz_localize("UTC") + pd.Timedelta(minutes=30),
                           (pd.Timestamp(args.end) - off).tz_localize("UTC"), pd.Timedelta(minutes=args.step_min))
     t0 = time.time()
-    out = S.run(clock, CFG.DEFAULT_SITE_ID, "replay")
+    out = S.run(clock, CFG.FROZEN_EVALUATION_SITE_ID, "replay")
     out["seconds"] = round(time.time() - t0, 1)
     out["range"] = [args.start, args.end]
     print(json.dumps(out, indent=1, default=str))

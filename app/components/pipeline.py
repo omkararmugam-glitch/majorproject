@@ -25,24 +25,17 @@ if str(ROOT) not in sys.path:
 import json  # noqa: E402
 
 from src import validate as V  # noqa: E402
-from src.clean import clean, load_clean  # noqa: E402
 from src.config import CFG  # noqa: E402
 from src.contracts import CleaningReport  # noqa: E402
-from src.ingest import load_raw  # noqa: E402
-from src.schema import IRRADIANCE, TIMESTAMP, ColumnMapping  # noqa: E402
-from src.utils.io import load_json  # noqa: E402
+from src.schema import TIMESTAMP, ColumnMapping  # noqa: E402
 
 from app.components import sitekey as K  # noqa: E402
 
 # ---- dashboard-only settings (gating is a presentation-layer rule, not part of Part A) -----
-SITE_GT_PROFILE_MIN_CORR = 0.90   # monthly mean Gt profile correlation below this => different site
-SITE_GT_PROFILE_MIN_MONTHS = 3    # fewer overlapping months => the site cannot be confirmed
 
 # Gate tiers
 MAPPING_PENDING = "mapping_pending"     # uploaded; column mapping proposed but not confirmed
 SCHEMA_INVALID = "schema_invalid"
-DIFFERENT_SITE = "different_site"
-SAME_SITE = "same_site"
 
 STATE_KEY = "datasets"         # {site_id: dataset bundle}: a dataset belongs to the site it was loaded under
 SITE_KEY = K.SITE_KEY           # the selected registry site; every surface reads its artifacts
@@ -119,7 +112,7 @@ def site_selector() -> None:
         st.rerun()
 
 
-def require_dataset(need_same_site: bool = False) -> Optional[dict]:
+def require_dataset() -> Optional[dict]:
     """The selected site's cleaned dataset, or the chain's current state (with a link to Data) and None."""
     from app.components import states, ui
     from app.components import upload_chain as U
@@ -129,11 +122,6 @@ def require_dataset(need_same_site: bool = False) -> Optional[dict]:
         ui.empty_state(title, cause, action)
         st.page_link(states.DATA_PAGE, label="Go to Data")
         return None
-    if need_same_site:
-        gate = (ds["steps"].get("check") or {}).get("gate") or site_check(ds["canonical"], ds["report"])
-        if gate["tier"] != SAME_SITE:
-            states.different_site(gate["reasons"])
-            return None
     return ds
 
 
@@ -178,15 +166,6 @@ def _read_upload(data: bytes, name: str, sheet: Optional[str], k: K.SiteKey) -> 
 
 def read_upload(data: bytes, name: str, sheet: Optional[str]) -> pd.DataFrame:
     return _read_upload(data, name, sheet, K.key())
-
-
-@st.cache_data(show_spinner="Loading the bundled 2010 dataset…")
-def _bundled_raw(k: K.SiteKey, raw_mtime: float) -> pd.DataFrame:
-    return load_raw()  # src.ingest: cached parquet of the bundled workbook
-
-
-def bundled_raw() -> pd.DataFrame:
-    return _bundled_raw(K.key(CFG.DEFAULT_SITE_ID), K._mtime(CFG.INTERIM_RAW_PARQUET) or K._mtime(CFG.RAW_PATH))
 
 
 def data_key(df: pd.DataFrame) -> str:
@@ -263,61 +242,6 @@ def schema_check(df: pd.DataFrame, mapping: ColumnMapping) -> tuple[pd.DataFrame
         if ts["n_duplicates"]:
             failures.append({"column": tcol, "problem": f"{ts['n_duplicates']} duplicate timestamps"})
     return parsed, (None if failures else canon), failures
-
-
-# --------------------------------------------------------------------------- tier 2: site
-def _constant_identifiers(report: Any) -> dict[str, str]:
-    notes = report["notes"] if isinstance(report, dict) else report.notes
-    drop = next((n for n in notes if n.get("rule") == "drop_columns"), {"evidence": {}})
-    return {c: str(e["value"]) for c, e in drop["evidence"].items() if e.get("why") == "constant" and "value" in e}
-
-
-def training_reference() -> dict:
-    """The 2010 file's constant identifiers (e.g. the module id) and monthly mean irradiance: the reference the
-    same-site check compares an upload with."""
-    return _training_reference(K.key(CFG.DEFAULT_SITE_ID), K._mtime(CFG.CLEAN_PARQUET),
-                               K._mtime(CFG.CLEANING_REPORT_JSON))
-
-
-@st.cache_data(show_spinner=False)
-def _training_reference(k: K.SiteKey, clean_mtime: float, report_mtime: float) -> dict:
-    report = load_json(CFG.CLEANING_REPORT_JSON)
-    tr = load_clean()
-    gt = tr.groupby(tr[CFG.TIME_COL].dt.month)[IRRADIANCE].mean()
-    return {"identifiers": _constant_identifiers(report), "monthly_gt": {int(k): float(v) for k, v in gt.items()}}
-
-
-def site_check(canon: pd.DataFrame, report: CleaningReport) -> dict:
-    """Cheap different-site test: shared constant identifiers (e.g. module id) + monthly mean irradiance
-    profile correlation. Without a shared identifier the trained module cannot be confirmed."""
-    ref = training_reference()
-    reasons: list[str] = []
-    ups = _constant_identifiers(report)
-    shared = sorted(set(ups) & set(ref["identifiers"]))
-    mismatched = [c for c in shared if ups[c] != ref["identifiers"][c]]
-    if not shared:
-        reasons.append("No identifier column (e.g. a module id) shared with the training file, so it cannot be "
-                       "confirmed that this is the trained module.")
-    for c in mismatched:
-        reasons.append(f"Identifier '{c}' = {ups[c]!r} differs from the trained file's {ref['identifiers'][c]!r}.")
-    up = canon.groupby(canon[CFG.TIME_COL].dt.month)[IRRADIANCE].mean()
-    common = sorted(set(up.index) & set(ref["monthly_gt"]))
-    corr = None
-    if len(common) < SITE_GT_PROFILE_MIN_MONTHS:
-        reasons.append(f"Only {len(common)} calendar month(s) overlap the training data (need "
-                       f"{SITE_GT_PROFILE_MIN_MONTHS}), so the site cannot be confirmed from the irradiance profile.")
-    else:
-        a = up.loc[common].to_numpy()
-        b = np.array([ref["monthly_gt"][m] for m in common])
-        corr = float(np.corrcoef(a, b)[0, 1]) if a.std() > 0 and b.std() > 0 else float("nan")
-        if not np.isfinite(corr) or corr < SITE_GT_PROFILE_MIN_CORR:
-            reasons.append(f"Monthly mean irradiance profile correlates at r = {corr:.2f} with the training site "
-                           f"(threshold {SITE_GT_PROFILE_MIN_CORR:.2f}).")
-    profile = pd.DataFrame({"month": common, "uploaded": [float(up.loc[m]) for m in common],
-                            "training": [ref["monthly_gt"][m] for m in common]})
-    return {"tier": SAME_SITE if not reasons else DIFFERENT_SITE, "reasons": reasons,
-            "identifiers": {c: ups[c] for c in shared}, "trained_identifiers": ref["identifiers"],
-            "corr": corr, "n_common_months": len(common), "profile": profile}
 
 
 # --------------------------------------------------------------------------- models (read-only)

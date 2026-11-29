@@ -678,15 +678,16 @@ def record_quarantine(rows: list) -> int:
         return con.total_changes - before
 
 
-def backfill_record_quarantine() -> int:
-    """The 2010 record's flagged rows (the record cleaner flags in place, never deletes) as quarantine rows."""
-    from src.clean import load_clean
-    df = load_clean()
+def backfill_record_quarantine(site_id: str) -> int:
+    """A site's own record's flagged rows (the cleaner flags in place, never deletes) as quarantine rows."""
+    from src.registry import site_metadata
+    from src.site_data import load_site_clean
+    df = load_site_clean(site_id)
     bad = df[df["quality_flag"] != ""]
-    off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)
+    off = pd.Timedelta(hours=site_metadata(site_id)["utc_offset_hours"])
     vals = [c for c in ("power", "irradiance", "module_temp", "ambient_temp", "wind_speed", "ratio") if c in bad]
-    rows = [{"source_table": "clean_dataset (2010 record)",
-             "timestamp_utc": utc_iso_q(pd.Timestamp(r[CFG.TIME_COL]) - off), "site_id": CFG.DEFAULT_SITE_ID,
+    rows = [{"source_table": f"clean_dataset ({site_id})",
+             "timestamp_utc": utc_iso_q(pd.Timestamp(r[CFG.TIME_COL]) - off), "site_id": site_id,
              "reason": r["quality_flag"], "rule_version": "record_2010 (src/cleaning/record.py)",
              "values_json": json.dumps({k: (None if pd.isna(r[k]) else float(r[k])) for k in vals}),
              "provenance": r.get("provenance", "MEASURED")} for _, r in bad.iterrows()]

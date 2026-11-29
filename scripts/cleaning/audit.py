@@ -112,7 +112,7 @@ def satellite() -> list:
 
 def main() -> None:
     rec = load_clean()
-    added = activity.backfill_record_quarantine()
+    added = activity.backfill_record_quarantine("hit_2010")
     sources = {"measured_2010_record": {
         "name": "the 2010 record (record cleaner: flag, never delete)", "rows": len(rec),
         "quarantined_by_reason": rec.loc[rec["quality_flag"] != "", "quality_flag"].value_counts().to_dict(),

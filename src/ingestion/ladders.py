@@ -305,11 +305,24 @@ def location(raw: pd.DataFrame, can: pd.DataFrame, irradiance_col: str, minutes:
             fit["best"]["tilt"] = tfit["best"]["tilt"]
             fit["region"]["tilt"] = tfit["region"]["tilt"]
             fit["poa_evidence"], fit["ghi_rmse_ratio"] = tfit["poa_evidence"], tfit["ghi_rmse_ratio"]
+    if fit.get("ok") and not horizontal:
+        # A tilted column alone cannot separate latitude from tilt: the joint optimum can sit degrees away from the
+        # truth with a narrow 5 % region (SYNTHETIC site A: -42.5 deg against -33.9). Not accepted as a location;
+        # the irradiance-type evidence from the same fit is still used.
+        b = fit["best"]
+        loc_tried.append(f"rung 2 (envelope): a tilted column alone fits latitude {b['lat']:g} deg with tilt "
+                         f"{b['tilt']:g} deg, but latitude and tilt trade off on a tilted plane, so the latitude is not "
+                         "established (a horizontal irradiance column would fix it)")
+        if kind is None:
+            k = "poa" if fit["poa_evidence"] else "ghi"
+            kind = Rung("irradiance type", "inferred from the envelope fit", 2, k, None,
+                        f"tilt {b['tilt']:g}° fits {fit['ghi_rmse_ratio']:.2f}x better than horizontal"
+                        if k == "poa" else "a horizontal plane fits as well as any tilt", fit["n_samples"], kind_tried)
+        return Rung("location", "none: solar-geometry checks skipped, data-derived bounds only", 3, None, None, "", 0,
+                    loc_tried, {"rejected_fit": b}), kind
     if fit.get("ok"):
         best = fit["best"]
-        how = (f"latitude from the horizontal column '{horizontal}' (no latitude-tilt trade-off)"
-               if horizontal else "latitude and tilt fitted jointly on a tilted column: they trade off, so the "
-                                  "latitude carries that degeneracy")
+        how = f"latitude from the horizontal column '{horizontal}' (no latitude-tilt trade-off)"
         loc = Rung("location", "inferred from the clear-day irradiance envelope", 2,
                    {"latitude": best["lat"], "longitude": best["lon_clock"], "tilt": best["tilt"],
                     "azimuth": best["azimuth"], "utc_offset_hours": 0.0, "longitude_is_clock_longitude": True},

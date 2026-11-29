@@ -78,7 +78,10 @@ def main(site_id: str) -> None:
                 # this site's context-aware calibration set (prediction v2): what A7 and the ESS map read
                 context_calibration={"calibration": "artifacts/prediction_v2/calibration_performance.parquet",
                                      "selection": "artifacts/prediction_v2/selection.json"},
-                validity_domain=dom)
+                validity_domain=dom,
+                state="VALIDATED",
+                state_evidence={"reason": "own crossover reached on its own held-out days: trained performance model "
+                                          "beats its PVWatts chain (Part A learning curve, artifacts/learning_curve.md)"})
     (d / "site.json").write_text(json.dumps(site, indent=2, ensure_ascii=False), encoding="utf-8")
     print(p)
 

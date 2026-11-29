@@ -212,12 +212,13 @@ def target_control(site_id: str, key: str = "target") -> None:
     from src.targets import permitted_granularities, source_horizon
     from src.weather import WeatherUnavailable
     meta, state = site_metadata(site_id), site_state(site_id)
-    is_hit = site_id == CFG.DEFAULT_SITE_ID
-    modes = ["next hour", "today", "tomorrow", "a date"] + (["a date in the 2010 record"] if is_hit else [])
+    from src.registry import replays_measured_record
+    has_record = replays_measured_record(site_id)
+    modes = ["next hour", "today", "tomorrow", "a date"] + (["a date in its measured record"] if has_record else [])
     c1, c2 = st.columns([3, 2])
     mode = c1.segmented_control("Target", modes, default="tomorrow", required=True, key=f"{key}_mode_{site_id}",
                                 label_visibility="collapsed")
-    tier = "1" if mode == "a date in the 2010 record" else "3"
+    tier = "1" if mode == "a date in its measured record" else "3"
     allowed = permitted_granularities(state, tier)
     defaults = {"next hour": "hour", "today": "day", "tomorrow": "day"}
     options = [g for g in ("sub_hourly", "hour", "day", "week", "month") if allowed[g] is None]
@@ -235,7 +236,7 @@ def target_control(site_id: str, key: str = "target") -> None:
                           key=f"{key}_d_{site_id}")
         h = d2.number_input("Hour (site local, optional)", 0, 23, value=None, key=f"{key}_h_{site_id}")
         request = {"date": d.isoformat(), **({"hour": int(h)} if h is not None else {})}
-    elif mode == "a date in the 2010 record":
+    elif mode == "a date in its measured record":
         d1, d2 = st.columns(2)
         d = d1.date_input("Date", _date(2010, 6, 15), min_value=_date(2010, 1, 1), max_value=_date(2010, 12, 31),
                           key=f"{key}_r_{site_id}")

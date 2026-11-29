@@ -20,7 +20,7 @@ def isolate(monkeypatch, tmp_path):
     import src.registry as R
     import src.targets as T
     models = tmp_path / "models"
-    shutil.copytree(CFG.MODELS_DIR / CFG.DEFAULT_SITE_ID, models / CFG.DEFAULT_SITE_ID,
+    shutil.copytree(CFG.MODELS_DIR / "hit_2010", models / "hit_2010",
                     ignore=shutil.ignore_patterns("*.joblib"))
     monkeypatch.setattr(R, "CFG", dataclasses.replace(CFG, MODELS_DIR=models))
     monkeypatch.setenv("SOLAR_ACTIVITY_DB", str(tmp_path / "activity.db"))
@@ -45,7 +45,7 @@ def test_tomorrow_resolves_in_the_sites_timezone_not_the_servers(pune):
 
 def test_hit_2010_uses_its_fixed_ist_clock_and_the_record_is_tier_1():
     from src.targets import resolve_target
-    t = resolve_target("2010-06-15 12:00", CFG.DEFAULT_SITE_ID, now=pd.Timestamp("2026-11-27", tz="UTC"))
+    t = resolve_target("2010-06-15 12:00", "hit_2010", now=pd.Timestamp("2026-11-27", tz="UTC"))
     assert t.tier == "1" and t.granularity == "hour" and t.start_utc.startswith("2010-06-15 06:30")
     assert "IST" in t.echo
 
@@ -110,17 +110,17 @@ def test_a_daily_tier_1_target_gets_a_daily_calibrated_interval():
         for h in range(12):
             t = d + pd.Timedelta(hours=h) - pd.Timedelta(hours=5.5)
             p = 100.0 + 10 * rng.normal()
-            rows.append(activity.forecast_row(mode="replay", site_id=CFG.DEFAULT_SITE_ID, issue_time=t - pd.Timedelta(hours=1),
+            rows.append(activity.forecast_row(mode="replay", site_id="hit_2010", issue_time=t - pd.Timedelta(hours=1),
                                               target_time=t, model_name="m", site_state="VALIDATED", weather_tier="1",
                                               predicted_w=p, interval_low=p - 20, interval_high=p + 20))
     activity.append_forecasts(rows)
-    activity.attach_forecast_actuals("replay", CFG.DEFAULT_SITE_ID,
+    activity.attach_forecast_actuals("replay", "hit_2010",
                                      {r["target_time_utc"]: r["predicted_w"] + 8 * rng.normal() for r in rows}, "stub")
-    r = forecast_target(CFG.DEFAULT_SITE_ID, "2010-06-15", now=pd.Timestamp("2026-11-27", tz="UTC"))
+    r = forecast_target("hit_2010", "2010-06-15", now=pd.Timestamp("2026-11-27", tz="UTC"))
     lo, hi = r["interval"]
     assert r["unit"] == "Wh" and lo < r["value"] < hi and (hi - lo) < 12 * 40 * 0.5      # not summed hourly bounds
     assert "leave-one-out" in r["interval_basis"] and "not a true daily" in r["caveat"]
-    m95 = forecast_target(CFG.DEFAULT_SITE_ID, "2010-06-15", "month", alpha=0.05, now=pd.Timestamp("2026-11-27", tz="UTC"))
+    m95 = forecast_target("hit_2010", "2010-06-15", "month", alpha=0.05, now=pd.Timestamp("2026-11-27", tz="UTC"))
     assert m95["a7"]["code"] == "A7_NO_VALID_INTERVAL" and m95["interval"] is None
 
 

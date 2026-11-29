@@ -97,11 +97,14 @@ def _forecast_weather(site_id: str, meta: dict, tg, now, fault) -> dict:
     hours = list(pd.date_range(start.ceil("h"), end - pd.Timedelta(minutes=1), freq="h")) or [start.ceil("h")]
     base = {"interval": None, "expected_error": None, "interval_absent_reason": NO_TIER3_ERROR,
             "tier_note": "Tier 3 forecast weather"}
-    if site_id == CFG.DEFAULT_SITE_ID:
+    from src.registry import replays_measured_record, site_metadata
+    if replays_measured_record(site_id):
         from src.predict import predict_day_profile, predict_dayahead
+        geo = {k: site_metadata(site_id)[k] for k in ("latitude", "longitude", "tilt", "azimuth")}
+        off = site_metadata(site_id)["utc_offset_hours"]
         if tg.granularity == "hour":
-            r = predict_dayahead(start.tz_convert("UTC").tz_localize(None) + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS),
-                                 now=issue.to_pydatetime())
+            r = predict_dayahead(start.tz_convert("UTC").tz_localize(None) + pd.Timedelta(hours=off),
+                                 now=issue.to_pydatetime(), **geo)
             if r.fallback_reason == "input_data_rejected":
                 return {**base, "a8": (r.cleaning or {}).get("a8")}
             return {**base, "value": r.predicted_pmax, "unit": "W", "model": r.model_name,

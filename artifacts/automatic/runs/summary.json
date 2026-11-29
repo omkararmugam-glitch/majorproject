@@ -463,30 +463,22 @@
   "status": "ok",
   "refusal": null,
   "rungs": {
-   "location": "L2 inferred from the clear-day irradiance envelope",
+   "location": "L3 none: solar-geometry checks skipped, data-derived bounds only",
    "irradiance type": "L1 stated by the column name",
-   "daylight window": "L1 solar geometry",
+   "daylight window": "L2 this dataset's irradiance distribution",
    "capacity": "L2 STC extrapolation",
    "temperature coefficient": "L1 fit with module temperature",
-   "cloud-enhancement tolerance": "L1 fitted to this dataset"
+   "cloud-enhancement tolerance": "L2 none: tilt and location not established"
   },
   "values": {
-   "location": {
-    "latitude": -42.5,
-    "longitude": -11.5,
-    "tilt": 40.0
-   },
+   "location": null,
    "irradiance type": "poa",
    "daylight window": null,
    "capacity": 4612.3220945222365,
    "temperature coefficient": -0.0038427458254801285,
-   "cloud-enhancement tolerance": 1.2689440693041134
+   "cloud-enhancement tolerance": null
   },
   "ci": {
-   "location": [
-    -43.75,
-    -38.75
-   ],
    "capacity": [
     4608.883917948978,
     4615.752267337746
@@ -497,12 +489,13 @@
    ]
   },
   "checks": {
-   "ran": 16,
+   "ran": 15,
    "not applicable": 0,
-   "could not run": 2,
+   "could not run": 3,
    "suppressed": 0
   },
   "could_not_run": [
+   "irradiance: POA above clear-sky x tolerance: needs tilt, azimuth and location (clear-sky transposition) and this dataset's fitted cloud-enhancement tolerance",
    "closure GHI / (DHI + DNI cos z): needs GHI, DHI and DNI; DHI, DNI, GHI not in this dataset",
    "diffuse ratio DHI / GHI: needs GHI, DHI and DNI; DHI, DNI, GHI not in this dataset"
   ],
@@ -532,15 +525,17 @@
    "class_note": "IEC 61724-1 Tables 1 and 3 not obtained: class not assigned"
   },
   "degradations": [
-   "location: inferred from the clear-day irradiance envelope",
-   "capacity: STC extrapolation"
+   "location: none: solar-geometry checks skipped, data-derived bounds only",
+   "daylight window: this dataset's irradiance distribution",
+   "capacity: STC extrapolation",
+   "cloud-enhancement tolerance: none: tilt and location not established"
   ],
   "rows": {
    "in": 11520,
-   "trainable": 5957,
+   "trainable": 5654,
    "flagged": {
     "null_target": 0,
-    "night": 5328,
+    "night": 5632,
     "bound_violation:module_temp": 0,
     "bound_violation:ambient_temp": 0,
     "bound_violation:wind_speed": 0,
@@ -552,7 +547,7 @@
     "ratio_low": 121,
     "temp_inversion_midday": 0,
     "stuck_sensor": 22,
-    "any_flag_total": 5563
+    "any_flag_total": 5866
    }
   },
   "defects_nonzero": {

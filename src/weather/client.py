@@ -244,13 +244,12 @@ def fetch(source: str, lat: float, lon: float, start: date, end: date, *, averag
     return _frame(payload, block, variables, averaging, source, resolution, kind, float(lat), float(lon), elevation)
 
 
-def measured(start=None, end=None) -> pd.DataFrame:
-    """Tier 1: the cleaned 2010 record of hit_2010 as the canonical frame. Gt is measured plane-of-array (``gti``);
-    no horizontal irradiance was measured."""
-    from src.clean import load_clean
+def measured(site_id: str, start=None, end=None) -> pd.DataFrame:
+    """Tier 1: a site's own cleaned measured record as the canonical frame (irradiance as ``gti``)."""
     from src.registry import site_metadata
-    df = load_clean()
-    m = site_metadata(CFG.DEFAULT_SITE_ID)
+    from src.site_data import load_site_clean
+    df = load_site_clean(site_id)
+    m = site_metadata(site_id)
     t = pd.DatetimeIndex(df[CFG.TIME_COL]) - pd.Timedelta(hours=m["utc_offset_hours"])
     out = pd.DataFrame({"time_utc": t.tz_localize("UTC")})
     for v in CANONICAL.values():

@@ -41,7 +41,7 @@ def main() -> None:
     est = clone(model_registry("conditional")[fam][0]()).set_params(**params).fit(X.loc[dev], y.loc[dev])
 
     cal = pd.read_parquet(OUT / "calibration_performance.parquet")
-    base = json.loads((CFG.MODELS_DIR / CFG.DEFAULT_SITE_ID / "conditional_env_time.json").read_text(encoding="utf-8"))
+    base = json.loads((CFG.MODELS_DIR / CFG.FROZEN_EVALUATION_SITE_ID / "conditional_env_time.json").read_text(encoding="utf-8"))
     final = load_json("final_test.json")["tasks"]["performance"]
     folds = m["selection"]["candidates"][fam]["fold_mae"]
     Xd = X.loc[dev]

@@ -13,7 +13,6 @@ The one site-specific path is a historical fact about the frozen Phase 7 evaluat
 """
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 from typing import Optional
 
@@ -106,3 +105,23 @@ def match_site(latitude: float, longitude: float, tilt: float, azimuth: float,
             if best is None or d < best[0]:
                 best = (d, sid)
     return None if best is None else best[1]
+
+
+def measured_record_span(site_id: Optional[str]) -> Optional[tuple]:
+    """(first, last) local time of the site's OWN cleaned measured record, or None when it has none."""
+    from src.site_data import has_record, load_site_clean
+    if not site_id:
+        return None
+    try:
+        meta = site_metadata(site_id)
+    except KeyError:
+        return None
+    if not meta.get("measured_record") or not has_record(site_id):
+        return None
+    t = load_site_clean(site_id)[CFG.TIME_COL]
+    return t.min(), t.max()
+
+
+def replays_measured_record(site_id: Optional[str]) -> bool:
+    """Tier 1: the site has its own measured record AND its own short-horizon forecasters to replay over it."""
+    return measured_record_span(site_id) is not None and has_model(f"forecast_h{CFG.FORECAST_HORIZONS[0]}", site_id)

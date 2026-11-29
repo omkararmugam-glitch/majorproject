@@ -282,7 +282,7 @@ def validate(capacity_w: float = CFG.RATED_CAPACITY_W) -> dict:
     sidecar = {"model_name": PHYSICS_MODEL_NAME, "model_version": pvlib.__version__, "task_family": "physics",
                "rated_capacity_w": capacity_w, "rated_capacity_assumed": True,
                "temp_coefficient": CFG.PHYSICS_TEMP_COEFF, "validity_domain": derived_domain(tr),
-               "reliability_by_band": rel, "validated_site": CFG.DEFAULT_SITE_ID,
+               "reliability_by_band": rel, "validated_site": CFG.FROZEN_EVALUATION_SITE_ID,
                "error_source": "all 2010 trainable rows, measured weather (no training, so no leakage)",
                "test_metrics": {"mae": base["test"]["result"].mae, "rmse": base["test"]["result"].rmse,
                                 "r2": base["test"]["result"].r2, "n": base["test"]["result"].n_test}}

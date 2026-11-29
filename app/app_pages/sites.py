@@ -94,15 +94,12 @@ def forecast_log(sid: str) -> None:
 
 
 def replay(sid: str) -> None:
-    from src.registry import has_model
-    from src.predict import forecast_model
-    from src.registry import site_metadata
-    if not site_metadata(sid).get("measured_record") or not has_model(forecast_model(CFG.FORECAST_HORIZONS[0], sid), sid):
+    from src.registry import replays_measured_record
+    from src.site_data import load_site_clean
+    if not replays_measured_record(sid):
         return
-    st.subheader("Forecast: replay on measured data", anchor=False)
-    ds = P.require_dataset(need_same_site=True)
-    if ds is not None:
-        tools.short_horizon(ds)
+    st.subheader("Forecast: replay over the measured record", anchor=False)
+    tools.short_horizon({"clean": load_site_clean(sid)})      # this site's own record, its own forecasters
 
 
 def render() -> None:
@@ -110,6 +107,11 @@ def render() -> None:
     st.subheader("Registered sites", anchor=False)
     registry()
     if K.has_selection():
+        from app.components import self_description
+        trace = self_description.load_trace(sid)
+        if trace:                                            # how this site's dataset was ingested, from its own trace
+            st.subheader(f"Site: {sid}, from its dataset", anchor=False)
+            self_description.render(trace)
         st.subheader(f"Forecast: {sid}", anchor=False)
         LS.target_control(sid)
         st.subheader("Forecast: skill", anchor=False)

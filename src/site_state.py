@@ -25,8 +25,6 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Optional
 
-from src.config import CFG
-
 UNVALIDATED, ACCUMULATING, VALIDATED = "UNVALIDATED", "ACCUMULATING", "VALIDATED"
 STATES = (UNVALIDATED, ACCUMULATING, VALIDATED)
 MOUNTINGS = {   # PVsyst cell-temperature constants as shipped in pvlib.temperature.TEMPERATURE_MODEL_PARAMETERS['pvsyst']
@@ -135,13 +133,11 @@ def _now() -> str:
 
 # --------------------------------------------------------------------------- the state machine
 def site_state(site_id: str) -> str:
-    """The stored state; ``hit_2010`` is VALIDATED by its measured crossover (Part A learning curve, physics chain)."""
+    """The stored state (site.json ``state``, set with its evidence); otherwise derived from what the site has."""
     from src.registry import site_metadata
     m = site_metadata(site_id)
     if m.get("state") in STATES:
         return m["state"]
-    if site_id == CFG.DEFAULT_SITE_ID:
-        return VALIDATED
     from src.registry import has_model
     return ACCUMULATING if has_model("conditional_env_time", site_id) else UNVALIDATED
 
@@ -176,8 +172,9 @@ def model_for_site(site_id: str) -> str:
 
 
 def assert_own_model(site_id: str, model_site_id: Optional[str]) -> None:
-    """Refuse to score ``site_id`` with a model trained at ``model_site_id`` (None = the default site's model)."""
-    owner = model_site_id or CFG.DEFAULT_SITE_ID
+    """Refuse to score ``site_id`` with a model trained at ``model_site_id``. An unnamed owner is refused too: there is
+    no default site whose model could be meant."""
+    owner = model_site_id
     if owner != site_id:
         raise ModelSiteMismatch(f"the model trained at {owner!r} may not run on site {site_id!r}: it learned one "
                                 "module on one mounting; another site gets the PVWatts chain until it has its own history")

@@ -14,7 +14,6 @@ def source() -> None:
         c1, c2 = st.columns([3, 2], vertical_alignment="bottom")
         with c1:
             up = st.file_uploader("Upload .xlsx or .csv", type=["xlsx", "csv"])
-        use_bundled = False
         if up is not None:
             data = up.getvalue()
             sheet = None
@@ -32,9 +31,6 @@ def source() -> None:
                     U.new_bundle(raw, up.name + (f" [{sheet}]" if sheet else ""))
                     st.session_state[K.skey("last_upload")] = seen
                     st.rerun()
-        if use_bundled:
-            U.new_bundle(P.bundled_raw(), f"{CFG.RAW_PATH.name} [{CFG.SHEET_NAME}]", bundled=True)
-            st.rerun()
 
 
 def render() -> None:

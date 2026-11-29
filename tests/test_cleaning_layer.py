@@ -223,7 +223,7 @@ def test_every_prediction_carries_its_cleaning_record_and_it_feeds_confidence():
 # --------------------------------------------------------------------------- quarantine
 def test_quarantine_is_never_deleted_or_edited_and_backfill_is_idempotent():
     from app.components import activity
-    assert activity.backfill_record_quarantine() == 626 and activity.backfill_record_quarantine() == 0
+    assert activity.backfill_record_quarantine("hit_2010") == 626 and activity.backfill_record_quarantine("hit_2010") == 0
     con = sqlite3.connect(activity.db_path(), isolation_level=None)
     for sql in ("DELETE FROM quarantine", "UPDATE quarantine SET reason = 'x'"):
         with pytest.raises(sqlite3.DatabaseError):
