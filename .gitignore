@@ -44,3 +44,4 @@ __pycache__/
 !artifacts/corpus_probe/
 !artifacts/production/
 artifacts/production/pytest.xml
+!artifacts/build/
