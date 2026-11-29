@@ -536,7 +536,8 @@ def build_metadata(run: ModelRun, *, task: str, feature_set: str, horizon: int,
 
 
 # --------------------------------------------------------------------------- Task A orchestration
-RESULTS_DIR = CFG.MODELS_DIR.parent / "results"
+# the frozen evaluation's own result summaries (its reports and Phase 4-7 scripts read them): in that site's namespace
+RESULTS_DIR = CFG.MODELS_DIR / CFG.FROZEN_EVALUATION_SITE_ID / "results"
 
 
 def _simple_model_statement(runs: list[ModelRun]) -> dict:
@@ -582,7 +583,7 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
     ``site_id`` selects the registry entry the model is saved under (default: the 2010 site).
     For any other site the training ranges, regime errors and intervals come from THAT site's
     data, the diagnostic figures (tracked, 2010-only) are not redrawn, and the summary goes to
-    ``artifacts/results/sites/<site_id>/``.
+    ``artifacts/sites/<site_id>/results/``.
 
     Returns:
         A JSON-serialisable summary (also written to the site's results directory).

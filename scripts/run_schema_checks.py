@@ -137,8 +137,8 @@ def scenario_no_wind(raw: pd.DataFrame, train: bool) -> dict:
     from src.site_training import train_site_models
     with tempfile.TemporaryDirectory() as tmp:
         cfg = dataclasses.replace(CFG, MODELS_DIR=Path(tmp) / "models")
-        saved = (R.CFG, R.RESULTS_ROOT)
-        R.CFG, R.RESULTS_ROOT = cfg, Path(tmp) / "results"
+        saved = R.CFG
+        R.CFG = cfg
         try:
             # full year: shorter winter subsets trip the 5 % cleaning abort guard (see the checkpoint report)
             sub = df.reset_index(drop=True)
@@ -162,7 +162,7 @@ def scenario_no_wind(raw: pd.DataFrame, train: bool) -> dict:
             except ValueError as exc:
                 out["training"]["missing_required_input_refused"] = str(exc)
         finally:
-            R.CFG, R.RESULTS_ROOT = saved
+            R.CFG = saved
             predict._model.cache_clear()
     return out
 

@@ -39,4 +39,3 @@ if __name__ == "__main__":
         print(json.dumps(out, indent=1, default=str))
     finally:
         shutil.rmtree(site_dir(SID), ignore_errors=True)
-        shutil.rmtree(ROOT / "artifacts" / "results" / "sites" / SID, ignore_errors=True)

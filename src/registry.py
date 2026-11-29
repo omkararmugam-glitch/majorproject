@@ -8,8 +8,9 @@ Layout::
     artifacts/sites/<site_id>/<model>.joblib|json       trained model and sidecar
 
 Every function takes a ``site_id``; called without one it raises (``NoSite``): there is no site to fall back to.
-The one site-specific path is a historical fact about the frozen Phase 7 evaluation: its results were written flat to
-``artifacts/results/`` before per-site directories existed, and the tracked reports read them there.
+    artifacts/sites/<site_id>/results/*.json           result summaries of THIS site's models (every site, the frozen
+                                                        one included: moved there with SHA-256 proof,
+                                                        artifacts/build/move_results_sha256.json)
 """
 from __future__ import annotations
 
@@ -25,7 +26,6 @@ from src.utils.logging_setup import get_logger
 log = get_logger(__name__)
 
 SITE_FILE = "site.json"
-RESULTS_ROOT = CFG.MODELS_DIR.parent / "results"
 
 
 class NoSite(ValueError):
@@ -43,9 +43,8 @@ def site_dir(site_id: Optional[str]) -> Path:
 
 
 def results_dir(site_id: Optional[str]) -> Path:
-    """Results JSON location (the frozen evaluation's results predate per-site directories: flat)."""
-    sid = _sid(site_id)
-    return RESULTS_ROOT if sid == CFG.FROZEN_EVALUATION_SITE_ID else RESULTS_ROOT / "sites" / sid
+    """Results JSON location: ``artifacts/sites/<site_id>/results/``, for every site."""
+    return site_dir(site_id) / "results"
 
 
 REQUIRED_SITE_FIELDS = ("name",)

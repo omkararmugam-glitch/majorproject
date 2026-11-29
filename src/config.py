@@ -323,6 +323,11 @@ class Settings:
     NEAR_ZERO_RATE: float = 1e-4               # ASSESS: every check under this on a large file -> checks not running
     FAIMAN_U0_U1: tuple[float, float] = (25.0, 6.84)   # pvlib defaults; temp-coefficient rung 2 (cell temp estimated)
     LEAKAGE_COPY_SHARE: float = 0.9            # leakage rule 5: share of rows within LEAKAGE_RECON_RTOL of the target
+    HEADER_SEARCH_ROWS: int = 30               # upload: the header row is searched for by content in the first rows
+    # Training-time estimate shown while the chain trains. A property of THIS MACHINE, not of any dataset: measured
+    # 2026-11-23, train_site_models took 479 s for 18,581 rows (both performance models, no forecast horizons). It
+    # scales the estimate by row count and is never used as a model input or a parameter of any site.
+    TRAIN_SECONDS_PER_1000_ROWS: float = 479.0 / 18.581
 
     def bounds_by_column(self) -> dict[str, tuple[float, float]]:
         """Physical plausibility bounds keyed by canonical column name (power: the 2010 module's)."""

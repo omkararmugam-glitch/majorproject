@@ -1,0 +1,154 @@
+{
+  "moved_at": "2026-11-29T21:06:07+00:00",
+  "files": 18,
+  "all_identical": true,
+  "evaluation_tree_sha256_before": "51ba5f165c7b7cc7a922e5c1f230dc972b8ce1f71409ea12ab83b0bbcbbb1121",
+  "evaluation_tree_sha256_after": "51ba5f165c7b7cc7a922e5c1f230dc972b8ce1f71409ea12ab83b0bbcbbb1121",
+  "evaluation_untouched": true,
+  "moves": [
+    {
+      "from": "artifacts/results/conditional_env.json",
+      "to": "artifacts/sites/hit_2010/results/conditional_env.json",
+      "sha256_before": "c43fba688b57d2278bd664ec5c7f0bbd16c24bd7a0ce48d59341674ab9a2fd86",
+      "sha256_after": "c43fba688b57d2278bd664ec5c7f0bbd16c24bd7a0ce48d59341674ab9a2fd86",
+      "bytes": 53710,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/conditional_env_solar.json",
+      "to": "artifacts/sites/hit_2010/results/conditional_env_solar.json",
+      "sha256_before": "2bd446fbf30083b8040c2d442b88f1cdbad1d60dcc1443ee5e02d859d633ca4b",
+      "sha256_after": "2bd446fbf30083b8040c2d442b88f1cdbad1d60dcc1443ee5e02d859d633ca4b",
+      "bytes": 54610,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/conditional_env_time.json",
+      "to": "artifacts/sites/hit_2010/results/conditional_env_time.json",
+      "sha256_before": "d77547da8c65b2a665b92f67ce95022916e2c9179a13b03823166d18941c6575",
+      "sha256_after": "d77547da8c65b2a665b92f67ce95022916e2c9179a13b03823166d18941c6575",
+      "bytes": 54203,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/conditional_env_time_solar.json",
+      "to": "artifacts/sites/hit_2010/results/conditional_env_time_solar.json",
+      "sha256_before": "5cec38dd194e1caafd3ab6717343323cb2afaf6c9cdbe9c290af344ca6c94683",
+      "sha256_after": "5cec38dd194e1caafd3ab6717343323cb2afaf6c9cdbe9c290af344ca6c94683",
+      "bytes": 55141,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/forecast_h10.json",
+      "to": "artifacts/sites/hit_2010/results/forecast_h10.json",
+      "sha256_before": "a8ee494516b800914ed5f825a570db60e7fdcd72b465a1c815581befcedcd405",
+      "sha256_after": "a8ee494516b800914ed5f825a570db60e7fdcd72b465a1c815581befcedcd405",
+      "bytes": 98450,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/forecast_h10_solar.json",
+      "to": "artifacts/sites/hit_2010/results/forecast_h10_solar.json",
+      "sha256_before": "2af89c62f5aca6e03c6fa823b7464b4d5ec76e1d4e5457cacdc275be71a4cbde",
+      "sha256_after": "2af89c62f5aca6e03c6fa823b7464b4d5ec76e1d4e5457cacdc275be71a4cbde",
+      "bytes": 99368,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/forecast_h30.json",
+      "to": "artifacts/sites/hit_2010/results/forecast_h30.json",
+      "sha256_before": "1a67b4fee3c2f7662aa2237a4dfdc84caa4c2ee60708f46b9ecc772e47aa14ac",
+      "sha256_after": "1a67b4fee3c2f7662aa2237a4dfdc84caa4c2ee60708f46b9ecc772e47aa14ac",
+      "bytes": 98481,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/forecast_h30_solar.json",
+      "to": "artifacts/sites/hit_2010/results/forecast_h30_solar.json",
+      "sha256_before": "77ddb50cd808d0af71e219828f89c96026c5612e91154d7f42387e1b42ba535b",
+      "sha256_after": "77ddb50cd808d0af71e219828f89c96026c5612e91154d7f42387e1b42ba535b",
+      "bytes": 99336,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/forecast_h60.json",
+      "to": "artifacts/sites/hit_2010/results/forecast_h60.json",
+      "sha256_before": "bcab33e43f8b51f50cc194d31e38136812994e8775b80173cd0dac7381089037",
+      "sha256_after": "bcab33e43f8b51f50cc194d31e38136812994e8775b80173cd0dac7381089037",
+      "bytes": 98518,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/forecast_h60_solar.json",
+      "to": "artifacts/sites/hit_2010/results/forecast_h60_solar.json",
+      "sha256_before": "637682460a12be973b798212ba508de2afef3a1209589b5f369dc6e828a9ccaf",
+      "sha256_after": "637682460a12be973b798212ba508de2afef3a1209589b5f369dc6e828a9ccaf",
+      "bytes": 99492,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/physics_validation.json",
+      "to": "artifacts/sites/hit_2010/results/physics_validation.json",
+      "sha256_before": "1ee23158f8b89c17eefae9da3a979a44245ad4746fdd6fe06635a548d0906ccf",
+      "sha256_after": "1ee23158f8b89c17eefae9da3a979a44245ad4746fdd6fe06635a548d0906ccf",
+      "bytes": 33967,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/tier2.json",
+      "to": "artifacts/sites/hit_2010/results/tier2.json",
+      "sha256_before": "7a8a28fe0a7e8f89f1e7fe6ddfd700a779991bb16421d0938faf8c453fdbca80",
+      "sha256_after": "7a8a28fe0a7e8f89f1e7fe6ddfd700a779991bb16421d0938faf8c453fdbca80",
+      "bytes": 31454,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/learning_curve.json",
+      "to": "artifacts/sites/hit_2010/results/learning_curve.json",
+      "sha256_before": "087b0f98c0414f0aed567f9340d652ff8ae4a76a6170ca89f72a77e32149a6ca",
+      "sha256_after": "087b0f98c0414f0aed567f9340d652ff8ae4a76a6170ca89f72a77e32149a6ca",
+      "bytes": 15395,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/cv_expanding/conditional_env.json",
+      "to": "artifacts/sites/hit_2010/results/cv_expanding/conditional_env.json",
+      "sha256_before": "2d73139e4afc2ac8e5335f215a6b75dd20ce7928987f35042d7e644bc756f5ae",
+      "sha256_after": "2d73139e4afc2ac8e5335f215a6b75dd20ce7928987f35042d7e644bc756f5ae",
+      "bytes": 53183,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/cv_expanding/conditional_env_solar.json",
+      "to": "artifacts/sites/hit_2010/results/cv_expanding/conditional_env_solar.json",
+      "sha256_before": "2eb3a500140250cee8abed9c95cd58ccae5eb9960653fcecf101e6f5388d5b9f",
+      "sha256_after": "2eb3a500140250cee8abed9c95cd58ccae5eb9960653fcecf101e6f5388d5b9f",
+      "bytes": 54290,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/cv_expanding/conditional_env_time.json",
+      "to": "artifacts/sites/hit_2010/results/cv_expanding/conditional_env_time.json",
+      "sha256_before": "931074f2b9e1f52a9722ed46d1ca5622eaddfc7366cf56a97a9b10f0e453f7cc",
+      "sha256_after": "931074f2b9e1f52a9722ed46d1ca5622eaddfc7366cf56a97a9b10f0e453f7cc",
+      "bytes": 53682,
+      "identical": true
+    },
+    {
+      "from": "artifacts/results/cv_expanding/conditional_env_time_solar.json",
+      "to": "artifacts/sites/hit_2010/results/cv_expanding/conditional_env_time_solar.json",
+      "sha256_before": "b4ac9c766e0366fcf15745a45b127a7b4c97bba25a613b870897badc92ca63eb",
+      "sha256_after": "b4ac9c766e0366fcf15745a45b127a7b4c97bba25a613b870897badc92ca63eb",
+      "bytes": 54800,
+      "identical": true
+    },
+    {
+      "from": "artifacts/site_inference.json",
+      "to": "artifacts/sites/hit_2010/site_inference.json",
+      "sha256_before": "cc17c8b8001492252715868a5a7801394f2eb7814d206bc9161916e59d264466",
+      "sha256_after": "cc17c8b8001492252715868a5a7801394f2eb7814d206bc9161916e59d264466",
+      "bytes": 27490,
+      "identical": true
+    }
+  ]
+}

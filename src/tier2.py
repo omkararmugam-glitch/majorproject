@@ -47,7 +47,7 @@ from src.utils.timeseries import value_at_offset
 
 log = get_logger(__name__)
 
-TIER2_JSON = CFG.MODELS_DIR.parent / "results" / "tier2.json"
+TIER2_JSON = CFG.MODELS_DIR / CFG.FROZEN_EVALUATION_SITE_ID / "results" / "tier2.json"
 HOUR_WINDOW_OFFSETS = (30, 20, 10, 0, -10, -20)     # minutes before t: samples in [t-30, t+30)
 MIN_REGIME_ROWS = 30
 

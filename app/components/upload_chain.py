@@ -29,9 +29,7 @@ LABEL = {"detect": "Detect", "confirm": "Confirm", "clean": "Clean", "check": "C
 BUTTON = {"detect": "Detect the schema", "confirm": "Confirm this mapping", "clean": "Clean",
           "check": "Run the leakage check", "explore": "Explore", "train": "Train", "register": "Register the site"}
 
-# Measured 2026-11-23 on this machine: train_site_models on 18,581 rows (both performance models, no forecast
-# horizons) took 479 s. The estimate scales by row count; forecast horizons were not part of that measurement.
-SECONDS_PER_1000_ROWS = 479.0 / 18.581
+SECONDS_PER_1000_ROWS = CFG.TRAIN_SECONDS_PER_1000_ROWS     # a machine timing, CONFIG (src/config.py)
 
 
 # --------------------------------------------------------------------------- state

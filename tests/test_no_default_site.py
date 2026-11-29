@@ -27,7 +27,6 @@ NEW_MODULES = [*sorted((PROJECT_ROOT / "src" / "ingestion").glob("*.py")),
 def tmp_sites(tmp_path, monkeypatch):
     import src.registry as R
     monkeypatch.setattr(R, "CFG", dataclasses.replace(CFG, MODELS_DIR=tmp_path / "sites"))
-    monkeypatch.setattr(R, "RESULTS_ROOT", tmp_path / "results")
     return R
 
 

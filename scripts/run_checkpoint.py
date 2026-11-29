@@ -369,7 +369,7 @@ def checkpoint_5() -> None:
                              timed_conditional_model)
 
     print("=" * 78 + "\nCHECKPOINT 5 — day-ahead extension\n" + "=" * 78)
-    site = load_json(CFG.MODELS_DIR.parent / "site_inference.json")
+    site = load_json(CFG.MODELS_DIR / CFG.FROZEN_EVALUATION_SITE_ID / "site_inference.json")
     lr, tf = site["location_region"], site["tilt_refit"]
     print("\n[1] Site (INFERRED from data, not supplied)")
     print(f"  latitude {site['latitude']:.2f} N (geometry {site['region']['lat']}, ERA5 {lr['lat']})")

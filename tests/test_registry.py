@@ -12,7 +12,6 @@ def tmp_registry(tmp_path, monkeypatch):
     """Point the registry at an empty temporary models directory."""
     import src.registry as R
     monkeypatch.setattr(R, "CFG", dataclasses.replace(CFG, MODELS_DIR=tmp_path / "models"))
-    monkeypatch.setattr(R, "RESULTS_ROOT", tmp_path / "results")
     return R
 
 

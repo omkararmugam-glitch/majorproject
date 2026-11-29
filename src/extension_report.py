@@ -307,7 +307,7 @@ def tier2_md() -> str:
 
 
 def site_md() -> str:
-    p = CFG.MODELS_DIR.parent / "site_inference.json"
+    p = CFG.MODELS_DIR / CFG.FROZEN_EVALUATION_SITE_ID / "site_inference.json"
     if not p.exists():
         return ""
     r = load_json(p)

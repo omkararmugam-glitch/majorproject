@@ -33,7 +33,7 @@ log = get_logger(__name__)
 TOL = 0.05                       # uncertainty region: objective within 5 % of the best
 REF_UTC_OFFSET = 5.5             # longitudes are expressed under this offset, then re-mapped
 TZ_CANDIDATES = (0.0, 3.0, 4.0, 5.0, 5.5, 6.0, 7.0)
-INFERENCE_JSON = CFG.MODELS_DIR.parent / "site_inference.json"
+INFERENCE_JSON = CFG.MODELS_DIR / CFG.FROZEN_EVALUATION_SITE_ID / "site_inference.json"
 INFERENCE_MD = CFG.MODELS_DIR.parent / "site_inference.md"
 
 
@@ -331,7 +331,7 @@ def report_md(res: dict) -> str:
         "construction. A second, independent optimism: hours where ERA5 reads sunny but the site measured "
         "< 100 W/m² cannot be scored (the source file is pre-filtered at Gt ≥ 100).",
     ]
-    t2 = CFG.MODELS_DIR.parent / "results" / "tier2.json"
+    t2 = CFG.MODELS_DIR / CFG.FROZEN_EVALUATION_SITE_ID / "results" / "tier2.json"
     if t2.exists():
         from src.utils.io import load_json
         nb = load_json(t2).get("neighbour_sensitivity") or []
