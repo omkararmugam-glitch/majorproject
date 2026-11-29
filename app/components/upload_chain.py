@@ -62,44 +62,36 @@ def _ready(ds: dict, step: str) -> bool:
 def current_state(ds: Optional[dict]) -> tuple[str, str, str]:
     """(title, cause, next action) for where the chain stands: the actual cause, never a list of possible ones."""
     if ds is None:
-        return ("No dataset uploaded", "Nothing has been uploaded for this site.",
-                "upload a .csv or .xlsx file above.")
+        return ("No dataset uploaded", "Nothing has been uploaded yet. A site is what a dataset describes: uploading "
+                "one runs the whole chain and registers the site it describes.", "upload a .csv or .xlsx file above.")
     s = ds.get("steps", {})
-    if "detect" not in s:
-        return ("Uploaded, not yet detected", f"{ds['name']} is read ({fmt.count(len(ds['raw']))} rows, "
-                f"{len(ds['raw'].columns)} columns); its schema has not been detected.", "run 1. Detect.")
-    if s["detect"]["status"] == "failed":
-        return ("Detection failed", "No column could be mapped to: " + ", ".join(s["detect"]["missing"])
-                + ". Columns in the file that matched nothing: " + (", ".join(s["detect"]["unmapped"]) or "none") + ".",
-                "assign those columns by hand in 1. Detect and run it again.")
-    if "confirm" not in s:
-        return ("Detected, not yet confirmed", "The detected mapping has not been confirmed.",
-                "check it in 2. Confirm, correct anything wrong, then confirm it.")
-    if "clean" not in s:
-        return ("Confirmed, not yet cleaned", "The mapping is confirmed; cleaning has not run.", "run 3. Clean.")
-    if s["clean"]["status"] == "failed":
-        c = s["clean"]
-        return ("Cleaning rejected the dataset", f"Rule: {c['rule']}. Rows affected: {c['rows']}.", c["action"])
-    if "check" not in s:
-        return ("Cleaned, not yet checked for leakage", "Cleaning passed; the leakage check has not run.",
-                "run 4. Check.")
-    if s["check"]["status"] == "failed":
-        f = s["check"]["fired"][0]
-        return ("Leakage check failed", f"Test '{f['test']}' fired on column {f['column']}: {f['reason']}",
-                "in 2. Confirm, stop keeping that column as an ordinary input, then run the chain again.")
-    if "explore" not in s:
-        return ("Checked, not yet explored", "The leakage check passed; EDA has not run on the cleaned data.",
-                "run 5. Explore.")
-    if "train" not in s:
-        return ("Cleaned, not yet trained", "The cleaned data has no trained performance model yet.",
-                "run 6. Train.")
-    if s["train"]["status"] == "failed":
-        return ("Training failed", s["train"]["error"], s["train"]["action"])
-    if "register" not in s:
-        sid = s["train"]["site_id"]
-        return ("Trained, not yet registered", f"Models for {sid} are trained in {K.site_dir(sid).as_posix()}"
-                " but the site is not registered, so no page selects it.", "run 7. Register.")
-    return ("Registered", f"{s['register']['site_id']} is registered and selected.", "open Models or Sites.")
+    for i, step in enumerate(STEPS):
+        out = s.get(step)
+        if out is None:
+            u = (s.get("detect") or {}).get("unresolved")
+            if step == "confirm" and u:
+                return ("Waiting for a mapping", "; ".join(f"No column was detected for {c} (candidates: "
+                                                          f"{', '.join(v[:6])})" for c, v in u.items()) + ".",
+                        "choose the source column in 2. Confirm; the chain then carries on by itself.")
+            stop = ds.get("stop_before") or AUTO_STOP_BEFORE
+            if stop and i >= STEPS.index(stop):
+                return (f"Stopped before {i + 1}. {LABEL[step]}", "A debugging re-run re-runs the chain up to, not "
+                        "including, Train, so it never registers a second site.",
+                        f"press Re-run on {i + 1}. {LABEL[step]} to continue, or upload the file again.")
+            return (f"Running: {i + 1}. {LABEL[step]}", f"{ds['name']} ({fmt.count(len(ds['raw']))} rows, "
+                    f"{len(ds['raw'].columns)} columns) is going through the chain.", "nothing: it runs by itself.")
+        if out["status"] == "failed":
+            if step == "clean":
+                return ("Cleaning rejected the dataset", f"Rule: {out['rule']}. Rows affected: {out['rows']}.",
+                        out["action"])
+            if step == "check":
+                f = out["fired"][0]
+                return ("Leakage check failed", f"Test '{f['test']}' fired on column {f['column']}: {f['reason']}",
+                        "in 2. Confirm, stop keeping that column as an ordinary input.")
+            return (f"{i + 1}. {LABEL[step]} failed", out.get("error", ""), out.get("action", "see the step."))
+    sid = s["register"]["site_id"]
+    return ("Registered", f"{sid} is registered from this dataset and selected. Every field records whether it was "
+            "read, fitted or inferred.", "open Models (performance model) or Sites (forecast).")
 
 
 # --------------------------------------------------------------------------- 1. detect
@@ -120,7 +112,18 @@ def _detect(ds: dict) -> None:
     unmapped = [str(c) for c in raw.columns if str(c) not in used]
     missing = [c for c in REQUIRED if c not in m.columns and c not in m.ambiguities]
     ds["mapping"], ds["ingest"] = m, state
-    _set(ds, "detect", not missing, missing=missing, unmapped=unmapped)
+    _set(ds, "detect", True, missing=missing, unmapped=unmapped, unresolved=unresolved(raw, missing, unmapped))
+
+
+def unresolved(raw: pd.DataFrame, missing: list[str], unmapped: list[str]) -> dict[str, list[str]]:
+    """The one thing the chain stops for: a required field with no detected column but columns that could be it.
+
+    Candidates are the unmapped columns that hold any value, numeric ones first. A required field with NO candidate
+    is not a question for a person: the ingestion graph refuses the file under its rule (no timestamp / no power)."""
+    cands = [c for c in unmapped if raw[c].notna().any()]
+    numeric = [c for c in cands if pd.to_numeric(raw[c], errors="coerce").notna().mean() >= 0.5]
+    ordered = numeric + [c for c in cands if c not in numeric]
+    return {canon: ordered for canon in missing if ordered}
 
 
 def detect_output(ds: dict) -> None:
@@ -139,21 +142,40 @@ def detect_output(ds: dict) -> None:
                              tone="refused" if s["missing"] else "ok")])
     if s["unmapped"]:
         st.markdown("**Not mapped:** " + ", ".join(f"`{esc(c)}`" for c in s["unmapped"]))
+    if s.get("unresolved"):
+        st.markdown("**Could not decide:** " + "; ".join(
+            f"{c} (candidates: {', '.join(f'`{esc(x)}`' for x in v[:8])})" for c, v in s["unresolved"].items())
+            + ". The chain waits on 2. Confirm.")
     from app.components import self_description
     self_description.render(ds["ingest"]["result"])
-    if s["status"] == "failed":
-        cols = [str(c) for c in ds["raw"].columns]
-        with st.form(f"assign_{ds['key']}"):
-            picks = {c: st.selectbox(f"Column for {c}", [None] + cols, key=f"assign_{ds['key']}_{c}")
-                     for c in s["missing"]}
-            if st.form_submit_button("Detect again with these columns"):
-                ds["assign"].update({c: v for c, v in picks.items() if v})
-                _detect(ds)
-                st.rerun()
 
 
 # --------------------------------------------------------------------------- 2. confirm
+def _auto_confirm(ds: dict) -> None:
+    """Everything resolvable was resolved by detection (ambiguities by stated rule): accepted without a click."""
+    _set(ds, "confirm", True, mapping=ds["mapping"], auto=True)
+
+
 def confirm_output(ds: dict) -> None:
+    s = ds["steps"].get("confirm") or {}
+    if s.get("status") == "ok" and s.get("auto"):
+        m: ColumnMapping = s["mapping"]
+        ruled = [f"{c} → `{esc(v['chosen'])}` ({v.get('why', 'rule')})" for c, v in m.choices.items()
+                 if isinstance(v, dict) and v.get("why")]
+        st.markdown(f"Resolved without input: {fmt.count(len(m.columns))} fields mapped"
+                    + (". Decided by rule: " + "; ".join(ruled) if ruled else "") + ".")
+        with st.expander("Override the mapping (debugging: re-runs the chain up to Train)"):
+            mapping_editor(ds)
+        return
+    u = (ds["steps"].get("detect") or {}).get("unresolved") or {}
+    if u:
+        ui.notice("The chain is waiting here: " + "; ".join(f"no column was detected for {c}" for c in u)
+                  + ". Choose the source column below; the candidates are the file's unmapped columns.",
+                  "caution", "caution", "Waiting for a mapping")
+    mapping_editor(ds)
+
+
+def mapping_editor(ds: dict) -> None:
     """The detected mapping, editable before anything runs: columns, units, leakage, capacity."""
     from src.schema import CANONICAL, DESCRIPTIONS, REQUIRED, TIMESTAMP, apply_choice_units
     from src.units import CONVERTERS, conversion_record
@@ -221,10 +243,15 @@ def confirm_output(ds: dict) -> None:
         st.markdown(f"- Still open: {x}")
     if _button(ds, "confirm", disabled=bool(problems)):
         from src.ingestion.graph import run
+        override = status(ds, "confirm") == "ok"             # a debugging re-run, not the normal path
         m.choices["accepted"] = {"chosen": "reviewed and confirmed by the user", "candidates": []}
         m.confirm()
         ds["ingest"] = run(ds["raw_original"], ds["name"], confirmed_mapping=m)
         _set(ds, "confirm", True, mapping=m)
+        if override:
+            ds["stop_before"] = "train"
+        else:
+            ds.pop("stop_before", None)
         st.rerun()
 
 
@@ -356,34 +383,40 @@ class _Elapsed(logging.Handler):
                            f"{max(1, round(self.estimate_s / 60))} min · `{esc(record.getMessage()[:120])}`")
 
 
-def _train(ds: dict, sid: str, name: str) -> None:
+def _train(ds: dict) -> None:
+    """Train and persist the site. Its id and name are DERIVED (an identifier column in the file, else the file name),
+    never typed; capacity, location, tilt and the temperature coefficient come from the ladders (1. Detect)."""
+    from src.ingestion.identity import derive_identity
     from src.ingestion.train import Refused, train_and_register
-    if K.site_dir(sid).exists():
-        _set(ds, "train", False, error=f"A site called '{sid}' already exists in {K.site_dir(sid).as_posix()}.",
-             action="choose another site id; an existing site is never overwritten.")
+    from src.site_training import history_days, volume_assessment
+    vol = volume_assessment(history_days(ds["clean"]))
+    if vol["refusal"]:
+        _set(ds, "train", False, error=vol["refusal"], action="upload a longer record of this plant.")
         return
+    ident = derive_identity(ds["raw_original"], ds["name"])
+    sid = ident["site_id"]
     est = estimate_seconds(len(ds["clean"]))
     start = time.monotonic()
-    with st.status(f"Training {sid}. {training_estimate(len(ds['clean']))}", expanded=True) as box:
+    with st.status(f"6. Train: {sid}. {training_estimate(len(ds['clean']))}", expanded=True) as box:
         slot = box.empty()
         handler = _Elapsed(slot, start, est)
         src_log = logging.getLogger("src")
         src_log.addHandler(handler)
         try:
-            out = train_and_register(ds["ingest"], sid, name=name)
+            out = train_and_register(ds["ingest"], sid, name=ident["name"], identity=ident)
         except (Refused, ValueError, FileExistsError) as exc:
-            box.update(label=f"Training refused after {time.monotonic() - start:.0f} s", state="error")
-            _set(ds, "train", False, error=str(exc), action="see the reason above.")
+            box.update(label=f"6. Train failed after {time.monotonic() - start:.0f} s", state="error")
+            _set(ds, "train", False, error=str(exc), action="see the reason above; earlier steps are intact.")
             return
         finally:
             src_log.removeHandler(handler)
         _write_comparison(sid)
         el = time.monotonic() - start
-        box.update(label=f"Trained {sid} in {int(el // 60)} min {int(el % 60):02d} s ({out['model_rung']})",
+        box.update(label=f"6. Train: {sid} in {int(el // 60)} min {int(el % 60):02d} s ({out['model_rung']})",
                    state="complete")
     P.predict_cache_clear()
-    _set(ds, "train", True, site_id=sid, summary=out["summary"] or {}, seconds=el, model_rung=out["model_rung"],
-         findings=out["findings"])
+    _set(ds, "train", True, site_id=sid, identity=ident, summary=out["summary"] or {}, seconds=el,
+         model_rung=out["model_rung"], findings=out["findings"])
 
 
 def _write_comparison(sid: str) -> None:
@@ -399,30 +432,14 @@ def _write_comparison(sid: str) -> None:
     E.write_comparison_table(sections, path=K.site_file("model_comparison.md", sid))
 
 
-def train_form(ds: dict) -> None:
-    """Only what nothing can derive is asked: the site's id and name. Capacity, location, tilt and the temperature
-    coefficient come from the ladders (shown in 1. Detect)."""
+def train_volume(ds: dict) -> None:
     from src.site_training import history_days, volume_assessment
     vol = volume_assessment(history_days(ds["clean"]))
     ui.tiles([ui.metric_tile("Usable history", f"{fmt.count(vol['n_days'])} days",
                              f"minimum {vol['min_days']}", tone="refused" if vol["refusal"] else ""),
               ui.metric_tile("Rows", fmt.count(len(ds["clean"]))),
               ui.metric_tile("Expected wait", f"about {max(1, round(estimate_seconds(len(ds['clean'])) / 60))} min",
-                             "synchronous: the page waits")])
-    if vol["refusal"]:
-        ui.notice(vol["refusal"], "refused", "refused", "Too little history to train")
-        return
-    with st.form(f"train_{ds['key']}"):
-        f1, f2 = st.columns(2)
-        sid = f1.text_input("Site id", placeholder="plant_a", help="Letters, digits, _ or -")
-        name = f2.text_input("Name")
-        go = st.form_submit_button(BUTTON["train"], type="primary")
-    if go:
-        if not sid.strip():
-            _set(ds, "train", False, error="No site id was entered.", action="enter a site id and train again.")
-        else:
-            _train(ds, sid.strip(), name or sid.strip())
-        st.rerun()
+                             "estimated from the row count")])
 
 
 def train_output(ds: dict) -> None:
@@ -430,8 +447,9 @@ def train_output(ds: dict) -> None:
     if s["status"] == "failed":
         return
     sid, summ = s["site_id"], s["summary"]
+    ident = (s.get("identity") or {}).get("provenance") or {}
     st.markdown(f"**{sid}** trained in {int(s['seconds'] // 60)} min {int(s['seconds'] % 60):02d} s. "
-                f"Model rung: {s.get('model_rung', '')}.")
+                f"Model rung: {s.get('model_rung', '')}. Site id {ident.get('source', '')}: {ident.get('method', '')}.")
     for f in s.get("findings", []):
         ui.notice(f"{f['symptom']}: {f['diagnosis']}.", "caution", "caution", "Trained model loses to the physics chain")
     cmp_md = K.site_file("model_comparison.md", sid)
@@ -463,6 +481,11 @@ def _register(ds: dict) -> None:
     meta.update(registration="registered", registered_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
     register_site(sid, meta)
     state = transition(sid, measured_power_attached=True)    # its own crossover is not measured here: ACCUMULATING
+    meta = site_metadata(sid)
+    meta.setdefault("field_provenance", {})["site_state"] = {
+        "value": state, "source": "inferred", "method": "site state machine (src.site_state): measured power is "
+        "attached; the model's crossover against its physics chain is not yet measured on this site"}
+    register_site(sid, meta)
     files = sorted(p.name for p in K.site_dir(sid).iterdir())
     _set(ds, "register", True, site_id=sid, state=state, files=files)
     old = ds.get("site_id")
@@ -488,6 +511,49 @@ def register_output(ds: dict) -> None:
 
 
 # --------------------------------------------------------------------------- the chain
+# The chain runs itself: on upload every step runs in order in the same script run, no clicks. It stops for exactly one
+# reason, a mapping it cannot resolve (it then waits on 2. Confirm). A failed step halts the chain there, names itself
+# and the reason, and leaves earlier results intact. The cards are a live progress display; each finished step keeps
+# one Re-run for debugging, which re-runs the chain up to (not including) Train, so a debugging re-run never registers
+# a second site by accident. Tests set AUTO_STOP_BEFORE to keep a run short; None runs to Register.
+AUTO_STOP_BEFORE: Optional[str] = None
+RUNNERS = {"detect": _detect, "clean": _clean, "check": _check, "explore": lambda ds: _set(ds, "explore", True),
+           "train": _train, "register": _register}
+
+
+def _may_advance(ds: dict, step: str) -> bool:
+    if status(ds, step) is not None or not _ready(ds, step):
+        return False
+    for stop in (ds.get("stop_before"), AUTO_STOP_BEFORE):
+        if stop and STEPS.index(step) >= STEPS.index(stop):
+            return False
+    if step == "confirm":
+        return not (ds["steps"].get("detect") or {}).get("unresolved")
+    return True
+
+
+def _advance(ds: dict, i: int, step: str) -> bool:
+    """Run ``step`` if it is next and the chain may advance; True if it ran."""
+    if not _may_advance(ds, step):
+        return False
+    if step == "confirm":
+        _auto_confirm(ds)
+    elif step == "train":                      # has its own st.status with elapsed time and the estimate
+        _train(ds)
+    else:
+        with st.status(f"{i + 1}. {LABEL[step]}: running", expanded=False) as box:
+            try:
+                RUNNERS[step](ds)
+            except Exception as exc:  # noqa: BLE001  (a step that raises halts the chain, named, with its reason)
+                _set(ds, step, False, error=f"{type(exc).__name__}: {exc}", rule=f"{LABEL[step]} raised",
+                     rows=f"{type(exc).__name__}: {exc}", action="this is a defect in the step, not in the file; "
+                     "earlier steps are intact.", fired=[{"test": "step raised", "column": "", "reason": str(exc)}])
+            ok = status(ds, step) == "ok"
+            box.update(label=f"{i + 1}. {LABEL[step]}: {'done' if ok else 'failed'}",
+                       state="complete" if ok else "error")
+    return True
+
+
 def _button(ds: dict, step: str, disabled: bool = False) -> bool:
     done = status(ds, step) is not None
     label = ("Re-run: " if done else "") + BUTTON[step]
@@ -495,64 +561,68 @@ def _button(ds: dict, step: str, disabled: bool = False) -> bool:
                      disabled=disabled or not _ready(ds, step))
 
 
+def _rerun_button(ds: dict, step: str) -> None:
+    """One Re-run per finished step, for debugging. Not the normal path."""
+    if status(ds, step) is None or step == "confirm":         # confirm's re-run is the mapping override
+        return
+    note = {"train": "Re-run: Train (registers a NEW site; the registered one is never overwritten)",
+            "register": "Re-run: Register"}.get(step, f"Re-run: {BUTTON[step]}")
+    if st.button(note, key=f"run_{step}_{ds['key']}", type="tertiary"):
+        if step == "train":
+            _train(ds)
+        else:
+            RUNNERS[step](ds)
+            if STEPS.index(step) < STEPS.index("train"):
+                ds["stop_before"] = "train"
+        st.rerun()
+
+
 def _head(ds: dict, i: int, step: str) -> None:
     outcome = status(ds, step)
+    waiting = step == "confirm" and outcome is None and (ds["steps"].get("detect") or {}).get("unresolved")
     if outcome == "ok":
         tone, chip = "ok", "done"
     elif outcome == "failed":
         tone, chip = "refused", "failed"
+    elif waiting:
+        tone, chip = "caution", "waiting for a mapping"
     elif _ready(ds, step):
-        tone, chip = "notice", "ready"
+        stop = ds.get("stop_before") or AUTO_STOP_BEFORE
+        tone, chip = "notice", ("stopped: re-run above" if stop and STEPS.index(step) >= STEPS.index(stop)
+                                else "next")
     else:
-        tone, chip = "notice", f"runs after {i}. {LABEL[STEPS[i - 1]]}"
+        tone, chip = "notice", f"after {i}. {LABEL[STEPS[i - 1]]}"
     ui.card_head(f"{i + 1}. {LABEL[step]}", tone, chips=[chip])
 
 
+OUTPUT = {"detect": detect_output, "clean": clean_output, "check": check_output, "explore": explore_output,
+          "train": train_output, "register": register_output}
+
+
 def render(ds: dict) -> None:
-    title, cause, action = current_state(ds)
-    tone = "refused" if "failed" in title or "rejected" in title else ("ok" if title == "Registered" else "notice")
-    ui.notice(f"{cause} Next: {action}", tone, {"refused": "refused", "ok": "ok"}.get(tone, "info"), title)
+    top = st.empty()
+    registered = False
     for i, step in enumerate(STEPS):
         with st.container(border=True, key=f"step_{step}"):
-            _head(ds, i, step)
-            if not _ready(ds, step) and status(ds, step) is None:
+            head = st.empty()
+            ran = _advance(ds, i, step)
+            registered |= ran and step == "register" and status(ds, step) == "ok"
+            with head.container():
+                _head(ds, i, step)
+            if step == "confirm":
+                if _ready(ds, step):
+                    confirm_output(ds)
                 continue
-            if step == "detect":
-                if _button(ds, step):
-                    _detect(ds)
-                    st.rerun()
-                if status(ds, step):
-                    detect_output(ds)
-            elif step == "confirm":
-                confirm_output(ds)
-            elif step == "clean":
-                if _button(ds, step):
-                    _clean(ds)
-                    st.rerun()
-                if status(ds, step):
-                    clean_output(ds)
-            elif step == "check":
-                if _button(ds, step):
-                    _check(ds)
-                    st.rerun()
-                if status(ds, step):
-                    check_output(ds)
-            elif step == "explore":
-                if _button(ds, step):
-                    _set(ds, "explore", True)
-                    st.rerun()
-                if status(ds, step):
-                    explore_output(ds)
-            elif step == "train":
+            if step == "train" and status(ds, step) != "ok" and _ready(ds, step):
+                train_volume(ds)
                 if status(ds, step) == "failed":
-                    ui.notice(ds["steps"]["train"]["error"], "refused", "refused", "Training failed")
-                if status(ds, step) != "ok":
-                    train_form(ds)
-                if status(ds, step) == "ok":
-                    train_output(ds)
-            else:
-                if _button(ds, step):
-                    _register(ds)
-                    st.rerun()
-                if status(ds, step):
-                    register_output(ds)
+                    ui.notice(ds["steps"]["train"]["error"], "refused", "refused", "6. Train failed")
+            if status(ds, step) is not None:
+                OUTPUT[step](ds)
+            _rerun_button(ds, step)
+    title, cause, action = current_state(ds)
+    tone = "refused" if "failed" in title or "rejected" in title else ("ok" if title == "Registered" else "notice")
+    with top.container():
+        ui.notice(f"{cause} Next: {action}", tone, {"refused": "refused", "ok": "ok"}.get(tone, "info"), title)
+    if registered:
+        st.rerun()                             # the sidebar and every page now select the new site

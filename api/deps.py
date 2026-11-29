@@ -114,7 +114,7 @@ def load_all(verifier: bool = True) -> dict:
 
 # --------------------------------------------------------------------------- provenance
 RUN_COMMIT = "fe35867"                 # the Phase 7 run: every evaluated trace was produced by src/ at this commit
-ADDITIVE_SRC = ("src/site_estimate.py",)    # post-evaluation additions, imported by nothing in the pipeline
+ADDITIVE_SRC: tuple[str, ...] = ()    # post-evaluation additions, imported by nothing in the pipeline
 
 
 def pipeline_changes() -> list[str]:
@@ -197,7 +197,3 @@ def weather_provider() -> Optional[object]:
     """None = the pipeline's own provider (Open-Meteo forecast, cached on disk)."""
     return None
 
-
-def estimate_weather_provider() -> Optional[object]:
-    """None = src.site_estimate picks the forecast or ERA5 provider itself. Tests replace this function."""
-    return None

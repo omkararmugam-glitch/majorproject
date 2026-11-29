@@ -9,8 +9,8 @@ from app.components import upload_chain as U
 from src.config import CFG
 
 
-def chain_state(title: str, steps: dict) -> None:
-    ds = {"name": "plant_b.csv", "raw": pd.DataFrame({"a": range(3)}), "steps": steps}
+def chain_state(title: str, steps: dict, **extra) -> None:
+    ds = {"name": "plant_b.csv", "raw": pd.DataFrame({"a": range(3)}), "steps": steps, **extra}
     t, cause, action = U.current_state(ds)
     assert t == title, (t, title)
     ui.empty_state(t, cause, action)
@@ -45,18 +45,20 @@ def render() -> None:
     ok = {"status": "ok"}
     title, cause, action = U.current_state(None)
     ui.empty_state(title, cause, action)
-    chain_state("Uploaded, not yet detected", {})
-    chain_state("Detection failed", {"detect": {"status": "failed", "missing": ["power"], "unmapped": ["Leistung"]}})
-    chain_state("Confirmed, not yet cleaned", {"detect": ok, "confirm": ok})
+    chain_state("Running: 1. Detect", {})
+    chain_state("Waiting for a mapping", {"detect": {"status": "ok", "unresolved": {"power": ["Leistung", "Notiz"]}}})
     chain_state("Cleaning rejected the dataset", {"detect": ok, "confirm": ok, "clean": {
-        "status": "failed", "rule": "schema validation", "rows": "timestamp: 14 unparseable timestamps",
-        "action": "fix those columns in the file and upload it again."}})
+        "status": "failed", "rule": "No daylight rows", "rows": "0 (no row has irradiance above the night level)",
+        "action": "correct that in the file and upload it again."}})
     chain_state("Leakage check failed", {"detect": ok, "confirm": ok, "clean": ok, "check": {
         "status": "failed", "fired": [{"test": "correlation with the target", "column": "Pdc",
                                        "reason": "|r| = 0.999 with power"}]}})
-    chain_state("Cleaned, not yet trained", {"detect": ok, "confirm": ok, "clean": ok, "check": ok, "explore": ok})
-    chain_state("Trained, not yet registered", {"detect": ok, "confirm": ok, "clean": ok, "check": ok, "explore": ok,
-                                                "train": {"status": "ok", "site_id": "plant_b"}})
-
+    chain_state("Stopped before 6. Train", {"detect": ok, "confirm": ok, "clean": ok, "check": ok, "explore": ok},
+                stop_before="train")
+    chain_state("6. Train failed", {"detect": ok, "confirm": ok, "clean": ok, "check": ok, "explore": ok,
+                                    "train": {"status": "failed", "error": "Too few days to train: 9 (minimum 14).",
+                                              "action": "upload a longer record of this plant."}})
+    chain_state("Registered", {s: ok for s in ("detect", "confirm", "clean", "check", "explore", "train")}
+                | {"register": {"status": "ok", "site_id": "plant_b"}})
 
 render()

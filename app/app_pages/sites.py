@@ -1,7 +1,10 @@
-"""SITES: the registry and, for the selected site, its PV power forecast. What will this site produce at a target
-time? The target control and the forecast with its interval band, forecast skill against the clear-sky-index
-persistence reference (CP), and the archive of every forecast issued. PV performance models (conditions in, power
-out) are on Models, never here."""
+"""SITES: read-only. The registry, each site's state, and for the selected site the record its dataset produced and
+its PV power forecast: the target control and the forecast with its interval band, forecast skill against the
+clear-sky-index persistence reference (CP), and the archive of every forecast issued. PV performance models
+(conditions in, power out) are on Models, never here.
+
+There is no way to add a site here. A site is what a dataset describes: uploading a file on Data runs the ingestion
+graph, which registers the site from what it derived. Nothing is typed in, so every number stays traceable."""
 import pandas as pd
 import streamlit as st
 
@@ -19,14 +22,52 @@ def registry() -> None:
     rows = []
     for sid in P.visible_sites():
         m = site_metadata(sid)
+        prov = m.get("field_provenance") or {}
         rows.append({"site": sid, "state": site_state(sid), "name": m.get("name"), "latitude (°)": m.get("latitude"),
                      "longitude (°)": m.get("longitude"), "tilt (°)": m.get("tilt"), "azimuth (°)": m.get("azimuth"),
                      "capacity (W)": m.get("rated_capacity_w"),
+                     "capacity from": (prov.get("rated_capacity_w") or {}).get("source")
+                     or m.get("rated_capacity_rung") or "",
                      "performance model": "yes" if has_model("conditional_env", sid) else "no",
-                     "assumed": ", ".join(m.get("assumed") or []) or ("capacity" if m.get("rated_capacity_assumed") else "")})
+                     "source file": m.get("source_file") or ""})
+    if not rows:
+        ui.empty_state("No site is registered", "A site is what a dataset describes; there is no form to add one.",
+                       "upload the plant's data on Data: the chain registers the site it describes.")
+        st.page_link(states.DATA_PAGE, label="Go to Data")
+        return
     deg2, deg0 = (lambda v: f"{v:.2f}"), (lambda v: f"{v:.0f}")
     ui.data_table(pd.DataFrame(rows), formats={"latitude (°)": deg2, "longitude (°)": deg2, "tilt (°)": deg0,
                                                "azimuth (°)": deg0, "capacity (W)": "power"})
+
+
+def derived_record(sid: str) -> None:
+    """Every registered field: value, read / fitted / inferred / absent / edited, method and confidence."""
+    from src.ingestion.identity import EDITABLE, edit_fields
+    from src.registry import site_metadata
+    m = site_metadata(sid)
+    prov = m.get("field_provenance") or {}
+    if not prov:
+        ui.notice("This site predates per-field provenance; its record is the decision trace and fitted parameters "
+                  "below.", "notice", "info", "No per-field record")
+        return
+    def show(v):
+        return v if isinstance(v, (int, float, str)) or v is None else str(v)[:120]
+    ui.data_table(pd.DataFrame([{"field": k, "value": show(v.get("value")), "how": v.get("source"),
+                                 "method": v.get("method"), "confidence": show(v.get("confidence"))}
+                                for k, v in prov.items()]), wide=["method"])
+    with st.expander("Correct a field (recorded as edited, with the value it replaced)"):
+        with st.form(f"edit_{sid}"):
+            field = st.selectbox("Field", EDITABLE)
+            raw = st.text_input("New value", help="a number for every field except name")
+            go = st.form_submit_button("Save the correction")
+        if go and raw.strip():
+            try:
+                val = raw.strip() if field == "name" else float(raw)
+                edit_fields(sid, {field: val})
+                P.predict_cache_clear()
+                st.rerun()
+            except ValueError as exc:
+                ui.notice(str(exc), "refused", "refused", "Not saved")
 
 
 def skill(sid: str) -> None:
@@ -108,9 +149,10 @@ def render() -> None:
     registry()
     if K.has_selection():
         from app.components import self_description
+        st.subheader(f"Site: {sid}, the record its dataset produced", anchor=False)
+        derived_record(sid)
         trace = self_description.load_trace(sid)
         if trace:                                            # how this site's dataset was ingested, from its own trace
-            st.subheader(f"Site: {sid}, from its dataset", anchor=False)
             self_description.render(trace)
         st.subheader(f"Forecast: {sid}", anchor=False)
         LS.target_control(sid)
@@ -120,21 +162,9 @@ def render() -> None:
         LS.live_view(sid) if LS.is_live_site(sid) else LS.archive_view(sid)
         forecast_log(sid)
         replay(sid)
-    else:
+    elif P.visible_sites():
         ui.empty_state("No site chosen", "There is no default site: a forecast belongs to one site.",
                        "choose a site in the sidebar.")
-    st.subheader("Add a site", anchor=False)
-    how = st.segmented_control("How", ["Register by location", "Estimate a plant with no data",
-                                       "Train on measured data"], default="Register by location",
-                               required=True, key="add_site_how", label_visibility="collapsed")
-    if how == "Register by location":
-        LS.register_view()
-    elif how == "Estimate a plant with no data":
-        tools.estimate_site_view()
-    else:
-        ui.empty_state("Training runs on Data", "A site with measured data is trained and registered by the upload "
-                       "chain.", "upload the data on Data and run it to 7. Register.")
-        st.page_link(states.DATA_PAGE, label="Go to Data")
     ui.provenance_footer(site=sid, model=artifacts.model_version(sid), computed=artifacts.now())
 
 

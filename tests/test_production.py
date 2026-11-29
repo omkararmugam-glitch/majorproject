@@ -101,10 +101,12 @@ def test_health_marks_only_the_abnormal_and_lists_known_failures_as_expected(tmp
     assert any(r["status"] == H.OK for r in H.sites() if r["site"] == SITE)      # a normal site is quiet
 
 
-def test_known_failures_file_names_four_tests_with_reasons():
+def test_known_failures_file_names_each_test_with_a_reason():
+    # two left: the provenance guards pinned to run commit fe35867. The two in test_site_estimate.py went with the
+    # deleted site-estimation feature (site onboarding removed: a site is what a dataset describes).
     k = {a: b for a, b in json.loads((ROOT / "tests/known_failures.json").read_text(encoding="utf-8")).items()
          if not a.startswith("_")}
-    assert len(k) == 4 and all(len(v) > 40 for v in k.values())
+    assert len(k) == 2 and all(len(v) > 40 for v in k.values()) and all(a.startswith("tests/test_api.py") for a in k)
 
 
 def test_health_surface_computes_nothing_it_only_reads():

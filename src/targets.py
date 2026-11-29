@@ -2,7 +2,7 @@
 
 ``resolve_target(request, site)`` turns "next hour", "today", "tomorrow", "2026-11-28", "2026-11-28 14:00" or a
 dict ``{relative | date, hour, granularity}`` into a concrete window. Relative dates resolve in the SITE's timezone
-(the geocoding timezone, or the site's fixed clock), never the server's. The resolution is echoed back
+(the IANA timezone stored with the site, or its fixed clock), never the server's. The resolution is echoed back
 ("tomorrow -> 2026-11-28, 00:00-23:59 IST").
 
 Refusals (``TargetRefused``), each naming its cause:
@@ -55,7 +55,7 @@ class Target:
 
 # --------------------------------------------------------------------------- the site's clock
 def site_tz(meta: dict):
-    """The site's timezone: the geocoded IANA zone if stored, else its fixed clock offset."""
+    """The site's timezone: its IANA zone if stored, else its fixed clock offset."""
     if meta.get("timezone"):
         from zoneinfo import ZoneInfo
         return ZoneInfo(meta["timezone"])

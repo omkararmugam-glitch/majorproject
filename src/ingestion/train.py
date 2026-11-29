@@ -73,8 +73,12 @@ def physics_chain(df: pd.DataFrame, capacity_w: float, gamma: Optional[float]) -
 
 
 def train_and_register(state: IngestState, site_id: str, name: Optional[str] = None,
-                       horizons: tuple[int, ...] = ()) -> dict:
-    """Train the best rung the data supports, compare with the physics chain, persist everything under ``site_id``."""
+                       horizons: tuple[int, ...] = (), identity: Optional[dict] = None) -> dict:
+    """Train the best rung the data supports, compare with the physics chain, persist everything under ``site_id``.
+
+    ``identity`` (``src.ingestion.identity.derive_identity``) says where the id and name came from; every registered
+    field carries read / fitted / inferred / absent with its method and confidence (``field_provenance``)."""
+    from src.ingestion.identity import field_provenance
     from src.registry import register_site, site_dir
     from src.site_data import CLEAN_FILE, MAPPING_FILE
     from src.site_training import InsufficientHistory, train_site_models
@@ -96,8 +100,12 @@ def train_and_register(state: IngestState, site_id: str, name: Optional[str] = N
             "azimuth": loc.get("azimuth"), "utc_offset_hours": loc.get("utc_offset_hours"),
             "longitude_is_clock_longitude": loc.get("longitude_is_clock_longitude", False),
             "rated_capacity_w": cap, "rated_capacity_rung": lad["capacity"].rung,
+            "temp_coefficient": gam if thermal else None,
             "degradations": r["degradations"], "measured_record": True,
             "physics_chain_validated_on_own_holdout": False}
+    identity = identity or {"site_id": site_id, "name": name or site_id,
+                            "provenance": {"source": "read", "method": "given by the caller"}}
+    meta["field_provenance"] = field_provenance(state, identity)
     register_site(site_id, meta)
     store = fitted_store(state, site_id)
     clean_df, mapping = state["clean"], state["mapping"]
@@ -149,6 +157,7 @@ def train_and_register(state: IngestState, site_id: str, name: Optional[str] = N
     store.save(d)
     meta.update(degradations=r["degradations"] + ([f"model: {rungs['model']}"] if not rungs["model"].startswith("full")
                                                   else []))
+    meta["field_provenance"] = field_provenance(state, identity, rungs["model"])
     register_site(site_id, meta)
     from src.registry import record_version            # after the last site.json write, so it is not overwritten
     record_version(site_id, what="site registered from its dataset", version=CFG.MODEL_VERSION,

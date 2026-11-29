@@ -28,6 +28,8 @@ def offline(monkeypatch, tmp_path):
     (tmp_path / "evaluation").mkdir()
     monkeypatch.setattr(A, "EVALUATION", tmp_path / "evaluation")
     monkeypatch.setenv("SOLAR_ACTIVITY_DB", str(tmp_path / "activity.db"))     # never the real history
+    from app.components import upload_chain as U
+    monkeypatch.setattr(U, "AUTO_STOP_BEFORE", "train")     # the chain runs itself; page tests stop it before Train
 
 
 def _question(qid):
@@ -250,76 +252,55 @@ def test_model_and_document_text_cannot_inject_markup():
 
 
 # --------------------------------------------------------------------------- workspace and assurance
-def _step(at, label):
-    """Press the one button of a chain step and rerun."""
-    btn = next(b for b in at.button if b.label.endswith(label))
-    assert not btn.disabled, f"{label} is disabled"
-    btn.click().run()
-    assert not at.exception, [e.value for e in at.exception]
-    return at
-
-
 def _upload(df, name="plant.csv"):
+    """Upload a file on Data: the chain runs by itself (to Train in these tests: see the offline fixture)."""
     at = _open("data", site=None)                   # a new dataset: no site chosen yet
     at.file_uploader[0].set_value((name, df.to_csv(index=False).encode(), "text/csv")).run()
     assert not at.exception, [e.value for e in at.exception]
     return at
 
 
-def test_data_page_chain_runs_in_order_and_each_step_can_be_rerun():
+def _steps(at, key=NEW) -> dict:
+    return {k: v["status"] for k, v in at.session_state["datasets"][key]["steps"].items()}
+
+
+UP_TO_TRAIN = {s: "ok" for s in ("detect", "confirm", "clean", "check", "explore")}
+
+
+def test_the_chain_runs_itself_with_no_clicks_and_each_step_keeps_one_rerun():
     from src.ingest import load_raw
     assert not [b for b in _open("data").button if "bundled" in b.label]     # no dataset is offered as the default
     at = _upload(load_raw(), "HIT.csv")
-    assert "Uploaded, not yet detected" in _shown(at)
-    later = [b for b in at.button if b.label.endswith(("Clean", "Run the leakage check", "Explore"))]
-    assert not later, "a step below Detect must not offer its button before Detect succeeded"
-    _step(at, "Detect the schema")
-    assert "Detected, not yet confirmed" in _shown(at)
-    _step(at, "Confirm this mapping")
-    assert "Confirmed, not yet cleaned" in _shown(at)
-    _step(at, "Clean")
-    assert "Rows in" in _html(at) and "Cleaned, not yet checked for leakage" in _shown(at)
-    _step(at, "Run the leakage check")
-    assert "Pass" in _html(at) and "Excluded before training" in _shown(at)
-    _step(at, "Explore")
-    # Train asks only for what nothing can derive: capacity, location, tilt, gamma come from the ladders
-    assert {t.label for t in at.text_input} >= {"Site id", "Name"}
-    assert not [n for n in at.number_input if n.label.startswith(("Rated capacity", "Latitude", "Longitude", "Tilt"))]
-    ds = at.session_state["datasets"][NEW]
-    assert all(ds["steps"][s]["status"] == "ok" for s in ("detect", "confirm", "clean", "check", "explore"))
-    _step(at, "Re-run: Clean")                                      # a re-run clears every step below it
-    ds = at.session_state["datasets"][NEW]
-    assert "check" not in ds["steps"] and "explore" not in ds["steps"]
+    assert _steps(at) == UP_TO_TRAIN                                 # one upload, zero clicks
+    assert "Rows in" in _html(at) and "Pass" in _html(at) and "Excluded before training" in _shown(at)
+    # the cards are a progress display: no step offers a run button, only a Re-run for debugging
+    assert not [b for b in at.button if b.label in ("Detect the schema", "Clean", "Run the leakage check", "Explore")]
+    assert not {t.label for t in at.text_input} & {"Site id", "Name"}                # nothing is typed
+    next(b for b in at.button if b.label == "Re-run: Clean").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["datasets"][NEW]["stop_before"] == "train"   # a debugging re-run never trains by itself
+    assert _steps(at) == UP_TO_TRAIN
 
 
 def test_rejected_and_different_site_datasets_get_their_designed_states():
     from src.ingest import load_raw
     bad = load_raw().assign(time=lambda d: d["time"].astype(str).where(d.index > 20, "not a date"))
     at = _upload(bad)
-    for label in ("Detect the schema", "Confirm this mapping", "Clean"):
-        _step(at, label)
     # 21 unparseable timestamps are quarantined row by row; only a column with NO parseable date refuses
     assert "Cleaning rejected the dataset" not in _html(at) and "Timestamp unparseable (individual rows)" in _html(at)
     at = _upload(load_raw().assign(module="X300"))
-    for label in ("Detect the schema", "Confirm this mapping", "Clean", "Run the leakage check"):
-        _step(at, label)
+    assert _steps(at)["check"] == "ok"
     assert "different from" not in _shown(at)                       # an upload is never judged against one site
 
 
-def test_detection_failure_names_the_unmapped_columns():
+def test_an_unresolvable_mapping_is_the_one_stop_and_names_the_candidates():
     from src.ingest import load_raw
     df = load_raw().rename(columns={"Pmax": "Leistung"}).assign(Leistung=lambda d: d["Leistung"].astype(str) + "x")
     at = _upload(df)
-    _step(at, "Detect the schema")
-    text = _html(at)
-    assert "Detection failed" in text and "power" in text and "Leistung" in text
-
-
-def _through_clean(df):
-    at = _upload(df)
-    for label in ("Detect the schema", "Confirm this mapping", "Clean"):
-        _step(at, label)
-    return at
+    assert _steps(at) == {"detect": "ok"}                            # stopped on Confirm, nothing below ran
+    text = _shown(at)
+    assert "Waiting for a mapping" in text and "power" in text and "Leistung" in text
+    assert any(b.label == "Confirm this mapping" for b in at.button)
 
 
 def _short():
@@ -332,7 +313,7 @@ def test_broken_upload_with_sentinels_is_cleaned_and_every_count_shown():
     df = _short().astype({"Tamb": object})
     df.loc[5:24, "Gt"] = -999
     df.loc[30:39, "Tamb"] = "N/A"
-    at = _through_clean(df)
+    at = _upload(df)
     html = _html(at)
     assert "Cleaning rejected" not in html and "Rows in" in html
     assert "Sentinel standing in for null (numeric: -999, -9999, 9999 ...)" in html and ">20<" in html
@@ -343,7 +324,7 @@ def test_broken_upload_with_duplicate_and_unsorted_timestamps_is_fixed_and_repor
     import pandas as pd
     base = _short()
     df = pd.concat([base, base.iloc[100:110]]).sample(frac=1.0, random_state=0)
-    at = _through_clean(df)
+    at = _upload(df)
     html = _html(at)
     assert "Cleaning rejected" not in html
     assert "10 agreed exactly, 0 disagreed" in html and "sorted by timestamp" in html
@@ -351,16 +332,13 @@ def test_broken_upload_with_duplicate_and_unsorted_timestamps_is_fixed_and_repor
 
 def test_broken_upload_with_no_daylight_rows_is_refused_with_the_rule():
     at = _upload(_short().assign(Gt=5.0, Pmax=0.0))
-    _step(at, "Detect the schema")
-    ds = at.session_state["datasets"][NEW]
-    if ds["steps"]["detect"]["status"] == "failed":                  # no plausible irradiance column at all
-        assert "Detection failed" in _html(at)
+    steps = _steps(at)
+    if "confirm" not in steps:                                       # no plausible irradiance column: waits on Confirm
+        assert "Waiting for a mapping" in _shown(at)
         return
-    _step(at, "Confirm this mapping")
-    _step(at, "Clean")
     html = _html(at)
+    assert steps["clean"] == "failed" and "check" not in steps      # halts at the failed step, names it
     assert "Cleaning rejected the dataset" in html and "No daylight rows" in html
-    assert not [b for b in at.button if b.label.endswith("Run the leakage check")]
 
 
 @pytest.mark.parametrize("column", ["Pmax (kW)", "Pmax"])
@@ -368,13 +346,46 @@ def test_kilowatt_file_is_converted_and_flagged(column):
     from src.ingest import load_raw
     df = load_raw().assign(Pmax=lambda d: d["Pmax"] / 1000).rename(columns={"Pmax": column})
     at = _upload(df, "kw.csv")
-    _step(at, "Detect the schema")
     ds = at.session_state["datasets"][NEW]
     assert ds["mapping"].units["power"] == "kW"
-    assert "1000× error" in _shown(at)
-    _step(at, "Confirm this mapping")
-    cap = {r.ladder: r for r in at.session_state["datasets"][NEW]["ingest"]["ladders"].values()}["capacity"]
+    cap = {r.ladder: r for r in ds["ingest"]["ladders"].values()}["capacity"]
     assert 150 < cap.value < 300 and cap.rung == "STC extrapolation"     # derived in watts after the kW conversion
+
+
+def test_the_right_sheet_is_picked_by_content_and_the_readme_is_never_detected():
+    data = (ROOT / "tests" / "fixtures" / "SYNTHETIC_ambiguous_test.xlsx").read_bytes()
+    at = _open("data", site=None)
+    at.file_uploader[0].set_value(("SYNTHETIC_ambiguous_test.xlsx", data,
+                                   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).run()
+    assert not at.exception, [e.value for e in at.exception]
+    text = _shown(at)
+    assert "Sheet 'data'" in text and "skipped as documentation: 'READ_ME'" in text
+    assert at.selectbox[0].value == "data"                          # the dropdown stays, as an override
+    ds = at.session_state["datasets"][NEW]
+    assert ds["name"].endswith("[data]") and ds["table_choice"]["sheet"] == "data"
+
+
+def test_upload_registers_the_site_it_describes_with_no_form(monkeypatch):
+    """The whole chain, no clicks, through Register: the site is created from what ingestion derived."""
+    import shutil
+
+    from app.components import upload_chain as U
+    from src.registry import site_dir, site_metadata
+    monkeypatch.setattr(U, "AUTO_STOP_BEFORE", None)
+    at = _upload(_short(), "e2e_probe_plant.csv")
+    sid = at.session_state["site_id"]
+    try:
+        assert sid and sid != NEW and _steps(at, sid)["register"] == "ok"
+        prov = site_metadata(sid)["field_provenance"]
+        assert prov["site_id"]["source"] == "read" and "column 'module'" in prov["site_id"]["method"]
+        assert prov["rated_capacity_w"]["source"] == "fitted" and prov["rated_capacity_w"]["confidence"]
+        assert prov["site_state"]["value"] == "ACCUMULATING"
+        assert all(v["source"] in ("read", "fitted", "inferred", "absent") for k, v in prov.items()
+                   if k != "site_state")
+        assert "Registered" in _shown(at)
+    finally:
+        if sid and sid not in (NEW, SITE):
+            shutil.rmtree(site_dir(sid), ignore_errors=True)
 
 
 def test_knowledge_probe_reports_nothing_above_threshold():

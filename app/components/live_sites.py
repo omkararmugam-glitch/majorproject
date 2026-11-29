@@ -1,4 +1,5 @@
-"""Sites: register by location, the forecast archive with hour / day / week / month views, and the live card.
+"""Sites: the forecast archive with hour / day / week / month views, and the live card (sites whose dataset gave
+geographic coordinates; there is no registration by location: a site is what a dataset describes).
 
 No new navigation item: Sites composes these. Refusals are slate (never red); numbers are monospace; no emoji.
 An UNVALIDATED site shows no error figure at all: not greyed, absent.
@@ -15,7 +16,6 @@ from app.theme import token
 from src.config import CFG
 
 STATE_LABEL = {"VALIDATED": "VALIDATED", "ACCUMULATING": "ACCUMULATING", "UNVALIDATED": "UNVALIDATED"}
-CAND_KEY, PLACE_KEY = "live_geocode_candidates", "live_geocode_place"
 
 
 def state_badge(state: str) -> str:
@@ -24,68 +24,10 @@ def state_badge(state: str) -> str:
 
 
 def is_live_site(site_id: str) -> bool:
-    from src.registry import site_metadata
-    return bool(site_metadata(site_id).get("live_site"))
-
-
-# --------------------------------------------------------------------------- registration
-def register_view() -> None:
-    from src.site_state import TECHNOLOGY_GAMMA, MOUNTINGS, ArrayFields, register_live_site
-    from src.weather import client as W
-    from src.weather import WeatherUnavailable
-    with st.form("live_geocode"):
-        c1, c2 = st.columns([1, 3])
-        country = c1.text_input("Country (ISO code)", value="IN", max_chars=2)
-        name = c2.text_input("Search a place", placeholder="Pune")
-        go = st.form_submit_button("Search")
-    if go and name.strip():
-        try:
-            st.session_state[CAND_KEY] = W.geocode(name, country or None)
-        except WeatherUnavailable as exc:
-            ui.error_state("Geocoding unavailable", str(exc)[:200], "try again later.", glyph="offline")
-            return
-    cands = st.session_state.get(CAND_KEY)
-    if not cands:
-        if cands is not None:
-            ui.empty_state("No place found", "The search returned nothing for that country.", "check the spelling.")
-        return
-    labels = [f"{c['name']}, {c.get('admin1') or '—'}, {c.get('country')} · {c['latitude']:.4f}, {c['longitude']:.4f}"
-              f" · {fmt.num(c.get('elevation'), 'irradiance', 'm')} · {c.get('timezone')}" for c in cands]
-    pick = st.radio("Results", range(len(cands)), format_func=lambda i: labels[i], label_visibility="collapsed")
-    place = cands[pick]
-    lat = float(place["latitude"])
-    with st.form("live_array"):
-        st.markdown("**The array** (what location cannot tell you). Leave a field empty to use its default, which is "
-                    "then marked **assumed** on the site row and on every card.")
-        a1, a2, a3 = st.columns(3)
-        cap = a1.number_input("Rated capacity (kWp), required", min_value=0.0, value=None, step=0.5,
-                              placeholder="required: no default")
-        tilt = a2.number_input("Tilt (°)", 0.0, 90.0, value=None, placeholder=f"assumed: {abs(lat):.1f} (≈ latitude)")
-        az = a3.number_input("Azimuth (°, pvlib: 180 = south)", 0.0, 359.9, value=None,
-                             placeholder=f"assumed: {180 if lat >= 0 else 0} (equator-facing)")
-        b1, b2, b3 = st.columns(3)
-        mount = b1.selectbox("Mounting", list(MOUNTINGS), index=None, format_func=lambda k: MOUNTINGS[k]["label"],
-                             placeholder="assumed: open rack")
-        loss = b2.number_input("System losses (fraction)", 0.0, 0.5, value=None, placeholder="assumed: 0.14 (PVWatts)")
-        tech = b3.selectbox("Module technology", list(TECHNOLOGY_GAMMA), index=None,
-                            format_func=lambda k: f"{k.replace('_', ' ')} ({TECHNOLOGY_GAMMA[k] * 100:+.2f} %/°C)",
-                            placeholder="assumed: standard (-0.37 %/°C)")
-        ok = st.form_submit_button("Register this site", type="primary")
-    if not ok:
-        return
-    if not cap:
-        ui.notice("Rated capacity is required. Without an array size no figure in watts means anything, and there is "
-                  "no default.", "refused", "refused", "Not registered")
-        return
-    try:
-        sid = register_live_site(place, ArrayFields(cap, tilt, az, mount, loss, tech))
-    except ValueError as exc:
-        ui.notice(str(exc), "refused", "refused", "Not registered")
-        return
-    from app.components import pipeline as P
-    st.session_state[P.SITE_KEY] = sid
-    st.session_state.pop(CAND_KEY, None)
-    st.rerun()
+    """Live weather only where ingestion read real coordinates from the file (src.site_state)."""
+    from src.registry import replays_measured_record, site_metadata
+    from src.site_state import has_geographic_coordinates
+    return not replays_measured_record(site_id) and has_geographic_coordinates(site_metadata(site_id))
 
 
 # --------------------------------------------------------------------------- provenance

@@ -1,4 +1,4 @@
-"""Live sites: registration by location, the site validity state machine, and the two output gates.
+"""Site validity state machine, the live-weather eligibility test, and the two output gates.
 
 State machine, stored on the registry row (``site.json``: ``state`` plus ``state_evidence``)::
 
@@ -20,20 +20,12 @@ Gates (``permitted``): what a prediction card may assert follows from (site stat
 from __future__ import annotations
 
 import math
-import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Optional
 
 UNVALIDATED, ACCUMULATING, VALIDATED = "UNVALIDATED", "ACCUMULATING", "VALIDATED"
 STATES = (UNVALIDATED, ACCUMULATING, VALIDATED)
-MOUNTINGS = {   # PVsyst cell-temperature constants as shipped in pvlib.temperature.TEMPERATURE_MODEL_PARAMETERS['pvsyst']
-    "open_rack": {"pvsyst": "freestanding", "label": "open rack (free-standing)"},
-    "roof_mounted": {"pvsyst": "insulated", "label": "roof-mounted (insulated back)"},
-}
-# PVWatts module-type temperature coefficients (1/°C). Never the -0.430 %/°C measured for the HIT module at hit_2010.
-TECHNOLOGY_GAMMA = {"standard": -0.0037, "premium": -0.0035, "thin_film": -0.0020}
-DEFAULT_LOSSES = 0.14                     # PVWatts default system losses
 ELEVATION_FLAG_M = 400.0                  # requested vs grid-cell elevation: at or above this it is a flag on the card
 CLOUD_SPEED_M_S = 10.0                    # typical cloud speed for the decorrelation scale
 
@@ -42,89 +34,16 @@ class ModelSiteMismatch(PermissionError):
     """An attempt to score one site with another site's trained model."""
 
 
-# --------------------------------------------------------------------------- registration
-def _slug(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")[:40] or "site"
-
-
-@dataclass
-class ArrayFields:
-    """What location cannot tell. Capacity is required; every other field has a visible default, flagged assumed."""
-    capacity_kwp: float
-    tilt: Optional[float] = None
-    azimuth_pvlib: Optional[float] = None
-    mounting: Optional[str] = None
-    losses: Optional[float] = None
-    technology: Optional[str] = None
-    assumed: list = field(default_factory=list)
-
-    def resolve(self, latitude: float) -> "ArrayFields":
-        if self.capacity_kwp is None or not (isinstance(self.capacity_kwp, (int, float)) and self.capacity_kwp > 0):
-            raise ValueError("rated capacity (kWp) is required: nothing can infer it, and there is no default")
-        a = list(self.assumed)
-        tilt, az, mnt, loss, tech = self.tilt, self.azimuth_pvlib, self.mounting, self.losses, self.technology
-        if tilt is None:
-            tilt = round(abs(latitude), 1)
-            a.append("tilt")
-        if az is None:
-            az = 180.0 if latitude >= 0 else 0.0              # equator-facing, pvlib convention
-            a.append("azimuth")
-        if mnt is None:
-            mnt = "open_rack"
-            a.append("mounting")
-        if loss is None:
-            loss = DEFAULT_LOSSES
-            a.append("losses")
-        if tech is None:
-            tech = "standard"
-            a.append("technology")
-        if mnt not in MOUNTINGS:
-            raise ValueError(f"mounting must be one of {sorted(MOUNTINGS)}")
-        if tech not in TECHNOLOGY_GAMMA:
-            raise ValueError(f"technology must be one of {sorted(TECHNOLOGY_GAMMA)}")
-        return ArrayFields(float(self.capacity_kwp), float(tilt), float(az), mnt, float(loss), tech, sorted(set(a)))
-
-
-def register_live_site(place: dict, array: ArrayFields, site_id: Optional[str] = None, name: Optional[str] = None) -> str:
-    """Register a site from a geocoding result. Stores the returned coordinates, elevation and timezone; the
-    administrative names are labels only, never inputs to the physics. Every new site starts UNVALIDATED."""
-    from src.registry import list_sites, register_site
-    for k in ("latitude", "longitude"):
-        if place.get(k) is None:
-            raise ValueError("the place must carry the coordinates the geocoding API returned")
-    lat, lon = float(place["latitude"]), float(place["longitude"])
-    arr = array.resolve(lat)
-    sid = site_id or f"{_slug(place.get('name') or 'site')}_{abs(lat):.2f}_{abs(lon):.2f}".replace(".", "p")
-    if sid in list_sites():
-        raise ValueError(f"site {sid!r} already exists")
-    from src.weather.client import pvlib_to_openmeteo
-    tz = place.get("timezone")
-    meta = {
-        "site_id": sid, "name": name or place.get("name") or sid, "latitude": lat, "longitude": lon,
-        "elevation_m": place.get("elevation"), "timezone": tz, "utc_offset_hours": _standard_offset(tz, lon),
-        "label": ", ".join(str(x) for x in (place.get("name"), place.get("admin1"), place.get("country")) if x),
-        "country_code": place.get("country_code"), "geocoding_id": place.get("id"),
-        "coordinates_source": "Open-Meteo geocoding API (returned coordinates; no administrative name is used as input)",
-        "tilt": arr.tilt, "azimuth": arr.azimuth_pvlib, "azimuth_openmeteo": pvlib_to_openmeteo(arr.azimuth_pvlib),
-        "rated_capacity_w": arr.capacity_kwp * 1000.0, "rated_capacity_assumed": False,
-        "mounting": arr.mounting, "system_losses": arr.losses, "technology": arr.technology,
-        "temp_coefficient": TECHNOLOGY_GAMMA[arr.technology], "assumed": arr.assumed,
-        "coordinates_inferred": False, "live_site": True, "state": UNVALIDATED,
-        "state_evidence": {"set_at": _now(), "reason": "new site: no measured power"},
-    }
-    register_site(sid, meta)
-    return sid
-
-
-def _standard_offset(tz: Optional[str], lon: float) -> float:
-    if tz:
-        try:
-            from zoneinfo import ZoneInfo
-            offs = [datetime(2025, m, 15, tzinfo=ZoneInfo(tz)).utcoffset().total_seconds() / 3600 for m in (1, 7)]
-            return min(offs)
-        except Exception:
-            pass
-    return round(lon / 15 * 2) / 2
+# --------------------------------------------------------------------------- live weather eligibility
+def has_geographic_coordinates(meta: dict) -> bool:
+    """Live weather needs a real place: latitude and longitude READ from the file (or corrected by a person). A
+    longitude inferred from the irradiance envelope is a clock longitude under the file's time stamps, not a place on
+    the map, so a weather service must never be asked about it. Registration by typed-in location no longer exists:
+    a site is what a dataset describes."""
+    prov = meta.get("field_provenance") or {}
+    if meta.get("latitude") is None or meta.get("longitude") is None or meta.get("longitude_is_clock_longitude"):
+        return False
+    return all((prov.get(k) or {}).get("source") in ("read", "edited") for k in ("latitude", "longitude"))
 
 
 def _now() -> str:
@@ -182,15 +101,20 @@ def assert_own_model(site_id: str, model_site_id: Optional[str]) -> None:
 
 # --------------------------------------------------------------------------- physics chain for live sites
 def pvwatts_live(poa, temp_air, wind_speed, meta: dict):
-    """PVWatts DC x (1 - losses) with PVsyst cell temperature for the site's mounting and its technology's
-    temperature coefficient (all from the registry row; assumed ones are flagged there)."""
+    """PVWatts DC from THIS site's fitted capacity and temperature coefficient (src.ingestion.ladders), with cell
+    temperature estimated from air temperature and wind (Faiman, the model of the temperature-coefficient ladder's
+    rung 2). No losses term: the fitted capacity is derived from measured power, so it is already net of them. No
+    typed or default system parameter is used; a site without a fitted capacity cannot run it."""
     import numpy as np
     import pvlib
-    params = pvlib.temperature.TEMPERATURE_MODEL_PARAMETERS["pvsyst"][MOUNTINGS[meta["mounting"]]["pvsyst"]]
+    from src.config import CFG
+    if not meta.get("rated_capacity_w"):
+        raise ValueError("no fitted capacity for this site: the physics chain cannot run")
     poa = np.clip(np.asarray(poa, float), 0, None)
-    t_cell = pvlib.temperature.pvsyst_cell(poa, np.asarray(temp_air, float), np.asarray(wind_speed, float), **params)
-    pdc = pvlib.pvsystem.pvwatts_dc(poa, t_cell, meta["rated_capacity_w"], meta["temp_coefficient"])
-    return np.clip(np.asarray(pdc, float) * (1 - meta["system_losses"]), 0, None), np.asarray(t_cell, float)
+    u0, u1 = CFG.FAIMAN_U0_U1
+    t_cell = pvlib.temperature.faiman(poa, np.asarray(temp_air, float), np.asarray(wind_speed, float), u0, u1)
+    pdc = pvlib.pvsystem.pvwatts_dc(poa, t_cell, meta["rated_capacity_w"], meta.get("temp_coefficient") or 0.0)
+    return np.clip(np.asarray(pdc, float), 0, None), np.asarray(t_cell, float)
 
 
 # --------------------------------------------------------------------------- gates

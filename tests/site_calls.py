@@ -47,3 +47,22 @@ def predict_day_profile(*a, **k):
 def run_tool(spec, c=None):
     from src.answer import run_tool as rt
     return rt(spec, c or ctx())
+
+
+def register_ingested(site_id: str, latitude: float, longitude: float, timezone: str, utc_offset_hours: float,
+                      capacity_w: float, gamma: float, tilt: float = 20.0, azimuth: float = 180.0) -> str:
+    """A site.json as the ingestion graph writes it for a file that STATES its coordinates: coordinates read, capacity
+    and temperature coefficient fitted. (There is no registration by typed-in location: a site is what a dataset
+    describes.) The caller points the registry at a temporary directory."""
+    from src.registry import register_site
+    read = {"source": "read", "method": "columns in the file"}
+    fitted = {"source": "fitted", "method": "STC extrapolation"}
+    register_site(site_id, {
+        "name": site_id, "latitude": latitude, "longitude": longitude, "timezone": timezone,
+        "utc_offset_hours": utc_offset_hours, "tilt": tilt, "azimuth": azimuth, "rated_capacity_w": capacity_w,
+        "temp_coefficient": gamma, "longitude_is_clock_longitude": False, "measured_record": True,
+        "field_provenance": {"latitude": {"value": latitude, **read}, "longitude": {"value": longitude, **read},
+                             "tilt": {"value": tilt, **read}, "azimuth": {"value": azimuth, **read},
+                             "rated_capacity_w": {"value": capacity_w, **fitted},
+                             "temp_coefficient": {"value": gamma, **fitted}}})
+    return site_id

@@ -51,7 +51,6 @@ from src.weather import WeatherUnavailable
 TIERS = {"measured": "1", "reanalysis": "2", "forecast": "3", "satellite": "3s"}
 ENDPOINTS = {"reanalysis": CFG.OPEN_METEO_ARCHIVE_URL, "forecast": CFG.OPEN_METEO_FORECAST_URL,
              "satellite": "https://satellite-api.open-meteo.com/v1/archive"}
-GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
 RADIATION = ("shortwave_radiation", "direct_radiation", "direct_normal_irradiance", "diffuse_radiation",
              "global_tilted_irradiance", "terrestrial_radiation")
 METEO = ("temperature_2m", "wind_speed_10m", "cloud_cover")
@@ -266,17 +265,3 @@ def measured(site_id: str, start=None, end=None) -> pd.DataFrame:
     if end is not None:
         out = out[out["time_utc"] <= pd.Timestamp(end, tz="UTC")]
     return out[list(CANONICAL_COLUMNS)].reset_index(drop=True)
-
-
-# --------------------------------------------------------------------------- geocoding
-def geocode(name: str, country_code: Optional[str] = None, count: int = 10, language: str = "en") -> list[dict]:
-    """Open-Meteo geocoding: name (+ ISO-3166-1 alpha-2 country) -> candidates with coordinates, elevation, timezone,
-    country and admin1..admin4. The caller stores the returned coordinates, never an administrative name."""
-    params = {"name": name.strip(), "count": int(count), "language": language, "format": "json"}
-    if country_code:
-        params["countryCode"] = country_code.upper()
-    path = CACHE_DIR / "geocoding" / (hashlib.sha1(json.dumps(params, sort_keys=True).encode()).hexdigest()[:16] + ".json")
-    payload = get_json(GEOCODING_URL, params, path)
-    keys = ("name", "latitude", "longitude", "elevation", "timezone", "country", "country_code", "admin1", "admin2",
-            "admin3", "admin4", "population", "id")
-    return [{k: r.get(k) for k in keys} for r in payload.get("results") or []]

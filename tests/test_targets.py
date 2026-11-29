@@ -29,8 +29,9 @@ def isolate(monkeypatch, tmp_path):
 
 @pytest.fixture
 def pune():
-    from src.site_state import ArrayFields, register_live_site
-    return register_live_site(PUNE, ArrayFields(5.0), site_id="pune_t")
+    from tests.site_calls import register_ingested
+    return register_ingested("pune_t", PUNE["latitude"], PUNE["longitude"], PUNE["timezone"], 5.5, capacity_w=5000.0,
+                             gamma=-0.0037)
 
 
 def test_tomorrow_resolves_in_the_sites_timezone_not_the_servers(pune):

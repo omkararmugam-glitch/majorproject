@@ -1,5 +1,6 @@
 """Live sites: registration, the state machine, the HIT-model guard, the gates, the archive and its aggregates.
-No network: geocoding results and forecast weather are stubs; the registry and the archive are temporary."""
+No network: forecast weather is a stub; the registry and the archive are temporary. Sites are registered the way
+the ingestion graph writes them (coordinates read from the file)."""
 import dataclasses
 import shutil
 
@@ -9,8 +10,6 @@ import pytest
 
 from src.config import CFG
 
-PUNE = {"name": "Pune", "latitude": 18.51957, "longitude": 73.85535, "elevation": 560.0, "timezone": "Asia/Kolkata",
-        "country": "India", "country_code": "IN", "admin1": "Maharashtra", "id": 1259229}
 
 
 @pytest.fixture
@@ -29,26 +28,29 @@ def archive(monkeypatch, tmp_path):
 
 
 # --------------------------------------------------------------------------- registration and state
-def test_capacity_is_required_and_every_default_is_flagged_assumed(registry):
-    from src.site_state import UNVALIDATED, ArrayFields, register_live_site, site_state
-    with pytest.raises(ValueError, match="required"):
-        register_live_site(PUNE, ArrayFields(None))
-    sid = register_live_site(PUNE, ArrayFields(5.0))
+def _site(sid="ingested_a", lat=18.51957, lon=73.85535):
+    from tests.site_calls import register_ingested
+    return register_ingested(sid, lat, lon, "Asia/Kolkata", 5.5, capacity_w=4800.0, gamma=-0.0038)
+
+
+def test_there_is_no_registration_by_location_and_live_weather_needs_coordinates_read_from_the_file(registry):
+    import src.site_state as S
+    from src.site_state import UNVALIDATED, has_geographic_coordinates, site_state
+    assert not hasattr(S, "register_live_site") and not hasattr(S, "ArrayFields")
+    import src.weather.client as W
+    assert not hasattr(W, "geocode")
+    sid = _site()
     m = registry.site_metadata(sid)
-    assert m["latitude"] == PUNE["latitude"] and m["elevation_m"] == 560.0 and m["timezone"] == "Asia/Kolkata"
-    assert m["utc_offset_hours"] == 5.5 and m["rated_capacity_w"] == 5000.0
-    assert set(m["assumed"]) == {"tilt", "azimuth", "mounting", "losses", "technology"}
-    assert m["tilt"] == pytest.approx(18.5) and m["azimuth"] == 180.0 and m["azimuth_openmeteo"] == 0.0
-    assert m["temp_coefficient"] == -0.0037 and m["temp_coefficient"] != -0.0043      # never the HIT coefficient
-    assert "Maharashtra" in m["label"] and "admin1" not in m                           # a state name is a label only
-    assert site_state(sid) == UNVALIDATED
-    entered = register_live_site(PUNE, ArrayFields(5.0, 20.0, 170.0, "roof_mounted", 0.10, "premium"), site_id="p2")
-    assert registry.site_metadata(entered)["assumed"] == []
+    assert has_geographic_coordinates(m) and site_state(sid) == UNVALIDATED
+    inferred = {**m, "field_provenance": {**m["field_provenance"],
+                                          "longitude": {"value": m["longitude"], "source": "inferred"}}}
+    assert not has_geographic_coordinates(inferred)           # an envelope-inferred longitude is not a place
+    assert not has_geographic_coordinates({**m, "longitude_is_clock_longitude": True})
 
 
 def test_transition_is_driven_by_the_sites_own_crossover_not_a_day_count(registry):
-    from src.site_state import ACCUMULATING, UNVALIDATED, VALIDATED, ArrayFields, register_live_site, transition
-    sid = register_live_site(PUNE, ArrayFields(5.0))
+    from src.site_state import ACCUMULATING, UNVALIDATED, VALIDATED, transition
+    sid = _site()
     assert transition(sid, measured_power_attached=False) == UNVALIDATED
     assert transition(sid, measured_power_attached=True) == ACCUMULATING
     assert transition(sid, measured_power_attached=True,
@@ -59,8 +61,8 @@ def test_transition_is_driven_by_the_sites_own_crossover_not_a_day_count(registr
 
 
 def test_the_hit_model_cannot_run_on_another_site(registry):
-    from src.site_state import ArrayFields, ModelSiteMismatch, assert_own_model, model_for_site, register_live_site
-    sid = register_live_site({**PUNE, "latitude": 28.5, "longitude": 77.25}, ArrayFields(0.205, 33.0, 180.0))
+    from src.site_state import ModelSiteMismatch, assert_own_model, model_for_site
+    sid = _site("near_hit", 28.5, 77.25)
     assert model_for_site(sid) == "pvwatts"                   # even at the hit_2010 coordinates and geometry
     with pytest.raises(ModelSiteMismatch):
         assert_own_model(sid, None)
@@ -134,9 +136,8 @@ def test_forecast_rows_are_append_only():
 
 def test_remote_live_refuses_subhourly_and_writes_no_interval(registry, monkeypatch):
     from app.components import activity, scheduler
-    from src.site_state import ArrayFields, register_live_site
     from src.weather import client as W
-    sid = register_live_site(PUNE, ArrayFields(5.0))
+    sid = _site()
     now = pd.Timestamp("2026-11-26T03:10:00Z")
     t = pd.date_range("2026-11-26T00:00Z", periods=48, freq="h")
     stub = pd.DataFrame({"time_utc": t, "gti": np.where((t.hour >= 1) & (t.hour <= 11), 600.0, 0.0),
