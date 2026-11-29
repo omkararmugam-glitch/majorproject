@@ -1,0 +1,177 @@
+{
+  "site_id": "hit_2010",
+  "dataset_version": "hit_2010: Solar PV HIT-data.xlsx [sheet HIT], 18581 rows",
+  "parameters": {
+    "rated_capacity_w": {
+      "value": 205.0,
+      "derived_from": "hit_2010/site.json",
+      "method": "ASSUMED from the module designation S20_REV205 (capacity ladder rung 1, stated)",
+      "n_rows": 0,
+      "ci": null,
+      "derived_at": "2026-11-29T15:24:30+00:00",
+      "kind": "FITTED",
+      "rung": "stated"
+    },
+    "location": {
+      "value": {
+        "latitude": 28.5,
+        "longitude": 77.25,
+        "tilt": 33.0,
+        "azimuth": 180.0,
+        "utc_offset_hours": 5.5
+      },
+      "derived_from": "artifacts/site_inference.json",
+      "method": "inferred from the clear-day envelope and ERA5 weather correlation (artifacts/site_inference.md)",
+      "n_rows": 0,
+      "ci": null,
+      "derived_at": "2026-11-29T15:24:30+00:00",
+      "kind": "FITTED",
+      "rung": "inferred from the irradiance envelope"
+    },
+    "irradiance_kind": {
+      "value": "poa",
+      "derived_from": "artifacts/site_inference.json",
+      "method": "inferred: tilt 33 deg fits the envelope better than horizontal",
+      "n_rows": 0,
+      "ci": null,
+      "derived_at": "2026-11-29T15:24:30+00:00",
+      "kind": "FITTED",
+      "rung": "inferred"
+    },
+    "clear_sky_tolerance": {
+      "value": 1.3132,
+      "derived_from": "artifacts/cleaning/rules_v1.json",
+      "method": "the 99.9% quantile of measured Gt / clear-sky POA (Ineichen, Linke 4.0, inferred hit_2010 geometry) over every row of the 341-day record with clear-sky POA >= 200 W/m2",
+      "n_rows": 17436,
+      "ci": null,
+      "derived_at": "2026-11-29T15:24:30+00:00",
+      "kind": "FITTED"
+    },
+    "validity_domain": {
+      "value": {
+        "irradiance": {
+          "min": 100.0113,
+          "max": 1099.88
+        },
+        "module_temp": {
+          "min": -0.286,
+          "max": 71.31
+        },
+        "ambient_temp": {
+          "min": 3.989,
+          "max": 46.79
+        },
+        "wind_speed": {
+          "min": 0.0,
+          "max": 8.4
+        }
+      },
+      "derived_from": "data/processed/cleaning_report.json",
+      "method": "min / max of each input over trainable rows",
+      "n_rows": 17955,
+      "ci": null,
+      "derived_at": "2026-11-29T15:24:30+00:00",
+      "kind": "FITTED"
+    },
+    "temp_coefficient_physics_chain": {
+      "value": -0.0035,
+      "derived_from": "hit_2010/pvwatts_physics.json",
+      "method": "PVWatts class default used by this site's physics chain",
+      "n_rows": 0,
+      "ci": null,
+      "derived_at": "2026-11-29T15:24:30+00:00",
+      "kind": "FITTED"
+    },
+    "performance_model_test_mae_w": {
+      "value": 4.681848878315647,
+      "derived_from": "hit_2010/conditional_env_time.json",
+      "method": "whole-day hold-out of this site's record",
+      "n_rows": 0,
+      "ci": null,
+      "derived_at": "2026-11-29T15:24:30+00:00",
+      "kind": "FITTED"
+    },
+    "physics_chain_test_mae_w": {
+      "value": 8.08386115638735,
+      "derived_from": "hit_2010/pvwatts_physics.json",
+      "method": "whole-day hold-out of this site's record",
+      "n_rows": 0,
+      "ci": null,
+      "derived_at": "2026-11-29T15:24:30+00:00",
+      "kind": "FITTED"
+    },
+    "daylight_window": {
+      "value": {
+        "daylight_hours": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "file_prefiltered_at_w_m2": 100.0113
+      },
+      "derived_from": "data/processed/cleaning_report.json",
+      "method": "the record holds only rows above its pre-filter (min irradiance in the file), so its window is the file's own",
+      "n_rows": 18581,
+      "ci": null,
+      "derived_at": "2026-11-29T15:24:30+00:00",
+      "kind": "FITTED"
+    },
+    "cleaning_limits": {
+      "value": {
+        "rule_version": "v1 (frozen: the Phase 7 evaluation ran on it)",
+        "rated_capacity_w": 205.0,
+        "power_bounds": [
+          0.0,
+          300.0
+        ],
+        "ratio_hard_max": 0.3,
+        "bounds": {
+          "module_temp": [
+            -90.0,
+            100.0
+          ],
+          "ambient_temp": [
+            -90.0,
+            60.0
+          ],
+          "wind_speed": [
+            0.0,
+            113.3
+          ]
+        },
+        "sampling_minutes": 10.0,
+        "inversion_hours": {
+          "legit": [
+            6,
+            7,
+            8
+          ],
+          "midday": [
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        "power_quantum_w": 1.0,
+        "flag_rate_policy": "abort"
+      },
+      "derived_from": "src/config.py at b95aaba (single-site constant before the store existed)",
+      "method": "the limits this site's frozen rule version v1 ran with; non-power bounds replaced by src.physics (0 rows differ)",
+      "n_rows": 18581,
+      "ci": null,
+      "derived_at": "2026-11-29T15:24:30+00:00",
+      "kind": "FITTED"
+    }
+  }
+}

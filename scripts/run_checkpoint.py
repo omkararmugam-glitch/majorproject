@@ -401,7 +401,7 @@ def checkpoint_5() -> None:
             vb = sm["vs_baselines"][sel]["vs_best_test"]
             print(f"  forecast_h{h}{suf:7s} {sel:18s} test MAE {sm['vs_baselines'][sel]['test_mae']:.3f}  "
                   f"skill vs {vb['reference']} {100 * vb['test_skill']:+.1f}%")
-        d = promotion_decision(f"forecast_h{h}", [f"forecast_h{h}_solar"])
+        d = promotion_decision(f"forecast_h{h}", [f"forecast_h{h}_solar"], CFG.FROZEN_EVALUATION_SITE_ID)
         print(f"    -> h={h} model in use: {d['chosen']}")
 
     t2 = load_json(RESULTS_DIR / "tier2.json")

@@ -1,0 +1,46 @@
+{
+  "site_id": "probe_synthetic_a",
+  "volume": {
+    "n_days": 120,
+    "min_days": 14,
+    "warn_days": 90,
+    "learning_curve": null,
+    "allowed": true,
+    "warning": null,
+    "refusal": null
+  },
+  "warning": null,
+  "mapping": {
+    "timestamp": "Timestamp",
+    "power": "P_dc_W",
+    "module_temp": "Tmod_C",
+    "ambient_temp": "Tamb_C",
+    "wind_speed": "WS_ms",
+    "irradiance": "POA_Wm2"
+  },
+  "unit_conversions": [],
+  "leakage_excluded": [
+    "GHI_Wm2",
+    "POA_Wm2"
+  ],
+  "inputs_absent": [],
+  "cleaning": {
+    "rows_in": 11520,
+    "rows_trainable": 5865,
+    "flagged": 5655
+  },
+  "models": {
+    "conditional_env": {
+      "selected": "mlp",
+      "cv_mae": 17.215572751341178,
+      "test_mae": 16.396966554861045,
+      "n_test_days": 18
+    },
+    "conditional_env_time": {
+      "selected": "mlp",
+      "cv_mae": 23.8103575291159,
+      "test_mae": 21.83630545782221,
+      "n_test_days": 18
+    }
+  }
+}

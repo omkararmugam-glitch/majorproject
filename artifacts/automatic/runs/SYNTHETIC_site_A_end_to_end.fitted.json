@@ -1,0 +1,233 @@
+{
+  "site_id": "probe_synthetic_a",
+  "dataset_version": "SYNTHETIC_site_A.csv: 11520 rows",
+  "parameters": {
+    "location": {
+      "value": {
+        "latitude": -35.0,
+        "longitude": -11.56,
+        "tilt": 30.0,
+        "azimuth": 0.0,
+        "utc_offset_hours": 0.0,
+        "longitude_is_clock_longitude": true
+      },
+      "derived_from": "SYNTHETIC_site_A.csv: 11520 rows",
+      "method": "Ineichen clear-sky envelope, free scale; latitude from the horizontal column 'GHI_Wm2' (no latitude-tilt trade-off)",
+      "n_rows": 747,
+      "ci": [
+        -36.25,
+        -33.75
+      ],
+      "derived_at": "2026-11-29T14:47:25+00:00",
+      "kind": "FITTED",
+      "rung": "inferred from the clear-day irradiance envelope",
+      "tried": [
+        "rung 1 (in the file): no latitude / longitude columns"
+      ]
+    },
+    "irradiance_kind": {
+      "value": "poa",
+      "derived_from": "SYNTHETIC_site_A.csv: 11520 rows",
+      "method": "'irradiance' names a POA quantity",
+      "n_rows": 11520,
+      "ci": null,
+      "derived_at": "2026-11-29T14:47:25+00:00",
+      "kind": "FITTED",
+      "rung": "stated by the column name",
+      "tried": []
+    },
+    "daylight_window": {
+      "value": {
+        "daylight_hours": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "midday_hours": [
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "after_sunrise_hours": [
+          5,
+          6,
+          7
+        ],
+        "night_rows": 5421
+      },
+      "derived_from": "SYNTHETIC_site_A.csv: 11520 rows",
+      "method": "solar elevation > 0",
+      "n_rows": 6099,
+      "ci": null,
+      "derived_at": "2026-11-29T14:47:25+00:00",
+      "kind": "FITTED",
+      "rung": "solar geometry",
+      "tried": []
+    },
+    "rated_capacity_w": {
+      "value": 4612.3220945222365,
+      "derived_from": "SYNTHETIC_site_A.csv: 11520 rows",
+      "method": "robust fit P = a G + b G (T - 25), capacity = 1000 a; measured module temperature",
+      "n_rows": 1333,
+      "ci": [
+        4608.883917948978,
+        4615.752267337746
+      ],
+      "derived_at": "2026-11-29T14:47:25+00:00",
+      "kind": "FITTED",
+      "rung": "STC extrapolation",
+      "tried": [
+        "rung 1 (stated): no capacity column in the file"
+      ]
+    },
+    "temp_coefficient": {
+      "value": -0.0038427458254801285,
+      "derived_from": "SYNTHETIC_site_A.csv: 11520 rows",
+      "method": "robust fit P = a G + b G (T - 25) on irradiance >= the 75% quantile; gamma = b / a; measured module temperature",
+      "n_rows": 1333,
+      "ci": [
+        -0.0038730302428463042,
+        -0.0038138384108684295
+      ],
+      "derived_at": "2026-11-29T14:47:25+00:00",
+      "kind": "FITTED",
+      "rung": "fit with module temperature",
+      "tried": []
+    },
+    "clear_sky_tolerance": {
+      "value": 1.083684111027894,
+      "derived_from": "SYNTHETIC_site_A.csv: 11520 rows",
+      "method": "99.9% quantile of G / clear-sky POA where clear-sky POA >= 200 W/m²",
+      "n_rows": 4668,
+      "ci": null,
+      "derived_at": "2026-11-29T14:47:25+00:00",
+      "kind": "FITTED",
+      "rung": "fitted to this dataset",
+      "tried": []
+    },
+    "cleaning_limits": {
+      "value": {
+        "rule_version": "auto-1",
+        "rated_capacity_w": 4612.3220945222365,
+        "power_bounds": [
+          0.0,
+          9065.980308992908
+        ],
+        "ratio_hard_max": 5.996018722878907,
+        "bounds": {
+          "module_temp": [
+            -90.0,
+            100.0
+          ],
+          "ambient_temp": [
+            -90.0,
+            60.0
+          ],
+          "wind_speed": [
+            0.0,
+            113.3
+          ]
+        },
+        "sampling_minutes": 15.0,
+        "inversion_hours": {
+          "legit": [
+            5,
+            6,
+            7
+          ],
+          "midday": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        "power_quantum_w": 0.0999999999994543,
+        "flag_rate_policy": "assess",
+        "ratio_min_irradiance": 50.0,
+        "suppress": []
+      },
+      "derived_from": "SYNTHETIC_site_A.csv: 11520 rows",
+      "method": "src.cleaning.record.cleaning_limits from this dataset's capacity, sampling interval and daylight window; standards checks from src.qc",
+      "n_rows": 11520,
+      "ci": null,
+      "derived_at": "2026-11-29T14:47:25+00:00",
+      "kind": "FITTED"
+    },
+    "validity_domain": {
+      "value": {
+        "irradiance": {
+          "min": 0.0,
+          "max": 1032.9
+        },
+        "module_temp": {
+          "min": 10.44,
+          "max": 66.27
+        },
+        "ambient_temp": {
+          "min": 10.44,
+          "max": 28.88
+        },
+        "wind_speed": {
+          "min": 0.1,
+          "max": 14.71
+        }
+      },
+      "derived_from": "SYNTHETIC_site_A.csv: 11520 rows",
+      "method": "min / max of each input over trainable rows",
+      "n_rows": 5865,
+      "ci": null,
+      "derived_at": "2026-11-29T14:47:25+00:00",
+      "kind": "FITTED"
+    },
+    "performance_ratio_median": {
+      "value": 0.95840783521796,
+      "derived_from": "SYNTHETIC_site_A.csv: 11520 rows",
+      "method": "median row PR over trainable daylight rows",
+      "n_rows": 5098,
+      "ci": null,
+      "derived_at": "2026-11-29T14:47:25+00:00",
+      "kind": "FITTED"
+    },
+    "physics_chain_test_mae_w": {
+      "value": 13.821209239433067,
+      "derived_from": "SYNTHETIC_site_A.csv: 11520 rows",
+      "method": "PVWatts from this dataset's fitted capacity and gamma, whole-day hold-out",
+      "n_rows": 894,
+      "ci": null,
+      "derived_at": "2026-11-29T15:01:37+00:00",
+      "kind": "FITTED"
+    },
+    "performance_model_test_mae_w": {
+      "value": 21.83630545782221,
+      "derived_from": "SYNTHETIC_site_A.csv: 11520 rows",
+      "method": "whole-day hold-out",
+      "n_rows": 0,
+      "ci": null,
+      "derived_at": "2026-11-29T15:01:37+00:00",
+      "kind": "FITTED"
+    }
+  }
+}

@@ -116,10 +116,11 @@ class ConditionalIn(Strict):
     tamb: Optional[float] = Field(None, description="Ambient air temperature, °C", **Finite)
     ws: Optional[float] = Field(None, description="Wind speed, m/s", **Finite)
     timestamp: Optional[datetime] = Field(None, description="Optional: selects the time-aware model")
-    site_id: Optional[str] = Field(None, description="A registered site (GET /sites); default: the 2010 site")
+    site_id: str = Field(description="The registered site whose own model and record are used (GET /sites). "
+                                     "Required: there is no default site")
     model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [
-        {"gt": 800, "temp_mid_avg": 50, "tamb": 32, "ws": 2.5},
-        {"gt": 50, "temp_mid_avg": 20, "tamb": 18, "ws": 1.0}]})
+        {"site_id": "hit_2010", "gt": 800, "temp_mid_avg": 50, "tamb": 32, "ws": 2.5},
+        {"site_id": "hit_2010", "gt": 50, "temp_mid_avg": 20, "tamb": 18, "ws": 1.0}]})
 
 
 class HistoryRow(Open):
@@ -129,17 +130,22 @@ class HistoryRow(Open):
 
 
 class ForecastIn(Strict):
+    site_id: str = Field(description="The registered site whose own model and record are used (GET /sites). "
+                                     "Required: there is no default site")
     horizon_minutes: int = Field(description="Trained horizons only: 10, 30 or 60")
-    origin: Optional[datetime] = Field(None, description="A time in the 2010 dataset; its same-day history is used")
+    origin: Optional[datetime] = Field(None, description="A time in the site's cleaned record; its same-day history")
     history: Optional[list[HistoryRow]] = Field(
         None, description="Or supply history rows yourself (canonical columns; ≥ 50 min of 10-min rows before t)")
     model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [
-        {"origin": "2010-05-14 12:00", "horizon_minutes": 30}]})
+        {"site_id": "hit_2010", "origin": "2010-05-14 12:00", "horizon_minutes": 30}]})
 
 
 class HistoricalIn(Strict):
-    timestamp: datetime = Field(description="A timestamp present in the 2010 dataset")
-    model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [{"timestamp": "2010-05-14 12:00"}]})
+    site_id: str = Field(description="The registered site whose own model and record are used (GET /sites). "
+                                     "Required: there is no default site")
+    timestamp: datetime = Field(description="A timestamp present in the site's cleaned record")
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [
+        {"site_id": "hit_2010", "timestamp": "2010-05-14 12:00"}]})
 
 
 class SiteGeometry(Strict):
@@ -216,6 +222,8 @@ class DayProfileOut(Strict):
 # --------------------------------------------------------------------------- ask
 class AskIn(Strict):
     question: str = Field(min_length=1, max_length=1000)
+    site_id: Optional[str] = Field(None, description="The registered site the question is about (GET /sites). "
+                                                     "Omitted: answered from the shared corpus only; no site default")
     model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [
         {"question": "How many rows did cleaning flag as ratio_low (output far below expectation)?"},
         {"question": "What is the capital of France?"}]})

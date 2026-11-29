@@ -20,6 +20,9 @@ import streamlit as st
 from src.config import CFG
 
 SITE_KEY = "site_id"
+# Nothing selected yet: a namespace that holds no artifacts, so every surface shows its empty state. There is no
+# default site: a session starts with none chosen.
+NO_SITE = "__no_site__"
 
 
 class SiteKey(NamedTuple):
@@ -30,7 +33,11 @@ class SiteKey(NamedTuple):
 
 
 def selected_site() -> str:
-    return st.session_state.get(SITE_KEY) or CFG.DEFAULT_SITE_ID
+    return st.session_state.get(SITE_KEY) or NO_SITE
+
+
+def has_selection() -> bool:
+    return selected_site() != NO_SITE
 
 
 def site_dir(site_id: Optional[str] = None) -> Path:

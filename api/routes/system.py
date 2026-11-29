@@ -15,7 +15,8 @@ router = APIRouter(tags=["system"])
 @router.get("/health", summary="Service up, models loaded, index loaded")
 def health() -> dict:
     s = deps.STATE
-    expected = deps.model_names()
+    from src.registry import list_sites
+    expected = [f"{n}@{sid}" for sid in list_sites() for n in deps.model_names(sid)]
     models_ok = all(n in s["models"] for n in expected)
     ok = models_ok and s["index"] is not None
     return {"status": "ok" if ok else "degraded", "models_loaded": models_ok,
@@ -41,15 +42,18 @@ def _corpus() -> dict:
                              for r in rows]}
 
 
-@router.get("/limitations", summary="What this system cannot do, as data")
-def limitations() -> dict:
+@router.get("/limitations", summary="What this system cannot do, as data (site-scoped items need ?site_id=)")
+def limitations(site_id: str | None = None) -> dict:
+    """System-wide limitations always; site-scoped ones only for the site named. No site is described by default."""
     from src.config import CFG
-    from src.registry import list_sites, site_metadata
-    meta = json.loads((CFG.MODELS_DIR / CFG.DEFAULT_SITE_ID / "conditional_env.json").read_text(encoding="utf-8"))
-    f10 = json.loads((CFG.MODELS_DIR / CFG.DEFAULT_SITE_ID / "forecast_h10.json").read_text(encoding="utf-8"))
-    timed = json.loads((CFG.MODELS_DIR / CFG.DEFAULT_SITE_ID / "conditional_env_time.json").read_text(encoding="utf-8"))
-    site = site_metadata(CFG.DEFAULT_SITE_ID)
-    dom = meta["validity_domain"]
+    from src.registry import list_sites, site_dir, site_metadata
+
+    def side(name):
+        p = site_dir(site_id) / f"{name}.json" if site_id else None
+        return json.loads(p.read_text(encoding="utf-8")) if p and p.exists() else {}
+    meta, f10, timed = side("conditional_env"), side("forecast_h10"), side("conditional_env_time")
+    site = site_metadata(site_id) if site_id else {}
+    dom = meta.get("validity_domain") or {"irradiance": {"min": None, "max": None}}
     corpus = _corpus()
     tier2 = (timed.get("tier2") or {}).get("reliability_by_input_regime", {})
     items = [
@@ -59,11 +63,10 @@ def limitations() -> dict:
                       "expected_mae_extrapolated = true.",
          "min_w_m2": dom["irradiance"]["min"], "max_trained_w_m2": dom["irradiance"]["max"],
          "training_ranges": dom},
-        {"id": "single_validated_site", "applies_to": ["/predict/*", "/sites"],
-         "statement": "Error figures were measured at one site only. Its coordinates, tilt and clock are inferred "
-                      "from the data and its capacity is assumed. Elsewhere (site_not_validated) errors are "
-                      "borrowed and never lower than at the inferred site.",
-         "validated_site_id": CFG.DEFAULT_SITE_ID, "registered_sites": list_sites(),
+        {"id": "errors_are_per_site", "applies_to": ["/predict/*", "/sites"],
+         "statement": "Every error figure was measured on its own site's hold-out. None is applied to another site: "
+                      "a site without its own measured record has no error estimate.",
+         "site_id": site_id, "registered_sites": list_sites(),
          "coordinates_inferred": bool(site.get("coordinates_inferred")),
          "rated_capacity_assumed": bool(site.get("rated_capacity_assumed"))},
         {"id": "forecast_history_requirement", "applies_to": ["/predict/forecast"],

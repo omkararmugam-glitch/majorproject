@@ -21,12 +21,10 @@ def _site(sid: str) -> dict:
 
     def sidecar(name):
         p = site_dir(sid) / f"{name}.json"
-        if not p.exists() and sid == CFG.DEFAULT_SITE_ID:
-            p = CFG.MODELS_DIR / f"{name}.json"
         return load_json(p) if p.exists() else None
 
     models = {}
-    for name in deps.CONDITIONAL_MODELS + tuple(forecast_model(h) for h in deps.FORECAST_HORIZONS):
+    for name in deps.model_names(sid):
         meta = sidecar(name) if has_model(name, sid) else None
         if meta:
             models[name] = {"model_version": meta.get("model_version"), "horizon_minutes": meta.get("horizon_minutes"),
@@ -47,7 +45,8 @@ def _site(sid: str) -> dict:
         "validity_domain": env.get("validity_domain"),
         "expected_mae_by_regime_w": {n: v["validation_mae_by_regime_w"] for n, v in models.items()},
         "dayahead_tier2_mae_by_regime_w": tier2 and {k: v.get("mae") for k, v in tier2.items()},
-        "forecast_horizons_minutes": sorted(h for h in deps.FORECAST_HORIZONS if forecast_model(h) in models),
+        "forecast_horizons_minutes": sorted(h for h in deps.FORECAST_HORIZONS
+                                            if any(n.startswith(f"forecast_h{h}") for n in models)),
         "models": models, "notes": m.get("notes")})
 
 

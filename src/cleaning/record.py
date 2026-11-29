@@ -11,7 +11,7 @@ pre-canonical pipeline produced for the 2010 data.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 import numpy as np
 import pandas as pd
@@ -36,6 +36,14 @@ R_RATIO_HIGH = "ratio_high"
 R_RATIO_LOW = "ratio_low"
 R_TEMP_INVERSION = "temp_inversion_midday"
 R_STUCK = "stuck_sensor"
+
+
+LIMIT_KEYS = ("rule_version", "rated_capacity_w", "power_bounds", "ratio_hard_max", "bounds", "sampling_minutes",
+              "inversion_hours", "power_quantum_w", "flag_rate_policy")
+"""Every per-dataset value the cleaner reads, passed in by the caller. There is no default dataset: ``clean`` without
+limits raises. Optional keys: ``extra_flags`` ({rule: bool Series}, the standards checks of src.qc that quarantine),
+``ratio_min_irradiance`` (the ratio rule runs only at or above it), ``suppress`` (rules ASSESS found miscalibrated for
+this dataset: not applied, reported), ``night`` (bool Series: outside the daylight window, kept, excluded)."""
 
 
 class CleaningAbort(RuntimeError):
@@ -153,36 +161,49 @@ def _step_null_target(df: pd.DataFrame, report: CleaningReport, leakage: dict) -
     log.info("Step 3: null target rows = %d across %d days", n, len(days))
 
 
-def _step_bounds(df: pd.DataFrame, report: CleaningReport, bounds: dict) -> None:
-    """Step 4: flag physical-plausibility violations per column present."""
+def _step_bounds(df: pd.DataFrame, report: CleaningReport, bounds: dict, policy: str = "abort") -> None:
+    """Step 4: flag physical-plausibility violations per column present (a None bound is open)."""
     for col, (lo, hi) in bounds.items():
         if col not in df.columns:
             continue
-        mask = (df[col] < lo) | (df[col] > hi)
+        mask = pd.Series(False, index=df.index)
+        if lo is not None:
+            mask |= df[col] < lo
+        if hi is not None:
+            mask |= df[col] > hi
         rule = R_BOUND.format(col=col)
         report.flagged_counts[rule] = _add_flag(df, mask, rule)
     report.notes.append({"rule": "bound_violation", "bounds": {k: v for k, v in bounds.items() if k in df.columns}})
     log.info("Step 4: bound violations %s",
              {k: v for k, v in report.flagged_counts.items() if k.startswith("bound")})
     frac = float((df[FLAG_COL] != "").mean())
-    if frac > CFG.ABORT_FLAGGED_FRACTION:
+    if policy == "abort" and frac > CFG.ABORT_FLAGGED_FRACTION:
         worst = max(((k, v) for k, v in report.flagged_counts.items() if k.startswith("bound")), key=lambda kv: kv[1])
         raise CleaningAbort(f"{frac:.1%} of rows already flagged after the bounds check ({worst[0]}: {worst[1]} rows): "
                             "the units, the column mapping or the rated capacity is probably wrong")
 
 
-def _step_ratio(df: pd.DataFrame, report: CleaningReport, ratio_hard_max: float) -> None:
+def _step_ratio(df: pd.DataFrame, report: CleaningReport, ratio_hard_max: Optional[float], sampling_minutes: float,
+                policy: str = "abort", min_irradiance: Optional[float] = None) -> None:
     """Step 5: temperature-conditioned power/irradiance anomaly flag (MAD-based).
 
     Conditioned on module temperature; without it on air temperature; with neither the
     reference is unconditional (a single bin) — recorded, never a fabricated temperature.
     """
     ratio = df[CFG.TARGET] / df[IRRADIANCE]
+    if min_irradiance is not None:                 # night and twilight: P / G is undefined or meaningless there
+        ratio = ratio.where(df[IRRADIANCE] >= min_irradiance)
+    ratio = ratio.replace([np.inf, -np.inf], np.nan)
+    hard = np.inf if ratio_hard_max is None else ratio_hard_max
     eligible = (df[FLAG_COL] == "") & ratio.notna()
     cond_col = next((c for c in (MODULE_TEMP, AMBIENT_TEMP) if c in df.columns), None)
     temp = df[cond_col] if cond_col else pd.Series(0.0, index=df.index)
     ref = ratio_reference(temp[eligible], ratio[eligible])
-    exp = expected_ratio(temp, ref)
+    if ref.empty and eligible.any():               # no temperature bin is populated enough: one unconditional knot
+        ref = pd.DataFrame({"bin_start": [0.0], "temp_knot": [float(temp[eligible].median())],
+                            "ratio_knot": [float(ratio[eligible].median())], "n": [int(eligible.sum())]})
+        cond_col = None
+    exp = expected_ratio(temp, ref) if not ref.empty else pd.Series(np.nan, index=df.index)
     resid = ratio - exp
     mad = float(np.median(np.abs(resid[eligible] - np.median(resid[eligible]))))
     robust_sigma = 1.4826 * mad
@@ -192,10 +213,10 @@ def _step_ratio(df: pd.DataFrame, report: CleaningReport, ratio_hard_max: float)
     df["ratio_expected"] = exp
     df["ratio_robust_z"] = z
     df["gt_ramp_2step"] = (df[IRRADIANCE] - value_at_offset(
-        df, IRRADIANCE, CFG.RAMP_LOOKBACK_STEPS * CFG.SAMPLING_MINUTES, CFG.TIME_COL)).abs()
+        df, IRRADIANCE, CFG.RAMP_LOOKBACK_STEPS * sampling_minutes, CFG.TIME_COL)).abs()
 
-    outlier = ratio.notna() & ((z.abs() > CFG.RATIO_MAD_THRESHOLD) | (ratio > ratio_hard_max))
-    high = outlier & ((resid > 0) | (ratio > ratio_hard_max))
+    outlier = ratio.notna() & ((z.abs() > CFG.RATIO_MAD_THRESHOLD) | (ratio > hard))
+    high = outlier & ((resid > 0) | (ratio > hard))
     low = outlier & ~high
     n_high = _add_flag(df, high, R_RATIO_HIGH)
     n_low = _add_flag(df, low, R_RATIO_LOW)
@@ -213,23 +234,23 @@ def _step_ratio(df: pd.DataFrame, report: CleaningReport, ratio_hard_max: float)
         "reference_knots": ref.round(5).to_dict(orient="records"),
         "mad": round(mad, 6), "robust_sigma": round(robust_sigma, 6),
         "z_threshold": CFG.RATIO_MAD_THRESHOLD, "hard_max": ratio_hard_max,
-        "n_ratio_above_hard_max": int((ratio > ratio_hard_max).sum()),
+        "n_ratio_above_hard_max": int((ratio > hard).sum()),
         "ratio_high": n_high, "ratio_low": n_low, "fraction_of_rows": round(frac, 5),
         "ratio_high_with_gt_ramp": int((high & ramp).sum()),
         "ratio_low_with_gt_ramp": int((low & ramp).sum()),
-        "ramp_definition": f"|irradiance(t) - irradiance(t-{CFG.RAMP_LOOKBACK_STEPS * CFG.SAMPLING_MINUTES}min)| "
+        "ramp_definition": f"|irradiance(t) - irradiance(t-{CFG.RAMP_LOOKBACK_STEPS * sampling_minutes:g}min)| "
                            f"> {CFG.RAMP_DGT_THRESHOLD} W/m^2 (NaN if t-20min not observed)",
         "interpretation": {R_RATIO_HIGH: "suspected pyranometer/module transient mismatch "
                                          "(fast-changing cloud when ramp is large)",
                            R_RATIO_LOW: "suspected fault, soiling or shading"},
     })
     log.info("Step 5: ratio_high=%d ratio_low=%d (%.2f%% of rows)", n_high, n_low, 100 * frac)
-    if frac > CFG.ABORT_FLAGGED_FRACTION:
+    if policy == "abort" and frac > CFG.ABORT_FLAGGED_FRACTION:
         raise CleaningAbort(f"ratio rule flagged {frac:.2%} > {CFG.ABORT_FLAGGED_FRACTION:.0%}; "
                             "rule too aggressive — stopping")
 
 
-def _step_temp_inversion(df: pd.DataFrame, report: CleaningReport) -> None:
+def _step_temp_inversion(df: pd.DataFrame, report: CleaningReport, hours: dict) -> None:
     """Step 6: flag module_temp < ambient_temp only at midday; early-morning cases are legitimate."""
     if not {MODULE_TEMP, AMBIENT_TEMP} <= set(df.columns):
         report.flagged_counts[R_TEMP_INVERSION] = 0
@@ -237,24 +258,24 @@ def _step_temp_inversion(df: pd.DataFrame, report: CleaningReport) -> None:
         return
     inv = df[MODULE_TEMP] < df[AMBIENT_TEMP]
     hour = df[CFG.TIME_COL].dt.hour
-    legit = inv & hour.isin(CFG.INVERSION_LEGIT_HOURS)
-    midday = inv & hour.isin(CFG.INVERSION_MIDDAY_HOURS)
+    legit = inv & hour.isin(hours["legit"])
+    midday = inv & hour.isin(hours["midday"])
     other = inv & ~legit & ~midday
     n = _add_flag(df, midday, R_TEMP_INVERSION)
     report.flagged_counts[R_TEMP_INVERSION] = n
     report.notes.append({
         "rule": R_TEMP_INVERSION, "total_inversions": int(inv.sum()),
-        "legitimate_hours": list(CFG.INVERSION_LEGIT_HOURS), "legitimate_not_flagged": int(legit.sum()),
-        "flagged_hours": list(CFG.INVERSION_MIDDAY_HOURS), "flagged": n,
+        "legitimate_hours": list(hours["legit"]), "legitimate_not_flagged": int(legit.sum()),
+        "flagged_hours": list(hours["midday"]), "flagged": n,
         "other_hours_not_flagged": int(other.sum()),
         "why_morning_is_legitimate": "overnight radiative cooling leaves the module below ambient; "
                                      "thermal lag means it has not yet warmed after sunrise",
     })
-    log.info("Step 6: inversions total=%d, legit(06-08)=%d, flagged midday=%d",
+    log.info("Step 6: inversions total=%d, legit(after sunrise)=%d, flagged midday=%d",
              int(inv.sum()), int(legit.sum()), n)
 
 
-def _step_stuck_sensor(df: pd.DataFrame, report: CleaningReport) -> None:
+def _step_stuck_sensor(df: pd.DataFrame, report: CleaningReport, sampling_minutes: float) -> None:
     """Step 7: flag rows where >= N environmental channels repeat the previous sample exactly."""
     cols = [c for c in CFG.STUCK_SENSOR_COLUMNS if c in df.columns]
     min_cols = min(CFG.STUCK_SENSOR_MIN_COLUMNS, len(cols))
@@ -262,13 +283,13 @@ def _step_stuck_sensor(df: pd.DataFrame, report: CleaningReport) -> None:
         report.flagged_counts[R_STUCK] = 0
         report.notes.append({"rule": R_STUCK, "skipped": "needs at least two environmental channels"})
         return
-    same = pd.DataFrame({c: df[c] == value_at_offset(df, c, CFG.SAMPLING_MINUTES, CFG.TIME_COL)
+    same = pd.DataFrame({c: df[c] == value_at_offset(df, c, sampling_minutes, CFG.TIME_COL)
                          for c in cols})
     n_same = same.sum(axis=1)
     mask = n_same >= min_cols
     n = _add_flag(df, mask, R_STUCK)
     report.flagged_counts[R_STUCK] = n
-    pmax_repeats = int((df[CFG.TARGET] == value_at_offset(df, CFG.TARGET, CFG.SAMPLING_MINUTES,
+    pmax_repeats = int((df[CFG.TARGET] == value_at_offset(df, CFG.TARGET, sampling_minutes,
                                                           CFG.TIME_COL)).sum())
     report.notes.append({
         "rule": R_STUCK, "columns": cols,
@@ -280,10 +301,10 @@ def _step_stuck_sensor(df: pd.DataFrame, report: CleaningReport) -> None:
     log.info("Step 7: stuck-sensor rows=%d (power repeats ignored: %d)", n, pmax_repeats)
 
 
-def _step_quantization_note(df: pd.DataFrame, report: CleaningReport) -> None:
+def _step_quantization_note(df: pd.DataFrame, report: CleaningReport, quantum_w: Optional[float]) -> None:
     """Step 8: record power quantisation and its irreducible error floor."""
     p = df[CFG.TARGET].dropna()
-    q = CFG.PMAX_QUANTUM_W
+    q = quantum_w if quantum_w else 0.0
     report.notes.append({
         "rule": "quantization", "pmax_all_integer": bool((p == p.round()).all()),
         "n_unique_pmax": int(p.nunique()), "quantum_w": q,
@@ -293,19 +314,43 @@ def _step_quantization_note(df: pd.DataFrame, report: CleaningReport) -> None:
 
 
 # --------------------------------------------------------------------------- entry point
-def cleaning_limits(rated_capacity_w: float | None = None) -> dict:
-    """Power bounds and ratio hard cap for a plant of ``rated_capacity_w``.
+def cleaning_limits(rated_capacity_w: Optional[float], *, sampling_minutes: float, inversion_hours: dict,
+                    power_quantum_w: Optional[float] = None, rule_version: str = "auto-1",
+                    flag_rate_policy: str = "assess") -> dict:
+    """Limits for an arbitrary dataset from PHYSICS (src.physics) and its own capacity. No other dataset's constants.
 
-    The 2010 limits (power <= 300 W, power/irradiance <= 0.30) belong to a 205 W module; another
-    plant's limits scale with its capacity. ``None`` or the 2010 capacity returns the 2010 values
-    exactly (no floating-point rescaling).
+    Power can be no higher than the capacity at PR_MAX under the largest irradiance any surface receives
+    (Sa at perihelion + the POA allowance); the power/irradiance hard cap is PR_MAX x capacity / G_STC. Without a
+    capacity (capacity ladder rung 4) both are open and the PR checks record could-not-run.
     """
-    if rated_capacity_w is None or rated_capacity_w == CFG.RATED_CAPACITY_W:
-        return {"power_bounds": CFG.PMAX_BOUNDS, "ratio_hard_max": CFG.RATIO_HARD_MAX,
-                "rated_capacity_w": CFG.RATED_CAPACITY_W}
-    k = float(rated_capacity_w) / CFG.RATED_CAPACITY_W
-    return {"power_bounds": (CFG.PMAX_BOUNDS[0], CFG.PMAX_BOUNDS[1] * k), "ratio_hard_max": CFG.RATIO_HARD_MAX * k,
-            "rated_capacity_w": float(rated_capacity_w)}
+    from src import physics as PH
+    sa_max = 1412.0                      # extraterrestrial normal irradiance at perihelion (Sa, early January)
+    if rated_capacity_w:
+        hi = float(rated_capacity_w) * PH.PR_MAX * (sa_max + PH.POA_ALLOWANCE_W) / PH.G_STC_W_M2
+        hard = PH.PR_MAX * float(rated_capacity_w) / PH.G_STC_W_M2
+    else:
+        hi, hard = None, None
+    return {"rule_version": rule_version, "rated_capacity_w": rated_capacity_w, "power_bounds": (0.0, hi),
+            "ratio_hard_max": hard, "bounds": PH.bounds(), "sampling_minutes": float(sampling_minutes),
+            "inversion_hours": inversion_hours, "power_quantum_w": power_quantum_w,
+            "flag_rate_policy": flag_rate_policy, "ratio_min_irradiance": PH.COMPARISON_MIN_W}
+
+
+def frozen_limits(site_id: str) -> dict:
+    """The limits a site's FROZEN rule version was run with, read from that site's own fitted store."""
+    from src.fitted import load
+    lim = dict(load(site_id).get("cleaning_limits"))
+    lim["power_bounds"] = tuple(lim["power_bounds"])
+    lim["bounds"] = {k: tuple(v) for k, v in lim["bounds"].items()}
+    return lim
+
+
+def frozen_clean(df: pd.DataFrame, mapping: ColumnMapping | None, site_id: str) -> tuple[pd.DataFrame, CleaningReport]:
+    """Clean ``df`` with ``site_id``'s frozen rule version: its stored limits plus the location-free standards checks."""
+    from src.fitted import load
+    from src.qc import location_free_flags
+    kind = load(site_id).get("irradiance_kind")
+    return clean(df, mapping, {**frozen_limits(site_id), "extra_flags": location_free_flags(df, kind)})
 
 
 def _leakage_for(df: pd.DataFrame, mapping: ColumnMapping | None) -> dict:
@@ -334,7 +379,13 @@ def clean(df: pd.DataFrame, mapping: ColumnMapping | None = None,
     """
     from src.cleaning.provenance import assert_no_predicted
     assert_no_predicted(df, "cleaning statistics")             # the ratio reference is fitted on these rows
-    limits = limits or cleaning_limits()
+    if limits is None:
+        raise ValueError("clean() needs THIS dataset's limits (src.cleaning.record.cleaning_limits for an upload, "
+                         "frozen_limits(site_id) for a frozen rule version): there is no default dataset")
+    missing = [k for k in LIMIT_KEYS if k not in limits]
+    if missing:
+        raise ValueError(f"cleaning limits are missing {missing}")
+    policy = limits["flag_rate_policy"]
     report = CleaningReport(rows_in=len(df), rows_out=0, rows_trainable=0)
     report.schema_errors = V.check_schema(df)
     if report.schema_errors:
@@ -368,13 +419,38 @@ def clean(df: pd.DataFrame, mapping: ColumnMapping | None = None,
     df = _step_drop_columns(df, report, leakage)
     df = _step_duplicates(df, report)
     df[FLAG_COL] = ""
+    suppress = set(limits.get("suppress", ()))
     _step_null_target(df, report, leakage)
-    bounds = {**CFG.bounds_by_column(), CFG.TARGET: tuple(limits["power_bounds"])}
-    _step_bounds(df, report, bounds)
-    _step_ratio(df, report, limits["ratio_hard_max"])
-    _step_temp_inversion(df, report)
-    _step_stuck_sensor(df, report)
-    _step_quantization_note(df, report)
+    night = limits.get("night")
+    if night is not None:                          # outside this dataset's daylight window: kept, excluded, reasoned
+        report.flagged_counts["night"] = _add_flag(df, night.reindex(df.index).fillna(False), "night")
+    bounds = {**limits["bounds"], CFG.TARGET: tuple(limits["power_bounds"])}
+    _step_bounds(df, report, bounds, policy)
+    for rule, mask in (limits.get("extra_flags") or {}).items():
+        if rule in suppress:
+            report.flagged_counts[f"{rule} (suppressed)"] = int(mask.reindex(df.index).fillna(False).sum())
+            continue
+        report.flagged_counts[rule] = _add_flag(df, mask.reindex(df.index).fillna(False), rule)
+    if extra := limits.get("extra_flags"):
+        report.notes.append({"rule": "standards_checks", "rules": sorted(extra), "suppressed": sorted(suppress),
+                             "source": "src.qc (QCRad via pvanalytics; POA and PR bounds from src.physics)"})
+    if not ({R_RATIO_HIGH, R_RATIO_LOW} <= suppress):
+        _step_ratio(df, report, limits["ratio_hard_max"], limits["sampling_minutes"], policy,
+                    limits.get("ratio_min_irradiance"))
+        for r in suppress & {R_RATIO_HIGH, R_RATIO_LOW}:   # one side suppressed: undo just that flag
+            df[FLAG_COL] = df[FLAG_COL].str.replace(rf"(^|\|){r}(?=$|\|)", "", regex=True).str.strip("|")
+            report.flagged_counts[f"{r} (suppressed)"] = report.flagged_counts.pop(r, 0)
+    else:
+        report.notes.append({"rule": "ratio_anomaly", "suppressed": True, "why": "ASSESS: miscalibrated for this dataset"})
+    if R_TEMP_INVERSION in suppress:
+        report.notes.append({"rule": R_TEMP_INVERSION, "suppressed": True})
+    else:
+        _step_temp_inversion(df, report, limits["inversion_hours"])
+    if R_STUCK in suppress:
+        report.notes.append({"rule": R_STUCK, "suppressed": True})
+    else:
+        _step_stuck_sensor(df, report, limits["sampling_minutes"])
+    _step_quantization_note(df, report, limits["power_quantum_w"])
 
     df[TRAINABLE_COL] = df[FLAG_COL] == ""
     report.rows_out = len(df)
@@ -391,13 +467,14 @@ def clean(df: pd.DataFrame, mapping: ColumnMapping | None = None,
                          "fraction_flagged": round(frac, 5),
                          "warn_above_fraction": CFG.MAX_FLAGGED_FRACTION,
                          "abort_above_fraction": CFG.ABORT_FLAGGED_FRACTION,
-                         "limits": {k: list(v) if isinstance(v, tuple) else v for k, v in limits.items()}})
+                         "limits": {k: (list(v) if isinstance(v, tuple) else v) for k, v in limits.items()
+                                    if k not in ("extra_flags", "night")}})
     log.info("Clean: rows in=%d out=%d trainable=%d flagged=%d (%.2f%%)",
              report.rows_in, report.rows_out, report.rows_trainable, n_flagged, 100 * frac)
-    if frac > CFG.ABORT_FLAGGED_FRACTION:
+    if policy == "abort" and frac > CFG.ABORT_FLAGGED_FRACTION:
         raise CleaningAbort(f"total flagged {frac:.2%} exceeds {CFG.ABORT_FLAGGED_FRACTION:.0%}: a rule or the "
                             "column mapping is probably wrong (check units and capacity)")
-    if frac > CFG.MAX_FLAGGED_FRACTION:
+    if policy == "abort" and frac > CFG.MAX_FLAGGED_FRACTION:
         msg = (f"{frac:.2%} of rows flagged (above the {CFG.MAX_FLAGGED_FRACTION:.0%} review threshold, below the "
                f"{CFG.ABORT_FLAGGED_FRACTION:.0%} abort threshold). Typical for short histories; review the flags.")
         report.notes.append({"rule": "flag_rate_warning", "fraction_flagged": round(frac, 5), "message": msg})

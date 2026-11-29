@@ -125,7 +125,7 @@ def blocked_message(cause: str, q: dict) -> str:
     return "Cached-answers-only is on, so new questions aren't sent. Turn it off in the sidebar to ask this."
 
 
-def ask(question: str, live: bool) -> dict:
+def ask(question: str, live: bool, site_id=None) -> dict:
     """One question through the agent. Never raises: an infrastructure failure is reported as a failure, never
     shown as an abstention."""
     turn: dict = {"question": question, "kind": "ok", "out": None, "calls": [], "error": "", "at": time.time()}
@@ -139,8 +139,10 @@ def ask(question: str, live: bool) -> dict:
         from src.llm import CACHE_MISS, cache_only, capture
         from src.llm_budget import run_context
 
+        from src.context import for_site
+        ctx = for_site(site_id) if site_id else None          # no site selected: corpus-only answers
         with (nullcontext() if live else cache_only()), run_context(RUN_ID, None), capture() as calls:
-            out = run(question)
+            out = run(question, ctx=ctx)
         turn["out"], turn["calls"] = out, list(calls)
         if any(c["error"] == CACHE_MISS for c in calls):
             turn["kind"] = "not_cached"

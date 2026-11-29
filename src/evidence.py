@@ -33,6 +33,7 @@ class Evidence:
     tier: Optional[int] = None                    # source quality, DOC only (1 best)
     retrieval_score: Optional[float] = None       # reranker probability, DOC only
     raw: dict = field(default_factory=dict)       # structured payload
+    site_id: Optional[str] = None                 # DATA / MODEL / TOOL: the site it belongs to; DOC: None (shared corpus)
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -105,7 +106,7 @@ def from_prediction(r, idx: int, call: dict, attribution: Optional[dict] = None)
         stmt = (f"The model returned NO prediction (in_domain={r.in_domain}; reasons: "
                 f"{', '.join(x.value for x in r.ood_reasons)}).")
     else:
-        stmt = f"Model {r.model_name} predicts {r.predicted_pmax:.1f} W"
+        stmt = f"Model {_display(r.model_name)} predicts {r.predicted_pmax:.1f} W"
         if r.prediction_interval:
             stmt += f" (90% interval {r.prediction_interval[0]:.1f}-{r.prediction_interval[1]:.1f} W)"
         if r.expected_mae is not None:
@@ -132,11 +133,24 @@ def from_prediction(r, idx: int, call: dict, attribution: Optional[dict] = None)
         raw["attribution"] = {k: (round(v, 1) if isinstance(v, float) else v) for k, v in attribution.items()
                               if k != "attributions"} | {"attributions": {k: round(v, 1) for k, v in
                                                                           attribution["attributions"].items()}}
+    from src.site_data import split_model_name
+    site = split_model_name(r.model_name)[1]
+    raw["site_id"] = site
     return Evidence(evidence_id=f"M{idx}", type=EvidenceType.MODEL, content=cond + stmt,
-                    source_ref=f"{r.model_name} v{r.model_version} ({r.mode.value})", raw=raw)
+                    source_ref=f"{_display(r.model_name)} v{r.model_version} ({r.mode.value})", raw=raw, site_id=site)
+
+
+def _display(model_name: str) -> str:
+    """The model as evidence names it: base name plus the site's own label suffix (src.site_data.labels)."""
+    from src.site_data import labels, split_model_name
+    base, site = split_model_name(model_name)
+    return base + labels(site)["model_suffix"] if site else base
 
 
 def from_data(result: dict, idx: int) -> Evidence:
     """A bounded DATA_QUERY result (``src.data_query.run``) -> DATA evidence, carrying the query for re-execution."""
+    from src.site_data import labels
+    site = result.get("site_id")
     return Evidence(evidence_id=f"Q{idx}", type=EvidenceType.DATA, content=result["statement"],
-                    source_ref=f"data_query:{result['query']['op']} on the cleaned 2010 dataset", raw=result)
+                    source_ref=f"data_query:{result['query']['op']} on {labels(site)['dataset']}", raw=result,
+                    site_id=site)

@@ -62,21 +62,24 @@ def pvwatts_power(poa, tamb, ws, rated_capacity_w: float,
 
 
 # --------------------------------------------------------------------------- validation metadata
-def metadata_path():
+def metadata_path(site_id: str):
     from src.registry import site_dir
-    return site_dir(CFG.DEFAULT_SITE_ID) / f"{PHYSICS_MODEL_NAME}.json"
+    return site_dir(site_id) / f"{PHYSICS_MODEL_NAME}.json"
 
 
-@lru_cache(maxsize=1)
-def physics_metadata() -> Optional[dict]:
+@lru_cache(maxsize=8)
+def physics_metadata(site_id: Optional[str]) -> Optional[dict]:
+    """``site_id``'s own physics-chain validation (None when that site has none, or no site is named)."""
     from src.utils.io import load_json
-    p = metadata_path()
+    if not site_id:
+        return None
+    p = metadata_path(site_id)
     return load_json(p) if p.exists() else None
 
 
-def physics_domain_min() -> Optional[float]:
-    """Lowest plane-of-array irradiance in the physics validation (None if not yet validated)."""
-    meta = physics_metadata()
+def physics_domain_min(site_id: Optional[str]) -> Optional[float]:
+    """Lowest plane-of-array irradiance in ``site_id``'s physics validation (None if it has none)."""
+    meta = physics_metadata(site_id)
     dom = ((meta or {}).get("validity_domain") or {}).get(IRRADIANCE)
     if dom:
         return float(dom["min"])
@@ -84,10 +87,18 @@ def physics_domain_min() -> Optional[float]:
     return None if legacy is None else float(legacy)
 
 
-def _is_validated_site(lat: float, lon: float, tilt: float, azimuth: float) -> bool:
-    from src.registry import _haversine_km
-    return (_haversine_km(CFG.SITE_LATITUDE_DEG, CFG.SITE_LONGITUDE_DEG, lat, lon) <= CFG.SITE_MATCH_KM
-            and abs(tilt - CFG.ARRAY_TILT_DEG) <= 5 and abs(azimuth - CFG.ARRAY_AZIMUTH_DEG) <= 5)
+def validated_site_at(lat: float, lon: float, tilt: float, azimuth: float) -> Optional[str]:
+    """The registered site at this location and geometry whose physics chain was validated on its OWN hold-out
+    (``physics_chain_validated_on_own_holdout`` in its site.json), else None. Any site can be one; none is by name."""
+    from src.registry import _haversine_km, list_sites, site_metadata
+    for sid in list_sites():
+        m = site_metadata(sid)
+        if not m.get("physics_chain_validated_on_own_holdout") or m.get("latitude") is None:
+            continue
+        if (_haversine_km(m["latitude"], m["longitude"], lat, lon) <= CFG.SITE_MATCH_KM
+                and abs(tilt - m["tilt"]) <= 5 and abs(azimuth - m["azimuth"]) <= 5):
+            return sid
+    return None
 
 
 def _band(gt: float, rel: dict) -> str:
@@ -98,10 +109,10 @@ def _band(gt: float, rel: dict) -> str:
     return min((k for k in rel if k != "global"), key=lambda k: abs(lower(k) - gt))
 
 
-def physics_error(gt: float, rated_capacity_w: float, *, worst_band: bool = False
+def physics_error(gt: float, rated_capacity_w: float, *, site_id: Optional[str] = None, worst_band: bool = False
                   ) -> tuple[Optional[float], Optional[float], str]:
-    """(MAE, 90 % abs-error half-width, band) from the 2010 validation, scaled to ``rated_capacity_w``."""
-    meta = physics_metadata()
+    """(MAE, 90 % abs-error half-width, band) from ``site_id``'s OWN validation (None without one: never borrowed)."""
+    meta = physics_metadata(site_id)
     if not meta:
         return None, None, ""
     rel = meta["reliability_by_band"]
@@ -153,7 +164,8 @@ def predict_physics(gt_or_ghi: float, tamb: float, ws: float, timestamp: Optiona
 
     from src.predict import physical_inconsistencies, result_regime
     reasons: list[OODReason] = []
-    floor = physics_domain_min()
+    vsid = validated_site_at(latitude, longitude, tilt, azimuth)
+    floor = physics_domain_min(vsid)
     if not np.isfinite(poa) or (floor is not None and poa < floor):
         reasons.append(OODReason.GT_BELOW_DOMAIN)
         notes.append(f"Plane-of-array irradiance {poa:g} W/m² is below the validated domain "
@@ -163,11 +175,11 @@ def predict_physics(gt_or_ghi: float, tamb: float, ws: float, timestamp: Optiona
     if phys:
         reasons.append(OODReason.PHYSICALLY_INCONSISTENT)
         notes += phys
-    validated = _is_validated_site(latitude, longitude, tilt, azimuth)
+    validated = vsid is not None
     if not validated:
         reasons.append(OODReason.SITE_EXTRAPOLATION)
-        notes.append("The physics model's error was measured at the 2010 site only; at this location the "
-                     "error figures are borrowed (scaled by capacity) and unvalidated.")
+        notes.append("No registered site at this location has validated the physics chain on its own hold-out: "
+                     "there is no error estimate, and none is borrowed from another site.")
 
     hard = bool(set(reasons) & HARD_OOD_REASONS)
     pred, exp_mae, interval, extrapolated = None, None, None, False
@@ -175,17 +187,18 @@ def predict_physics(gt_or_ghi: float, tamb: float, ws: float, timestamp: Optiona
         notes.append("Hard out-of-domain: predicted_pmax, expected_mae and prediction_interval are None.")
     else:
         pred = raw
-        mae, half, band = physics_error(poa, rated_capacity_w, worst_band=not validated)
+        mae, half, band = physics_error(poa, rated_capacity_w, site_id=vsid) if validated else (None, None, "")
         if mae is None:
-            notes.append("No physics validation metadata (run scripts/run_physics_validation.py): no error estimate.")
+            notes.append("No error estimate: " + ("this site's physics validation is missing." if validated else
+                                                  "the physics chain is unvalidated at this location."))
         else:
             if error_floor is not None:
                 mae, half = max(mae, error_floor[0]), max(half, error_floor[1])
             exp_mae, interval = float(mae), (max(0.0, pred - half), pred + half)
-            meta = physics_metadata()
+            meta = physics_metadata(vsid)
             extrapolated = (not validated or weather_source is not WeatherSource.MEASURED
                             or abs(rated_capacity_w - meta["rated_capacity_w"]) > 1e-9)
-            notes.append(f"expected_mae from the 2010 validation (measured weather, band '{band}', capacity "
+            notes.append(f"expected_mae from site {vsid}'s own validation (measured weather, band '{band}', capacity "
                          f"{meta['rated_capacity_w']:g} W assumed), scaled to {rated_capacity_w:g} W"
                          + (f", floored at {error_floor[0]:.1f} W for non-measured weather" if error_floor else "")
                          + ". Interval = 90th percentile of absolute error.")
@@ -273,7 +286,7 @@ def validate(capacity_w: float = CFG.RATED_CAPACITY_W) -> dict:
                "error_source": "all 2010 trainable rows, measured weather (no training, so no leakage)",
                "test_metrics": {"mae": base["test"]["result"].mae, "rmse": base["test"]["result"].rmse,
                                 "r2": base["test"]["result"].r2, "n": base["test"]["result"].n_test}}
-    save_json(sidecar, metadata_path())
+    save_json(sidecar, metadata_path(CFG.FROZEN_EVALUATION_SITE_ID))
     physics_metadata.cache_clear()
     log.info("Physics validation: test MAE %.2f W (trained %.2f W)", base["test"]["result"].mae, sel["result"]["mae"])
     return summary

@@ -39,7 +39,8 @@ def new_bundle(raw: pd.DataFrame, name: str, bundled: bool = False) -> dict:
     """Sentinels and text in numeric columns are converted BEFORE detection: no statistic ever sees a -999."""
     from src.cleaning.intake import intake_raw
     fixed, first = intake_raw(raw)
-    return P._store({"name": name, "key": P.data_key(fixed), "raw": fixed, "raw_original_rows": len(raw),
+    return P._store({"name": name, "key": P.data_key(fixed), "raw": fixed, "raw_original": raw,
+                     "raw_original_rows": len(raw),
                      "intake_raw": first, "bundled": bundled, "steps": {}, "assign": {}, "site_id": K.selected_site()})
 
 
@@ -105,14 +106,13 @@ def current_state(ds: Optional[dict]) -> tuple[str, str, str]:
 
 # --------------------------------------------------------------------------- 1. detect
 def _detect(ds: dict) -> None:
-    from src.profiler import profile_dataset
+    """Run the ingestion graph with the automatic (pre-filled) mapping: mapping, units, GHI vs POA, and every ladder,
+    including the DERIVED capacity and temperature coefficient with their confidence intervals."""
+    from src.ingestion.graph import run
     from src.schema import REQUIRED, apply_choice_units
     raw = ds["raw"]
-    if ds.get("bundled"):
-        from src.ingest import check_bundled_mapping
-        m = check_bundled_mapping(raw)              # the reviewed mapping, which detection must reproduce
-    else:
-        m = profile_dataset(raw, name=ds["name"]).proposed_mapping()
+    state = run(ds["raw_original"], ds["name"])
+    m = state["mapping"]
     for canon, col in ds.get("assign", {}).items():
         if col:
             m.resolve(canon, col)
@@ -121,7 +121,7 @@ def _detect(ds: dict) -> None:
     used = set(m.columns.values()) | set(m.excluded_columns)
     unmapped = [str(c) for c in raw.columns if str(c) not in used]
     missing = [c for c in REQUIRED if c not in m.columns and c not in m.ambiguities]
-    ds["mapping"] = m
+    ds["mapping"], ds["ingest"] = m, state
     _set(ds, "detect", not missing, missing=missing, unmapped=unmapped)
 
 
@@ -141,6 +141,8 @@ def detect_output(ds: dict) -> None:
                              tone="refused" if s["missing"] else "ok")])
     if s["unmapped"]:
         st.markdown("**Not mapped:** " + ", ".join(f"`{esc(c)}`" for c in s["unmapped"]))
+    from app.components import self_description
+    self_description.render(ds["ingest"]["result"])
     if s["status"] == "failed":
         cols = [str(c) for c in ds["raw"].columns]
         with st.form(f"assign_{ds['key']}"):
@@ -216,57 +218,42 @@ def confirm_output(ds: dict) -> None:
         if st.checkbox(f"`{col}` is not leakage ({', '.join(v['rule_names'])}): keep it as an ordinary column",
                        value=col in applied.leakage_overrides, key=f"leak_{rev}_{col}"):
             m.leakage_overrides.append(col)
-    default_cap = ds.get("capacity") or P.assumed_capacity(raw, m)[0]
-    cap = st.number_input("Rated capacity of the plant (W)", min_value=1.0, value=float(default_cap), step=5.0,
-                          key=f"cap_{rev}", help="Sets the power bound and efficiency cap used by cleaning.")
     problems += [x for x in m.blocking_reasons() if x != "mapping not yet confirmed"]
     for x in problems:
         st.markdown(f"- Still open: {x}")
     if _button(ds, "confirm", disabled=bool(problems)):
+        from src.ingestion.graph import run
         m.choices["accepted"] = {"chosen": "reviewed and confirmed by the user", "candidates": []}
         m.confirm()
-        ds["capacity"] = float(cap)
+        ds["ingest"] = run(ds["raw_original"], ds["name"], confirmed_mapping=m)
         _set(ds, "confirm", True, mapping=m)
         st.rerun()
 
 
 # --------------------------------------------------------------------------- 3. clean
 def _clean(ds: dict) -> None:
-    from src.clean import CleaningAbort
-    from src.cleaning.intake import intake_mapped
-    m: ColumnMapping = ColumnMapping.from_dict(ds["steps"]["confirm"]["mapping"].to_dict())
-    raw, intake = intake_mapped(ds["raw"], m)
-    ds["intake"] = intake
-    if intake.refusal:
-        r = intake.refusal
-        _set(ds, "clean", False, rule=r["rule"], rows=f"{r['count']} ({r['detail']})", failures=[],
+    state = ds["ingest"]
+    r = state["result"]
+    ds["intake"] = state.get("intake")
+    if r["status"] == "refused":
+        x = r["refusal"]
+        _set(ds, "clean", False, rule=x["rule"], rows=f"{x['count']} ({x['detail']})", failures=[],
              action="correct that in the file and upload it again.")
         return
-    for c in intake.dropped_features:                    # constant column: out of the features, noted in the report
-        m.resolve(c, None)
-    m._refresh_auxiliary([str(c) for c in raw.columns])
-    m.confirm()
-    ds["raw_clean"], ds["key_clean"] = raw, P.data_key(raw)
-    parsed, canon, failures = P.schema_check(raw, m)
-    if failures:
-        _set(ds, "clean", False, rule="schema validation", rows="; ".join(f"{f['column']}: {f['problem']}"
-                                                                          for f in failures),
-             failures=failures, action="fix those columns in the file and upload it again, or correct the mapping "
-                                       "in 2. Confirm if a column was matched wrongly.")
+    if r["status"] != "ok":
+        _set(ds, "clean", False, rule=r["status"], rows="; ".join(f["symptom"] for f in r["findings"]), failures=[],
+             action="the checks did not run on this file: correct the mapping in 2. Confirm.")
         return
-    try:
-        clean, report = P.clean_cached(ds["key_clean"], P._mapping_key(m), ds.get("capacity"), K.key(), canon, m)
-    except (CleaningAbort, ValueError) as exc:
-        _set(ds, "clean", False, rule=type(exc).__name__, rows=str(exc), failures=[],
-             action="correct the file or the capacity in 2. Confirm, then clean again.")
-        return
-    ds.update(canonical=canon, clean=clean, report=report, mapping_confirmed=m)
+    raw = state["fixed"]
+    ds.update(canonical=state["canonical"], clean=state["clean"], report=state["report"],
+              mapping_confirmed=state["mapping"], raw_clean=raw, key_clean=P.data_key(raw))
     _set(ds, "clean", True)
 
 
 def defect_table(ds: dict) -> None:
     """Every defect looked for, with its count, zero included."""
-    rows = ds["intake_raw"].table() + (ds["intake"].table() if ds.get("intake") else [])
+    rows = (ds["ingest"]["result"]["defects"] if ds.get("ingest") else
+            ds["intake_raw"].table() + (ds["intake"].table() if ds.get("intake") else []))
     ui.data_table(pd.DataFrame(rows).rename(columns={"count": "rows"}), formats={"rows": "count"},
                   wide=["detail"])
 
@@ -298,8 +285,7 @@ def _check(ds: dict) -> None:
                       "reason": "; ".join(v["reasons"])})
     excluded = [{"column": col, "test": ", ".join(v["rule_names"])} for col, v in flagged.items()
                 if col not in m.leakage_overrides]
-    gate = P.site_check(ds["canonical"], ds["report"])
-    _set(ds, "check", not fired, fired=fired, excluded=excluded, tested=feats, gate=gate)
+    _set(ds, "check", not fired, fired=fired, excluded=excluded, tested=feats)
 
 
 def check_output(ds: dict) -> None:
@@ -313,10 +299,6 @@ def check_output(ds: dict) -> None:
     if s["excluded"]:
         st.markdown("**Excluded before training:** " + "; ".join(f"`{esc(x['column'])}` ({x['test']})"
                                                                  for x in s["excluded"]))
-    g = s["gate"]
-    same = g["tier"] == P.SAME_SITE
-    st.markdown(f"**Site:** {'same as' if same else 'different from'} {CFG.DEFAULT_SITE_ID}"
-                + ("" if same else f" ({esc(g['reasons'][0])})"))
 
 
 # --------------------------------------------------------------------------- 5. explore
@@ -376,9 +358,8 @@ class _Elapsed(logging.Handler):
                            f"{max(1, round(self.estimate_s / 60))} min · `{esc(record.getMessage()[:120])}`")
 
 
-def _train(ds: dict, sid: str, meta: dict, horizons: tuple[int, ...]) -> None:
-    from src.registry import register_site, site_metadata
-    from src.site_training import InsufficientHistory, train_site_models
+def _train(ds: dict, sid: str, name: str) -> None:
+    from src.ingestion.train import Refused, train_and_register
     if K.site_dir(sid).exists():
         _set(ds, "train", False, error=f"A site called '{sid}' already exists in {K.site_dir(sid).as_posix()}.",
              action="choose another site id; an existing site is never overwritten.")
@@ -391,24 +372,20 @@ def _train(ds: dict, sid: str, meta: dict, horizons: tuple[int, ...]) -> None:
         src_log = logging.getLogger("src")
         src_log.addHandler(handler)
         try:
-            summary = train_site_models(ds["raw_clean"], sid, meta, horizons=horizons or None,
-                                        mapping=ColumnMapping.from_dict(ds["mapping_confirmed"].to_dict()))
-        except (InsufficientHistory, ValueError) as exc:
+            out = train_and_register(ds["ingest"], sid, name=name)
+        except (Refused, ValueError, FileExistsError) as exc:
             box.update(label=f"Training refused after {time.monotonic() - start:.0f} s", state="error")
-            _set(ds, "train", False, error=str(exc), action="see the reason above; correct the data or the site "
-                                                            "fields and train again.")
-            if K.site_dir(sid).exists():
-                import shutil
-                shutil.rmtree(K.site_dir(sid))           # the partial output of this failed attempt only
+            _set(ds, "train", False, error=str(exc), action="see the reason above.")
             return
         finally:
             src_log.removeHandler(handler)
-        register_site(sid, {**site_metadata(sid), "registration": "pending"})
         _write_comparison(sid)
         el = time.monotonic() - start
-        box.update(label=f"Trained {sid} in {int(el // 60)} min {int(el % 60):02d} s", state="complete")
+        box.update(label=f"Trained {sid} in {int(el // 60)} min {int(el % 60):02d} s ({out['model_rung']})",
+                   state="complete")
     P.predict_cache_clear()
-    _set(ds, "train", True, site_id=sid, summary=summary, seconds=el)
+    _set(ds, "train", True, site_id=sid, summary=out["summary"] or {}, seconds=el, model_rung=out["model_rung"],
+         findings=out["findings"])
 
 
 def _write_comparison(sid: str) -> None:
@@ -425,6 +402,8 @@ def _write_comparison(sid: str) -> None:
 
 
 def train_form(ds: dict) -> None:
+    """Only what nothing can derive is asked: the site's id and name. Capacity, location, tilt and the temperature
+    coefficient come from the ladders (shown in 1. Detect)."""
     from src.site_training import history_days, volume_assessment
     vol = volume_assessment(history_days(ds["clean"]))
     ui.tiles([ui.metric_tile("Usable history", f"{fmt.count(vol['n_days'])} days",
@@ -435,29 +414,16 @@ def train_form(ds: dict) -> None:
     if vol["refusal"]:
         ui.notice(vol["refusal"], "refused", "refused", "Too little history to train")
         return
-    if vol["warning"]:
-        ui.notice(f"Under {vol['warn_days']} days: accuracy at this volume is measurably worse and may not beat the "
-                  "physics model.", "caution", "caution")
     with st.form(f"train_{ds['key']}"):
-        f1, f2, f3 = st.columns(3)
+        f1, f2 = st.columns(2)
         sid = f1.text_input("Site id", placeholder="plant_a", help="Letters, digits, _ or -")
         name = f2.text_input("Name")
-        cap = f3.number_input("Rated capacity (W)", min_value=1.0, value=float(ds.get("capacity") or 205.0), step=5.0)
-        g1, g2, g3, g4 = st.columns(4)
-        lat = g1.number_input("Latitude (°)", -90.0, 90.0, float(CFG.SITE_LATITUDE_DEG), 0.25)
-        lon = g2.number_input("Longitude (°)", -180.0, 180.0, float(CFG.SITE_LONGITUDE_DEG), 0.25)
-        tilt = g3.number_input("Tilt (°)", 0.0, 90.0, float(CFG.ARRAY_TILT_DEG), 1.0)
-        az = g4.number_input("Azimuth (°)", 0.0, 360.0, float(CFG.ARRAY_AZIMUTH_DEG), 5.0)
-        horizons = st.multiselect("Also train forecasters (min ahead)", list(CFG.FORECAST_HORIZONS), default=[],
-                                  help="Not part of the timing measurement: each horizon adds a comparison run.")
         go = st.form_submit_button(BUTTON["train"], type="primary")
     if go:
         if not sid.strip():
             _set(ds, "train", False, error="No site id was entered.", action="enter a site id and train again.")
         else:
-            _train(ds, sid.strip(), {"latitude": lat, "longitude": lon, "tilt": tilt, "azimuth": az,
-                                     "rated_capacity_w": cap, "name": name or sid.strip(), "source_file": ds["name"]},
-                   tuple(horizons))
+            _train(ds, sid.strip(), name or sid.strip())
         st.rerun()
 
 
@@ -466,7 +432,10 @@ def train_output(ds: dict) -> None:
     if s["status"] == "failed":
         return
     sid, summ = s["site_id"], s["summary"]
-    st.markdown(f"**{sid}** trained in {int(s['seconds'] // 60)} min {int(s['seconds'] % 60):02d} s.")
+    st.markdown(f"**{sid}** trained in {int(s['seconds'] // 60)} min {int(s['seconds'] % 60):02d} s. "
+                f"Model rung: {s.get('model_rung', '')}.")
+    for f in s.get("findings", []):
+        ui.notice(f"{f['symptom']}: {f['diagnosis']}.", "caution", "caution", "Trained model loses to the physics chain")
     cmp_md = K.site_file("model_comparison.md", sid)
     if cmp_md.exists():
         from app.components import artifacts
@@ -545,7 +514,6 @@ def render(ds: dict) -> None:
     title, cause, action = current_state(ds)
     tone = "refused" if "failed" in title or "rejected" in title else ("ok" if title == "Registered" else "notice")
     ui.notice(f"{cause} Next: {action}", tone, {"refused": "refused", "ok": "ok"}.get(tone, "info"), title)
-    trained_here = ds.get("bundled") and K.selected_site() == CFG.DEFAULT_SITE_ID
     for i, step in enumerate(STEPS):
         with st.container(border=True, key=f"step_{step}"):
             _head(ds, i, step)
@@ -577,11 +545,6 @@ def render(ds: dict) -> None:
                     st.rerun()
                 if status(ds, step):
                     explore_output(ds)
-            elif step in ("train", "register") and trained_here:
-                ui.empty_state(f"{CFG.DEFAULT_SITE_ID} is already trained and registered",
-                               f"This is {CFG.DEFAULT_SITE_ID}'s own reviewed dataset; its models are in "
-                               f"{K.site_dir(CFG.DEFAULT_SITE_ID).as_posix()}.",
-                               "open Models. Retraining it is scripts/run_pipeline.py's job.", glyph="ok")
             elif step == "train":
                 if status(ds, step) == "failed":
                     ui.notice(ds["steps"]["train"]["error"], "refused", "refused", "Training failed")

@@ -1,0 +1,417 @@
+"""The ingestion graph: any uploaded PV dataset to a cleaned, parameterised, decision-traced record with no human input.
+
+        INSPECT -> PLAN -> EXECUTE -> ASSESS --(adapt)--> ADAPT --> EXECUTE      (one retry at most)
+                                         \\--(report)--> REPORT -> END
+
+Conditional edges exist in exactly one place, ASSESS. A refused dataset still walks INSPECT -> PLAN -> EXECUTE (each
+records "skipped: refused") so that the one routing decision stays in ASSESS.
+
+Role separation (the same as the question-answering graph): the DATA and the PHYSICS decide every number (src.physics,
+src.ingestion.ladders, src.qc); this graph decides which path to take and when to retry; no LLM is called anywhere in it.
+
+Refusal, these five only: no parseable timestamp column; no power or energy column; no daylight rows; fewer days than
+the training minimum; two unit scales in one column. Every other problem degrades a rung and is named.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from datetime import datetime, timezone
+from typing import Any, Optional, TypedDict
+
+import numpy as np
+import pandas as pd
+
+from src import physics as PH
+from src import qc as Q
+from src.config import CFG
+from src.ingestion import ladders as L
+from src.schema import IRRADIANCE, MODULE_TEMP, POWER, TIMESTAMP, ColumnMapping
+
+REFUSALS = ("No parseable timestamp column", "No power or energy column", "No daylight rows", "Too few rows to train",
+            "Mixed units in one column")
+SUPPRESSIBLE = ("ratio_high", "ratio_low", "temp_inversion_midday", "stuck_sensor")
+
+
+class IngestState(TypedDict, total=False):
+    raw: Any
+    name: str
+    site_id: Optional[str]
+    confirmed_mapping: Optional[dict]        # the user's confirmed mapping (UI step 2); None = accept the detection
+    mapping: Any
+    intake_raw: Any
+    intake: Any
+    fixed: Any                               # the intake-fixed raw frame (own column names)
+    canonical: Any
+    minutes: Optional[float]
+    kinds: dict
+    ladders: dict                            # ladder name -> Rung
+    daylight: Any
+    clearsky_poa: Any
+    plan: dict
+    checks: list
+    limits: dict
+    clean: Any
+    report: Any
+    pr: dict
+    findings: list
+    adaptations: list
+    corrections: dict
+    attempt: int
+    route: str
+    status: str
+    refusal: Optional[dict]
+    trace: list
+    result: dict
+
+
+def _node(name):
+    def deco(fn):
+        def run(state: IngestState) -> dict:
+            t = time.perf_counter()
+            out = fn(state) or {}
+            step = {"node": name, "latency_s": round(time.perf_counter() - t, 3), **out.pop("_step", {})}
+            out["trace"] = list(state.get("trace", [])) + [step]
+            return out
+        run.__name__ = f"{name.lower()}_node"
+        return run
+    return deco
+
+
+def _refused(state: IngestState) -> bool:
+    return bool(state.get("refusal"))
+
+
+# --------------------------------------------------------------------------- INSPECT
+def _auto_mapping(df: pd.DataFrame, name: str) -> ColumnMapping:
+    """The detected mapping, accepted as the pre-filled default. Ambiguity is resolved by a stated, deterministic rule
+    (irradiance: the plane-of-array column, since the modules sit in that plane), never by a value from another file."""
+    from src.schema import apply_choice_units, detect_schema
+    m = detect_schema(df, source_name=name)
+    for canon, cands in list(m.ambiguities.items()):
+        pick = cands[0]
+        if canon == IRRADIANCE:
+            poa = [c for c in cands if L.stated_irradiance_kind(c) == "poa"]
+            pick = poa[0] if poa else cands[0]
+        m.resolve(canon, pick)
+        apply_choice_units(m, df, canon)
+        m.choices[canon]["why"] = "automatic: plane of array preferred" if canon == IRRADIANCE else "automatic: first"
+    m.confirm_conversions()
+    if not m.missing_required:
+        m.confirm()
+        m.choices["_acceptance"] = {"chosen": "automatic (pre-filled default)", "candidates": []}
+    return m
+
+
+@_node("INSPECT")
+def inspect_node(state: IngestState) -> dict:
+    from src.cleaning.intake import intake_mapped, intake_raw
+    from src.ingest import parse_raw, prepare
+    from src.leakage import annotate_mapping
+    from src.profiler import tentative_canonical
+    raw = state["raw"]
+    df, r1 = intake_raw(raw)
+    if state.get("confirmed_mapping"):
+        m = ColumnMapping.from_dict(state["confirmed_mapping"])
+    else:
+        m = _auto_mapping(df, state.get("name", "upload"))
+    out: dict = {"intake_raw": r1, "mapping": m}
+    if TIMESTAMP not in m.columns:
+        r1.refuse("No parseable timestamp column", len(df), "no column parses as dates. Fix: include a time column")
+        return {**out, "refusal": r1.refusal, "_step": {"refused": r1.refusal["rule"]}}
+    if POWER not in m.columns:
+        why = "; ".join(f"{r['column']}: {r['reason']}" for r in m.rejected if r["canonical"] == POWER)
+        r1.refuse("No power or energy column", 0, "no column is recognisable as power or energy"
+                  + (f" ({why})" if why else "") + ". Fix: include the measured power (W or kW) column")
+        return {**out, "refusal": r1.refusal, "_step": {"refused": r1.refusal["rule"]}}
+    if IRRADIANCE not in m.columns:
+        r1.refuse("No power or energy column", 0, "no irradiance column: the performance model needs one")
+        return {**out, "refusal": r1.refusal, "_step": {"refused": "no irradiance"}}
+    if not m.confirmed:
+        m.confirm()
+    annotate_mapping(tentative_canonical(df, m), m)
+    fixed, r2 = intake_mapped(df, m, defer_volume=True)
+    out.update(intake=r2, fixed=fixed)
+    if r2.refusal:
+        return {**out, "refusal": r2.refusal, "_step": {"refused": r2.refusal["rule"]}}
+    for c in r2.dropped_features:
+        m.resolve(c, None)
+    m.confirm()
+    can, _ = prepare(parse_raw(fixed, m.source(TIMESTAMP)), m, detect_leakage=False)
+    minutes = L.dominant_minutes(can[TIMESTAMP])
+    kinds = {IRRADIANCE: L.stated_irradiance_kind(m.source(IRRADIANCE)) or "unknown"}
+    for c in m.auxiliary:                     # other irradiance components in the file (GHI beside POA, DHI, DNI)
+        k = L.stated_irradiance_kind(c)
+        if k and c in can and pd.api.types.is_numeric_dtype(can[c]):
+            kinds[c] = k
+    return {**out, "canonical": can, "minutes": minutes, "kinds": kinds,
+            "_step": {"rows": len(can), "columns": m.columns, "sampling_minutes": minutes, "irradiance_kinds": kinds,
+                      "leakage": sorted(m.leakage)}}
+
+
+# --------------------------------------------------------------------------- PLAN
+@_node("PLAN")
+def plan_node(state: IngestState) -> dict:
+    if _refused(state):
+        return {"_step": {"skipped": "refused"}}
+    from src.cleaning.intake import volume_checks
+    can, m, raw = state["canonical"], state["mapping"], state["raw"]
+    stated = state["kinds"][IRRADIANCE]
+    tz_off = None
+    ghi_col = next((c for c, k in state["kinds"].items() if k == "ghi" and c != IRRADIANCE), None)
+    loc, kind = L.location(raw, can, IRRADIANCE, state["minutes"], stated if stated != "unknown" else None, tz_off,
+                           ghi_col=ghi_col)
+    kinds = {**state["kinds"], IRRADIANCE: kind.value}
+    day_rung, day = L.daylight(can, loc, state["minutes"])
+    volume_checks(state["intake"], can[TIMESTAMP], day, day_rung.rung)
+    cap, gam = L.capacity_and_gamma(raw, can, day)
+    tol, cs = L.enhancement_tolerance(can, loc, kind.value)
+    ladders = {r.ladder: r for r in (loc, kind, day_rung, cap, gam, tol)}
+    plan = {
+        "solar_geometry_checks": "run" if loc.value else "could not run: location not established",
+        "qcrad_component_limits": "run" if loc.value and kind.value in ("ghi", "dhi", "dni") else
+                                  ("not applicable: POA (loose Sa bound and clear-sky bound instead)"
+                                   if kind.value == "poa" else "could not run: " +
+                                   ("location not established" if not loc.value else "irradiance kind unknown")),
+        "consistency_tests": "run" if {"ghi", "dhi", "dni"} <= set(kinds.values()) else
+                             "could not run: needs GHI, DHI and DNI",
+        "performance_ratio_checks": "run" if cap.value else "could not run: no capacity",
+        "thermal_term": "fitted" if gam.value is not None else "none",
+    }
+    out = {"kinds": kinds, "ladders": ladders, "daylight": day, "clearsky_poa": cs, "plan": plan,
+           "_step": {"plan": plan, "rungs": {k: v.rung for k, v in ladders.items()}}}
+    if state["intake"].refusal:
+        out["refusal"] = state["intake"].refusal
+    return out
+
+
+# --------------------------------------------------------------------------- EXECUTE
+def _quantum(p: pd.Series) -> Optional[float]:
+    u = np.unique(pd.to_numeric(p, errors="coerce").dropna().round(6))
+    d = np.diff(u)
+    d = d[d > 1e-6]
+    if not len(d):
+        return None
+    q = float(np.min(d))
+    return q if np.allclose(u / q, np.round(u / q), atol=1e-3) else None
+
+
+@_node("EXECUTE")
+def execute_node(state: IngestState) -> dict:
+    if _refused(state):
+        return {"_step": {"skipped": "refused"}}
+    from src.cleaning.record import clean, cleaning_limits
+    can, m, lad = state["canonical"], state["mapping"], state["ladders"]
+    corr = state.get("corrections", {})
+    if corr.get("capacity"):
+        lad = {**lad, "capacity": corr["capacity"]}
+    cap = lad["capacity"].value
+    kinds, loc = state["kinds"], lad["location"]
+    zen = Q.zenith(can[TIMESTAMP], loc.value["latitude"], loc.value["longitude"],
+                   loc.value.get("utc_offset_hours") or 0.0) if loc.value else None
+    values = {c: can[c] for c in kinds if c in can}
+    tol = lad["cloud-enhancement tolerance"].value
+    checks = Q.irradiance_checks(values, kinds, can[TIMESTAMP], zen, clearsky_poa=state.get("clearsky_poa"),
+                                 enhancement_tolerance=tol)
+    checks += Q.weather_checks(can, can[IRRADIANCE], state["minutes"])
+    checks += Q.power_checks(can, cap, kinds[IRRADIANCE], state["minutes"])
+    # quarantining checks the cleaner does not already run itself (it runs the physics bounds of temps, wind, power)
+    own = {"bound_violation:ambient_temp", "bound_violation:module_temp", "bound_violation:wind_speed",
+           "bound_violation:power"}
+    extra = {c.rule: c.mask for c in checks if c.state == Q.RAN and c.action == Q.QUARANTINE and c.rule
+             and c.rule not in own and c.mask is not None}
+    w = lad["daylight window"].extra
+    limits = cleaning_limits(cap, sampling_minutes=state["minutes"] or 60.0,
+                             inversion_hours={"legit": w.get("after_sunrise_hours", []),
+                                              "midday": w.get("midday_hours", [])},
+                             power_quantum_w=_quantum(can[POWER]), rule_version="auto-1")
+    limits.update(extra_flags=extra, night=~state["daylight"], suppress=list(corr.get("suppress", [])))
+    clean_df, report = clean(can, m, limits)
+    day = state["daylight"].reindex(clean_df.index).fillna(False).to_numpy()
+    tr = clean_df.loc[clean_df["is_trainable"].to_numpy() & day]
+    pr = {"capacity_w": cap, "median": None, "n_rows": 0}
+    if cap:
+        rows = Q.performance_ratio_rows(tr[POWER], tr[IRRADIANCE], cap).dropna()
+        pr.update(Q.performance_ratio(tr[POWER], tr[IRRADIANCE], cap,
+                                      module_temp_c=tr[MODULE_TEMP] if MODULE_TEMP in tr else None,
+                                      gamma_per_c=lad["temperature coefficient"].value))
+        pr.update(median=float(rows.median()) if len(rows) else None, n_rows=int(len(rows)))
+    return {"checks": checks, "limits": limits, "clean": clean_df, "report": report, "pr": pr,
+            "ladders": lad if corr.get("capacity") else state["ladders"],
+            "_step": {"attempt": state.get("attempt", 0), "capacity_w": cap, "pr_median": pr["median"],
+                      "rows_trainable": report.rows_trainable, "flagged": report.flagged_counts}}
+
+
+# --------------------------------------------------------------------------- ASSESS (the one conditional edge)
+@_node("ASSESS")
+def assess_node(state: IngestState) -> dict:
+    if _refused(state):
+        return {"route": "report", "status": "refused", "findings": [], "_step": {"route": "report (refused)"}}
+    findings, corrections = [], {}
+    attempt = state.get("attempt", 0)
+    lad, pr, rep, checks = state["ladders"], state["pr"], state["report"], state["checks"]
+    n_day = int(state["daylight"].sum())
+    # 1. PR median far from 1: the capacity is wrong, not the rows
+    lo, hi = PH.PR_MEDIAN_PLAUSIBLE
+    if pr.get("median") is not None and not lo <= pr["median"] <= hi:
+        findings.append({"symptom": f"performance-ratio median {pr['median']:.3f} outside {lo}-{hi}",
+                         "diagnosis": "the capacity is wrong, not the data", "action": "re-derive capacity, retry"})
+        corrections["capacity"] = _rederive_capacity(state)
+    # 2. a rule flagging an implausible share of the daylight rows is miscalibrated for this dataset
+    for rule, n in rep.flagged_counts.items():
+        if rule in SUPPRESSIBLE and n_day and n / n_day > CFG.RULE_MAX_SHARE:
+            findings.append({"symptom": f"{rule} flags {n / n_day:.1%} of daylight rows",
+                             "diagnosis": "rule miscalibrated for this dataset", "action": "suppress it, report, continue"})
+            corrections.setdefault("suppress", list(state.get("corrections", {}).get("suppress", []))).append(rule)
+    # 3. temperature coefficient outside the physical band: contaminated fit or mis-mapped column
+    g = lad["temperature coefficient"]
+    if g.value is not None and not PH.TEMP_COEFF_PLAUSIBLE[0] <= g.value <= PH.TEMP_COEFF_PLAUSIBLE[1]:
+        findings.append({"symptom": f"fitted temperature coefficient {100 * g.value:.3f} %/°C outside "
+                                    f"{100 * PH.TEMP_COEFF_PLAUSIBLE[0]:g} to {100 * PH.TEMP_COEFF_PLAUSIBLE[1]:g} %/°C",
+                         "diagnosis": "contaminated fit or mis-mapped temperature column",
+                         "action": "drop the thermal term, report"})
+    # 4. near-zero flag rate on every check: the checks are not running -> fail loudly
+    ran = [c for c in checks if c.state == Q.RAN]
+    evaluated = sum(c.n_evaluated for c in ran)
+    hits = sum(c.n_flagged for c in ran) + sum(v for k, v in rep.flagged_counts.items()
+                                                if k not in ("any_flag_total", "night"))
+    n = len(state["canonical"])
+    status = "ok"
+    if not ran or evaluated == 0 or (n >= CFG.NEAR_ZERO_MIN_ROWS and hits / max(evaluated, 1) < CFG.NEAR_ZERO_RATE):
+        findings.append({"symptom": f"{len(ran)} checks ran over {evaluated} values and flagged {hits}",
+                         "diagnosis": "the checks are not running", "action": "FAIL LOUDLY: training blocked"})
+        status = "failed: checks not running"
+    for f in findings:
+        f["attempt"] = attempt
+    route = "adapt" if corrections and attempt < CFG.GRAPH_MAX_RETRIES and status == "ok" else "report"
+    if corrections and route == "report" and attempt >= CFG.GRAPH_MAX_RETRIES:
+        findings.append({"symptom": "a correction is still indicated after the one permitted retry",
+                         "diagnosis": "reported, not retried again", "action": "report"})
+    return {"findings": list(state.get("findings", [])) + findings, "route": route, "status": status,
+            "corrections": corrections or
+            state.get("corrections", {}), "_step": {"route": route, "findings": [f["symptom"] for f in findings]}}
+
+
+def _rederive_capacity(state: IngestState) -> L.Rung:
+    """Refit the capacity on the CLEANED rows, one rung below the one that produced the implausible PR."""
+    can = state["canonical"].copy()
+    can["quality_flag"] = state["clean"]["quality_flag"].reindex(can.index).fillna("night")
+    cur = state["ladders"]["capacity"].level
+    cap, _ = L.capacity_and_gamma(state["raw"], can, state["daylight"], start_level=max(2, cur + 1) if cur >= 2
+                                  else 2)
+    cap.tried = cap.tried + [f"ASSESS: rung '{state['ladders']['capacity'].rung}' gave capacity "
+                             f"{state['ladders']['capacity'].value} and an implausible PR median; refitted on cleaned rows"]
+    return cap
+
+
+def choose(state: IngestState) -> str:
+    return state["route"]
+
+
+# --------------------------------------------------------------------------- ADAPT
+@_node("ADAPT")
+def adapt_node(state: IngestState) -> dict:
+    corr = state["corrections"]
+    rec = {"attempt": state.get("attempt", 0) + 1, "triggered_by": [f["symptom"] for f in state["findings"]],
+           "applied": {k: (v.record() if isinstance(v, L.Rung) else v) for k, v in corr.items()}}
+    return {"attempt": state.get("attempt", 0) + 1, "adaptations": list(state.get("adaptations", [])) + [rec],
+            "_step": {"applied": list(corr)}}
+
+
+# --------------------------------------------------------------------------- REPORT
+def monitoring_measurements(state: IngestState) -> dict:
+    """What the dataset measures, against the parameters IEC 61724-1 Tables 1 and 3 ask for. The class itself is NOT
+    assigned: the standard's text was not obtained (artifacts/automatic/REPORT.md section 4)."""
+    can, kinds = state.get("canonical"), state.get("kinds", {})
+    if can is None:
+        return {}
+    have = set(can.columns)
+    return {"in_plane_irradiance": kinds.get(IRRADIANCE) == "poa", "horizontal_irradiance": "ghi" in kinds.values(),
+            "module_temperature": MODULE_TEMP in have, "ambient_temperature": "ambient_temp" in have,
+            "wind_speed": "wind_speed" in have, "recording_interval_minutes": state.get("minutes"),
+            "class": None, "class_note": "IEC 61724-1 Tables 1 and 3 not obtained: class not assigned"}
+
+
+@_node("REPORT")
+def report_node(state: IngestState) -> dict:
+    lad = state.get("ladders", {})
+    gam = lad.get("temperature coefficient")
+    thermal_dropped = any("temperature coefficient" in f["symptom"] for f in state.get("findings", []))
+    degradations = []
+    for r in lad.values():
+        if r.level > 1:
+            degradations.append(f"{r.ladder}: {r.rung}")
+    if thermal_dropped:
+        degradations.append("thermal term dropped (temperature coefficient implausible)")
+    defects = (state["intake_raw"].table() if state.get("intake_raw") else []) + (
+        state["intake"].table() if state.get("intake") else [])
+    rep = state.get("report")
+    body = {
+        "site_id": state.get("site_id"), "dataset": state.get("name"),
+        "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "status": "refused" if _refused(state) else state.get("status", "ok"),
+        "refusal": state.get("refusal"),
+        "mapping": state["mapping"].columns if state.get("mapping") is not None else {},
+        "irradiance_kinds": state.get("kinds", {}),
+        "ladders": [r.record() for r in lad.values()],
+        "thermal_term": None if (thermal_dropped or not gam or gam.value is None) else "fitted",
+        "checks": [c.record() for c in state.get("checks", [])],
+        "defects": defects,
+        "quarantined_rows": int(len(state["intake"].quarantine_frame())) if state.get("intake") else 0,
+        "imputed": state["intake"].imputed if state.get("intake") else {},
+        "co_null_groups": state["intake"].co_null if state.get("intake") else [],
+        "rows": {"in": int(len(state["raw"])), "trainable": int(rep.rows_trainable) if rep else 0,
+                 "flagged": dict(rep.flagged_counts) if rep else {}},
+        "plan": state.get("plan", {}), "findings": state.get("findings", []),
+        "adaptations": state.get("adaptations", []), "performance_ratio": state.get("pr", {}),
+        "monitoring": monitoring_measurements(state), "degradations": degradations,
+        "cleaning_rule_version": (state.get("limits") or {}).get("rule_version"),
+        "nodes": [s["node"] for s in state.get("trace", [])] + ["REPORT"],
+        "llm_calls": 0,
+    }
+    body["trace_id"] = hashlib.sha1(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()[:12]
+    return {"result": body, "_step": {"status": body["status"], "trace_id": body["trace_id"]}}
+
+
+# --------------------------------------------------------------------------- graph
+NODES = (("INSPECT", inspect_node), ("PLAN", plan_node), ("EXECUTE", execute_node), ("ASSESS", assess_node),
+         ("ADAPT", adapt_node), ("REPORT", report_node))
+
+
+def build():
+    from langgraph.graph import END, START, StateGraph
+    g = StateGraph(IngestState)
+    for name, fn in NODES:
+        g.add_node(name, fn)
+    g.add_edge(START, "INSPECT")
+    g.add_edge("INSPECT", "PLAN")
+    g.add_edge("PLAN", "EXECUTE")
+    g.add_edge("EXECUTE", "ASSESS")
+    g.add_conditional_edges("ASSESS", choose, {"adapt": "ADAPT", "report": "REPORT"})   # the only conditional edge
+    g.add_edge("ADAPT", "EXECUTE")
+    g.add_edge("REPORT", END)
+    return g.compile()
+
+
+_GRAPH = None
+
+
+def run(raw: pd.DataFrame, name: str, site_id: Optional[str] = None,
+        confirmed_mapping: Optional[ColumnMapping] = None) -> IngestState:
+    """Run the graph. Returns the final state; ``state["result"]`` is the decision trace (JSON-serialisable)."""
+    global _GRAPH
+    _GRAPH = _GRAPH or build()
+    return _GRAPH.invoke({"raw": raw, "name": name, "site_id": site_id, "attempt": 0, "trace": [],
+                          "confirmed_mapping": confirmed_mapping.to_dict() if confirmed_mapping else None})
+
+
+def save_trace(state: IngestState, site_dir) -> None:
+    """Persist the decision trace and the quarantine beside the site's other artifacts (artifacts/sites/<site_id>/)."""
+    site_dir.mkdir(parents=True, exist_ok=True)
+    (site_dir / "decision_trace.json").write_text(json.dumps(state["result"], indent=2, default=str,
+                                                             ensure_ascii=False), encoding="utf-8")
+    if state.get("intake") is not None:
+        q = state["intake"].quarantine_frame()
+        if len(q):
+            q.astype(str).to_csv(site_dir / "quarantine.csv", index=False)

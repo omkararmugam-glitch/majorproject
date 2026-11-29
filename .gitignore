@@ -25,6 +25,7 @@ artifacts/sites/*
 artifacts/sites/hit_2010/*
 !artifacts/sites/hit_2010/model_comparison.md
 !artifacts/sites/hit_2010/figures/
+!artifacts/sites/hit_2010/fitted_parameters.json
 *.parquet
 *.pkl
 *.joblib
@@ -39,3 +40,4 @@ __pycache__/
 !artifacts/prediction_v2/
 !artifacts/cleaning/
 !artifacts/live_sites/
+!artifacts/automatic/

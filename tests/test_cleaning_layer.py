@@ -18,8 +18,8 @@ def archive(monkeypatch, tmp_path):
 
 # --------------------------------------------------------------------------- one implementation
 def test_the_2010_cleaner_output_is_byte_identical_to_the_committed_artifact():
-    from src.cleaning.equivalence import rerun_2010
-    r = rerun_2010()                                       # the raw workbook through the moved cleaner
+    from src.cleaning.equivalence import rerun_frozen
+    r = rerun_frozen("hit_2010")                                       # the raw workbook through the moved cleaner
     assert r["identical_bytes"] and r["identical_content"] and r["rows"] == 18581
 
 
@@ -189,7 +189,8 @@ def test_a8_abstention_is_distinct_from_a1():
 
 
 def test_day_ahead_returns_a8_when_the_target_hour_is_quarantined():
-    from src.predict import FALLBACK_INPUT_REJECTED, predict_dayahead
+    from src.predict import FALLBACK_INPUT_REJECTED
+    from tests.site_calls import predict_dayahead
     from src.weather import ForecastProvider
 
     class Bad(ForecastProvider):
@@ -209,7 +210,7 @@ def test_day_ahead_returns_a8_when_the_target_hour_is_quarantined():
 def test_every_prediction_carries_its_cleaning_record_and_it_feeds_confidence():
     from src.confidence import compute
     from src.evidence import from_prediction
-    from src.predict import predict_conditional
+    from tests.site_calls import predict_conditional
     r = predict_conditional(800, 50, 32, 2, pd.Timestamp("2010-06-15 12:00"))
     assert r.cleaning["hours_requested"] == 1 and r.cleaning["rule_version"] == "v1"
     ev = from_prediction(r, 1, {"tool": "predict_conditional", "args": {}})

@@ -7,13 +7,13 @@ import pytest
 from src.cleaning.intake import intake_mapped, intake_raw
 
 DEFECTS = {
-    "Sentinel standing in for null (text: NA, N/A, null, empty ...)",
-    "Sentinel standing in for null (numeric: -999, -9999 ...)",
+    "Sentinel standing in for null (text: NA, N/A, null, missing, empty ...)",
+    "Sentinel standing in for null (numeric: -999, -9999, 9999 ...)",
     "Sentinel standing in for null (0 where zero is impossible)",
-    "Text in a numeric column", "Null: whole column", "Null: whole row", "Null: leading or trailing",
+    "Text in a numeric column", "Null: whole column", "Null: whole row", "Null: leading or trailing (target)",
     "Null: scattered", "Duplicate timestamps", "Unsorted or out-of-order timestamps", "Irregular sampling interval",
     "Mixed units in one column", "Constant or zero-variance column",
-    "Impossible values (negative irradiance or power, temperature out of range)", "Timestamp unparseable",
+    "Impossible values (physics bounds)", "Timestamp unparseable (individual rows)",
     "Timezone absent or ambiguous", "No daylight rows", "Too few rows to train",
 }
 
@@ -42,7 +42,7 @@ def test_a_clean_file_reports_every_defect_with_a_zero_count(base, mapping):
     _, rows, r2 = run(base, mapping)
     assert DEFECTS <= set(rows), DEFECTS - set(rows)
     assert r2.refusal is None
-    for name in ("Sentinel standing in for null (numeric: -999, -9999 ...)", "Duplicate timestamps",
+    for name in ("Sentinel standing in for null (numeric: -999, -9999, 9999 ...)", "Duplicate timestamps",
                  "Unsorted or out-of-order timestamps", "Mixed units in one column"):
         assert rows[name]["count"] == 0 and rows[name]["action"] == "none found", rows[name]
 
@@ -56,8 +56,8 @@ def test_sentinels_become_null_before_any_statistic(base, mapping):
     df.loc[60:61, "WS"] = "2,5"                               # text that IS a number: coerced, counted
     raw, r1 = intake_raw(df)
     rows = {d["defect"]: d for d in r1.table()}
-    assert rows["Sentinel standing in for null (numeric: -999, -9999 ...)"]["count"] == 20
-    assert rows["Sentinel standing in for null (text: NA, N/A, null, empty ...)"]["count"] == 18
+    assert rows["Sentinel standing in for null (numeric: -999, -9999, 9999 ...)"]["count"] == 20
+    assert rows["Sentinel standing in for null (text: NA, N/A, null, missing, empty ...)"]["count"] == 18
     assert "2 coerced" in rows["Text in a numeric column"]["detail"]
     assert raw["Gt"].min() >= 0 and pd.api.types.is_numeric_dtype(raw["Tamb"])     # no -999 reaches a mean
     assert raw["Gt"].mean() == pytest.approx(df["Gt"].where(df["Gt"] != -999).mean())
@@ -92,7 +92,7 @@ def test_mixed_units_in_one_column_is_refused_not_guessed(base, mapping):
 
 def test_absent_timestamp_column_is_refused_naming_the_column(base, mapping):
     _, r2 = intake_mapped(base.drop(columns=["time"]), mapping)
-    assert r2.refusal["rule"] == "Timestamp column absent" and "'time'" in r2.refusal["detail"]
+    assert r2.refusal["rule"] == "No parseable timestamp column" and "'time'" in r2.refusal["detail"]
 
 
 def test_too_few_days_states_the_minimum_and_the_count(base, mapping):
@@ -108,7 +108,7 @@ def test_leading_trailing_nulls_truncated_and_scattered_gaps_filled(base, mappin
     df.loc[len(df) - 4:, measured] = np.nan
     df.loc[500, "Tamb"] = np.nan                                                   # one missing step: gap-filled
     _, rows, r2 = run(df, mapping)
-    assert "truncated 3 rows from the start and 4 from the end" in rows["Null: leading or trailing"]["detail"]
+    assert "3 rows from the start and 4 from the end" in rows["Null: leading or trailing (target)"]["detail"]
     assert r2.imputed.get("ambient_temp", 0) >= 1 and "marked imputed" in rows["Null: scattered"]["detail"]
 
 

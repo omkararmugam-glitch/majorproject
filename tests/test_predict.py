@@ -6,7 +6,7 @@ import pandas as pd
 
 from src.config import CFG
 from src.contracts import OODReason, PredictionMode, PredictionResult, SOFT_OOD_REASONS
-from src.predict import predict_conditional, predict_forecast, predict_historical
+from tests.site_calls import predict_conditional, predict_forecast, predict_historical
 from tests.conftest import skip_if_not_implemented
 
 TS = pd.Timestamp("2010-06-15 12:00")

@@ -28,11 +28,17 @@ CONDITIONAL_MODELS = ("conditional_env", "conditional_env_time")
 FORECAST_HORIZONS = (10, 30, 60)
 
 
-def model_names() -> tuple:
-    """The models the pipeline actually uses (a promoted variant replaces its incumbent, e.g. forecast_h10_solar)."""
+def model_names(site_id: str) -> tuple:
+    """The models ``site_id`` actually uses (a promoted variant replaces its incumbent, e.g. forecast_h10_solar)."""
     from src.predict import forecast_model, timed_conditional_model
-    return tuple(dict.fromkeys(CONDITIONAL_MODELS + (timed_conditional_model(),)
-                               + tuple(forecast_model(h) for h in FORECAST_HORIZONS)))
+    from src.registry import has_model
+    names = list(CONDITIONAL_MODELS + (timed_conditional_model(),))
+    for h in FORECAST_HORIZONS:
+        try:
+            names.append(forecast_model(h, site_id))
+        except FileNotFoundError:
+            continue
+    return tuple(n for n in dict.fromkeys(names) if has_model(n, site_id))
 
 
 # --------------------------------------------------------------------------- secrets
@@ -84,11 +90,13 @@ def load_all(verifier: bool = True) -> dict:
     """Load the trained models, the retrieval index and (optionally) the reranker / NLI models once."""
     from src.predict import _model
     from src.rag.retrieve import default_retriever
-    for name in model_names():
-        try:
-            STATE["models"][name] = _timed(lambda n=name: _model(n))
-        except Exception as exc:
-            STATE["errors"][name] = scrub(f"{type(exc).__name__}: {exc}")
+    from src.registry import list_sites
+    for sid in list_sites():                       # every registered site's OWN models, keyed name@site
+        for name in model_names(sid):
+            try:
+                STATE["models"][f"{name}@{sid}"] = _timed(lambda n=name, s=sid: _model(n, s))
+            except Exception as exc:
+                STATE["errors"][f"{name}@{sid}"] = scrub(f"{type(exc).__name__}: {exc}")
     try:
         STATE["index"] = _timed(default_retriever)
     except Exception as exc:

@@ -1,12 +1,13 @@
-"""DATA_QUERY: a bounded set of parameterised queries over the cleaned dataset (no generated code).
+"""DATA_QUERY: a bounded set of parameterised queries over the ACTIVE site's cleaned record (no generated code).
+
+Every query runs against one site, named by the ActiveContext (src.context); without one it raises. Every statement
+names that site, and the result carries ``site_id`` so re-execution verifies against the same record.
 
 Every result records the exact query, so a DATA evidence item can be verified by re-execution
 (``verify_by_reexecution``). Columns and operations are whitelisted; anything else raises
 ``QueryError`` (a structured failure, never arbitrary computation).
 """
 from __future__ import annotations
-
-from functools import lru_cache
 
 import pandas as pd
 
@@ -22,14 +23,13 @@ class QueryError(ValueError):
     pass
 
 
-@lru_cache(maxsize=1)
-def _frame() -> pd.DataFrame:
-    from src.clean import load_clean
-    return load_clean()
+def _frame(site_id: str) -> pd.DataFrame:
+    from src.site_data import load_site_clean
+    return load_site_clean(site_id)
 
 
-def _rows(q: dict) -> pd.DataFrame:
-    df = _frame()
+def _rows(q: dict, site_id: str) -> pd.DataFrame:
+    df = _frame(site_id)
     return df if q.get("rows", "trainable") == "all" else df.loc[df["is_trainable"]]
 
 
@@ -48,18 +48,28 @@ def _group_key(d: pd.DataFrame, by: str) -> pd.Series:
     raise QueryError(f"group by {by!r} not allowed (month|hour)")
 
 
-def run(q: dict) -> dict:
-    """Execute one whitelisted query. Returns ``{"query", "value", "statement", ...}``."""
+def run(q: dict, ctx=None) -> dict:
+    """Execute one whitelisted query on the active site. Returns ``{"query", "value", "statement", "site_id", ...}``."""
+    from src.context import require
+    site = require(ctx, "data_query").site_id
+    out = _run(q, site)
+    out["site_id"] = site
+    return out
+
+
+def _run(q: dict, site: str) -> dict:
+    from src.site_data import labels
+    rec = labels(site)["record"]                     # names the site's record in every statement
     op = q.get("op")
     if op not in OPS:
         raise QueryError(f"operation {op!r} not allowed (allowed: {OPS})")
-    d = _rows(q)
+    d = _rows(q, site)
     scope = "trainable (unflagged) rows" if q.get("rows", "trainable") != "all" else "all rows"
     if op == "correlation":
         x, y = _col(q["x"]), _col(q["y"])
         v = round(float(d[x].corr(d[y])), 4)
         return {"query": q, "value": v, "n": int(len(d)),
-                "statement": f"Pearson correlation between {x} and {y} in the 2010 data ({scope}, n={len(d)}) is {v}."}
+                "statement": f"Pearson correlation between {x} and {y} in {rec} ({scope}, n={len(d)}) is {v}."}
     if op in ("argmax_group_mean", "argmin_group_mean", "group_means"):
         val = _col(q["value"])
         g = d.groupby(_group_key(d, q["by"]))[val].mean().round(2)
@@ -96,20 +106,20 @@ def run(q: dict) -> dict:
         flag = str(q["flag"])
         if not flag.replace("_", "").replace(":", "").isalnum():
             raise QueryError("bad flag name")
-        n = int(_frame()["quality_flag"].str.split("|").apply(lambda xs: flag in xs).sum())
-        return {"query": q, "value": n, "statement": f"Cleaning flagged {n} rows as {flag} in the 2010 data."}
+        n = int(_frame(site)["quality_flag"].str.split("|").apply(lambda xs: flag in xs).sum())
+        return {"query": q, "value": n, "statement": f"Cleaning flagged {n} rows as {flag} in {rec}."}
     if op == "distinct_days_where":
         if q.get("where") != "power is null":
             raise QueryError("only 'power is null' is supported")
-        df = _frame()
+        df = _frame(site)
         n = int(df.loc[df[CFG.TARGET].isna(), CFG.TIME_COL].dt.normalize().nunique())
-        return {"query": q, "value": n, "statement": f"Power is missing on {n} distinct days of the 2010 data."}
+        return {"query": q, "value": n, "statement": f"Power is missing on {n} distinct days of {rec}."}
     if op == "max_with_time":
         val = _col(q["value"])
         i = d[val].idxmax()
         v, ts = float(d.loc[i, val]), str(d.loc[i, CFG.TIME_COL])
         return {"query": q, "value": v, "timestamp": ts,
-                "statement": f"The highest {val} in the 2010 data ({scope}) was {v:g} at {ts}."}
+                "statement": f"The highest {val} in {rec} ({scope}) was {v:g} at {ts}."}
     if op == "summary":
         val = _col(q["value"])
         s = d[val].describe().round(2)
@@ -119,8 +129,8 @@ def run(q: dict) -> dict:
 
 
 def verify_by_reexecution(result: dict) -> bool:
-    """DATA evidence verification rule: re-run the recorded query and compare the value exactly."""
+    """DATA evidence verification rule: re-run the recorded query on the SAME site and compare the value exactly."""
     try:
-        return run(result["query"])["value"] == result["value"]
+        return _run(result["query"], result["site_id"])["value"] == result["value"]
     except QueryError:
         return False

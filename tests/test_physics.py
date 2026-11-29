@@ -29,7 +29,7 @@ def test_contract_and_identity():
 def test_domain_rule_matches_trained_models():
     """Gt < 100 W/m² -> in_domain False, GT_BELOW_DOMAIN, no number — exactly as predict_conditional."""
     from src.physics_model import predict_physics
-    from src.predict import predict_conditional
+    from tests.site_calls import predict_conditional
     p = predict_physics(60.0, 25.0, 2.0, None, **SITE, rated_capacity_w=205.0, irradiance_is_poa=True)
     c = predict_conditional(60.0, 26.0, 25.0, 2.0)
     for r in (p, c):
@@ -54,7 +54,7 @@ def test_ghi_path_transposes_and_needs_a_timestamp():
 
 def test_expected_mae_from_validation_bands_and_scaled():
     from src.physics_model import physics_metadata, predict_physics
-    meta = physics_metadata()
+    meta = physics_metadata("hit_2010")
     if meta is None:
         pytest.skip("physics validation not run (scripts/run_physics_validation.py)")
     r = predict_physics(450.0, 30.0, 2.0, None, **SITE, rated_capacity_w=205.0, irradiance_is_poa=True)
@@ -66,8 +66,7 @@ def test_expected_mae_from_validation_bands_and_scaled():
     away = predict_physics(450.0, 30.0, 2.0, None, latitude=13.0, longitude=80.0, tilt=13.0, azimuth=180.0,
                            rated_capacity_w=205.0, irradiance_is_poa=True)
     assert OODReason.SITE_EXTRAPOLATION in away.ood_reasons and not set(away.ood_reasons) & HARD_OOD_REASONS
-    worst = max(v["mae"] for k, v in meta["reliability_by_band"].items() if k != "global")
-    assert away.expected_mae == pytest.approx(worst) and away.expected_mae_extrapolated
+    assert away.expected_mae is None and away.prediction_interval is None      # never borrowed from another site
 
 
 def test_vectorised_core_matches_scalar_api():

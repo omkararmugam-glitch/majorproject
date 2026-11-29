@@ -35,11 +35,12 @@ THERMAL = "temperature (module and air combined)"
 GROUPS = (((IRRADIANCE,), "irradiance"), ((MODULE_TEMP, AMBIENT_TEMP), THERMAL), ((WIND_SPEED,), "wind speed"))
 
 
-@lru_cache(maxsize=1)
-def background() -> pd.DataFrame:
+@lru_cache(maxsize=8)
+def background(site_id: str) -> pd.DataFrame:
+    """Background rows from THIS site's training days (never another site's record)."""
     from src.predict import _clean_frame, _test_days
-    df = _clean_frame()
-    d = df.loc[df["is_trainable"] & ~df[CFG.TIME_COL].dt.normalize().isin(_test_days())]
+    df = _clean_frame(site_id)
+    d = df.loc[df["is_trainable"] & ~df[CFG.TIME_COL].dt.normalize().isin(_test_days(site_id))]
     return d.sample(n=min(CFG.SHAP_BACKGROUND_N, len(d)), random_state=CFG.RANDOM_SEED)[[c for cols, _ in GROUPS for c in cols]]
 
 
@@ -47,14 +48,16 @@ def shapley_conditional(result) -> Optional[dict]:
     """Exact Shapley attribution of a CONDITIONAL / HISTORICAL ``PredictionResult``; None when not applicable."""
     from src.features import conditional_features
     from src.predict import _model
-    if result.predicted_pmax is None or result.mode.value not in ("conditional", "historical") or "@" in result.model_name:
+    from src.site_data import split_model_name
+    base, site = split_model_name(result.model_name)
+    if result.predicted_pmax is None or result.mode.value not in ("conditional", "historical") or site is None:
         return None
-    model, meta = _model(result.model_name)
+    model, meta = _model(base, site)
     x = {IRRADIANCE: result.inputs.gt, MODULE_TEMP: result.inputs.temp_mid_avg, AMBIENT_TEMP: result.inputs.tamb,
          WIND_SPEED: result.inputs.ws}
     present = {c for c, v in x.items() if v is not None and not (isinstance(v, float) and np.isnan(v))}
     players = [(kept, label) for cols, label in GROUPS if (kept := [c for c in cols if c in present])]
-    bg = background()
+    bg = background(site)
     n, m = len(players), len(bg)
     coalitions = [frozenset(s) for r in range(n + 1) for s in combinations(range(n), r)]
     frames = []

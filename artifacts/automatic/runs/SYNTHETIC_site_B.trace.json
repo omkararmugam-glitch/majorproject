@@ -1,0 +1,557 @@
+{
+ "site_id": null,
+ "dataset": "SYNTHETIC_site_B",
+ "created_utc": "2026-11-29T15:18:39+00:00",
+ "status": "ok",
+ "refusal": null,
+ "mapping": {
+  "timestamp": "datetime",
+  "power": "p_ac",
+  "irradiance": "poa_global",
+  "module_temp": "module_temp",
+  "ambient_temp": "air_temp",
+  "wind_speed": "wind_speed"
+ },
+ "irradiance_kinds": {
+  "irradiance": "poa"
+ },
+ "ladders": [
+  {
+   "ladder": "location",
+   "rung": "none: solar-geometry checks skipped, data-derived bounds only",
+   "level": 3,
+   "value": null,
+   "ci": null,
+   "method": "",
+   "n_rows": 0,
+   "tried": [
+    "rung 1 (in the file): no latitude / longitude columns",
+    "rung 2 (envelope): latitude region 28° wide (limit 20°): too few clear days to fix it"
+   ],
+   "extra": {}
+  },
+  {
+   "ladder": "irradiance type",
+   "rung": "stated by the column name",
+   "level": 1,
+   "value": "poa",
+   "ci": null,
+   "method": "'irradiance' names a POA quantity",
+   "n_rows": 2160,
+   "tried": [],
+   "extra": {}
+  },
+  {
+   "ladder": "daylight window",
+   "rung": "this dataset's irradiance distribution",
+   "level": 2,
+   "value": null,
+   "ci": null,
+   "method": "pvanalytics daytime.power_or_irradiance",
+   "n_rows": 1323,
+   "tried": [
+    "rung 1 (solar geometry): location not established"
+   ],
+   "extra": {
+    "daylight_hours": [
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "midday_hours": [
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "after_sunrise_hours": [
+     6,
+     7,
+     8
+    ],
+    "night_rows": 837
+   }
+  },
+  {
+   "ladder": "capacity",
+   "rung": "STC extrapolation",
+   "level": 2,
+   "value": 1246.9250692296646,
+   "ci": [
+    1244.6678085288454,
+    1249.2636114800434
+   ],
+   "method": "robust fit P = a G + b G (T - 25), capacity = 1000 a; measured module temperature",
+   "n_rows": 297,
+   "tried": [
+    "rung 1 (stated): no capacity column in the file"
+   ],
+   "extra": {}
+  },
+  {
+   "ladder": "temperature coefficient",
+   "rung": "fit with module temperature",
+   "level": 1,
+   "value": -0.002879164848793108,
+   "ci": [
+    -0.002947791565005388,
+    -0.0027970082546021112
+   ],
+   "method": "robust fit P = a G + b G (T - 25) on irradiance >= the 75% quantile; gamma = b / a; measured module temperature",
+   "n_rows": 297,
+   "tried": [],
+   "extra": {
+    "estimated": false
+   }
+  },
+  {
+   "ladder": "cloud-enhancement tolerance",
+   "rung": "none: tilt and location not established",
+   "level": 2,
+   "value": null,
+   "ci": null,
+   "method": "",
+   "n_rows": 0,
+   "tried": [
+    "tilt and location not established"
+   ],
+   "extra": {}
+  }
+ ],
+ "thermal_term": "fitted",
+ "checks": [
+  {
+   "name": "irradiance: below the physical lower bound",
+   "state": "ran",
+   "reason": "below -4 W/m² is bad data; -4 to 0 is radiometer thermal offset",
+   "source": "ours",
+   "basis": "Long & Dutton, BSRN recommended QC tests V2.0 p.1: -4 W/m²",
+   "action": "quarantine",
+   "rule": "irradiance_below_lb:irradiance",
+   "n_evaluated": 2160,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  },
+  {
+   "name": "irradiance: thermal-offset negatives clamped to 0",
+   "state": "ran",
+   "reason": "the one permitted clip",
+   "source": "ours",
+   "basis": "Long & Dutton, BSRN recommended QC tests V2.0 p.1",
+   "action": "clamp",
+   "rule": null,
+   "n_evaluated": 2160,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  },
+  {
+   "name": "irradiance: POA above Sa + 100 W/m²",
+   "state": "ran",
+   "reason": "",
+   "source": "ours",
+   "basis": "no unconcentrated surface exceeds Sa beyond cloud-edge enhancement (src.physics)",
+   "action": "quarantine",
+   "rule": "poa_above_sa:irradiance",
+   "n_evaluated": 2160,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  },
+  {
+   "name": "irradiance: POA above clear-sky x tolerance",
+   "state": "could not run",
+   "reason": "needs tilt, azimuth and location (clear-sky transposition) and this dataset's fitted cloud-enhancement tolerance",
+   "source": "pvanalytics",
+   "basis": "pvanalytics clearsky_limits",
+   "action": "suspect",
+   "rule": null,
+   "n_evaluated": 0,
+   "n_flagged": 0,
+   "flag_rate": null
+  },
+  {
+   "name": "closure GHI / (DHI + DNI cos z)",
+   "state": "could not run",
+   "reason": "needs GHI, DHI and DNI; DHI, DNI, GHI not in this dataset",
+   "source": "pvanalytics",
+   "basis": "Long & Dutton, BSRN recommended QC tests V2.0 p.3",
+   "action": "quarantine",
+   "rule": null,
+   "n_evaluated": 0,
+   "n_flagged": 0,
+   "flag_rate": null
+  },
+  {
+   "name": "diffuse ratio DHI / GHI",
+   "state": "could not run",
+   "reason": "needs GHI, DHI and DNI; DHI, DNI, GHI not in this dataset",
+   "source": "pvanalytics",
+   "basis": "Long & Dutton, BSRN recommended QC tests V2.0 p.3",
+   "action": "quarantine",
+   "rule": null,
+   "n_evaluated": 0,
+   "n_flagged": 0,
+   "flag_rate": null
+  },
+  {
+   "name": "ambient_temp: physical limits",
+   "state": "ran",
+   "reason": "",
+   "source": "pvanalytics",
+   "basis": "src.physics.AIR_TEMP_C (world records)",
+   "action": "quarantine",
+   "rule": "bound_violation:ambient_temp",
+   "n_evaluated": 2160,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  },
+  {
+   "name": "wind_speed: physical limits",
+   "state": "ran",
+   "reason": "",
+   "source": "pvanalytics",
+   "basis": "src.physics.WIND_M_S (world record gust)",
+   "action": "quarantine",
+   "rule": "bound_violation:wind_speed",
+   "n_evaluated": 2160,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  },
+  {
+   "name": "module_temp: physical limits",
+   "state": "ran",
+   "reason": "",
+   "source": "pvanalytics",
+   "basis": "src.physics.MODULE_TEMP_C",
+   "action": "quarantine",
+   "rule": "bound_violation:module_temp",
+   "n_evaluated": 2160,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  },
+  {
+   "name": "module_temp tracks irradiance",
+   "state": "ran",
+   "reason": "correlated as a module temperature must be",
+   "source": "pvanalytics",
+   "basis": "pvanalytics module_temperature_check",
+   "action": "report",
+   "rule": null,
+   "n_evaluated": 2160,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  },
+  {
+   "name": "irradiance: stale values",
+   "state": "ran",
+   "reason": "a channel repeating exactly; the multi-channel stuck-sensor rule quarantines",
+   "source": "pvanalytics",
+   "basis": "pvanalytics stale_values_diff (window 6)",
+   "action": "suspect",
+   "rule": null,
+   "n_evaluated": 1358,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  },
+  {
+   "name": "ambient_temp: stale values",
+   "state": "ran",
+   "reason": "a channel repeating exactly; the multi-channel stuck-sensor rule quarantines",
+   "source": "pvanalytics",
+   "basis": "pvanalytics stale_values_diff (window 6)",
+   "action": "suspect",
+   "rule": null,
+   "n_evaluated": 2160,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  },
+  {
+   "name": "wind_speed: stale values",
+   "state": "ran",
+   "reason": "a channel repeating exactly; the multi-channel stuck-sensor rule quarantines",
+   "source": "pvanalytics",
+   "basis": "pvanalytics stale_values_diff (window 6)",
+   "action": "suspect",
+   "rule": null,
+   "n_evaluated": 2160,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  },
+  {
+   "name": "module_temp: stale values",
+   "state": "ran",
+   "reason": "a channel repeating exactly; the multi-channel stuck-sensor rule quarantines",
+   "source": "pvanalytics",
+   "basis": "pvanalytics stale_values_diff (window 6)",
+   "action": "suspect",
+   "rule": null,
+   "n_evaluated": 2160,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  },
+  {
+   "name": "power below 0",
+   "state": "ran",
+   "reason": "",
+   "source": "ours",
+   "basis": "maximum power point power is non-negative",
+   "action": "quarantine",
+   "rule": "bound_violation:power",
+   "n_evaluated": 2160,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  },
+  {
+   "name": "performance ratio above PR_MAX",
+   "state": "ran",
+   "reason": "IEC 61724-1 PR form; in-plane only when the irradiance column is POA",
+   "source": "ours",
+   "basis": "PR > 1.3 (src.physics)",
+   "action": "quarantine",
+   "rule": "pr_above_max",
+   "n_evaluated": 1186,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  },
+  {
+   "name": "inverter clipping",
+   "state": "ran",
+   "reason": "clipped rows understate the array; reported, not quarantined",
+   "source": "pvanalytics",
+   "basis": "pvanalytics clipping.levels",
+   "action": "suspect",
+   "rule": null,
+   "n_evaluated": 2160,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  },
+  {
+   "name": "data shift in daily output",
+   "state": "ran",
+   "reason": "0 change point(s) in daily energy",
+   "source": "pvanalytics",
+   "basis": "pvanalytics detect_data_shifts",
+   "action": "report",
+   "rule": null,
+   "n_evaluated": 90,
+   "n_flagged": 0,
+   "flag_rate": 0.0
+  }
+ ],
+ "defects": [
+  {
+   "defect": "Sentinel standing in for null (text: NA, N/A, null, missing, empty ...)",
+   "count": 0,
+   "action": "none found",
+   "detail": "converted to null before any statistic"
+  },
+  {
+   "defect": "Sentinel standing in for null (numeric: -999, -9999, 9999 ...)",
+   "count": 0,
+   "action": "none found",
+   "detail": "read back as real numbers they poison every mean; converted to null before any statistic"
+  },
+  {
+   "defect": "Text in a numeric column",
+   "count": 0,
+   "action": "none found",
+   "detail": "0 coerced to numbers, 0 nulled"
+  },
+  {
+   "defect": "Null: whole column",
+   "count": 0,
+   "action": "none found",
+   "detail": ""
+  },
+  {
+   "defect": "Null: whole row",
+   "count": 0,
+   "action": "none found",
+   "detail": "dropped"
+  },
+  {
+   "defect": "No parseable timestamp column",
+   "count": 0,
+   "action": "none found",
+   "detail": "'datetime' parses"
+  },
+  {
+   "defect": "Timestamp unparseable (individual rows)",
+   "count": 0,
+   "action": "none found",
+   "detail": ""
+  },
+  {
+   "defect": "Timestamp empty",
+   "count": 0,
+   "action": "none found",
+   "detail": "rows without a timestamp: quarantined"
+  },
+  {
+   "defect": "Timezone absent or ambiguous",
+   "count": 1,
+   "action": "reported",
+   "detail": "'datetime' carries no timezone: assumed site local standard time, stated on screen"
+  },
+  {
+   "defect": "Unsorted or out-of-order timestamps",
+   "count": 0,
+   "action": "none found",
+   "detail": ""
+  },
+  {
+   "defect": "Duplicate timestamps",
+   "count": 0,
+   "action": "none found",
+   "detail": ""
+  },
+  {
+   "defect": "Null: leading or trailing (target)",
+   "count": 0,
+   "action": "none found",
+   "detail": ""
+  },
+  {
+   "defect": "Irregular sampling interval",
+   "count": 0,
+   "action": "none found",
+   "detail": "dominant 60 min; distribution 60 min: 2159; not resampled"
+  },
+  {
+   "defect": "Sentinel standing in for null (0 where zero is impossible)",
+   "count": 0,
+   "action": "none found",
+   "detail": "exactly 0 °C under >= 200 W/m² converted to null before any statistic"
+  },
+  {
+   "defect": "Mixed units in one column",
+   "count": 0,
+   "action": "none found",
+   "detail": ""
+  },
+  {
+   "defect": "Negative irradiance within the radiometer offset (-4 to 0 W/m²)",
+   "count": 0,
+   "action": "none found",
+   "detail": "clamped to 0, the one permitted clip (Long & Dutton p.1)"
+  },
+  {
+   "defect": "Impossible values (physics bounds)",
+   "count": 0,
+   "action": "none found",
+   "detail": ""
+  },
+  {
+   "defect": "Constant or zero-variance column",
+   "count": 0,
+   "action": "none found",
+   "detail": ""
+  },
+  {
+   "defect": "Columns null together (one instrument)",
+   "count": 0,
+   "action": "none found",
+   "detail": ""
+  },
+  {
+   "defect": "Null: scattered",
+   "count": 0,
+   "action": "none found",
+   "detail": ""
+  },
+  {
+   "defect": "No daylight rows",
+   "count": 0,
+   "action": "none found",
+   "detail": "1323 daylight rows (this dataset's irradiance distribution)"
+  },
+  {
+   "defect": "Too few rows to train",
+   "count": 0,
+   "action": "none found",
+   "detail": "90 days with daylight data (minimum 14)"
+  }
+ ],
+ "quarantined_rows": 0,
+ "imputed": {},
+ "co_null_groups": [],
+ "rows": {
+  "in": 2160,
+  "trainable": 1277,
+  "flagged": {
+   "null_target": 0,
+   "night": 837,
+   "bound_violation:module_temp": 0,
+   "bound_violation:ambient_temp": 0,
+   "bound_violation:wind_speed": 0,
+   "bound_violation:power": 0,
+   "irradiance_below_lb:irradiance": 0,
+   "poa_above_sa:irradiance": 0,
+   "pr_above_max": 0,
+   "ratio_high": 21,
+   "ratio_low": 25,
+   "temp_inversion_midday": 0,
+   "stuck_sensor": 1,
+   "any_flag_total": 883
+  }
+ },
+ "plan": {
+  "solar_geometry_checks": "could not run: location not established",
+  "qcrad_component_limits": "not applicable: POA (loose Sa bound and clear-sky bound instead)",
+  "consistency_tests": "could not run: needs GHI, DHI and DNI",
+  "performance_ratio_checks": "run",
+  "thermal_term": "fitted"
+ },
+ "findings": [],
+ "adaptations": [],
+ "performance_ratio": {
+  "capacity_w": 1246.9250692296646,
+  "median": 0.9720284367223346,
+  "n_rows": 1140,
+  "pr": 0.9596022988116067,
+  "definition": "sum(P) / (P0 x sum(G) / G_STC)",
+  "iec_text_verified": false,
+  "pr_temperature_corrected": 1.0003316547470058
+ },
+ "monitoring": {
+  "in_plane_irradiance": true,
+  "horizontal_irradiance": false,
+  "module_temperature": true,
+  "ambient_temperature": true,
+  "wind_speed": true,
+  "recording_interval_minutes": 60.0,
+  "class": null,
+  "class_note": "IEC 61724-1 Tables 1 and 3 not obtained: class not assigned"
+ },
+ "degradations": [
+  "location: none: solar-geometry checks skipped, data-derived bounds only",
+  "daylight window: this dataset's irradiance distribution",
+  "capacity: STC extrapolation",
+  "cloud-enhancement tolerance: none: tilt and location not established"
+ ],
+ "cleaning_rule_version": "auto-1",
+ "nodes": [
+  "INSPECT",
+  "PLAN",
+  "EXECUTE",
+  "ASSESS",
+  "REPORT"
+ ],
+ "llm_calls": 0,
+ "trace_id": "fd8dcacb2f4d"
+}

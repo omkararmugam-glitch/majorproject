@@ -132,6 +132,14 @@ def render() -> None:
     if not metrics(sid):
         ui.provenance_footer(site=sid, model=artifacts.model_version(sid))
         return
+    from app.components import self_description
+    from src.ingestion.caveats import for_site as caveats_for_site
+    trace = self_description.load_trace(sid)
+    if trace:
+        st.subheader("Performance model: this dataset", anchor=False)
+        self_description.render(trace)
+    for c in caveats_for_site(sid):                     # derived from this site's own record, one line each
+        st.markdown(f"- {c.figure}: {c.text}")
     st.subheader("Performance model: reports", anchor=False)
     reports(sid)
     st.subheader("Performance model: validity domain", anchor=False)

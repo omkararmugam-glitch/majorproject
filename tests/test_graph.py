@@ -72,7 +72,7 @@ def fake_world(monkeypatch):
         prediction_interval=(148.8, 175.3), expected_mae=6.8, in_domain=True, ood_reasons=[], observed_pmax=None,
         model_name="conditional_env", model_version="1", mode=SimpleNamespace(value="conditional"), horizon_minutes=0,
         expected_mae_extrapolated=False, notes=[], used_fallback=False)
-    monkeypatch.setattr(G, "run_tool", lambda spec: pred)
+    monkeypatch.setattr(G, "run_tool", lambda spec, ctx=None: pred)
     import src.attribution as A
     monkeypatch.setattr(A, "shapley_conditional", lambda r: None)
     monkeypatch.setattr(S, "synthesize", lambda q, ev, fb="": state["drafts"].pop(0))

@@ -35,6 +35,7 @@ RULE_TEXT = {
     "product": "rule 2 (multiplicative reconstruction)",
     "sum": "rule 3 (additive reconstruction)",
     "nulls": "rule 4 (simultaneous missingness)",
+    "copy": "rule 5 (near-copy of the target)",
 }
 
 
@@ -95,6 +96,20 @@ def detect_leakage(df: pd.DataFrame, target: str = POWER, columns: Optional[Iter
         if abs(r) >= threshold:
             flag(c, "corr", f"correlates r = {r:.4f} with {target} (threshold {threshold:g}): it is effectively "
                             f"the same signal as the target", {"r": r, "n": int(m.sum())})
+
+    # rule 5 — a near-copy of the target, robust to outliers: Pearson r is dragged down by a handful of bad rows
+    # (one 999 W duplicate, one negative power), a copy still matches the target on almost every row
+    for c in cols:
+        a = vals[c]
+        m = np.isfinite(a) & np.isfinite(y) & (np.abs(y) > 1e-9)
+        if m.sum() < CFG.LEAKAGE_MIN_ROWS:
+            continue
+        rel = np.abs(a[m] - y[m]) / np.abs(y[m])
+        share = float((rel <= CFG.LEAKAGE_RECON_RTOL).mean())
+        if share >= CFG.LEAKAGE_COPY_SHARE:
+            flag(c, "copy", f"equals {target} within {100 * CFG.LEAKAGE_RECON_RTOL:g} % on {100 * share:.1f} % of "
+                            f"rows (median error {100 * float(np.median(rel)):.3f} %): a copy of the target",
+                 {"share_within_rtol": share, "median_rel_err": float(np.median(rel)), "n": int(m.sum())})
 
     # rules 2 and 3 — pairwise reconstruction (near-identity, not mere proportionality)
     cand = cols[:CFG.LEAKAGE_MAX_PAIR_COLUMNS]

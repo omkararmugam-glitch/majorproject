@@ -95,7 +95,7 @@ class Answer:
 
 # --------------------------------------------------------------------------- evidence (oracle routing)
 def gather_evidence(question: str, tool_call: Optional[dict] = None, data_query: Optional[dict] = None,
-                    use_rag: bool = True, errors: Optional[list] = None) -> list[Evidence]:
+                    use_rag: bool = True, errors: Optional[list] = None, ctx=None) -> list[Evidence]:
     """``errors``: if given, tool / query failures are appended to it instead of raised (tool_success signal)."""
     ev: list[Evidence] = []
     for kind, spec in (("tool", tool_call), ("data", data_query)):
@@ -103,10 +103,10 @@ def gather_evidence(question: str, tool_call: Optional[dict] = None, data_query:
             continue
         try:
             if kind == "tool":
-                ev.append(from_prediction(run_tool(spec), 1, spec))
+                ev.append(from_prediction(run_tool(spec, ctx), 1, spec))
             else:
                 from src.data_query import run
-                ev.append(from_data(run(spec), 1))
+                ev.append(from_data(run(spec, ctx), 1))
         except Exception as exc:
             if errors is None:
                 raise
@@ -117,35 +117,41 @@ def gather_evidence(question: str, tool_call: Optional[dict] = None, data_query:
     return ev
 
 
-def run_tool(spec: dict):
+def run_tool(spec: dict, ctx=None):
+    """Run one prediction tool against the ACTIVE site. Without an ActiveContext it raises: there is no default site."""
     import pandas as pd
-    from src.clean import load_clean
-    from src.predict import predict_conditional, predict_forecast, predict_historical
     from dataclasses import replace
 
+    from src.context import require
+    from src.predict import predict_conditional, predict_forecast, predict_historical
+    from src.registry import site_metadata
+    from src.site_data import load_site_clean
     from src.targets import resolve_target
+    ctx = require(ctx, f"tool {spec.get('tool')!r}")
+    sid = ctx.site_id
+    offset = site_metadata(sid).get("utc_offset_hours") or 0.0
     a = dict(spec["args"])
 
     def when(text):
-        """Every timestamp goes through the ONE resolver (the same as the Sites target control), in the site's clock.
+        """Every timestamp goes through the ONE resolver (the same as the Sites target control), in THIS site's clock.
         Instant mode keeps the exact time; the echo travels with the result."""
-        tg = resolve_target(text, CFG.DEFAULT_SITE_ID, granularity="instant", check_horizon=False)
-        local = pd.Timestamp(tg.start_utc).tz_convert("UTC").tz_localize(None) + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)
+        tg = resolve_target(text, sid, granularity="instant", check_horizon=False)
+        local = pd.Timestamp(tg.start_utc).tz_convert("UTC").tz_localize(None) + pd.Timedelta(hours=offset)
         return local, tg.to_dict()
 
     if spec["tool"] == "predict_conditional":
         ts, tg = when(a.pop("timestamp")) if "timestamp" in a else (None, None)
         r = predict_conditional(a["gt"], a.get("temp_mid_avg"), a.get("tamb"), a.get("ws"),
-                                timestamp=None if ts is None else ts.to_pydatetime())
+                                timestamp=None if ts is None else ts.to_pydatetime(), site_id=sid)
         return replace(r, target=tg) if tg else r
     if spec["tool"] == "predict_forecast":
-        df = load_clean()
+        df = load_site_clean(sid)
         o, tg = when(a["origin"])
         hist = df.loc[(df[CFG.TIME_COL].dt.normalize() == o.normalize()) & (df[CFG.TIME_COL] <= o)]
-        return replace(predict_forecast(hist, a["horizon"]), target=tg)
+        return replace(predict_forecast(hist, a["horizon"], site_id=sid), target=tg)
     if spec["tool"] == "predict_historical":
         ts, tg = when(a["timestamp"])
-        return replace(predict_historical(ts.to_pydatetime()), target=tg)
+        return replace(predict_historical(ts.to_pydatetime(), site_id=sid), target=tg)
     raise ValueError(f"unknown tool {spec['tool']!r}")
 
 

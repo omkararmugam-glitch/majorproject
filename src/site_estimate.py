@@ -44,8 +44,6 @@ TILT_CAP_DEG = 35.0
 PERIODS = ("day", "week", "year")
 SAME_PLACE_KM = 10.0
 # measured at the 2010 site, measured weather (artifacts/models/<site>/pvwatts_physics.json; Tier 2 sidecar)
-VALIDATED_PHYSICS_MAE_W, VALIDATED_PHYSICS_NMAE = 8.08, 0.079
-TIER2_DEGRADATION = 4.6
 
 
 class EstimateError(Exception):
@@ -285,10 +283,17 @@ def hourly_power(w: pd.DataFrame, capacity_w: float, losses: float) -> np.ndarra
     return np.clip(np.asarray(pdc, float) * (1.0 - losses), 0, None)
 
 
-def _distance_from_validated_site(lat, lon) -> tuple[float, str]:
-    from src.registry import site_metadata
-    m = site_metadata(CFG.DEFAULT_SITE_ID)
-    return _haversine_km(m["latitude"], m["longitude"], lat, lon), m["site_id"]
+def _nearest_site_with_bias(lat, lon) -> tuple[float, Optional[str]]:
+    """The nearest registered site that measured its OWN ERA5 bias (any site; none is special), and its distance."""
+    from src.registry import list_sites, site_dir, site_metadata
+    best = (float("inf"), None)
+    for sid in list_sites():
+        m = site_metadata(sid)
+        if m.get("latitude") is None or not (site_dir(sid) / BIAS_FILE).exists():
+            continue
+        km = _haversine_km(m["latitude"], m["longitude"], lat, lon)
+        best = min(best, (km, sid), key=lambda x: x[0])
+    return best
 
 
 # --------------------------------------------------------------------------- ERA5 irradiance bias (measured, one site)
@@ -296,34 +301,34 @@ BIAS_FILE = "era5_irradiance_bias.json"
 MIN_HOURS_PER_MONTH = 30
 
 
-def _bias_path():
+def _bias_path(site_id: str):
     from src.registry import site_dir
-    return site_dir(CFG.DEFAULT_SITE_ID) / BIAS_FILE
+    return site_dir(site_id) / BIAS_FILE
 
 
-def validated_site_irradiance_bias(refresh: bool = False) -> Optional[dict]:
-    """ERA5 plane-of-array irradiance against the validated site's pyranometer, per calendar month.
+def site_irradiance_bias(site_id: str, refresh: bool = False) -> Optional[dict]:
+    """ERA5 plane-of-array irradiance against ``site_id``'s own pyranometer, per calendar month.
 
     Matched hours: every full hour of the 2010 record (six 10-min rows centred on the hour, as ERA5 hourly means
     are stamped at the hour midpoint) against the ERA5 hour for the same site and geometry, transposed exactly as an
     estimate is. ratio = Σ ERA5 POA / Σ measured POA. Cached as JSON beside the site's models; None if the record or
     the ERA5 year cannot be read (then no estimate is corrected, and the assumptions say so).
     """
-    path = _bias_path()
+    path = _bias_path(site_id)
     if path.exists() and not refresh:
         return json.loads(path.read_text(encoding="utf-8"))
     try:
-        from src.clean import load_clean
         from src.registry import site_metadata
-        m = site_metadata(CFG.DEFAULT_SITE_ID)
-        df = load_clean()
+        from src.site_data import load_site_clean
+        m = site_metadata(site_id)
+        df = load_site_clean(site_id)
         df = df[df["power"].notna() & df["irradiance"].notna()]
         t = df[CFG.TIME_COL]
         df = df.assign(hour=(t + pd.Timedelta(minutes=25)).dt.floor("h"))
         mh = df.groupby("hour").agg(meas=("irradiance", "mean"), n=("irradiance", "size"))
         mh = mh[mh["n"] >= 6]
         y0, y1 = t.min().normalize(), t.max().normalize() + pd.Timedelta(hours=23, minutes=59)
-        site = {"lat": m["latitude"], "lon": m["longitude"], "utc_offset_hours": m.get("utc_offset_hours", 5.5)}
+        site = {"lat": m["latitude"], "lon": m["longitude"], "utc_offset_hours": m["utc_offset_hours"]}
         w = weather(site, {"tilt": m["tilt"], "azimuth": m["azimuth"]}, y0, y1, "reanalysis_typical_year")
         j = mh.join(w.set_index(pd.to_datetime(w[CFG.TIME_COL]))[["irradiance"]].rename(columns={"irradiance": "era5"}),
                     how="inner")
@@ -332,7 +337,7 @@ def validated_site_irradiance_bias(refresh: bool = False) -> Optional[dict]:
     if j.empty:
         return None
     by = j.groupby(j.index.month).agg(era5=("era5", "sum"), meas=("meas", "sum"), hours=("meas", "size"))
-    out = {"site_id": CFG.DEFAULT_SITE_ID, "year": int(t.min().year), "hours": int(len(j)),
+    out = {"site_id": site_id, "year": int(t.min().year), "hours": int(len(j)),
            "overall_ratio": round(float(j["era5"].sum() / j["meas"].sum()), 4),
            "monthly_ratio": {int(k): round(float(r.era5 / r.meas), 4) for k, r in by.iterrows()
                              if r.hours >= MIN_HOURS_PER_MONTH},
@@ -375,11 +380,9 @@ def caveats_for(site: dict, source: str, km: float, ref: str, bias: Optional[dic
 
 
 EXPECTED_ACCURACY = (
-    f"Unvalidated for this site. The physics model was measured at the 2010 site at {VALIDATED_PHYSICS_MAE_W} W MAE "
-    f"(nMAE {VALIDATED_PHYSICS_NMAE:.1%}) using MEASURED on-site weather and the inferred geometry. Here the weather "
-    f"is modelled and the geometry assumed: in the Tier 2 test, modelled irradiance alone made predictions "
-    f"{TIER2_DEGRADATION}x worse. Expect hourly errors well above that measured figure; totals over a day or a year "
-    "average out part of the hourly error, but the error of this estimate has not been measured.")
+    "Unvalidated for this site: its error has not been measured, and no other site's measured error is quoted for it "
+    "(an error measured at one site says nothing about another). The weather is modelled and the geometry assumed; "
+    "totals over a day or a year average out part of the hourly error.")
 
 
 def correct_irradiance(w: pd.DataFrame, bias: dict) -> pd.DataFrame:
@@ -405,8 +408,8 @@ def estimate_site(spec: SiteSpec, period: str = "year", start: Optional[date] = 
     A.append({"name": "weather", "value": f"{source}: {t0.date()} to {t1.date()}", "unit": "", "source": "default"
               if period == "year" else "user", "why": "Open-Meteo " + ("archive (ERA5)" if period == "year" else
                                                                       "forecast") + "; GHI transposed to the plane"})
-    km, ref = _distance_from_validated_site(site["lat"], site["lon"])
-    bias = validated_site_irradiance_bias() if source == "reanalysis_typical_year" else None
+    km, ref = _nearest_site_with_bias(site["lat"], site["lon"])
+    bias = site_irradiance_bias(ref) if (source == "reanalysis_typical_year" and ref) else None
     corrected = bool(bias) and km <= CFG.SITE_MATCH_KM
     if corrected:
         w = correct_irradiance(w, bias)

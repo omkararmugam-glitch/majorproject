@@ -46,7 +46,7 @@ def what_if(sid: str) -> None:
     slot = K.skey("cond_result", sid)
     if go:
         st.session_state[slot] = predict_conditional(gt, tm, ta, ws, datetime.combine(d, tt) if use_ts else None,
-                                                     site_id=None if sid == CFG.DEFAULT_SITE_ID else sid)
+                                                     site_id=sid)
         activity.record_prediction(st.session_state[slot], site_id=sid)
     if slot in st.session_state:
         prediction_card(st.session_state[slot])
@@ -74,7 +74,7 @@ def short_horizon(ds: dict) -> None:
     cols = [c for c in (CFG.TIME_COL, "irradiance", CFG.TARGET, "module_temp", "ambient_temp", "wind_speed",
                         "is_trainable") if c in rows.columns]
     try:
-        res = predict_forecast(rows.loc[rows[CFG.TIME_COL] <= origin, cols], h)
+        res = predict_forecast(rows.loc[rows[CFG.TIME_COL] <= origin, cols], h, site_id=P.selected_site())
     except ValueError as exc:
         ui.notice(str(exc), "refused", "refused", "The forecaster cannot run for this origin")
         return

@@ -1,0 +1,183 @@
+{
+ "site_id": null,
+ "dataset": "SYNTHETIC_ambiguous_test",
+ "created_utc": "2026-11-29T15:18:13+00:00",
+ "status": "refused",
+ "refusal": {
+  "rule": "Mixed units in one column",
+  "count": 24,
+  "detail": "column 'Ambient_Temp_C': 24 values are on a °F scale beside °C (on 2012-03-12). A conversion is never guessed. Fix: export 'Ambient_Temp_C' on one unit throughout and upload again"
+ },
+ "mapping": {
+  "timestamp": "Date_Time",
+  "power": "P_max_W",
+  "irradiance": "GHI_Wm2",
+  "module_temp": "Module_Temp_C",
+  "ambient_temp": "Ambient_Temp_C",
+  "wind_speed": "Wind_Speed_ms"
+ },
+ "irradiance_kinds": {},
+ "ladders": [],
+ "thermal_term": null,
+ "checks": [],
+ "defects": [
+  {
+   "defect": "Sentinel standing in for null (text: NA, N/A, null, missing, empty ...)",
+   "count": 5,
+   "action": "fixed",
+   "detail": "converted to null before any statistic (V_mp_V: 5)"
+  },
+  {
+   "defect": "Sentinel standing in for null (numeric: -999, -9999, 9999 ...)",
+   "count": 31,
+   "action": "fixed",
+   "detail": "read back as real numbers they poison every mean; converted to null before any statistic (GHI_Wm2: 14, Module_Temp_C: 9, Ambient_Temp_C: 7, P_max_W: 1)"
+  },
+  {
+   "defect": "Text in a numeric column",
+   "count": 3,
+   "action": "fixed",
+   "detail": "0 coerced to numbers, 3 nulled (P_max_W: 0 coerced, 3 nulled)"
+  },
+  {
+   "defect": "Null: whole column",
+   "count": 1,
+   "action": "fixed",
+   "detail": "dropped, not imputed: Notes"
+  },
+  {
+   "defect": "Null: whole row",
+   "count": 0,
+   "action": "none found",
+   "detail": "dropped"
+  },
+  {
+   "defect": "No parseable timestamp column",
+   "count": 0,
+   "action": "none found",
+   "detail": "'Date_Time' parses"
+  },
+  {
+   "defect": "Timestamp unparseable (individual rows)",
+   "count": 0,
+   "action": "none found",
+   "detail": ""
+  },
+  {
+   "defect": "Timestamp empty",
+   "count": 0,
+   "action": "none found",
+   "detail": "rows without a timestamp: quarantined"
+  },
+  {
+   "defect": "Timezone absent or ambiguous",
+   "count": 1,
+   "action": "reported",
+   "detail": "'Date_Time' carries no timezone: assumed site local standard time, stated on screen"
+  },
+  {
+   "defect": "Unsorted or out-of-order timestamps",
+   "count": 173,
+   "action": "fixed",
+   "detail": "sorted by timestamp"
+  },
+  {
+   "defect": "Duplicate timestamps",
+   "count": 3,
+   "action": "fixed",
+   "detail": "deduped keeping the first; 2 agreed exactly, 1 disagreed"
+  },
+  {
+   "defect": "Null: leading or trailing (target)",
+   "count": 9,
+   "action": "quarantined",
+   "detail": "0 rows from the start and 9 from the end have no P_max_W: truncated to quarantine"
+  },
+  {
+   "defect": "Irregular sampling interval",
+   "count": 6,
+   "action": "reported",
+   "detail": "dominant 60 min; distribution 60 min: 323, 15 min: 3, 45 min: 3; not resampled"
+  },
+  {
+   "defect": "Sentinel standing in for null (0 where zero is impossible)",
+   "count": 0,
+   "action": "none found",
+   "detail": "exactly 0 °C under >= 200 W/m² converted to null before any statistic"
+  },
+  {
+   "defect": "Mixed units in one column",
+   "count": 24,
+   "action": "refused",
+   "detail": "column 'Ambient_Temp_C': 24 values are on a °F scale beside °C (on 2012-03-12). A conversion is never guessed. Fix: export 'Ambient_Temp_C' on one unit throughout and upload again"
+  },
+  {
+   "defect": "Negative irradiance within the radiometer offset (-4 to 0 W/m²)",
+   "count": 0,
+   "action": "none found",
+   "detail": "clamped to 0, the one permitted clip (Long & Dutton p.1)"
+  },
+  {
+   "defect": "Impossible values (physics bounds)",
+   "count": 28,
+   "action": "quarantined",
+   "detail": "module_temp outside [-90, 100]: 1; ambient_temp outside [-90, 60]: 24; power below 0: 1; irradiance below -4 W/m²: 1; irradiance above Sa + 100 W/m² at its date: 1 (rows kept, flagged, out of training)"
+  },
+  {
+   "defect": "Constant or zero-variance column",
+   "count": 1,
+   "action": "fixed",
+   "detail": "constant, carries no information: Array_ID"
+  },
+  {
+   "defect": "Columns null together (one instrument)",
+   "count": 5,
+   "action": "reported",
+   "detail": "I_mp_A, V_oc_V, I_sc_A: null together on 5 rows"
+  },
+  {
+   "defect": "Null: scattered",
+   "count": 58,
+   "action": "fixed",
+   "detail": "P_max_W: 8 (power is never imputed); GHI_Wm2: 13 (13 gap-filled, marked imputed); Module_Temp_C: 9 (7 gap-filled, marked imputed); Ambient_Temp_C: 6 (6 gap-filled, marked imputed); Wind_Speed_ms: 22 (22 gap-filled, marked imputed); method: linear in time between the two neighbouring valid hourly values"
+  }
+ ],
+ "quarantined_rows": 12,
+ "imputed": {
+  "irradiance": 13,
+  "module_temp": 7,
+  "ambient_temp": 6,
+  "wind_speed": 22
+ },
+ "co_null_groups": [
+  {
+   "columns": [
+    "I_mp_A",
+    "V_oc_V",
+    "I_sc_A"
+   ],
+   "rows": 5
+  }
+ ],
+ "rows": {
+  "in": 342,
+  "trainable": 0,
+  "flagged": {}
+ },
+ "plan": {},
+ "findings": [],
+ "adaptations": [],
+ "performance_ratio": {},
+ "monitoring": {},
+ "degradations": [],
+ "cleaning_rule_version": null,
+ "nodes": [
+  "INSPECT",
+  "PLAN",
+  "EXECUTE",
+  "ASSESS",
+  "REPORT"
+ ],
+ "llm_calls": 0,
+ "trace_id": "49013988e02d"
+}

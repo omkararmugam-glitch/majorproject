@@ -86,7 +86,8 @@ def provenance() -> None:
     rows = [("Commit", f"{artifacts.run_commit()} ({src} it)"),
             ("Run date", f"{first[:10]} to {last[:10]}" if first else "no traces on disk"),
             ("Model version", f"{artifacts.run_model()}; conditional model "
-                              f"{artifacts.model_version(artifacts.CFG.DEFAULT_SITE_ID).split(',')[0]}"),
+                              f"{artifacts.model_version(artifacts.CFG.FROZEN_EVALUATION_SITE_ID).split(',')[0]} "
+                              f"(the frozen evaluation ran on site {artifacts.CFG.FROZEN_EVALUATION_SITE_ID})"),
             ("Corpus version", artifacts.corpus_version() + (" (rebuilt after the run)" if rebuilt else ""))]
     ui.data_table(pd.DataFrame(rows, columns=["", "value"]))
 

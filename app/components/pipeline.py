@@ -53,7 +53,7 @@ PHYSICS_KEY = "physics_site"    # per site (K.skey): site specs entered for the 
 def init_state() -> None:
     """Initialise shared session state once (called from main.py before every page)."""
     st.session_state.setdefault(STATE_KEY, {})
-    st.session_state.setdefault(SITE_KEY, CFG.DEFAULT_SITE_ID)
+    st.session_state.setdefault(SITE_KEY, None)          # no site chosen: there is no default site
 
 
 def current() -> Optional[dict]:
@@ -81,8 +81,13 @@ def site_label(site_id: str) -> str:
 
 
 def site_option(site_id: str) -> str:
-    """Selector text: only one site's error figures were measured, so every other site says so."""
-    return site_label(site_id) + ("" if site_id == CFG.DEFAULT_SITE_ID else " · unvalidated")
+    """Selector text: a site whose physics chain was validated on its own hold-out says so; no site is marked by name."""
+    from src.registry import site_metadata
+    try:
+        validated = bool(site_metadata(site_id).get("physics_chain_validated_on_own_holdout"))
+    except KeyError:
+        validated = False
+    return site_label(site_id) + ("" if validated else " · unvalidated")
 
 
 def visible_sites() -> list[str]:
@@ -104,11 +109,11 @@ def site_selector() -> None:
     sites = visible_sites()
     sel = st.session_state.get(SITE_KEY)
     if sel not in sites:
-        sel = st.session_state[SITE_KEY] = CFG.DEFAULT_SITE_ID
+        sel = st.session_state[SITE_KEY] = None
     # SITE_KEY is plain state (not widget-bound) so Register can switch it programmatically;
-    # the widget mirrors it through ``index``.
-    choice = st.selectbox("Site", sites, index=sites.index(sel), format_func=site_option,
-                          label_visibility="collapsed")
+    # the widget mirrors it through ``index``. No site is pre-selected.
+    choice = st.selectbox("Site", sites, index=None if sel is None else sites.index(sel), format_func=site_option,
+                          placeholder="Choose a site", label_visibility="collapsed")
     if choice != sel:
         st.session_state[SITE_KEY] = choice
         st.rerun()
@@ -139,14 +144,18 @@ def predict_cache_clear() -> None:
 
 
 def site_flags(site_id: str) -> list[str]:
-    """Sidebar line shown only when the selected site is not the validated one."""
-    if site_id == CFG.DEFAULT_SITE_ID:
-        return []
+    """Sidebar line from the site's OWN record. An error measured at one site is never shown for another."""
     from src.registry import site_metadata
-    if site_metadata(site_id).get("live_site"):
+    try:
+        meta = site_metadata(site_id)
+    except KeyError:
+        return []
+    if meta.get("physics_chain_validated_on_own_holdout"):
+        return []
+    if meta.get("live_site"):
         from src.site_state import site_state
         return [f"{site_state(site_id)}: physics estimate only, no error figure"]
-    return [f"Unvalidated site: errors borrowed from {CFG.DEFAULT_SITE_ID}, never lower"]
+    return ["Errors measured on this site's own hold-out only; none borrowed from any other site"]
 
 
 # --------------------------------------------------------------------------- reading
@@ -311,14 +320,6 @@ def site_check(canon: pd.DataFrame, report: CleaningReport) -> dict:
             "corr": corr, "n_common_months": len(common), "profile": profile}
 
 
-# --------------------------------------------------------------------------- cleaning
-@st.cache_data(show_spinner="Cleaning (src.clean)…", max_entries=4)
-def clean_cached(data_key_: str, mapping_key: str, capacity: Optional[float], k: K.SiteKey, _canon: pd.DataFrame,
-                 _mapping: ColumnMapping) -> tuple[pd.DataFrame, CleaningReport]:
-    from src.clean import cleaning_limits
-    return clean(_canon, _mapping, cleaning_limits(capacity))
-
-
 # --------------------------------------------------------------------------- models (read-only)
 @st.cache_data(show_spinner=False)
 def _model_metadata(name: str, k: K.SiteKey) -> dict:
@@ -330,7 +331,7 @@ def _model_metadata(name: str, k: K.SiteKey) -> dict:
 def model_metadata(name: str, site_id: Optional[str] = None) -> dict:
     """Sidecar metadata of one site's persisted model. Raises when that site has no such model: there is no
     fallback to another site's."""
-    return _model_metadata(name, K.key(site_id or CFG.DEFAULT_SITE_ID))
+    return _model_metadata(name, K.key(site_id or K.selected_site()))
 
 
 # --------------------------------------------------------------------------- EDA (src.eda)

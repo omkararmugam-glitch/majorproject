@@ -192,7 +192,10 @@ class Settings:
     PHYSICS_CAPACITY_SENSITIVITY: tuple[float, ...] = (0.9, 1.1)
 
     # ---- site registry & per-site training ----------------------------------
-    DEFAULT_SITE_ID: str = "hit_2010"         # the 2010 dataset's site: first registry entry
+    # The site the frozen Phase 7 evaluation ran on. A historical fact about THAT evaluation (its traces and grading
+    # sheet rest on this site's cleaned record), not a default: no code path falls back to it for another site.
+    FROZEN_EVALUATION_SITE_ID: str = "hit_2010"
+    DEFAULT_SITE_ID: str = "hit_2010"         # legacy name of the above; being removed (see artifacts/automatic/REPORT.md)
     MIN_TRAIN_DAYS: int = 14                  # refuse to train a site model on fewer days with data
     WARN_TRAIN_DAYS: int = 90                 # below this, train but warn (see learning_curve.md)
 
@@ -291,6 +294,36 @@ class Settings:
     SHAP_BACKGROUND_N: int = 200                # background rows for exact Shapley attribution (src/attribution.py)
     GRAPH_MAX_RETRIES: int = 1                  # decision node: one retry, then abstain
     RETRY_QUERIES_MAX: int = 2                  # retry -> RAG: extra retrieval for at most this many failed claims
+
+    # ---- automatic ingestion (src/ingestion/): CONFIG, the same for every dataset ---------------------------
+    # PHYSICS constants live in src/physics.py; FITTED values in artifacts/sites/<site_id>/fitted_parameters.json.
+    # Nothing below was fitted to any dataset: each is a stated choice about method, not about a site.
+    SENTINEL_ROBUST_K: float = 10.0            # a sentinel-shaped value (9999, -999 ...) farther than k x IQR from the
+                                               # column median is a logger default, not a reading
+    INTAKE_NUMERIC_SHARE: float = 0.8          # a column whose non-null values are >= this share numbers is numeric
+    MIXED_SHARE: float = 0.05                  # ...or this share of the column on a second unit scale
+    SUNLIT_W: float = 200.0                    # "the sun is clearly up": exactly 0 °C here is a logger default
+    MIXED_SCALE_MIN_ROWS: int = 6             # rows on a second unit scale before a column is called mixed (or MIXED_SHARE)
+    STC_FIT_TOP_QUANTILE: float = 0.75         # capacity rung 2: fit on irradiance above this quantile of sunlit rows
+    STC_FIT_MIN_ROWS: int = 30                 # fewer rows -> the STC rung cannot run
+    CAPACITY_HIGH_QUANTILE: float = 0.95       # capacity rung 3: this quantile of P/G x 1000
+    FIT_BOOTSTRAP: int = 200                   # day-block bootstrap resamples for every fitted CI
+    FIT_CI: tuple[float, float] = (0.025, 0.975)
+    ENVELOPE_LAT_GRID: tuple[float, float, float] = (-60.0, 65.0, 2.5)   # location rung 2 search (start, stop, step)
+    ENVELOPE_TILT_GRID: tuple[float, float, float] = (0.0, 60.0, 5.0)
+    ENVELOPE_LINKE_GRID: tuple[float, ...] = (3.0, 4.5, 6.0)   # Linke turbidity is a shape nuisance: fitted, coarse
+    ENVELOPE_MIN_CLEAR_DAYS: int = 3
+    ENVELOPE_TOL: float = 0.05                 # uncertainty region: objective within 5 % of the best
+    ENVELOPE_MAX_LAT_REGION_DEG: float = 20.0  # a wider latitude region is "not established"
+    ENHANCEMENT_QUANTILE: float = 0.999        # cloud-enhancement tolerance: quantile of G / clear-sky POA
+    ENHANCEMENT_MIN_CLEARSKY_W: float = 200.0
+    MIDDAY_FRACTION: float = 0.5               # midday hours: median daylight irradiance >= this x the peak hour's
+    INVERSION_AFTER_SUNRISE_HOURS: int = 3     # module colder than air in the first hours of daylight is legitimate
+    RULE_MAX_SHARE: float = 0.25               # ASSESS: a rule flagging more of the daylight rows is miscalibrated here
+    NEAR_ZERO_MIN_ROWS: int = 1000             # ASSESS: below this a file can honestly be spotless
+    NEAR_ZERO_RATE: float = 1e-4               # ASSESS: every check under this on a large file -> checks not running
+    FAIMAN_U0_U1: tuple[float, float] = (25.0, 6.84)   # pvlib defaults; temp-coefficient rung 2 (cell temp estimated)
+    LEAKAGE_COPY_SHARE: float = 0.9            # leakage rule 5: share of rows within LEAKAGE_RECON_RTOL of the target
 
     def bounds_by_column(self) -> dict[str, tuple[float, float]]:
         """Physical plausibility bounds keyed by canonical column name (power: the 2010 module's)."""

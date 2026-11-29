@@ -11,6 +11,8 @@ joblib==1.4.2
 matplotlib==3.9.2
 pytest==8.3.3
 pvlib==0.16.1
+pvanalytics==0.2.2      # QC routines (pvlib org): QCRad limits, consistency, clipping, stale values, daytime
+ruptures==1.1.10        # pvanalytics data-shift detection
 streamlit==1.65.0
 altair==6.3.0
 # Part B — knowledge base & retrieval (local models: BAAI/bge-small-en-v1.5, BAAI/bge-reranker-base)

@@ -1,0 +1,1772 @@
+{
+ "base_rev": "b95aaba",
+ "counts_before": {
+  "literal": 43,
+  "irradiance vs 100": 17,
+  "hour vs 6/18": 3,
+  "flag-rate 15 / 0.15": 1,
+  "day / month count 90 / 3": 1,
+  "single-site CFG field": 148
+ },
+ "counts_after": {
+  "literal": 47,
+  "irradiance vs 100": 17,
+  "hour vs 6/18": 3,
+  "flag-rate 15 / 0.15": 1,
+  "day / month count 90 / 3": 1,
+  "single-site CFG field": 63
+ },
+ "before": {
+  "literal": [
+   {
+    "file": "app/components/scheduler.py",
+    "line": 9,
+    "text": "* ``hit_2010`` (VALIDATED, Tier 1 measured): the trained short-horizon forecasters at 10 / 30 / 60 min from the"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 71,
+    "text": "\"\"\"hit_2010 at ``now`` (UTC): rows for each horizon, plus skips with their reason.\"\"\""
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 102,
+    "text": "\"\"\"Attach the measured power to archived hit_2010 targets that have passed (``targets``: the pending target"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 132,
+    "text": "raise ValueError(\"hit_2010 uses the Tier 1 path\")"
+   },
+   {
+    "file": "app/components/target_forecast.py",
+    "line": 6,
+    "text": "* tier 1 (hit_2010 inside 2010): read from the replay archive. An hour carries the model's own interval; a day, week"
+   },
+   {
+    "file": "app/components/upload_chain.py",
+    "line": 32,
+    "text": "# Measured 2026-11-23 on this machine: train_site_models on 18,581 rows (both performance models, no forecast"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 46,
+    "text": "\"n\": 18581,"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 57,
+    "text": "\"n\": 18581,"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 68,
+    "text": "\"n\": 18581,"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 79,
+    "text": "\"n\": 18581,"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 194,
+    "text": "\"source_name\": \"Solar PV HIT-data.xlsx\""
+   },
+   {
+    "file": "scripts/build_benchmark.py",
+    "line": 238,
+    "text": "[\"the prediction is for this HIT module only\", \"CdTe has a smaller temperature coefficient than c-Si, so heat hurts it less\"],"
+   },
+   {
+    "file": "scripts/check_kb.py",
+    "line": 38,
+    "text": "\"E\": (\"E_technology\", 3, 6),            # module technology (HIT/HJT) + costs (IRENA)"
+   },
+   {
+    "file": "scripts/cleaning/audit.py",
+    "line": 63,
+    "text": "return summarise(res, \"ERA5 reanalysis, hit_2010, 2010 (hour means)\")"
+   },
+   {
+    "file": "scripts/live_sites/gti_experiment.py",
+    "line": 1,
+    "text": "\"\"\"GTI versus pvlib transposition, scored against measured Gt at hit_2010 (pre-registration addendum G1-G6, b7f0087)."
+   },
+   {
+    "file": "scripts/live_sites/replay.py",
+    "line": 1,
+    "text": "\"\"\"Replay over the measured record (hit_2010): the scheduler with a ReplayClock walking 2010 in hourly steps."
+   },
+   {
+    "file": "scripts/live_sites/satellite_coverage.py",
+    "line": 53,
+    "text": "res[\"_site\"] = {\"lat\": LAT, \"lon\": LON, \"note\": \"hit_2010 (Delhi area)\"}"
+   },
+   {
+    "file": "scripts/live_sites/target_demo.py",
+    "line": 39,
+    "text": "(\"hit_2010\", \"tomorrow\", None, {}), (\"hit_2010\", \"2010-06-15\", None, {}),"
+   },
+   {
+    "file": "scripts/live_sites/target_demo.py",
+    "line": 40,
+    "text": "(\"hit_2010\", \"2010-03-10 12:00\", None, {}), (\"hit_2010\", \"2010-06-15\", \"month\", {\"alpha\": 0.05}),"
+   },
+   {
+    "file": "scripts/move_to_site_namespace.py",
+    "line": 4,
+    "text": "artifacts/model_comparison.md     -> artifacts/sites/hit_2010/model_comparison.md"
+   },
+   {
+    "file": "scripts/move_to_site_namespace.py",
+    "line": 5,
+    "text": "artifacts/figures/*               -> artifacts/sites/hit_2010/figures/*"
+   },
+   {
+    "file": "scripts/move_to_site_namespace.py",
+    "line": 27,
+    "text": "DEFAULT_SITE = \"hit_2010\""
+   },
+   {
+    "file": "scripts/run_schema_checks.py",
+    "line": 212,
+    "text": "f\"- Detected mapping: `{s0['mapping']}` \u2014 equal to the reviewed `configs/hit_2010_mapping.json`; no \""
+   },
+   {
+    "file": "scripts/run_site_inference.py",
+    "line": 5,
+    "text": "Writes artifacts/site_inference.{json,md} and artifacts/sites/hit_2010/figures/site_envelope.png."
+   },
+   {
+    "file": "scripts/train_site.py",
+    "line": 5,
+    "text": "--tilt 26 --azimuth 180 --capacity 5000 [--sheet HIT] [--utc-offset 5.5] [--horizons 10 30 60]"
+   },
+   {
+    "file": "src/cleaning/rules.py",
+    "line": 4,
+    "text": "value (the clear-sky tolerance) was derived once from the 341 measured days by ``derive_v1`` and is loaded thereafter."
+   },
+   {
+    "file": "src/cleaning/rules.py",
+    "line": 59,
+    "text": "f\"{CFG.LINKE_TURBIDITY}, inferred hit_2010 geometry) over every row of the 341-day record \""
+   },
+   {
+    "file": "src/config.py",
+    "line": 27,
+    "text": "RAW_PATH: Path = PROJECT_ROOT / \"data\" / \"raw\" / \"Solar PV HIT-data.xlsx\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 28,
+    "text": "SHEET_NAME: str = \"HIT\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 33,
+    "text": "FIGURES_DIR: Path = PROJECT_ROOT / \"artifacts\" / \"sites\" / \"hit_2010\" / \"figures\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 34,
+    "text": "MODEL_COMPARISON_MD: Path = PROJECT_ROOT / \"artifacts\" / \"sites\" / \"hit_2010\" / \"model_comparison.md\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 37,
+    "text": "DATASET_MAPPING_JSON: Path = PROJECT_ROOT / \"configs\" / \"hit_2010_mapping.json\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 195,
+    "text": "DEFAULT_SITE_ID: str = \"hit_2010\"         # the 2010 dataset's site: first registry entry"
+   },
+   {
+    "file": "src/registry.py",
+    "line": 49,
+    "text": "return {\"site_id\": CFG.DEFAULT_SITE_ID, \"name\": \"2010 HIT module (inferred site)\","
+   },
+   {
+    "file": "src/site_estimate.py",
+    "line": 47,
+    "text": "VALIDATED_PHYSICS_MAE_W, VALIDATED_PHYSICS_NMAE = 8.08, 0.079"
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 12,
+    "text": "chain on its own held-out days), never by a day count. ``hit_2010`` is the only VALIDATED site."
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 14,
+    "text": "The trained HIT model never runs on another site: ``model_for_site`` returns the site's own model only when the site"
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 36,
+    "text": "# PVWatts module-type temperature coefficients (1/\u00b0C). Never the -0.430 %/\u00b0C measured for the HIT module at hit_2010."
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 138,
+    "text": "\"\"\"The stored state; ``hit_2010`` is VALIDATED by its measured crossover (Part A learning curve, physics chain).\"\"\""
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 235,
+    "text": "\"property belongs to the hit_2010 model, not to PVWatts\"]"
+   },
+   {
+    "file": "src/targets.py",
+    "line": 189,
+    "text": "# tier: the measured record (replay) for hit_2010 inside 2010, forecast weather otherwise"
+   },
+   {
+    "file": "src/weather/client.py",
+    "line": 3,
+    "text": "tier \"1\"   measured on-site        the cleaned 2010 record (hit_2010 only)"
+   },
+   {
+    "file": "src/weather/client.py",
+    "line": 248,
+    "text": "\"\"\"Tier 1: the cleaned 2010 record of hit_2010 as the canonical frame. Gt is measured plane-of-array (``gti``);"
+   }
+  ],
+  "irradiance vs 100": [
+   {
+    "file": "app/components/aggregates.py",
+    "line": 6,
+    "text": "above: the record holds only Gt >= 100 W/m2 within about 06-18 h, so a \"daily\" total is not a true daily total."
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 426,
+    "text": "f\"{t2['n_excluded_era5_below_domain']} rows excluded (ERA5 Gt < 100)\")"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 464,
+    "text": "\"site_not_validated (physics); forecast Gt < 100 -> in_domain=False, gt_below_100, no estimate\")"
+   },
+   {
+    "file": "scripts/run_tier2_experiment.py",
+    "line": 28,
+    "text": "f\"{s['n_excluded_era5_below_domain']} excluded (ERA5 Gt < 100)\")"
+   },
+   {
+    "file": "src/abstain.py",
+    "line": 49,
+    "text": "A1: \"Inputs inside the model's validated domain (irradiance >= 100 W/m\u00b2, within the training ranges of \""
+   },
+   {
+    "file": "src/cleaning/rules.py",
+    "line": 72,
+    "text": "\"cleaning_report.json), replacing the inherited Gt >= 100 shape\","
+   },
+   {
+    "file": "src/config.py",
+    "line": 60,
+    "text": "#    the 2010 file (pre-filtered at Gt >= 100 W/m^2) it derives to 100.0113 W/m^2."
+   },
+   {
+    "file": "src/config.py",
+    "line": 277,
+    "text": "# question reaches it (in-domain ratios 0.03-0.10 inside the Gt >= 100 W/m\u00b2 validity domain)."
+   },
+   {
+    "file": "src/contracts.py",
+    "line": 21,
+    "text": "GT_BELOW_DOMAIN   = \"gt_below_100\"      # outside the Gt >= 100 validity domain"
+   },
+   {
+    "file": "src/evaluate.py",
+    "line": 307,
+    "text": "the file. Because the file is pre-filtered at Gt >= 100 W/m^2, an absent"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 17,
+    "text": "``GT_BELOW_DOMAIN`` (Gt < 100 W/m\u00b2) and ``PHYSICALLY_INCONSISTENT`` (a value"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 778,
+    "text": "``expected_mae_extrapolated=True``. Forecast Gt < 100 W/m\u00b2 gives ``in_domain=False`` with"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 825,
+    "text": "Hours with a hard out-of-domain reason (forecast Gt < 100 W/m\u00b2, or physically impossible"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 871,
+    "text": "# hard out-of-domain hours (night, Gt < 100) carry no usable prediction"
+   },
+   {
+    "file": "src/site_estimate.py",
+    "line": 340,
+    "text": "\"method\": \"sum ERA5 POA / sum measured POA over matched full hours (measured Gt >= 100 W/m2 only)\"}"
+   },
+   {
+    "file": "src/tier2.py",
+    "line": 14,
+    "text": "Gt \u2265 100 but the site measured < 100 cannot be scored at all (the source file is pre-filtered"
+   },
+   {
+    "file": "src/tier2.py",
+    "line": 203,
+    "text": "\"fitted_on\": \"dev (training) days only; whole-hour rows with site Gt >= 100 W/m2\"}"
+   }
+  ],
+  "hour vs 6/18": [
+   {
+    "file": "app/components/aggregates.py",
+    "line": 6,
+    "text": "above: the record holds only Gt >= 100 W/m2 within about 06-18 h, so a \"daily\" total is not a true daily total."
+   },
+   {
+    "file": "app/components/aggregates.py",
+    "line": 25,
+    "text": "CAVEAT = (\"Excludes hours below 100 W/m\u00b2 irradiance and outside about 06\u201318 h (the record holds no others) and any \""
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 446,
+    "text": "r3 = predict_dayahead(tomorrow + pd.Timedelta(hours=6))"
+   }
+  ],
+  "flag-rate 15 / 0.15": [
+   {
+    "file": "src/config.py",
+    "line": 94,
+    "text": "ABORT_FLAGGED_FRACTION: float = 0.15  # abort above this"
+   }
+  ],
+  "day / month count 90 / 3": [
+   {
+    "file": "src/learning_curve.py",
+    "line": 30,
+    "text": "VOLUME_LABEL = {7: \"1 week\", 14: \"2 weeks\", 30: \"1 month\", 61: \"2 months\", 91: \"3 months\","
+   }
+  ],
+  "single-site CFG field": [
+   {
+    "file": "api/routes/sites.py",
+    "line": 24,
+    "text": "if not p.exists() and sid == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "api/routes/system.py",
+    "line": 48,
+    "text": "meta = json.loads((CFG.MODELS_DIR / CFG.DEFAULT_SITE_ID / \"conditional_env.json\").read_text(encoding=\"utf-8\"))"
+   },
+   {
+    "file": "api/routes/system.py",
+    "line": 49,
+    "text": "f10 = json.loads((CFG.MODELS_DIR / CFG.DEFAULT_SITE_ID / \"forecast_h10.json\").read_text(encoding=\"utf-8\"))"
+   },
+   {
+    "file": "api/routes/system.py",
+    "line": 50,
+    "text": "timed = json.loads((CFG.MODELS_DIR / CFG.DEFAULT_SITE_ID / \"conditional_env_time.json\").read_text(encoding=\"utf-8\"))"
+   },
+   {
+    "file": "api/routes/system.py",
+    "line": 51,
+    "text": "site = site_metadata(CFG.DEFAULT_SITE_ID)"
+   },
+   {
+    "file": "api/routes/system.py",
+    "line": 66,
+    "text": "\"validated_site_id\": CFG.DEFAULT_SITE_ID, \"registered_sites\": list_sites(),"
+   },
+   {
+    "file": "app/app_pages/ask.py",
+    "line": 120,
+    "text": "ui.provenance_footer(site=CFG.DEFAULT_SITE_ID, model=artifacts.model_version(CFG.DEFAULT_SITE_ID),"
+   },
+   {
+    "file": "app/app_pages/ask.py",
+    "line": 176,
+    "text": "activity.record_turn(turn, site_id=CFG.DEFAULT_SITE_ID, model_version=CFG.LLM_MODEL,"
+   },
+   {
+    "file": "app/app_pages/data.py",
+    "line": 18,
+    "text": "if K.selected_site() == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "app/app_pages/data.py",
+    "line": 20,
+    "text": "use_bundled = st.button(f\"Use the bundled {CFG.DEFAULT_SITE_ID} dataset\", type=\"primary\")"
+   },
+   {
+    "file": "app/app_pages/evaluation.py",
+    "line": 89,
+    "text": "f\"{artifacts.model_version(artifacts.CFG.DEFAULT_SITE_ID).split(',')[0]}\"),"
+   },
+   {
+    "file": "app/app_pages/sites.py",
+    "line": 97,
+    "text": "if sid != CFG.DEFAULT_SITE_ID or not has_model(forecast_model(CFG.FORECAST_HORIZONS[0]), sid):"
+   },
+   {
+    "file": "app/components/activity.py",
+    "line": 686,
+    "text": "off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "app/components/activity.py",
+    "line": 689,
+    "text": "\"timestamp_utc\": utc_iso_q(pd.Timestamp(r[CFG.TIME_COL]) - off), \"site_id\": CFG.DEFAULT_SITE_ID,"
+   },
+   {
+    "file": "app/components/aggregates.py",
+    "line": 43,
+    "text": "off = site_metadata(site_id).get(\"utc_offset_hours\", CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "app/components/live_sites.py",
+    "line": 215,
+    "text": "is_hit = site_id == CFG.DEFAULT_SITE_ID"
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 56,
+    "text": "st.session_state.setdefault(SITE_KEY, CFG.DEFAULT_SITE_ID)"
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 85,
+    "text": "return site_label(site_id) + (\"\" if site_id == CFG.DEFAULT_SITE_ID else \" \u00b7 unvalidated\")"
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 107,
+    "text": "sel = st.session_state[SITE_KEY] = CFG.DEFAULT_SITE_ID"
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 143,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 149,
+    "text": "return [f\"Unvalidated site: errors borrowed from {CFG.DEFAULT_SITE_ID}, never lower\"]"
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 180,
+    "text": "return _bundled_raw(K.key(CFG.DEFAULT_SITE_ID), K._mtime(CFG.INTERIM_RAW_PARQUET) or K._mtime(CFG.RAW_PATH))"
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 202,
+    "text": "if np.isfinite(top) and top > 0 and not 0.5 * CFG.RATED_CAPACITY_W <= top <= CFG.PMAX_BOUNDS[1]:"
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 204,
+    "text": "return float(CFG.RATED_CAPACITY_W), \"assumed equal to the 2010 module's, whose power range this file matches\""
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 269,
+    "text": "return _training_reference(K.key(CFG.DEFAULT_SITE_ID), K._mtime(CFG.CLEAN_PARQUET),"
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 333,
+    "text": "return _model_metadata(name, K.key(site_id or CFG.DEFAULT_SITE_ID))"
+   },
+   {
+    "file": "app/components/report_tables.py",
+    "line": 36,
+    "text": "lo, hi = CFG.bounds_by_column().get(col, (None, None))"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 75,
+    "text": "sid = CFG.DEFAULT_SITE_ID"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 105,
+    "text": "sid = CFG.DEFAULT_SITE_ID"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 131,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 202,
+    "text": "rec = _record() if site_id == CFG.DEFAULT_SITE_ID else None"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 204,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 212,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 222,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 225,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID and hasattr(clock, \"ticks\"):"
+   },
+   {
+    "file": "app/components/sitekey.py",
+    "line": 33,
+    "text": "return st.session_state.get(SITE_KEY) or CFG.DEFAULT_SITE_ID"
+   },
+   {
+    "file": "app/components/target_forecast.py",
+    "line": 69,
+    "text": "local = start.tz_convert(\"UTC\").tz_localize(None) + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "app/components/target_forecast.py",
+    "line": 100,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "app/components/target_forecast.py",
+    "line": 103,
+    "text": "r = predict_dayahead(start.tz_convert(\"UTC\").tz_localize(None) + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS),"
+   },
+   {
+    "file": "app/components/target_forecast.py",
+    "line": 109,
+    "text": "local_day = start.tz_convert(\"UTC\").tz_localize(None) + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "app/components/target_forecast.py",
+    "line": 112,
+    "text": "+ pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS) - pd.Timedelta(minutes=1), freq=\"D\")"
+   },
+   {
+    "file": "app/components/tools.py",
+    "line": 49,
+    "text": "site_id=None if sid == CFG.DEFAULT_SITE_ID else sid)"
+   },
+   {
+    "file": "app/components/upload_chain.py",
+    "line": 318,
+    "text": "st.markdown(f\"**Site:** {'same as' if same else 'different from'} {CFG.DEFAULT_SITE_ID}\""
+   },
+   {
+    "file": "app/components/upload_chain.py",
+    "line": 447,
+    "text": "lat = g1.number_input(\"Latitude (\u00b0)\", -90.0, 90.0, float(CFG.SITE_LATITUDE_DEG), 0.25)"
+   },
+   {
+    "file": "app/components/upload_chain.py",
+    "line": 448,
+    "text": "lon = g2.number_input(\"Longitude (\u00b0)\", -180.0, 180.0, float(CFG.SITE_LONGITUDE_DEG), 0.25)"
+   },
+   {
+    "file": "app/components/upload_chain.py",
+    "line": 449,
+    "text": "tilt = g3.number_input(\"Tilt (\u00b0)\", 0.0, 90.0, float(CFG.ARRAY_TILT_DEG), 1.0)"
+   },
+   {
+    "file": "app/components/upload_chain.py",
+    "line": 548,
+    "text": "trained_here = ds.get(\"bundled\") and K.selected_site() == CFG.DEFAULT_SITE_ID"
+   },
+   {
+    "file": "app/components/upload_chain.py",
+    "line": 581,
+    "text": "ui.empty_state(f\"{CFG.DEFAULT_SITE_ID} is already trained and registered\","
+   },
+   {
+    "file": "app/components/upload_chain.py",
+    "line": 582,
+    "text": "f\"This is {CFG.DEFAULT_SITE_ID}'s own reviewed dataset; its models are in \""
+   },
+   {
+    "file": "app/components/upload_chain.py",
+    "line": 583,
+    "text": "f\"{K.site_dir(CFG.DEFAULT_SITE_ID).as_posix()}.\","
+   },
+   {
+    "file": "scripts/cleaning/audit.py",
+    "line": 31,
+    "text": "LAT, LON = CFG.SITE_LATITUDE_DEG, CFG.SITE_LONGITUDE_DEG"
+   },
+   {
+    "file": "scripts/cleaning/audit.py",
+    "line": 70,
+    "text": "hf = hourly_frame(payload, CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "scripts/live_sites/gti_experiment.py",
+    "line": 35,
+    "text": "site = site_metadata(CFG.DEFAULT_SITE_ID)"
+   },
+   {
+    "file": "scripts/live_sites/replay.py",
+    "line": 33,
+    "text": "off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "scripts/live_sites/replay.py",
+    "line": 37,
+    "text": "out = S.run(clock, CFG.DEFAULT_SITE_ID, \"replay\")"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 349,
+    "text": "lo, hi = CFG.PMAX_BOUNDS"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 357,
+    "text": "f\"{CFG.PMAX_BOUNDS}\")"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 380,
+    "text": "assert CFG.SITE_LATITUDE_DEG == round(site[\"latitude\"], 2) and CFG.ARRAY_TILT_DEG == site[\"tilt\"]"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 438,
+    "text": "off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 444,
+    "text": "rated_capacity_w=CFG.RATED_CAPACITY_W)"
+   },
+   {
+    "file": "scripts/run_schema_checks.py",
+    "line": 144,
+    "text": "meta = {\"latitude\": CFG.SITE_LATITUDE_DEG, \"longitude\": CFG.SITE_LONGITUDE_DEG, \"tilt\": CFG.ARRAY_TILT_DEG,"
+   },
+   {
+    "file": "scripts/train_site.py",
+    "line": 28,
+    "text": "p.add_argument(\"--utc-offset\", type=float, default=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "src/answer.py",
+    "line": 132,
+    "text": "tg = resolve_target(text, CFG.DEFAULT_SITE_ID, granularity=\"instant\", check_horizon=False)"
+   },
+   {
+    "file": "src/answer.py",
+    "line": 133,
+    "text": "local = pd.Timestamp(tg.start_utc).tz_convert(\"UTC\").tz_localize(None) + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "src/cleaning/intake.py",
+    "line": 280,
+    "text": "bounds = CFG.bounds_by_column()"
+   },
+   {
+    "file": "src/cleaning/record.py",
+    "line": 240,
+    "text": "legit = inv & hour.isin(CFG.INVERSION_LEGIT_HOURS)"
+   },
+   {
+    "file": "src/cleaning/record.py",
+    "line": 241,
+    "text": "midday = inv & hour.isin(CFG.INVERSION_MIDDAY_HOURS)"
+   },
+   {
+    "file": "src/cleaning/record.py",
+    "line": 247,
+    "text": "\"legitimate_hours\": list(CFG.INVERSION_LEGIT_HOURS), \"legitimate_not_flagged\": int(legit.sum()),"
+   },
+   {
+    "file": "src/cleaning/record.py",
+    "line": 248,
+    "text": "\"flagged_hours\": list(CFG.INVERSION_MIDDAY_HOURS), \"flagged\": n,"
+   },
+   {
+    "file": "src/cleaning/record.py",
+    "line": 303,
+    "text": "if rated_capacity_w is None or rated_capacity_w == CFG.RATED_CAPACITY_W:"
+   },
+   {
+    "file": "src/cleaning/record.py",
+    "line": 304,
+    "text": "return {\"power_bounds\": CFG.PMAX_BOUNDS, \"ratio_hard_max\": CFG.RATIO_HARD_MAX,"
+   },
+   {
+    "file": "src/cleaning/record.py",
+    "line": 305,
+    "text": "\"rated_capacity_w\": CFG.RATED_CAPACITY_W}"
+   },
+   {
+    "file": "src/cleaning/record.py",
+    "line": 306,
+    "text": "k = float(rated_capacity_w) / CFG.RATED_CAPACITY_W"
+   },
+   {
+    "file": "src/cleaning/record.py",
+    "line": 307,
+    "text": "return {\"power_bounds\": (CFG.PMAX_BOUNDS[0], CFG.PMAX_BOUNDS[1] * k), \"ratio_hard_max\": CFG.RATIO_HARD_MAX * k,"
+   },
+   {
+    "file": "src/cleaning/record.py",
+    "line": 372,
+    "text": "bounds = {**CFG.bounds_by_column(), CFG.TARGET: tuple(limits[\"power_bounds\"])}"
+   },
+   {
+    "file": "src/conformal_context.py",
+    "line": 39,
+    "text": "lat = CFG.SITE_LATITUDE_DEG if lat is None else lat"
+   },
+   {
+    "file": "src/conformal_context.py",
+    "line": 40,
+    "text": "lon = CFG.SITE_LONGITUDE_DEG if lon is None else lon"
+   },
+   {
+    "file": "src/models.py",
+    "line": 485,
+    "text": "directory (default site: ``CFG.DEFAULT_SITE_ID``). Returns the model path.\"\"\""
+   },
+   {
+    "file": "src/models.py",
+    "line": 502,
+    "text": "if not (d / f\"{name}.joblib\").exists() and (site_id in (None, CFG.DEFAULT_SITE_ID)):"
+   },
+   {
+    "file": "src/models.py",
+    "line": 638,
+    "text": "default_site = site_id in (None, CFG.DEFAULT_SITE_ID)"
+   },
+   {
+    "file": "src/models.py",
+    "line": 656,
+    "text": "CFG.PMAX_BOUNDS)),"
+   },
+   {
+    "file": "src/models.py",
+    "line": 660,
+    "text": "\"site_id\": site_id or CFG.DEFAULT_SITE_ID,"
+   },
+   {
+    "file": "src/models.py",
+    "line": 706,
+    "text": "summary[\"site_id\"] = site_id or CFG.DEFAULT_SITE_ID"
+   },
+   {
+    "file": "src/physics_model.py",
+    "line": 67,
+    "text": "return site_dir(CFG.DEFAULT_SITE_ID) / f\"{PHYSICS_MODEL_NAME}.json\""
+   },
+   {
+    "file": "src/physics_model.py",
+    "line": 89,
+    "text": "return (_haversine_km(CFG.SITE_LATITUDE_DEG, CFG.SITE_LONGITUDE_DEG, lat, lon) <= CFG.SITE_MATCH_KM"
+   },
+   {
+    "file": "src/physics_model.py",
+    "line": 90,
+    "text": "and abs(tilt - CFG.ARRAY_TILT_DEG) <= 5 and abs(azimuth - CFG.ARRAY_AZIMUTH_DEG) <= 5)"
+   },
+   {
+    "file": "src/physics_model.py",
+    "line": 204,
+    "text": "def validate(capacity_w: float = CFG.RATED_CAPACITY_W) -> dict:"
+   },
+   {
+    "file": "src/physics_model.py",
+    "line": 272,
+    "text": "\"reliability_by_band\": rel, \"validated_site\": CFG.DEFAULT_SITE_ID,"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 18,
+    "text": "outside the physical plausibility bounds ``CFG.bounds_by_column()`` \u2014 e.g."
+   },
+   {
+    "file": "src/predict.py",
+    "line": 41,
+    "text": "module: ``CFG.PMAX_BOUNDS``); clipping is noted."
+   },
+   {
+    "file": "src/predict.py",
+    "line": 110,
+    "text": "log.info(\"Loading model %s (site %s)\", name, site_id or CFG.DEFAULT_SITE_ID)"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 213,
+    "text": "return (float(b[0]), float(b[1])) if b else CFG.PMAX_BOUNDS"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 236,
+    "text": "Uses the same physical plausibility bounds as cleaning (``CFG.bounds_by_column``),"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 245,
+    "text": "lo, hi = CFG.bounds_by_column()[col]"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 421,
+    "text": "if timestamp is not None and site_id in (None, CFG.DEFAULT_SITE_ID):"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 439,
+    "text": "if site_id not in (None, CFG.DEFAULT_SITE_ID):"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 577,
+    "text": "return (t - pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)).tz_localize(\"UTC\")"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 594,
+    "text": "self.lat = CFG.SITE_LATITUDE_DEG if latitude is None else float(latitude)"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 595,
+    "text": "self.lon = CFG.SITE_LONGITUDE_DEG if longitude is None else float(longitude)"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 596,
+    "text": "self.tilt = CFG.ARRAY_TILT_DEG if tilt is None else float(tilt)"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 599,
+    "text": "self.offset = r.get(\"utc_offset_hours\", CFG.SITE_UTC_OFFSET_HOURS) + (self.lon - r[\"longitude\"]) / 15.0"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 613,
+    "text": "return tau - pd.Timedelta(hours=self.offset - CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 622,
+    "text": "return name if site_id in (None, CFG.DEFAULT_SITE_ID) else f\"{name}@{site_id}\""
+   },
+   {
+    "file": "src/predict.py",
+    "line": 658,
+    "text": "f\"{site.site_clock(site.tau(target_utc))} (site time, UTC+{CFG.SITE_UTC_OFFSET_HOURS:g}).\","
+   },
+   {
+    "file": "src/predict.py",
+    "line": 682,
+    "text": "if site_id not in (None, CFG.DEFAULT_SITE_ID):"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 701,
+    "text": "scale = rated_capacity_w / CFG.RATED_CAPACITY_W"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 735,
+    "text": "lat = CFG.SITE_LATITUDE_DEG if latitude is None else float(latitude)"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 736,
+    "text": "lon = CFG.SITE_LONGITUDE_DEG if longitude is None else float(longitude)"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 737,
+    "text": "tl = CFG.ARRAY_TILT_DEG if tilt is None else float(tilt)"
+   },
+   {
+    "file": "src/registry.py",
+    "line": 11,
+    "text": "The 2010 dataset's site (``CFG.DEFAULT_SITE_ID``) is the first entry. Models saved before the"
+   },
+   {
+    "file": "src/registry.py",
+    "line": 34,
+    "text": "return site_id or CFG.DEFAULT_SITE_ID"
+   },
+   {
+    "file": "src/registry.py",
+    "line": 44,
+    "text": "return RESULTS_ROOT if sid == CFG.DEFAULT_SITE_ID else RESULTS_ROOT / \"sites\" / sid"
+   },
+   {
+    "file": "src/registry.py",
+    "line": 49,
+    "text": "return {\"site_id\": CFG.DEFAULT_SITE_ID, \"name\": \"2010 HIT module (inferred site)\","
+   },
+   {
+    "file": "src/registry.py",
+    "line": 50,
+    "text": "\"latitude\": CFG.SITE_LATITUDE_DEG, \"longitude\": CFG.SITE_LONGITUDE_DEG,"
+   },
+   {
+    "file": "src/registry.py",
+    "line": 51,
+    "text": "\"tilt\": CFG.ARRAY_TILT_DEG, \"azimuth\": CFG.ARRAY_AZIMUTH_DEG,"
+   },
+   {
+    "file": "src/registry.py",
+    "line": 52,
+    "text": "\"utc_offset_hours\": CFG.SITE_UTC_OFFSET_HOURS, \"module\": \"S20_REV205\","
+   },
+   {
+    "file": "src/registry.py",
+    "line": 53,
+    "text": "\"rated_capacity_w\": CFG.RATED_CAPACITY_W, \"rated_capacity_assumed\": True,"
+   },
+   {
+    "file": "src/registry.py",
+    "line": 67,
+    "text": "meta = {\"utc_offset_hours\": CFG.SITE_UTC_OFFSET_HOURS, **metadata, \"site_id\": site_id}"
+   },
+   {
+    "file": "src/registry.py",
+    "line": 78,
+    "text": "if sid == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "src/registry.py",
+    "line": 86,
+    "text": "out = [CFG.DEFAULT_SITE_ID] + [s for s in found if s != CFG.DEFAULT_SITE_ID]"
+   },
+   {
+    "file": "src/registry.py",
+    "line": 93,
+    "text": "return _sid(site_id) == CFG.DEFAULT_SITE_ID and (CFG.MODELS_DIR / f\"{name}.joblib\").exists()"
+   },
+   {
+    "file": "src/registry.py",
+    "line": 128,
+    "text": "dest = site_dir(CFG.DEFAULT_SITE_ID)"
+   },
+   {
+    "file": "src/registry.py",
+    "line": 136,
+    "text": "meta.setdefault(\"site_id\", CFG.DEFAULT_SITE_ID)"
+   },
+   {
+    "file": "src/registry.py",
+    "line": 142,
+    "text": "register_site(CFG.DEFAULT_SITE_ID, default_site_metadata())"
+   },
+   {
+    "file": "src/site_estimate.py",
+    "line": 290,
+    "text": "m = site_metadata(CFG.DEFAULT_SITE_ID)"
+   },
+   {
+    "file": "src/site_estimate.py",
+    "line": 301,
+    "text": "return site_dir(CFG.DEFAULT_SITE_ID) / BIAS_FILE"
+   },
+   {
+    "file": "src/site_estimate.py",
+    "line": 318,
+    "text": "m = site_metadata(CFG.DEFAULT_SITE_ID)"
+   },
+   {
+    "file": "src/site_estimate.py",
+    "line": 335,
+    "text": "out = {\"site_id\": CFG.DEFAULT_SITE_ID, \"year\": int(t.min().year), \"hours\": int(len(j)),"
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 143,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 180,
+    "text": "owner = model_site_id or CFG.DEFAULT_SITE_ID"
+   },
+   {
+    "file": "src/site_training.py",
+    "line": 96,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 21,
+    "text": "off = CFG.SITE_UTC_OFFSET_HOURS if utc_offset_hours is None else utc_offset_hours"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 122,
+    "text": "lat = CFG.SITE_LATITUDE_DEG if lat is None else lat"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 123,
+    "text": "lon = CFG.SITE_LONGITUDE_DEG if lon is None else lon"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 124,
+    "text": "tilt = CFG.ARRAY_TILT_DEG if tilt is None else tilt"
+   },
+   {
+    "file": "src/targets.py",
+    "line": 62,
+    "text": "off = float(meta.get(\"utc_offset_hours\", CFG.SITE_UTC_OFFSET_HOURS))"
+   },
+   {
+    "file": "src/targets.py",
+    "line": 144,
+    "text": "sid = meta.get(\"site_id\", CFG.DEFAULT_SITE_ID)"
+   },
+   {
+    "file": "src/targets.py",
+    "line": 169,
+    "text": "tier = \"1\" if (sid == CFG.DEFAULT_SITE_ID and RECORD_START <= naive <= RECORD_END) else \"3\""
+   },
+   {
+    "file": "src/targets.py",
+    "line": 191,
+    "text": "tier = \"1\" if (sid == CFG.DEFAULT_SITE_ID and RECORD_START <= naive <= RECORD_END) else \"3\""
+   },
+   {
+    "file": "src/tier2.py",
+    "line": 133,
+    "text": "lo, hi = CFG.PMAX_BOUNDS"
+   },
+   {
+    "file": "src/tier2.py",
+    "line": 227,
+    "text": "lat, lon = CFG.SITE_LATITUDE_DEG + dlat, CFG.SITE_LONGITUDE_DEG + dlon"
+   },
+   {
+    "file": "src/validate.py",
+    "line": 108,
+    "text": "for col, (lo, hi) in (bounds or CFG.bounds_by_column()).items():"
+   },
+   {
+    "file": "src/validate.py",
+    "line": 140,
+    "text": "Physical bounds (``CFG.bounds_by_column``) say what CAN occur; this says what a model trained"
+   },
+   {
+    "file": "src/weather/__init__.py",
+    "line": 149,
+    "text": "self.lat = CFG.SITE_LATITUDE_DEG if latitude is None else float(latitude)"
+   },
+   {
+    "file": "src/weather/__init__.py",
+    "line": 150,
+    "text": "self.lon = CFG.SITE_LONGITUDE_DEG if longitude is None else float(longitude)"
+   },
+   {
+    "file": "src/weather/__init__.py",
+    "line": 151,
+    "text": "self.tilt = CFG.ARRAY_TILT_DEG if tilt is None else float(tilt)"
+   },
+   {
+    "file": "src/weather/__init__.py",
+    "line": 153,
+    "text": "self.utc_offset = CFG.SITE_UTC_OFFSET_HOURS if utc_offset_hours is None else float(utc_offset_hours)"
+   },
+   {
+    "file": "src/weather/client.py",
+    "line": 253,
+    "text": "m = site_metadata(CFG.DEFAULT_SITE_ID)"
+   }
+  ]
+ },
+ "after": {
+  "literal": [
+   {
+    "file": "api/schemas.py",
+    "line": 122,
+    "text": "{\"site_id\": \"hit_2010\", \"gt\": 800, \"temp_mid_avg\": 50, \"tamb\": 32, \"ws\": 2.5},"
+   },
+   {
+    "file": "api/schemas.py",
+    "line": 123,
+    "text": "{\"site_id\": \"hit_2010\", \"gt\": 50, \"temp_mid_avg\": 20, \"tamb\": 18, \"ws\": 1.0}]})"
+   },
+   {
+    "file": "api/schemas.py",
+    "line": 140,
+    "text": "{\"site_id\": \"hit_2010\", \"origin\": \"2010-05-14 12:00\", \"horizon_minutes\": 30}]})"
+   },
+   {
+    "file": "api/schemas.py",
+    "line": 148,
+    "text": "{\"site_id\": \"hit_2010\", \"timestamp\": \"2010-05-14 12:00\"}]})"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 9,
+    "text": "* ``hit_2010`` (VALIDATED, Tier 1 measured): the trained short-horizon forecasters at 10 / 30 / 60 min from the"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 71,
+    "text": "\"\"\"hit_2010 at ``now`` (UTC): rows for each horizon, plus skips with their reason.\"\"\""
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 102,
+    "text": "\"\"\"Attach the measured power to archived hit_2010 targets that have passed (``targets``: the pending target"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 132,
+    "text": "raise ValueError(\"hit_2010 uses the Tier 1 path\")"
+   },
+   {
+    "file": "app/components/target_forecast.py",
+    "line": 6,
+    "text": "* tier 1 (hit_2010 inside 2010): read from the replay archive. An hour carries the model's own interval; a day, week"
+   },
+   {
+    "file": "app/components/upload_chain.py",
+    "line": 32,
+    "text": "# Measured 2026-11-23 on this machine: train_site_models on 18,581 rows (both performance models, no forecast"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 46,
+    "text": "\"n\": 18581,"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 57,
+    "text": "\"n\": 18581,"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 68,
+    "text": "\"n\": 18581,"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 79,
+    "text": "\"n\": 18581,"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 194,
+    "text": "\"source_name\": \"Solar PV HIT-data.xlsx\""
+   },
+   {
+    "file": "scripts/build_benchmark.py",
+    "line": 238,
+    "text": "[\"the prediction is for this HIT module only\", \"CdTe has a smaller temperature coefficient than c-Si, so heat hurts it less\"],"
+   },
+   {
+    "file": "scripts/check_kb.py",
+    "line": 38,
+    "text": "\"E\": (\"E_technology\", 3, 6),            # module technology (HIT/HJT) + costs (IRENA)"
+   },
+   {
+    "file": "scripts/cleaning/audit.py",
+    "line": 63,
+    "text": "return summarise(res, \"ERA5 reanalysis, hit_2010, 2010 (hour means)\")"
+   },
+   {
+    "file": "scripts/live_sites/gti_experiment.py",
+    "line": 1,
+    "text": "\"\"\"GTI versus pvlib transposition, scored against measured Gt at hit_2010 (pre-registration addendum G1-G6, b7f0087)."
+   },
+   {
+    "file": "scripts/live_sites/replay.py",
+    "line": 1,
+    "text": "\"\"\"Replay over the measured record (hit_2010): the scheduler with a ReplayClock walking 2010 in hourly steps."
+   },
+   {
+    "file": "scripts/live_sites/satellite_coverage.py",
+    "line": 53,
+    "text": "res[\"_site\"] = {\"lat\": LAT, \"lon\": LON, \"note\": \"hit_2010 (Delhi area)\"}"
+   },
+   {
+    "file": "scripts/live_sites/target_demo.py",
+    "line": 39,
+    "text": "(\"hit_2010\", \"tomorrow\", None, {}), (\"hit_2010\", \"2010-06-15\", None, {}),"
+   },
+   {
+    "file": "scripts/live_sites/target_demo.py",
+    "line": 40,
+    "text": "(\"hit_2010\", \"2010-03-10 12:00\", None, {}), (\"hit_2010\", \"2010-06-15\", \"month\", {\"alpha\": 0.05}),"
+   },
+   {
+    "file": "scripts/move_to_site_namespace.py",
+    "line": 4,
+    "text": "artifacts/model_comparison.md     -> artifacts/sites/hit_2010/model_comparison.md"
+   },
+   {
+    "file": "scripts/move_to_site_namespace.py",
+    "line": 5,
+    "text": "artifacts/figures/*               -> artifacts/sites/hit_2010/figures/*"
+   },
+   {
+    "file": "scripts/move_to_site_namespace.py",
+    "line": 27,
+    "text": "DEFAULT_SITE = \"hit_2010\""
+   },
+   {
+    "file": "scripts/run_schema_checks.py",
+    "line": 213,
+    "text": "f\"- Detected mapping: `{s0['mapping']}` \u2014 equal to the reviewed `configs/hit_2010_mapping.json`; no \""
+   },
+   {
+    "file": "scripts/run_site_inference.py",
+    "line": 5,
+    "text": "Writes artifacts/site_inference.{json,md} and artifacts/sites/hit_2010/figures/site_envelope.png."
+   },
+   {
+    "file": "scripts/train_site.py",
+    "line": 5,
+    "text": "--tilt 26 --azimuth 180 --capacity 5000 [--sheet HIT] [--utc-offset 5.5] [--horizons 10 30 60]"
+   },
+   {
+    "file": "src/agents/systems.py",
+    "line": 101,
+    "text": "BENCHMARK_SITE_ID = \"hit_2010\""
+   },
+   {
+    "file": "src/cleaning/rules.py",
+    "line": 4,
+    "text": "value (the clear-sky tolerance) was derived once from the 341 measured days by ``derive_v1`` and is loaded thereafter."
+   },
+   {
+    "file": "src/cleaning/rules.py",
+    "line": 59,
+    "text": "f\"{CFG.LINKE_TURBIDITY}, inferred hit_2010 geometry) over every row of the 341-day record \""
+   },
+   {
+    "file": "src/config.py",
+    "line": 27,
+    "text": "RAW_PATH: Path = PROJECT_ROOT / \"data\" / \"raw\" / \"Solar PV HIT-data.xlsx\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 28,
+    "text": "SHEET_NAME: str = \"HIT\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 33,
+    "text": "FIGURES_DIR: Path = PROJECT_ROOT / \"artifacts\" / \"sites\" / \"hit_2010\" / \"figures\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 34,
+    "text": "MODEL_COMPARISON_MD: Path = PROJECT_ROOT / \"artifacts\" / \"sites\" / \"hit_2010\" / \"model_comparison.md\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 37,
+    "text": "DATASET_MAPPING_JSON: Path = PROJECT_ROOT / \"configs\" / \"hit_2010_mapping.json\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 197,
+    "text": "FROZEN_EVALUATION_SITE_ID: str = \"hit_2010\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 198,
+    "text": "DEFAULT_SITE_ID: str = \"hit_2010\"         # legacy name of the above; being removed (see artifacts/automatic/REPORT.md)"
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 12,
+    "text": "chain on its own held-out days), never by a day count. ``hit_2010`` is the only VALIDATED site."
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 14,
+    "text": "The trained HIT model never runs on another site: ``model_for_site`` returns the site's own model only when the site"
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 36,
+    "text": "# PVWatts module-type temperature coefficients (1/\u00b0C). Never the -0.430 %/\u00b0C measured for the HIT module at hit_2010."
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 138,
+    "text": "\"\"\"The stored state; ``hit_2010`` is VALIDATED by its measured crossover (Part A learning curve, physics chain).\"\"\""
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 235,
+    "text": "\"property belongs to the hit_2010 model, not to PVWatts\"]"
+   },
+   {
+    "file": "src/targets.py",
+    "line": 189,
+    "text": "# tier: the measured record (replay) for hit_2010 inside 2010, forecast weather otherwise"
+   },
+   {
+    "file": "src/weather/client.py",
+    "line": 3,
+    "text": "tier \"1\"   measured on-site        the cleaned 2010 record (hit_2010 only)"
+   },
+   {
+    "file": "src/weather/client.py",
+    "line": 248,
+    "text": "\"\"\"Tier 1: the cleaned 2010 record of hit_2010 as the canonical frame. Gt is measured plane-of-array (``gti``);"
+   }
+  ],
+  "irradiance vs 100": [
+   {
+    "file": "app/components/aggregates.py",
+    "line": 6,
+    "text": "above: the record holds only Gt >= 100 W/m2 within about 06-18 h, so a \"daily\" total is not a true daily total."
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 426,
+    "text": "f\"{t2['n_excluded_era5_below_domain']} rows excluded (ERA5 Gt < 100)\")"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 464,
+    "text": "\"site_not_validated (physics); forecast Gt < 100 -> in_domain=False, gt_below_100, no estimate\")"
+   },
+   {
+    "file": "scripts/run_tier2_experiment.py",
+    "line": 28,
+    "text": "f\"{s['n_excluded_era5_below_domain']} excluded (ERA5 Gt < 100)\")"
+   },
+   {
+    "file": "src/abstain.py",
+    "line": 49,
+    "text": "A1: \"Inputs inside the model's validated domain (irradiance >= 100 W/m\u00b2, within the training ranges of \""
+   },
+   {
+    "file": "src/cleaning/rules.py",
+    "line": 72,
+    "text": "\"cleaning_report.json), replacing the inherited Gt >= 100 shape\","
+   },
+   {
+    "file": "src/config.py",
+    "line": 60,
+    "text": "#    the 2010 file (pre-filtered at Gt >= 100 W/m^2) it derives to 100.0113 W/m^2."
+   },
+   {
+    "file": "src/config.py",
+    "line": 280,
+    "text": "# question reaches it (in-domain ratios 0.03-0.10 inside the Gt >= 100 W/m\u00b2 validity domain)."
+   },
+   {
+    "file": "src/contracts.py",
+    "line": 21,
+    "text": "GT_BELOW_DOMAIN   = \"gt_below_100\"      # outside the Gt >= 100 validity domain"
+   },
+   {
+    "file": "src/evaluate.py",
+    "line": 307,
+    "text": "the file. Because the file is pre-filtered at Gt >= 100 W/m^2, an absent"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 17,
+    "text": "``GT_BELOW_DOMAIN`` (Gt < 100 W/m\u00b2) and ``PHYSICALLY_INCONSISTENT`` (a value"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 782,
+    "text": "``expected_mae_extrapolated=True``. Forecast Gt < 100 W/m\u00b2 gives ``in_domain=False`` with"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 829,
+    "text": "Hours with a hard out-of-domain reason (forecast Gt < 100 W/m\u00b2, or physically impossible"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 875,
+    "text": "# hard out-of-domain hours (night, Gt < 100) carry no usable prediction"
+   },
+   {
+    "file": "src/site_estimate.py",
+    "line": 345,
+    "text": "\"method\": \"sum ERA5 POA / sum measured POA over matched full hours (measured Gt >= 100 W/m2 only)\"}"
+   },
+   {
+    "file": "src/tier2.py",
+    "line": 14,
+    "text": "Gt \u2265 100 but the site measured < 100 cannot be scored at all (the source file is pre-filtered"
+   },
+   {
+    "file": "src/tier2.py",
+    "line": 203,
+    "text": "\"fitted_on\": \"dev (training) days only; whole-hour rows with site Gt >= 100 W/m2\"}"
+   }
+  ],
+  "hour vs 6/18": [
+   {
+    "file": "app/components/aggregates.py",
+    "line": 6,
+    "text": "above: the record holds only Gt >= 100 W/m2 within about 06-18 h, so a \"daily\" total is not a true daily total."
+   },
+   {
+    "file": "app/components/aggregates.py",
+    "line": 25,
+    "text": "CAVEAT = (\"Excludes hours below 100 W/m\u00b2 irradiance and outside about 06\u201318 h (the record holds no others) and any \""
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 446,
+    "text": "r3 = predict_dayahead(tomorrow + pd.Timedelta(hours=6))"
+   }
+  ],
+  "flag-rate 15 / 0.15": [
+   {
+    "file": "src/config.py",
+    "line": 94,
+    "text": "ABORT_FLAGGED_FRACTION: float = 0.15  # abort above this"
+   }
+  ],
+  "day / month count 90 / 3": [
+   {
+    "file": "src/learning_curve.py",
+    "line": 30,
+    "text": "VOLUME_LABEL = {7: \"1 week\", 14: \"2 weeks\", 30: \"1 month\", 61: \"2 months\", 91: \"3 months\","
+   }
+  ],
+  "single-site CFG field": [
+   {
+    "file": "app/components/activity.py",
+    "line": 686,
+    "text": "off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "app/components/activity.py",
+    "line": 689,
+    "text": "\"timestamp_utc\": utc_iso_q(pd.Timestamp(r[CFG.TIME_COL]) - off), \"site_id\": CFG.DEFAULT_SITE_ID,"
+   },
+   {
+    "file": "app/components/aggregates.py",
+    "line": 43,
+    "text": "off = site_metadata(site_id).get(\"utc_offset_hours\", CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "app/components/live_sites.py",
+    "line": 215,
+    "text": "is_hit = site_id == CFG.DEFAULT_SITE_ID"
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 189,
+    "text": "return _bundled_raw(K.key(CFG.DEFAULT_SITE_ID), K._mtime(CFG.INTERIM_RAW_PARQUET) or K._mtime(CFG.RAW_PATH))"
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 211,
+    "text": "if np.isfinite(top) and top > 0 and not 0.5 * CFG.RATED_CAPACITY_W <= top <= CFG.PMAX_BOUNDS[1]:"
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 213,
+    "text": "return float(CFG.RATED_CAPACITY_W), \"assumed equal to the 2010 module's, whose power range this file matches\""
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 278,
+    "text": "return _training_reference(K.key(CFG.DEFAULT_SITE_ID), K._mtime(CFG.CLEAN_PARQUET),"
+   },
+   {
+    "file": "app/components/report_tables.py",
+    "line": 36,
+    "text": "lo, hi = CFG.bounds_by_column().get(col, (None, None))"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 75,
+    "text": "sid = CFG.DEFAULT_SITE_ID"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 105,
+    "text": "sid = CFG.DEFAULT_SITE_ID"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 131,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 202,
+    "text": "rec = _record() if site_id == CFG.DEFAULT_SITE_ID else None"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 204,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 212,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 222,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 225,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID and hasattr(clock, \"ticks\"):"
+   },
+   {
+    "file": "app/components/target_forecast.py",
+    "line": 69,
+    "text": "local = start.tz_convert(\"UTC\").tz_localize(None) + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "app/components/target_forecast.py",
+    "line": 100,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "app/components/target_forecast.py",
+    "line": 103,
+    "text": "r = predict_dayahead(start.tz_convert(\"UTC\").tz_localize(None) + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS),"
+   },
+   {
+    "file": "app/components/target_forecast.py",
+    "line": 109,
+    "text": "local_day = start.tz_convert(\"UTC\").tz_localize(None) + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "app/components/target_forecast.py",
+    "line": 112,
+    "text": "+ pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS) - pd.Timedelta(minutes=1), freq=\"D\")"
+   },
+   {
+    "file": "scripts/cleaning/audit.py",
+    "line": 31,
+    "text": "LAT, LON = CFG.SITE_LATITUDE_DEG, CFG.SITE_LONGITUDE_DEG"
+   },
+   {
+    "file": "scripts/cleaning/audit.py",
+    "line": 70,
+    "text": "hf = hourly_frame(payload, CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "scripts/live_sites/gti_experiment.py",
+    "line": 35,
+    "text": "site = site_metadata(CFG.DEFAULT_SITE_ID)"
+   },
+   {
+    "file": "scripts/live_sites/replay.py",
+    "line": 33,
+    "text": "off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "scripts/live_sites/replay.py",
+    "line": 37,
+    "text": "out = S.run(clock, CFG.DEFAULT_SITE_ID, \"replay\")"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 349,
+    "text": "lo, hi = CFG.PMAX_BOUNDS"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 357,
+    "text": "f\"{CFG.PMAX_BOUNDS}\")"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 380,
+    "text": "assert CFG.SITE_LATITUDE_DEG == round(site[\"latitude\"], 2) and CFG.ARRAY_TILT_DEG == site[\"tilt\"]"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 438,
+    "text": "off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 444,
+    "text": "rated_capacity_w=CFG.RATED_CAPACITY_W)"
+   },
+   {
+    "file": "scripts/run_schema_checks.py",
+    "line": 145,
+    "text": "meta = {\"latitude\": CFG.SITE_LATITUDE_DEG, \"longitude\": CFG.SITE_LONGITUDE_DEG, \"tilt\": CFG.ARRAY_TILT_DEG,"
+   },
+   {
+    "file": "scripts/train_site.py",
+    "line": 28,
+    "text": "p.add_argument(\"--utc-offset\", type=float, default=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "src/conformal_context.py",
+    "line": 39,
+    "text": "lat = CFG.SITE_LATITUDE_DEG if lat is None else lat"
+   },
+   {
+    "file": "src/conformal_context.py",
+    "line": 40,
+    "text": "lon = CFG.SITE_LONGITUDE_DEG if lon is None else lon"
+   },
+   {
+    "file": "src/ingestion/ladders.py",
+    "line": 445,
+    "text": "\"after_sunrise_hours\": [int(x) for x in day_hours[:CFG.INVERSION_AFTER_SUNRISE_HOURS]],"
+   },
+   {
+    "file": "src/physics_model.py",
+    "line": 217,
+    "text": "def validate(capacity_w: float = CFG.RATED_CAPACITY_W) -> dict:"
+   },
+   {
+    "file": "src/physics_model.py",
+    "line": 285,
+    "text": "\"reliability_by_band\": rel, \"validated_site\": CFG.DEFAULT_SITE_ID,"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 18,
+    "text": "outside the physical plausibility bounds ``CFG.bounds_by_column()`` \u2014 e.g."
+   },
+   {
+    "file": "src/predict.py",
+    "line": 41,
+    "text": "module: ``CFG.PMAX_BOUNDS``); clipping is noted."
+   },
+   {
+    "file": "src/predict.py",
+    "line": 220,
+    "text": "return (float(b[0]), float(b[1])) if b else CFG.PMAX_BOUNDS"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 243,
+    "text": "Uses the same physical plausibility bounds as cleaning (``CFG.bounds_by_column``),"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 252,
+    "text": "lo, hi = CFG.bounds_by_column()[col]"
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 143,
+    "text": "if site_id == CFG.DEFAULT_SITE_ID:"
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 180,
+    "text": "owner = model_site_id or CFG.DEFAULT_SITE_ID"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 21,
+    "text": "off = CFG.SITE_UTC_OFFSET_HOURS if utc_offset_hours is None else utc_offset_hours"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 122,
+    "text": "lat = CFG.SITE_LATITUDE_DEG if lat is None else lat"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 123,
+    "text": "lon = CFG.SITE_LONGITUDE_DEG if lon is None else lon"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 124,
+    "text": "tilt = CFG.ARRAY_TILT_DEG if tilt is None else tilt"
+   },
+   {
+    "file": "src/targets.py",
+    "line": 62,
+    "text": "off = float(meta.get(\"utc_offset_hours\", CFG.SITE_UTC_OFFSET_HOURS))"
+   },
+   {
+    "file": "src/targets.py",
+    "line": 144,
+    "text": "sid = meta.get(\"site_id\", CFG.DEFAULT_SITE_ID)"
+   },
+   {
+    "file": "src/targets.py",
+    "line": 169,
+    "text": "tier = \"1\" if (sid == CFG.DEFAULT_SITE_ID and RECORD_START <= naive <= RECORD_END) else \"3\""
+   },
+   {
+    "file": "src/targets.py",
+    "line": 191,
+    "text": "tier = \"1\" if (sid == CFG.DEFAULT_SITE_ID and RECORD_START <= naive <= RECORD_END) else \"3\""
+   },
+   {
+    "file": "src/tier2.py",
+    "line": 133,
+    "text": "lo, hi = CFG.PMAX_BOUNDS"
+   },
+   {
+    "file": "src/tier2.py",
+    "line": 227,
+    "text": "lat, lon = CFG.SITE_LATITUDE_DEG + dlat, CFG.SITE_LONGITUDE_DEG + dlon"
+   },
+   {
+    "file": "src/validate.py",
+    "line": 108,
+    "text": "for col, (lo, hi) in (bounds or CFG.bounds_by_column()).items():"
+   },
+   {
+    "file": "src/validate.py",
+    "line": 140,
+    "text": "Physical bounds (``CFG.bounds_by_column``) say what CAN occur; this says what a model trained"
+   },
+   {
+    "file": "src/weather/__init__.py",
+    "line": 149,
+    "text": "self.lat = CFG.SITE_LATITUDE_DEG if latitude is None else float(latitude)"
+   },
+   {
+    "file": "src/weather/__init__.py",
+    "line": 150,
+    "text": "self.lon = CFG.SITE_LONGITUDE_DEG if longitude is None else float(longitude)"
+   },
+   {
+    "file": "src/weather/__init__.py",
+    "line": 151,
+    "text": "self.tilt = CFG.ARRAY_TILT_DEG if tilt is None else float(tilt)"
+   },
+   {
+    "file": "src/weather/__init__.py",
+    "line": 153,
+    "text": "self.utc_offset = CFG.SITE_UTC_OFFSET_HOURS if utc_offset_hours is None else float(utc_offset_hours)"
+   },
+   {
+    "file": "src/weather/client.py",
+    "line": 253,
+    "text": "m = site_metadata(CFG.DEFAULT_SITE_ID)"
+   }
+  ]
+ }
+}

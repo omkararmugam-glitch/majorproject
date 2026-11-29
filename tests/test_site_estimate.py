@@ -112,7 +112,7 @@ def test_every_default_used_is_listed_with_its_value(places):
     assert e.method == "pvwatts_physics" and e.weather_source == "forecast"
     assert any("not for settlement" in c for c in e.caveats) and any("km from the only validated site" in c
                                                                        for c in e.caveats)
-    assert "8.08 W MAE" in e.expected_accuracy and "4.6x" in e.expected_accuracy
+    assert "no other site's measured error is quoted" in e.expected_accuracy and "8.08" not in e.expected_accuracy
 
 
 # --------------------------------------------------------------------------- energy
@@ -222,7 +222,7 @@ BIAS = {"site_id": "hit_2010", "year": 2010, "hours": 2558, "overall_ratio": 1.2
 
 
 def _year(monkeypatch, bias, loc):
-    monkeypatch.setattr(SE, "validated_site_irradiance_bias", lambda refresh=False: bias)
+    monkeypatch.setattr(SE, "site_irradiance_bias", lambda site_id, refresh=False: bias)
     return estimate_site(SiteSpec(loc, capacity_w=205, tilt_deg=33, azimuth_deg=180), "year", provider=FakeWeather(),
                          today=TODAY)
 
@@ -249,7 +249,7 @@ def test_without_a_measured_bias_nothing_is_corrected_and_it_says_so(monkeypatch
 
 
 def test_forecast_estimates_are_not_given_the_era5_correction(monkeypatch):
-    monkeypatch.setattr(SE, "validated_site_irradiance_bias", lambda refresh=False: BIAS)
+    monkeypatch.setattr(SE, "site_irradiance_bias", lambda site_id, refresh=False: BIAS)
     e = estimate_site(SiteSpec((28.5, 77.25), capacity_w=205), "day", date(2026, 11, 24), provider=FakeWeather(),
                       today=TODAY)
     assert "irradiance_correction" not in {a["name"] for a in e.assumptions}

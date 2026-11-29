@@ -22,16 +22,16 @@ def content_sha256(df: pd.DataFrame) -> str:
     return h.hexdigest()
 
 
-def rerun_2010() -> dict:
-    """Run the layer's cleaner over the raw 2010 workbook (not the interim cache), write the parquet exactly as
-    save_clean would, and hash it against the committed artifact."""
-    from src.cleaning.record import clean
+def rerun_frozen(site_id: str) -> dict:
+    """Run the cleaner with ``site_id``'s frozen rule version over its raw workbook (not the interim cache), write the
+    parquet exactly as save_clean would, and hash it against the committed artifact."""
+    from src.cleaning.record import frozen_clean
     from src.config import CFG
     from src.ingest import check_bundled_mapping, load_raw, prepare
     raw = load_raw(use_cache=False)
     mapping = check_bundled_mapping(raw)
     df, _ = prepare(raw, mapping)
-    out, _ = clean(df, mapping)
+    out, _ = frozen_clean(df, mapping, site_id)
     fresh = mapping.rename_to_source(out)
     tmp = Path(tempfile.mkdtemp()) / "clean_dataset.parquet"
     fresh.to_parquet(tmp, index=False)

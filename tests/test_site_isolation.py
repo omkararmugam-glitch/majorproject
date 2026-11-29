@@ -128,19 +128,18 @@ def test_switching_away_from_hit_2010_leaves_nothing_behind(empty_site):
     """Use hit_2010 first (its dataset on Data, a performance-model check on Models), then select the empty site:
     the earlier site's dataset and results must not survive the switch in session state or in a cache."""
     from src.config import CFG
-    at = _open_as(CFG.DEFAULT_SITE_ID, "data")
-    bundled = [b for b in at.button if "bundled" in str(b.label).lower()]
-    assert bundled, "the bundled 2010 dataset must be loadable while hit_2010 is selected"
-    bundled[0].click().run()
-    assert "18,581" in page_text(at), "precondition: hit_2010's dataset is on the page while hit_2010 is selected"
-    at = _open_as(CFG.DEFAULT_SITE_ID, "models", at)
+    from src.ingest import load_raw
+    at = _open_as(CFG.FROZEN_EVALUATION_SITE_ID, "data")
+    at.file_uploader[0].set_value(("HIT.csv", load_raw().to_csv(index=False).encode(), "text/csv")).run()
+    assert "18,581" in page_text(at), "precondition: an 18,581-row dataset is on the page before the switch"
+    at = _open_as(CFG.FROZEN_EVALUATION_SITE_ID, "models", at)
     submit = [b for b in at.button if str(b.label).startswith("Predict")]
     if submit:
         submit[0].click().run()
     for page in ("data", "models", "sites"):
         at = _open_as(empty_site, page, at)
         hits = sentinels_in(page_text(at))
-        assert not hits, f"{page} after switching from {CFG.DEFAULT_SITE_ID}: {hits}"
+        assert not hits, f"{page} after switching from {CFG.FROZEN_EVALUATION_SITE_ID}: {hits}"
 
 
 def test_performance_model_and_forecast_never_share_a_page():

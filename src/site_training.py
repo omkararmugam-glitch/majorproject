@@ -37,30 +37,26 @@ def history_days(clean_df: pd.DataFrame) -> int:
 
 
 def volume_assessment(n_days: int) -> dict:
-    """Guard verdict for ``n_days`` of history, citing the learning curve (Task 3) when available."""
-    from src.learning_curve import expected_mae_for_days
-    lc = expected_mae_for_days(n_days)
+    """Guard verdict for ``n_days`` of history (CONFIG minimum and warning thresholds only).
+
+    No other dataset's learning curve is quoted: an expected error or crossover measured on one site is FITTED to it
+    and says nothing about this one."""
     out = {"n_days": n_days, "min_days": CFG.MIN_TRAIN_DAYS, "warn_days": CFG.WARN_TRAIN_DAYS,
-           "learning_curve": lc, "allowed": n_days >= CFG.MIN_TRAIN_DAYS, "warning": None, "refusal": None}
+           "learning_curve": None, "allowed": n_days >= CFG.MIN_TRAIN_DAYS, "warning": None, "refusal": None}
     if not out["allowed"]:
-        out["refusal"] = (f"Only {n_days} days of usable history; at least {CFG.MIN_TRAIN_DAYS} are required. Below that "
-                          "the whole-day hold-out and the day-blocked cross-validation cannot be built, so the model's "
-                          "error could not be measured. Use the physics model until more history accumulates.")
+        out["refusal"] = (f"Only {n_days} days of usable history; at least {CFG.MIN_TRAIN_DAYS} are required (CONFIG). "
+                          "Below that the whole-day hold-out and the day-blocked cross-validation cannot be built, so "
+                          "the model's error could not be measured. The physics chain needs no training.")
     elif n_days < CFG.WARN_TRAIN_DAYS:
-        lc_txt = ""
-        if lc:
-            lc_txt = (f" On the 2010 learning curve (artifacts/learning_curve.md), {lc['label']} of history gave a test MAE of "
-                      f"{lc['mean']:.2f} W on average ({lc['min']:.2f}–{lc['max']:.2f} W depending on the starting season) "
-                      f"against {lc['physics_test_mae']:.2f} W for the physics model"
-                      + (f"; the trained model only beats physics on average from {lc['crossover_days']} days." if lc['crossover_days'] else "."))
-        out["warning"] = (f"WARNING: only {n_days} days of history (under {CFG.WARN_TRAIN_DAYS}). Accuracy at this volume is "
-                          f"measurably worse and may not beat the physics model.{lc_txt}")
+        out["warning"] = (f"Only {n_days} days of history (under {CFG.WARN_TRAIN_DAYS}, CONFIG): the hold-out is small, "
+                          "so this site's measured error is itself uncertain; compare with its physics chain.")
     return out
 
 
 def train_site_models(df: pd.DataFrame, site_id: str, site_metadata: dict,
                       feature_sets: tuple[str, ...] = DEFAULT_FEATURE_SETS,
-                      horizons: Optional[tuple[int, ...]] = None, mapping=None) -> dict:
+                      horizons: Optional[tuple[int, ...]] = None, mapping=None, prepared: Optional[dict] = None,
+                      excluded_extra: tuple[str, ...] = ()) -> dict:
     """Clean, guard, train, evaluate and register models for one site.
 
     Args:
@@ -93,9 +89,13 @@ def train_site_models(df: pd.DataFrame, site_id: str, site_metadata: dict,
 
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", site_id or ""):
         raise ValueError(f"invalid site_id {site_id!r}: use letters, digits, '_' or '-'")
-    if site_id == CFG.DEFAULT_SITE_ID:
-        raise ValueError(f"{site_id!r} is the 2010 reference site; retrain it with scripts/run_pipeline.py")
-    if mapping is None:
+    if site_id == CFG.FROZEN_EVALUATION_SITE_ID:
+        raise ValueError(f"{site_id!r} carries the frozen evaluation; it is never retrained in place")
+    if prepared is not None:                       # the ingestion graph already cleaned it with THIS dataset's limits
+        mapping, clean_df, report, limits = (prepared["mapping"], prepared["clean"], prepared["report"],
+                                             prepared["limits"])
+        conv_log = []
+    elif mapping is None:
         mapping = detect_schema(df, source_name=site_metadata.get("source_file"))
         if mapping.ambiguities or mapping.conversions or mapping.missing_required:
             raise ValueError("column mapping needs a decision before training: "
@@ -103,13 +103,14 @@ def train_site_models(df: pd.DataFrame, site_id: str, site_metadata: dict,
         mapping.confirm()
         mapping.choices["_acceptance"] = {"chosen": "automatic", "candidates": [],
                                           "why": "unambiguous aliases, plausible values, no unit conversion"}
-    raw = parse_raw(df, mapping.source(TIMESTAMP))    # parse + sort + 0-based index, as the bundled file
-    canon, conv_log = prepare(raw, mapping)          # rename, convert units (confirmed), detect leakage
-    errors = V.check_schema(canon)
-    if errors:
-        raise ValueError(f"schema errors: {errors}")
-    limits = cleaning_limits(site_metadata.get("rated_capacity_w"))
-    clean_df, report = clean(canon, mapping, limits)
+    if prepared is None:
+        raw = parse_raw(df, mapping.source(TIMESTAMP))    # parse + sort + 0-based index
+        canon, conv_log = prepare(raw, mapping)          # rename, convert units (confirmed), detect leakage
+        errors = V.check_schema(canon)
+        if errors:
+            raise ValueError(f"schema errors: {errors}")
+        raise ValueError("train_site_models needs the ingestion graph's prepared output (src.ingestion.train): "
+                         "there are no default cleaning limits")
     from src.cleaning.provenance import Provenance, tag
     clean_df = tag(clean_df, Provenance.MEASURED)          # the plant's own export: on-site instruments
     verdict = volume_assessment(history_days(clean_df))
@@ -124,14 +125,14 @@ def train_site_models(df: pd.DataFrame, site_id: str, site_metadata: dict,
             "training_span": [t.min().isoformat(), t.max().isoformat()],
             "validity_domain": derived_domain_from_report(report),
             "inputs_absent": mapping.missing_optional, "inputs_excluded_as_leakage": mapping.excluded_canonical,
-            "power_bounds": list(limits["power_bounds"]),
+            "power_bounds": [None if v is None else float(v) for v in limits["power_bounds"]],
             "volume_warning": verdict["warning"], "coordinates_inferred": site_metadata.get("coordinates_inferred", False)}
     register_site(site_id, meta)
     save_json(report, site_dir(site_id) / "cleaning_report.json")
     mapping.save(site_dir(site_id) / "column_mapping.json")
     if conv_log:
         save_json(conv_log, site_dir(site_id) / "unit_conversions.json")
-    excluded = tuple(mapping.excluded_canonical)
+    excluded = tuple(mapping.excluded_canonical) + tuple(excluded_extra)
 
     models = {}
     for fs in feature_sets:

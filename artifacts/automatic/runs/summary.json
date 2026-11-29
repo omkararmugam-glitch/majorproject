@@ -1,0 +1,562 @@
+{
+ "SYNTHETIC_ambiguous_test": {
+  "status": "refused",
+  "refusal": {
+   "rule": "Mixed units in one column",
+   "count": 24,
+   "detail": "column 'Ambient_Temp_C': 24 values are on a °F scale beside °C (on 2012-03-12). A conversion is never guessed. Fix: export 'Ambient_Temp_C' on one unit throughout and upload again"
+  },
+  "rungs": {},
+  "values": {},
+  "ci": {},
+  "checks": {
+   "ran": 0,
+   "not applicable": 0,
+   "could not run": 0,
+   "suppressed": 0
+  },
+  "could_not_run": [],
+  "findings": [],
+  "adaptations": [],
+  "nodes": [
+   "INSPECT",
+   "PLAN",
+   "EXECUTE",
+   "ASSESS",
+   "REPORT"
+  ],
+  "performance_ratio": {
+   "capacity_w": null,
+   "median": null,
+   "pr": null,
+   "pr_temperature_corrected": null
+  },
+  "monitoring": {},
+  "degradations": [],
+  "rows": {
+   "in": 342,
+   "trainable": 0,
+   "flagged": {}
+  },
+  "defects_nonzero": {
+   "Sentinel standing in for null (text: NA, N/A, null, missing, empty ...)": 5,
+   "Sentinel standing in for null (numeric: -999, -9999, 9999 ...)": 31,
+   "Text in a numeric column": 3,
+   "Null: whole column": 1,
+   "Timezone absent or ambiguous": 1,
+   "Unsorted or out-of-order timestamps": 173,
+   "Duplicate timestamps": 3,
+   "Null: leading or trailing (target)": 9,
+   "Irregular sampling interval": 6,
+   "Mixed units in one column": 24,
+   "Impossible values (physics bounds)": 28,
+   "Constant or zero-variance column": 1,
+   "Columns null together (one instrument)": 5,
+   "Null: scattered": 58
+  }
+ },
+ "frozen_evaluation_site_raw_workbook": {
+  "status": "ok",
+  "refusal": null,
+  "rungs": {
+   "location": "L3 none: solar-geometry checks skipped, data-derived bounds only",
+   "irradiance type": "L1 stated by the column name",
+   "daylight window": "L2 this dataset's irradiance distribution",
+   "capacity": "L2 STC extrapolation",
+   "temperature coefficient": "L1 fit with module temperature",
+   "cloud-enhancement tolerance": "L2 none: tilt and location not established"
+  },
+  "values": {
+   "location": null,
+   "irradiance type": "poa",
+   "daylight window": null,
+   "capacity": 222.9548811128082,
+   "temperature coefficient": -0.004406346884607645,
+   "cloud-enhancement tolerance": null
+  },
+  "ci": {
+   "capacity": [
+    219.83514989742014,
+    225.77801542830179
+   ],
+   "temperature coefficient": [
+    -0.004869505592008499,
+    -0.0039647385394502395
+   ]
+  },
+  "checks": {
+   "ran": 15,
+   "not applicable": 0,
+   "could not run": 3,
+   "suppressed": 0
+  },
+  "could_not_run": [
+   "irradiance: POA above clear-sky x tolerance: needs tilt, azimuth and location (clear-sky transposition) and this dataset's fitted cloud-enhancement tolerance",
+   "closure GHI / (DHI + DNI cos z): needs GHI, DHI and DNI; DHI, DNI, GHI not in this dataset",
+   "diffuse ratio DHI / GHI: needs GHI, DHI and DNI; DHI, DNI, GHI not in this dataset"
+  ],
+  "findings": [],
+  "adaptations": [],
+  "nodes": [
+   "INSPECT",
+   "PLAN",
+   "EXECUTE",
+   "ASSESS",
+   "REPORT"
+  ],
+  "performance_ratio": {
+   "capacity_w": 222.9548811128082,
+   "median": 0.8894991499557021,
+   "pr": 0.8840869627698622,
+   "pr_temperature_corrected": 0.9757077116129635
+  },
+  "monitoring": {
+   "in_plane_irradiance": true,
+   "horizontal_irradiance": false,
+   "module_temperature": true,
+   "ambient_temperature": true,
+   "wind_speed": true,
+   "recording_interval_minutes": 10.0,
+   "class": null,
+   "class_note": "IEC 61724-1 Tables 1 and 3 not obtained: class not assigned"
+  },
+  "degradations": [
+   "location: none: solar-geometry checks skipped, data-derived bounds only",
+   "daylight window: this dataset's irradiance distribution",
+   "capacity: STC extrapolation",
+   "cloud-enhancement tolerance: none: tilt and location not established"
+  ],
+  "rows": {
+   "in": 18581,
+   "trainable": 17926,
+   "flagged": {
+    "null_target": 171,
+    "night": 0,
+    "bound_violation:module_temp": 0,
+    "bound_violation:ambient_temp": 0,
+    "bound_violation:wind_speed": 0,
+    "bound_violation:power": 0,
+    "irradiance_below_lb:irradiance": 0,
+    "poa_above_sa:irradiance": 0,
+    "pr_above_max": 273,
+    "ratio_high": 297,
+    "ratio_low": 173,
+    "temp_inversion_midday": 15,
+    "stuck_sensor": 0,
+    "any_flag_total": 655
+   }
+  },
+  "defects_nonzero": {
+   "Timezone absent or ambiguous": 1,
+   "Irregular sampling interval": 705,
+   "Constant or zero-variance column": 2,
+   "Columns null together (one instrument)": 171,
+   "Null: scattered": 171
+  }
+ },
+ "SYNTHETIC_site_A": {
+  "status": "ok",
+  "refusal": null,
+  "rungs": {
+   "location": "L2 inferred from the clear-day irradiance envelope",
+   "irradiance type": "L1 stated by the column name",
+   "daylight window": "L1 solar geometry",
+   "capacity": "L2 STC extrapolation",
+   "temperature coefficient": "L1 fit with module temperature",
+   "cloud-enhancement tolerance": "L1 fitted to this dataset"
+  },
+  "values": {
+   "location": {
+    "latitude": -35.0,
+    "longitude": -11.56,
+    "tilt": 30.0
+   },
+   "irradiance type": "poa",
+   "daylight window": null,
+   "capacity": 4612.3220945222365,
+   "temperature coefficient": -0.0038427458254801285,
+   "cloud-enhancement tolerance": 1.083684111027894
+  },
+  "ci": {
+   "location": [
+    -36.25,
+    -33.75
+   ],
+   "capacity": [
+    4608.883917948978,
+    4615.752267337746
+   ],
+   "temperature coefficient": [
+    -0.0038730302428463042,
+    -0.0038138384108684295
+   ]
+  },
+  "checks": {
+   "ran": 30,
+   "not applicable": 0,
+   "could not run": 0,
+   "suppressed": 0
+  },
+  "could_not_run": [],
+  "findings": [],
+  "adaptations": [],
+  "nodes": [
+   "INSPECT",
+   "PLAN",
+   "EXECUTE",
+   "ASSESS",
+   "REPORT"
+  ],
+  "performance_ratio": {
+   "capacity_w": 4612.3220945222365,
+   "median": 0.95840783521796,
+   "pr": 0.938586859382891,
+   "pr_temperature_corrected": 0.9996925269838021
+  },
+  "monitoring": {
+   "in_plane_irradiance": true,
+   "horizontal_irradiance": true,
+   "module_temperature": true,
+   "ambient_temperature": true,
+   "wind_speed": true,
+   "recording_interval_minutes": 15.0,
+   "class": null,
+   "class_note": "IEC 61724-1 Tables 1 and 3 not obtained: class not assigned"
+  },
+  "degradations": [
+   "location: inferred from the clear-day irradiance envelope",
+   "capacity: STC extrapolation"
+  ],
+  "rows": {
+   "in": 11520,
+   "trainable": 5865,
+   "flagged": {
+    "null_target": 0,
+    "night": 5421,
+    "bound_violation:module_temp": 0,
+    "bound_violation:ambient_temp": 0,
+    "bound_violation:wind_speed": 0,
+    "bound_violation:power": 0,
+    "irradiance_below_lb:irradiance": 0,
+    "poa_above_sa:irradiance": 0,
+    "irradiance_below_lb:GHI_Wm2": 0,
+    "qcrad_physical:GHI_Wm2": 0,
+    "irradiance_below_lb:DHI_Wm2": 0,
+    "qcrad_physical:DHI_Wm2": 0,
+    "irradiance_below_lb:DNI_Wm2": 0,
+    "qcrad_physical:DNI_Wm2": 0,
+    "qcrad_closure": 0,
+    "qcrad_diffuse_ratio": 0,
+    "pr_above_max": 1,
+    "ratio_high": 113,
+    "ratio_low": 121,
+    "temp_inversion_midday": 0,
+    "stuck_sensor": 22,
+    "any_flag_total": 5655
+   }
+  },
+  "defects_nonzero": {
+   "Timezone absent or ambiguous": 1
+  }
+ },
+ "SYNTHETIC_site_B": {
+  "status": "ok",
+  "refusal": null,
+  "rungs": {
+   "location": "L3 none: solar-geometry checks skipped, data-derived bounds only",
+   "irradiance type": "L1 stated by the column name",
+   "daylight window": "L2 this dataset's irradiance distribution",
+   "capacity": "L2 STC extrapolation",
+   "temperature coefficient": "L1 fit with module temperature",
+   "cloud-enhancement tolerance": "L2 none: tilt and location not established"
+  },
+  "values": {
+   "location": null,
+   "irradiance type": "poa",
+   "daylight window": null,
+   "capacity": 1246.9250692296646,
+   "temperature coefficient": -0.002879164848793108,
+   "cloud-enhancement tolerance": null
+  },
+  "ci": {
+   "capacity": [
+    1244.6678085288454,
+    1249.2636114800434
+   ],
+   "temperature coefficient": [
+    -0.002947791565005388,
+    -0.0027970082546021112
+   ]
+  },
+  "checks": {
+   "ran": 15,
+   "not applicable": 0,
+   "could not run": 3,
+   "suppressed": 0
+  },
+  "could_not_run": [
+   "irradiance: POA above clear-sky x tolerance: needs tilt, azimuth and location (clear-sky transposition) and this dataset's fitted cloud-enhancement tolerance",
+   "closure GHI / (DHI + DNI cos z): needs GHI, DHI and DNI; DHI, DNI, GHI not in this dataset",
+   "diffuse ratio DHI / GHI: needs GHI, DHI and DNI; DHI, DNI, GHI not in this dataset"
+  ],
+  "findings": [],
+  "adaptations": [],
+  "nodes": [
+   "INSPECT",
+   "PLAN",
+   "EXECUTE",
+   "ASSESS",
+   "REPORT"
+  ],
+  "performance_ratio": {
+   "capacity_w": 1246.9250692296646,
+   "median": 0.9720284367223346,
+   "pr": 0.9596022988116067,
+   "pr_temperature_corrected": 1.0003316547470058
+  },
+  "monitoring": {
+   "in_plane_irradiance": true,
+   "horizontal_irradiance": false,
+   "module_temperature": true,
+   "ambient_temperature": true,
+   "wind_speed": true,
+   "recording_interval_minutes": 60.0,
+   "class": null,
+   "class_note": "IEC 61724-1 Tables 1 and 3 not obtained: class not assigned"
+  },
+  "degradations": [
+   "location: none: solar-geometry checks skipped, data-derived bounds only",
+   "daylight window: this dataset's irradiance distribution",
+   "capacity: STC extrapolation",
+   "cloud-enhancement tolerance: none: tilt and location not established"
+  ],
+  "rows": {
+   "in": 2160,
+   "trainable": 1277,
+   "flagged": {
+    "null_target": 0,
+    "night": 837,
+    "bound_violation:module_temp": 0,
+    "bound_violation:ambient_temp": 0,
+    "bound_violation:wind_speed": 0,
+    "bound_violation:power": 0,
+    "irradiance_below_lb:irradiance": 0,
+    "poa_above_sa:irradiance": 0,
+    "pr_above_max": 0,
+    "ratio_high": 21,
+    "ratio_low": 25,
+    "temp_inversion_midday": 0,
+    "stuck_sensor": 1,
+    "any_flag_total": 883
+   }
+  },
+  "defects_nonzero": {
+   "Timezone absent or ambiguous": 1
+  }
+ },
+ "SYNTHETIC_site_A__module_temperature_deleted": {
+  "status": "ok",
+  "refusal": null,
+  "rungs": {
+   "location": "L2 inferred from the clear-day irradiance envelope",
+   "irradiance type": "L1 stated by the column name",
+   "daylight window": "L1 solar geometry",
+   "capacity": "L2 STC extrapolation",
+   "temperature coefficient": "L2 fit with ESTIMATED cell temperature",
+   "cloud-enhancement tolerance": "L1 fitted to this dataset"
+  },
+  "values": {
+   "location": {
+    "latitude": -35.0,
+    "longitude": -11.56,
+    "tilt": 30.0
+   },
+   "irradiance type": "poa",
+   "daylight window": null,
+   "capacity": 4612.310705583475,
+   "temperature coefficient": -0.0038425531946938013,
+   "cloud-enhancement tolerance": 1.083684111027894
+  },
+  "ci": {
+   "location": [
+    -36.25,
+    -33.75
+   ],
+   "capacity": [
+    4608.870245376345,
+    4615.731369623676
+   ],
+   "temperature coefficient": [
+    -0.0038726877331641996,
+    -0.003813625589515538
+   ]
+  },
+  "checks": {
+   "ran": 27,
+   "not applicable": 1,
+   "could not run": 0,
+   "suppressed": 0
+  },
+  "could_not_run": [],
+  "findings": [],
+  "adaptations": [],
+  "nodes": [
+   "INSPECT",
+   "PLAN",
+   "EXECUTE",
+   "ASSESS",
+   "REPORT"
+  ],
+  "performance_ratio": {
+   "capacity_w": 4612.310705583475,
+   "median": 0.9587453491201622,
+   "pr": 0.9390943222780472,
+   "pr_temperature_corrected": null
+  },
+  "monitoring": {
+   "in_plane_irradiance": true,
+   "horizontal_irradiance": true,
+   "module_temperature": false,
+   "ambient_temperature": true,
+   "wind_speed": true,
+   "recording_interval_minutes": 15.0,
+   "class": null,
+   "class_note": "IEC 61724-1 Tables 1 and 3 not obtained: class not assigned"
+  },
+  "degradations": [
+   "location: inferred from the clear-day irradiance envelope",
+   "capacity: STC extrapolation",
+   "temperature coefficient: fit with ESTIMATED cell temperature"
+  ],
+  "rows": {
+   "in": 11520,
+   "trainable": 6091,
+   "flagged": {
+    "null_target": 0,
+    "night": 5421,
+    "bound_violation:ambient_temp": 0,
+    "bound_violation:wind_speed": 0,
+    "bound_violation:power": 0,
+    "irradiance_below_lb:irradiance": 0,
+    "poa_above_sa:irradiance": 0,
+    "irradiance_below_lb:GHI_Wm2": 0,
+    "qcrad_physical:GHI_Wm2": 0,
+    "irradiance_below_lb:DHI_Wm2": 0,
+    "qcrad_physical:DHI_Wm2": 0,
+    "irradiance_below_lb:DNI_Wm2": 0,
+    "qcrad_physical:DNI_Wm2": 0,
+    "qcrad_closure": 0,
+    "qcrad_diffuse_ratio": 0,
+    "pr_above_max": 1,
+    "ratio_high": 8,
+    "ratio_low": 0,
+    "temp_inversion_midday": 0,
+    "stuck_sensor": 0,
+    "any_flag_total": 5429
+   }
+  },
+  "defects_nonzero": {
+   "Timezone absent or ambiguous": 1
+  }
+ },
+ "SYNTHETIC_site_A__one_irradiance_column": {
+  "status": "ok",
+  "refusal": null,
+  "rungs": {
+   "location": "L2 inferred from the clear-day irradiance envelope",
+   "irradiance type": "L1 stated by the column name",
+   "daylight window": "L1 solar geometry",
+   "capacity": "L2 STC extrapolation",
+   "temperature coefficient": "L1 fit with module temperature",
+   "cloud-enhancement tolerance": "L1 fitted to this dataset"
+  },
+  "values": {
+   "location": {
+    "latitude": -42.5,
+    "longitude": -11.5,
+    "tilt": 40.0
+   },
+   "irradiance type": "poa",
+   "daylight window": null,
+   "capacity": 4612.3220945222365,
+   "temperature coefficient": -0.0038427458254801285,
+   "cloud-enhancement tolerance": 1.2689440693041134
+  },
+  "ci": {
+   "location": [
+    -43.75,
+    -38.75
+   ],
+   "capacity": [
+    4608.883917948978,
+    4615.752267337746
+   ],
+   "temperature coefficient": [
+    -0.0038730302428463042,
+    -0.0038138384108684295
+   ]
+  },
+  "checks": {
+   "ran": 16,
+   "not applicable": 0,
+   "could not run": 2,
+   "suppressed": 0
+  },
+  "could_not_run": [
+   "closure GHI / (DHI + DNI cos z): needs GHI, DHI and DNI; DHI, DNI, GHI not in this dataset",
+   "diffuse ratio DHI / GHI: needs GHI, DHI and DNI; DHI, DNI, GHI not in this dataset"
+  ],
+  "findings": [],
+  "adaptations": [],
+  "nodes": [
+   "INSPECT",
+   "PLAN",
+   "EXECUTE",
+   "ASSESS",
+   "REPORT"
+  ],
+  "performance_ratio": {
+   "capacity_w": 4612.3220945222365,
+   "median": 0.95840783521796,
+   "pr": 0.938586859382891,
+   "pr_temperature_corrected": 0.9996925269838021
+  },
+  "monitoring": {
+   "in_plane_irradiance": true,
+   "horizontal_irradiance": false,
+   "module_temperature": true,
+   "ambient_temperature": true,
+   "wind_speed": true,
+   "recording_interval_minutes": 15.0,
+   "class": null,
+   "class_note": "IEC 61724-1 Tables 1 and 3 not obtained: class not assigned"
+  },
+  "degradations": [
+   "location: inferred from the clear-day irradiance envelope",
+   "capacity: STC extrapolation"
+  ],
+  "rows": {
+   "in": 11520,
+   "trainable": 5957,
+   "flagged": {
+    "null_target": 0,
+    "night": 5328,
+    "bound_violation:module_temp": 0,
+    "bound_violation:ambient_temp": 0,
+    "bound_violation:wind_speed": 0,
+    "bound_violation:power": 0,
+    "irradiance_below_lb:irradiance": 0,
+    "poa_above_sa:irradiance": 0,
+    "pr_above_max": 1,
+    "ratio_high": 113,
+    "ratio_low": 121,
+    "temp_inversion_midday": 0,
+    "stuck_sensor": 22,
+    "any_flag_total": 5563
+   }
+  },
+  "defects_nonzero": {
+   "Timezone absent or ambiguous": 1
+  }
+ }
+}

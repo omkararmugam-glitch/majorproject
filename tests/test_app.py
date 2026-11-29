@@ -51,8 +51,20 @@ def _shown(at) -> str:
     return "\n".join(parts)
 
 
-def _open(page: str) -> AppTest:
-    at = AppTest.from_file(MAIN, default_timeout=240).run()
+SITE = "hit_2010"           # the registered site these page tests choose (its trained models are on disk)
+NEW = "__no_site__"         # an upload before it is registered as a site lives in the no-site namespace
+
+
+def _app(site=SITE, timeout=240) -> AppTest:
+    """A session that has chosen ``site`` in the sidebar (None: nothing chosen yet)."""
+    at = AppTest.from_file(MAIN, default_timeout=timeout)
+    if site:
+        at.session_state["site_id"] = site
+    return at
+
+
+def _open(page: str, site=SITE) -> AppTest:
+    at = _app(site).run()
     if page != "ask":
         at.switch_page(f"app_pages/{page}.py").run()
     assert not at.exception, (page, [e.value for e in at.exception])
@@ -60,7 +72,7 @@ def _open(page: str) -> AppTest:
 
 
 def _ask(question):
-    at = AppTest.from_file(MAIN, default_timeout=240).run()
+    at = _app().run()
     at.chat_input[0].set_value(question).run()
     assert not at.exception, [e.value for e in at.exception]
     return at, at.session_state["agent_turns"][-1]
@@ -74,7 +86,7 @@ def test_six_flat_pages_ask_lands_and_there_is_no_trace_page():
     assert sorted(visible) == sorted(["ask", "sites", "data", "models", "knowledge", "evaluation"])
     assert not (APP / "pages").exists()                      # the pages/ convention is gone
     assert not any("trace" in p.stem for p in (APP / "app_pages").glob("*.py"))
-    at = AppTest.from_file(MAIN, default_timeout=240).run()
+    at = _app().run()
     assert at.title[0].value == "Ask" and at.chat_input
 
 
@@ -180,7 +192,7 @@ def test_cached_only_is_off_by_default_and_its_banner_comes_before_the_question(
     from app.components import agent as A
     monkeypatch.setattr(A, "quota", lambda: {"left": 300, "limit": 450, "day": "2026-12-19", "key": True,
                                              "enough": True})
-    at = AppTest.from_file(MAIN, default_timeout=120).run()
+    at = _app(timeout=120).run()
     assert not at.toggle[0].value and "Cached answers only: new questions" not in _shown(at)
     at.toggle[0].set_value(True).run()
     assert "Cached answers only: new questions will not be sent" in _shown(at)
@@ -195,7 +207,7 @@ def test_blocked_states_name_their_one_cause_before_asking(monkeypatch, left, ke
     from app.components import agent as A
     monkeypatch.setattr(A, "quota", lambda: {"left": left, "limit": 450, "day": "2026-12-19", "key": key,
                                              "enough": left >= 6})
-    text = _shown(AppTest.from_file(MAIN, default_timeout=120).run())
+    text = _shown(_app(timeout=120).run())
     assert expect in text and sum(m in text for m in ("Daily LLM budget reached", "No API key is configured",
                                                       "Cached answers only: new questions")) == 1
 
@@ -205,9 +217,9 @@ def test_blocked_states_name_their_one_cause_before_asking(monkeypatch, left, ke
                                           ("daily_budget_exhausted: 450 calls", "Daily LLM budget reached")])
 def test_a_technical_failure_names_its_actual_cause(monkeypatch, error, expect):
     from app.components import agent as A
-    monkeypatch.setattr(A, "ask", lambda q, live: {"question": q, "kind": "llm_error", "out": None, "calls": [],
+    monkeypatch.setattr(A, "ask", lambda q, live, site_id=None: {"question": q, "kind": "llm_error", "out": None, "calls": [],
                                                    "error": error, "at": 1.0})
-    at = AppTest.from_file(MAIN, default_timeout=120).run()
+    at = _app(timeout=120).run()
     at.chat_input[0].set_value("anything").run()
     assert expect in _shown(at)
 
@@ -223,7 +235,7 @@ def test_held_out_question_is_refused_until_scored():
                                    "Query the data", "Not covered", "False premise",
                                    "Performance model outside its domain"])
 def test_every_example_is_served_from_the_cache(label):
-    at = AppTest.from_file(MAIN, default_timeout=240).run()
+    at = _app().run()
     next(b for b in at.button if b.label.startswith(label)).click().run()
     turn = at.session_state["agent_turns"][-1]
     assert not at.exception and turn["kind"] == "ok" and not any(c["api_attempts"] for c in turn["calls"])
@@ -248,16 +260,16 @@ def _step(at, label):
 
 
 def _upload(df, name="plant.csv"):
-    at = _open("data")
+    at = _open("data", site=None)                   # a new dataset: no site chosen yet
     at.file_uploader[0].set_value((name, df.to_csv(index=False).encode(), "text/csv")).run()
     assert not at.exception, [e.value for e in at.exception]
     return at
 
 
 def test_data_page_chain_runs_in_order_and_each_step_can_be_rerun():
-    at = _open("data")
-    assert "No dataset uploaded" in _shown(at)
-    next(b for b in at.button if "bundled" in b.label).click().run()
+    from src.ingest import load_raw
+    assert not [b for b in _open("data").button if "bundled" in b.label]     # no dataset is offered as the default
+    at = _upload(load_raw(), "HIT.csv")
     assert "Uploaded, not yet detected" in _shown(at)
     later = [b for b in at.button if b.label.endswith(("Clean", "Run the leakage check", "Explore"))]
     assert not later, "a step below Detect must not offer its button before Detect succeeded"
@@ -270,11 +282,13 @@ def test_data_page_chain_runs_in_order_and_each_step_can_be_rerun():
     _step(at, "Run the leakage check")
     assert "Pass" in _html(at) and "Excluded before training" in _shown(at)
     _step(at, "Explore")
-    assert "already trained and registered" in _html(at)          # hit_2010's own dataset: no second training
-    ds = at.session_state["datasets"]["hit_2010"]
+    # Train asks only for what nothing can derive: capacity, location, tilt, gamma come from the ladders
+    assert {t.label for t in at.text_input} >= {"Site id", "Name"}
+    assert not [n for n in at.number_input if n.label.startswith(("Rated capacity", "Latitude", "Longitude", "Tilt"))]
+    ds = at.session_state["datasets"][NEW]
     assert all(ds["steps"][s]["status"] == "ok" for s in ("detect", "confirm", "clean", "check", "explore"))
     _step(at, "Re-run: Clean")                                      # a re-run clears every step below it
-    ds = at.session_state["datasets"]["hit_2010"]
+    ds = at.session_state["datasets"][NEW]
     assert "check" not in ds["steps"] and "explore" not in ds["steps"]
 
 
@@ -284,12 +298,12 @@ def test_rejected_and_different_site_datasets_get_their_designed_states():
     at = _upload(bad)
     for label in ("Detect the schema", "Confirm this mapping", "Clean"):
         _step(at, label)
-    assert "Cleaning rejected the dataset" in _html(at) and "Timestamp unparseable" in _html(at)
-    assert not [b for b in at.button if b.label.endswith("Run the leakage check")]
+    # 21 unparseable timestamps are quarantined row by row; only a column with NO parseable date refuses
+    assert "Cleaning rejected the dataset" not in _html(at) and "Timestamp unparseable (individual rows)" in _html(at)
     at = _upload(load_raw().assign(module="X300"))
     for label in ("Detect the schema", "Confirm this mapping", "Clean", "Run the leakage check"):
         _step(at, label)
-    assert "different from hit_2010" in _shown(at)
+    assert "different from" not in _shown(at)                       # an upload is never judged against one site
 
 
 def test_detection_failure_names_the_unmapped_columns():
@@ -321,7 +335,7 @@ def test_broken_upload_with_sentinels_is_cleaned_and_every_count_shown():
     at = _through_clean(df)
     html = _html(at)
     assert "Cleaning rejected" not in html and "Rows in" in html
-    assert "Sentinel standing in for null (numeric: -999, -9999 ...)" in html and ">20<" in html
+    assert "Sentinel standing in for null (numeric: -999, -9999, 9999 ...)" in html and ">20<" in html
     assert "Mixed units in one column" in html and "none found" in html          # zero counts are listed too
 
 
@@ -338,7 +352,7 @@ def test_broken_upload_with_duplicate_and_unsorted_timestamps_is_fixed_and_repor
 def test_broken_upload_with_no_daylight_rows_is_refused_with_the_rule():
     at = _upload(_short().assign(Gt=5.0, Pmax=0.0))
     _step(at, "Detect the schema")
-    ds = at.session_state["datasets"]["hit_2010"]
+    ds = at.session_state["datasets"][NEW]
     if ds["steps"]["detect"]["status"] == "failed":                  # no plausible irradiance column at all
         assert "Detection failed" in _html(at)
         return
@@ -355,11 +369,12 @@ def test_kilowatt_file_is_converted_and_flagged(column):
     df = load_raw().assign(Pmax=lambda d: d["Pmax"] / 1000).rename(columns={"Pmax": column})
     at = _upload(df, "kw.csv")
     _step(at, "Detect the schema")
-    ds = at.session_state["datasets"]["hit_2010"]
+    ds = at.session_state["datasets"][NEW]
     assert ds["mapping"].units["power"] == "kW"
     assert "1000× error" in _shown(at)
     _step(at, "Confirm this mapping")
-    assert at.session_state["datasets"]["hit_2010"]["capacity"] == 205.0
+    cap = {r.ladder: r for r in at.session_state["datasets"][NEW]["ingest"]["ladders"].values()}["capacity"]
+    assert 150 < cap.value < 300 and cap.rung == "STC extrapolation"     # derived in watts after the kW conversion
 
 
 def test_knowledge_probe_reports_nothing_above_threshold():

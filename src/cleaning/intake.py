@@ -28,11 +28,16 @@ import pandas as pd
 from src.config import CFG
 from src.schema import IRRADIANCE, POWER, TIMESTAMP, ColumnMapping
 
-STRING_SENTINELS = {"", "na", "n/a", "#n/a", "null", "none", "nan", "-", "--", "?"}
+STRING_SENTINELS = {"", "na", "n/a", "#n/a", "null", "none", "nan", "-", "--", "?", "missing", "nodata", "no data",
+                    "#value!", "#div/0!", "err", "n.a.", "nil"}
+# Sentinel-SHAPED values. Always-sentinel: the negative logger defaults no physical PV channel reads. Positive ones
+# (9999 ...) are sentinels only when far outside the column's own distribution (CFG.SENTINEL_ROBUST_K x IQR), so a
+# large plant's genuine 9,999 W is never nulled.
 NUMERIC_SENTINELS = (-999.0, -9999.0, -99999.0, -999.9, -9999.9)
-NUMERIC_SHARE = 0.8              # a column whose non-null values are >= 80 % numbers is a numeric column
-MIXED_SHARE = 0.05               # each of two unit scales must hold >= 5 % of the rows to call the column mixed
-ZERO_SENTINEL_MIN_GT = 200.0     # a sunlit module or the air at exactly 0 °C under >= 200 W/m² is a logger default
+POSITIVE_SENTINELS = (999.0, 9999.0, 99999.0, 999.9, 9999.9)
+NUMERIC_SHARE = CFG.INTAKE_NUMERIC_SHARE
+MIXED_SHARE = CFG.MIXED_SHARE
+ZERO_SENTINEL_MIN_GT = CFG.SUNLIT_W
 TEMPERATURES = ("module_temp", "ambient_temp")
 FEATURES = ("irradiance", "module_temp", "ambient_temp", "wind_speed")
 
@@ -52,6 +57,19 @@ class IntakeResult:
     imputed: dict = field(default_factory=dict)       # column -> number of values gap-filled
     dropped_features: list = field(default_factory=list)
     assumptions: list = field(default_factory=list)
+    quarantined: list = field(default_factory=list)   # rows taken out of the frame: kept here with their reason
+    clamped: dict = field(default_factory=dict)       # column -> values clamped (only irradiance in [-4, 0))
+    co_null: list = field(default_factory=list)       # [{"columns": [...], "rows": n}] discovered per file
+
+    def quarantine(self, rows: pd.DataFrame, reason: str) -> None:
+        """Rows that cannot stay in the frame are never deleted: they are kept with the reason they left."""
+        if len(rows):
+            q = rows.copy()
+            q.insert(0, "quarantine_reason", reason)
+            self.quarantined.append(q)
+
+    def quarantine_frame(self) -> pd.DataFrame:
+        return pd.concat(self.quarantined, ignore_index=True) if self.quarantined else pd.DataFrame()
 
     def add(self, defect: str, count: int, action: str, detail: str = "", *, force: bool = False) -> None:
         """A zero count is reported as such ("none found"), never omitted."""
@@ -82,11 +100,24 @@ def _looks_like_time(s: pd.Series) -> bool:
     return when >= NUMERIC_SHARE and num < 0.5
 
 
+def _far_positive_sentinel(s: pd.Series) -> pd.Series:
+    """Positive sentinel-shaped values lying far outside the rest of the column."""
+    cand = s.isin(POSITIVE_SENTINELS)
+    if not cand.any():
+        return cand
+    rest = s[~cand].dropna()
+    if len(rest) < 4:
+        return cand
+    q1, med, q3 = rest.quantile([0.25, 0.5, 0.75])
+    spread = max(float(q3 - q1), 1e-9)
+    return cand & ((s - med).abs() > CFG.SENTINEL_ROBUST_K * spread)
+
+
 def intake_raw(raw: pd.DataFrame) -> tuple[pd.DataFrame, IntakeResult]:
     """Sentinels to null, text in numeric columns coerced or nulled, whole-null columns and rows removed."""
     res = IntakeResult()
     df = raw.copy()
-    n_text_sent, n_num_sent, per_col_sent = 0, 0, {}
+    n_text_sent, n_num_sent, per_col_sent, per_col_num = 0, 0, {}, {}
     n_coerced, n_nulled, per_col_text = 0, 0, {}
     for c in df.columns:
         s = df[c]
@@ -111,17 +142,19 @@ def intake_raw(raw: pd.DataFrame) -> tuple[pd.DataFrame, IntakeResult]:
                 s = pd.Series(np.nan, index=s.index, dtype=float)
                 s.loc[num.index] = num.to_numpy(float)
         if pd.api.types.is_numeric_dtype(s):
-            is_num_sent = s.isin(NUMERIC_SENTINELS)
+            is_num_sent = s.isin(NUMERIC_SENTINELS) | _far_positive_sentinel(s)
             if is_num_sent.any():
                 n_num_sent += int(is_num_sent.sum())
-                per_col_sent[str(c)] = per_col_sent.get(str(c), 0) + int(is_num_sent.sum())
+                per_col_num[str(c)] = per_col_num.get(str(c), 0) + int(is_num_sent.sum())
                 s = s.mask(is_num_sent)
         df[c] = s
     sent_detail = ", ".join(f"{k}: {v}" for k, v in per_col_sent.items())
-    res.add("Sentinel standing in for null (text: NA, N/A, null, empty ...)", n_text_sent, "fixed",
+    num_detail = ", ".join(f"{k}: {v}" for k, v in per_col_num.items())
+    res.add("Sentinel standing in for null (text: NA, N/A, null, missing, empty ...)", n_text_sent, "fixed",
             "converted to null before any statistic" + (f" ({sent_detail})" if sent_detail else ""))
-    res.add("Sentinel standing in for null (numeric: -999, -9999 ...)", n_num_sent, "fixed",
-            "converted to null before any statistic")
+    res.add("Sentinel standing in for null (numeric: -999, -9999, 9999 ...)", n_num_sent, "fixed",
+            "read back as real numbers they poison every mean; converted to null before any statistic"
+            + (f" ({num_detail})" if num_detail else ""))
     res.add("Text in a numeric column", n_coerced + n_nulled, "fixed",
             f"{n_coerced} coerced to numbers, {n_nulled} nulled"
             + (f" ({'; '.join(f'{k}: {v}' for k, v in per_col_text.items())})" if per_col_text else ""))
@@ -153,8 +186,77 @@ def _mixed_scale(v: pd.Series, lo_band: tuple, hi_band: tuple) -> tuple[int, int
     return lo, hi
 
 
-def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.MIN_TRAIN_DAYS
-                  ) -> tuple[pd.DataFrame, IntakeResult]:
+def co_null_groups(df: pd.DataFrame, min_rows: int = 2) -> list[dict]:
+    """Sets of >= 2 columns whose rows-missing pattern is identical (and non-trivial): they come from one instrument."""
+    nulls = df.isna()
+    groups: dict[bytes, list[str]] = {}
+    for c in df.columns:
+        k = int(nulls[c].sum())
+        if min_rows <= k < len(df):
+            groups.setdefault(np.packbits(nulls[c].to_numpy()).tobytes(), []).append(str(c))
+    return [{"columns": cols, "rows": int(nulls[cols[0]].sum())} for cols in groups.values() if len(cols) > 1]
+
+
+def second_temperature_scale(v: pd.Series, t: pd.Series, *, module: bool) -> Optional[dict]:
+    """Rows of a temperature column that sit on a second unit scale (°F or kelvin) beside the main °C one.
+
+    Two tests, unioned: (1) values impossible in °C (src.physics bounds) that convert back from °F or kelvin into the
+    column's own °C range; (2) whole days whose median sits far from the neighbouring days' in °C but on them once
+    converted from °F (catches °F days whose numbers would still be possible in °C). Never converts anything.
+    """
+    from src import physics as PH
+    v = pd.to_numeric(v, errors="coerce")
+    band = PH.MODULE_TEMP_C if module else PH.AIR_TEMP_C
+    ok = v.notna()
+    in_c = v.between(*band)
+    base = v[in_c & ok]
+    if len(base) < 4:
+        return None
+    lo, hi = base.quantile([0.01, 0.99])
+    pad = 0.25 * max(float(hi - lo), 1.0)
+    found = {}
+    for scale, back in (("°F", lambda x: (x - 32.0) * 5.0 / 9.0), ("K", lambda x: x - PH.KELVIN_OFFSET)):
+        found[scale] = ok & ~in_c & back(v).between(lo - pad, hi + pad)
+    # day-level °F test
+    day = pd.Series(pd.to_datetime(t).dt.normalize().to_numpy(), index=v.index)
+    med = v.groupby(day).median().dropna()
+    if len(med) >= 3:
+        spread = float((med - med.median()).abs().median()) * 1.4826 or 1.0
+        neigh = med.rolling(5, center=True, min_periods=2).median().fillna(med.median())
+        far_in_c = (med - neigh).abs() > 4 * spread
+        near_in_f = ((med - 32.0) * 5.0 / 9.0 - neigh).abs() <= 2 * spread
+        f_days = med.index[far_in_c & near_in_f]
+        if len(f_days):
+            found["°F"] = found["°F"] | (day.isin(f_days) & ok)
+    scale, rows = max(found.items(), key=lambda kv: int(kv[1].sum()))
+    n = int(rows.sum())
+    if n >= CFG.MIXED_SCALE_MIN_ROWS or (n and n >= MIXED_SHARE * int(ok.sum())):
+        days = sorted({str(d.date()) for d in pd.to_datetime(t[rows])})
+        more = " ..." if len(days) > 5 else ""
+        return {"scale": scale, "n_rows": n, "days": days,
+                "why": f"{n} values are on a {scale} scale beside °C (on {', '.join(days[:5])}{more})"}
+    return None
+
+
+def volume_checks(res: IntakeResult, t: pd.Series, daylight: pd.Series, daylight_rung: str,
+                  n_min_days: int = CFG.MIN_TRAIN_DAYS) -> None:
+    """The two volume refusals, on the daylight mask the daylight ladder produced (never a fixed hour window)."""
+    n_day = int(daylight.sum())
+    if n_day == 0:
+        res.refuse("No daylight rows", 0, f"no row is in daylight ({daylight_rung}): there is nothing to model. Fix: "
+                                          "upload a record that includes daytime measurements")
+    else:
+        res.add("No daylight rows", 0, "refused", f"{n_day} daylight rows ({daylight_rung})")
+    days = int(pd.to_datetime(t[daylight.to_numpy()]).dt.normalize().nunique())
+    if res.refusal is None and days < n_min_days:
+        res.refuse("Too few rows to train", days, f"{days} days with daylight data; the minimum is {n_min_days} (CONFIG "
+                                                  "MIN_TRAIN_DAYS). Fix: upload a longer record")
+    elif res.refusal is None:
+        res.add("Too few rows to train", 0, "refused", f"{days} days with daylight data (minimum {n_min_days})")
+
+
+def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.MIN_TRAIN_DAYS,
+                  defer_volume: bool = False) -> tuple[pd.DataFrame, IntakeResult]:
     """Every structural and physical check that needs to know which column is which. Returns the fixed raw frame."""
     res = IntakeResult()
     df = raw.copy()
@@ -162,18 +264,26 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
 
     # ---- timestamp: absent or unparseable -> refuse, naming the column tried
     if not tcol or tcol not in df.columns:
-        res.refuse("Timestamp column absent", 1, f"tried '{tcol or 'none mapped'}': not in the file")
+        res.refuse("No parseable timestamp column", 1, f"tried '{tcol or 'none mapped'}': not in the file. "
+                                                       "Fix: include a time column")
         return df, res
     t = pd.to_datetime(df[tcol], errors="coerce", format="mixed")
-    bad = int((df[tcol].notna() & t.isna()).sum())
-    if bad or t.notna().sum() == 0:
-        res.refuse("Timestamp unparseable", bad or len(df), f"column '{tcol}': {bad or len(df)} values could not be "
-                                                           "read as dates")
+    bad_mask = df[tcol].notna() & t.isna()
+    bad = int(bad_mask.sum())
+    if t.notna().sum() == 0:
+        res.refuse("No parseable timestamp column", len(df), f"column '{tcol}': none of its {len(df)} values can be "
+                                                            "read as a date. Fix: export the time column as dates "
+                                                            "(e.g. 2012-03-05 18:00) and upload again")
         return df, res
-    res.add("Timestamp unparseable", 0, "refused")
+    res.add("No parseable timestamp column", 0, "refused", f"'{tcol}' parses")
+    res.quarantine(df.loc[bad_mask], f"timestamp in '{tcol}' could not be read as a date")
+    res.add("Timestamp unparseable (individual rows)", bad, "quarantined",
+            f"{bad} rows whose time could not be read: quarantined, not deleted" if bad else "")
+    empty_t = df[tcol].isna()
+    res.quarantine(df.loc[empty_t], f"no timestamp in '{tcol}'")
     missing_t = t.isna()
     df, t = df.loc[~missing_t], t.loc[~missing_t]
-    res.add("Timestamp empty", int(missing_t.sum()), "fixed", "rows without a timestamp dropped")
+    res.add("Timestamp empty", int(empty_t.sum()), "quarantined", "rows without a timestamp: quarantined")
 
     # ---- timezone: never assumed silently
     tz = getattr(t.dt, "tz", None)
@@ -200,23 +310,28 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
         g = df.loc[dup].groupby(tcol, sort=False)
         agree = int(sum(len(x) - 1 for _, x in g if len(x.drop_duplicates()) == 1))
     keep = ~t.duplicated()
+    res.quarantine(df.loc[~keep], "duplicate timestamp (the first row at that time is kept)")
     df, t = df.loc[keep], t.loc[keep]
     res.add("Duplicate timestamps", n_dup, "fixed",
             f"deduped keeping the first; {agree} agreed exactly, {n_dup - agree} disagreed" if n_dup else "")
     df = df.reset_index(drop=True)
     t = t.reset_index(drop=True)
 
-    # ---- leading / trailing null runs (no measured value at all)
-    meas = [s for c, s in m.columns.items() if c != TIMESTAMP and s in df.columns]
+    # ---- leading / trailing null runs in the TARGET: the record starts at the first measured power, ends at the last
+    psrc = m.source(POWER)
+    meas = [psrc] if psrc in df.columns else [s for c, s in m.columns.items() if c != TIMESTAMP and s in df.columns]
     any_val = df[meas].notna().any(axis=1).to_numpy() if meas else np.ones(len(df), bool)
     if any_val.any():
         first, last = int(np.argmax(any_val)), len(any_val) - int(np.argmax(any_val[::-1])) - 1
     else:
         first, last = len(df), -1
     lead, trail = first, len(df) - 1 - last
+    res.quarantine(df.iloc[:first], f"leading rows before the first measured {psrc or 'value'}")
+    res.quarantine(df.iloc[last + 1:], f"trailing rows after the last measured {psrc or 'value'}")
     df, t = df.iloc[first:last + 1].reset_index(drop=True), t.iloc[first:last + 1].reset_index(drop=True)
-    res.add("Null: leading or trailing", lead + trail, "fixed",
-            f"truncated {lead} rows from the start and {trail} from the end" if lead + trail else "")
+    res.add("Null: leading or trailing (target)", lead + trail, "quarantined",
+            f"{lead} rows from the start and {trail} from the end have no {psrc or 'measured value'}: truncated to "
+            "quarantine" if lead + trail else "")
 
     # ---- irregular sampling interval: reported, never resampled
     diffs = (t.diff().dt.total_seconds() / 60).dropna()
@@ -248,7 +363,7 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
     # ---- mixed units in one column -> refuse, do not guess
     mixed = []
     if POWER in can and IRRADIANCE in can:
-        day = can[IRRADIANCE] >= 200
+        day = can[IRRADIANCE] >= CFG.SUNLIT_W
         ratio = (can.loc[day, POWER] / can.loc[day, IRRADIANCE]).replace([np.inf, -np.inf], np.nan).dropna()
         ratio = ratio[ratio > 0]
         if len(ratio) >= 20:
@@ -260,10 +375,9 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
                 mixed.append((m.columns[POWER], n_off, "two power scales about 1000x apart against irradiance"))
     for c in TEMPERATURES:
         if c in can:
-            lo, hi = _mixed_scale(can[c], (-30, 70), (240, 360))
-            n = len(can[c].dropna())
-            if n and min(lo, hi) >= MIXED_SHARE * n:
-                mixed.append((m.columns[c], min(lo, hi), "values on both a °C and a kelvin scale"))
+            hit = second_temperature_scale(can[c], t, module=(c == "module_temp"))
+            if hit:
+                mixed.append((m.columns[c], hit["n_rows"], hit["why"]))
     if IRRADIANCE in can:
         v = can[IRRADIANCE].dropna()
         v = v[v > 0]
@@ -272,28 +386,67 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
             mixed.append((m.columns[IRRADIANCE], min(lo, hi), "values on both a kW/m² and a W/m² scale"))
     if mixed:
         col, n, why = mixed[0]
-        res.refuse("Mixed units in one column", n, f"column '{col}': {why}")
+        res.refuse("Mixed units in one column", n, f"column '{col}': {why}. A conversion is never guessed. Fix: export "
+                                                   f"'{col}' on one unit throughout and upload again")
     else:
         res.add("Mixed units in one column", 0, "refused")
 
-    # ---- impossible values: quarantined by clean's bound_violation flag (counted here by rule)
-    bounds = CFG.bounds_by_column()
+    # ---- impossible values, PHYSICS bounds only (src.physics): quarantined by the cleaner's flags, counted here.
+    # Irradiance has no fixed ceiling: Sa + allowance at that date (needs no location); the location-dependent QCRad
+    # limits run in src.qc once the location ladder has run.
+    from src import physics as PH
+    from src.qc import extraterrestrial
     parts, n_imp = [], 0
-    for c, (lo, hi) in bounds.items():
+    for c, (lo, hi) in PH.bounds().items():
         if c in can:
             k = int(((can[c] < lo) | (can[c] > hi)).sum())
             if k:
                 parts.append(f"{c} outside [{lo:g}, {hi:g}]: {k}")
             n_imp += k
-    res.add("Impossible values (negative irradiance or power, temperature out of range)", n_imp, "quarantined",
-            ("; ".join(parts) + " (rule bound_violation; rows kept out of training)") if parts else "")
+    if POWER in can:
+        k = int((can[POWER] < 0).sum())
+        if k:
+            parts.append(f"power below 0: {k}")
+        n_imp += k
+    if IRRADIANCE in can:
+        g = can[IRRADIANCE]
+        sa = pd.Series(extraterrestrial(t), index=g.index)
+        below = int((g < PH.IRRADIANCE_LB_PHYSICAL).sum())
+        above = int((g > sa + PH.POA_ALLOWANCE_W).sum())
+        if below:
+            parts.append(f"irradiance below {PH.IRRADIANCE_LB_PHYSICAL:g} W/m²: {below}")
+        if above:
+            parts.append(f"irradiance above Sa + {PH.POA_ALLOWANCE_W:g} W/m² at its date: {above}")
+        n_imp += below + above
+        neg = (g < 0) & (g >= PH.IRRADIANCE_LB_PHYSICAL)
+        res.clamped[IRRADIANCE] = int(neg.sum())
+        if neg.any():
+            df.loc[neg, m.columns[IRRADIANCE]] = 0.0
+            can.loc[neg, IRRADIANCE] = 0.0
+        res.add("Negative irradiance within the radiometer offset (-4 to 0 W/m²)", int(neg.sum()), "fixed",
+                "clamped to 0, the one permitted clip (Long & Dutton p.1)")
+    res.add("Impossible values (physics bounds)", n_imp, "quarantined",
+            ("; ".join(parts) + " (rows kept, flagged, out of training)") if parts else "")
 
-    # ---- constant / zero-variance columns: dropped from features
+    # ---- constant / zero-variance columns: features dropped from the model; any other column noted (the cleaner's
+    # first step drops it from the cleaned frame with the same evidence)
     for c in FEATURES:
         if c in can and c != IRRADIANCE and can[c].dropna().nunique() <= 1 and can[c].notna().any():
             res.dropped_features.append(c)
-    res.add("Constant or zero-variance column", len(res.dropped_features), "fixed",
-            ("dropped from features: " + ", ".join(res.dropped_features)) if res.dropped_features else "")
+    used = set(m.columns.values())
+    const_aux = [str(c) for c in df.columns if c not in used and df[c].notna().any() and df[c].nunique(dropna=True) <= 1]
+    parts = ([f"dropped from features: {', '.join(res.dropped_features)}"] if res.dropped_features else []) + (
+        [f"constant, carries no information: {', '.join(const_aux)}"] if const_aux else [])
+    res.add("Constant or zero-variance column", len(res.dropped_features) + len(const_aux), "fixed", "; ".join(parts))
+
+    # ---- columns that go null together, discovered from THIS file (not a remembered list of electrical columns)
+    groups = co_null_groups(df.drop(columns=[tcol]))
+    res.co_null = groups
+    psrc = m.source(POWER)
+    detail = "; ".join(f"{', '.join(g['columns'])}: null together on {g['rows']} rows"
+                       + (" (includes the target: quarantined as null_target, never imputed)" if psrc in g["columns"]
+                          else "") for g in groups)
+    res.add("Columns null together (one instrument)", sum(g["rows"] for g in groups), "reported", detail)
 
     # ---- scattered nulls: per column; features gap-filled where the rules_v1 method applies (one missing step)
     from src.cleaning.rules import load as load_rules
@@ -323,6 +476,8 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
     res.add("Null: scattered", total, "fixed" if res.imputed else "reported",
             ("; ".join(per) + f"; method: {gaps['method']}") if per else "")
 
+    if defer_volume:                   # the ingestion graph runs the daylight ladder first, then volume_checks
+        return df.reset_index(drop=True), res
     # ---- no daylight rows / too few days -> refuse
     if IRRADIANCE in can:
         day = can[IRRADIANCE] >= CFG.NIGHT_IRRADIANCE_W

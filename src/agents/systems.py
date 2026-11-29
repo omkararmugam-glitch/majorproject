@@ -96,9 +96,15 @@ def rag_llm(question: str) -> dict:
                    premise_rejected=bool(d.premise_contradicted and content))
 
 
-def graph_system(question: str, cfg: Config = FULL) -> dict:
+# The benchmark's questions were written about one site's record (a fact about the benchmark, not a default for the
+# system): every benchmark run names it explicitly.
+BENCHMARK_SITE_ID = "hit_2010"
+
+
+def graph_system(question: str, cfg: Config = FULL, site_id: str = BENCHMARK_SITE_ID) -> dict:
     from src.agents.graph import run
-    out = run(question, cfg.policy, retrieval=cfg.retrieval, verifier=cfg.verifier)
+    from src.context import for_site
+    out = run(question, cfg.policy, retrieval=cfg.retrieval, verifier=cfg.verifier, ctx=for_site(site_id))
     a = out["answer"]
     outcome = "partial" if a["status"] == "answered" and a["partial"] else a["status"]
     return _result(status=a["status"], outcome=outcome, abstain_code=a["abstain_code"],

@@ -27,7 +27,7 @@ import _bootstrap  # noqa: F401
 import numpy as np
 import pandas as pd
 
-from src.clean import clean, cleaning_limits
+from src.clean import frozen_clean
 from src.config import CFG
 from src.ingest import load_bundled, load_raw, prepare
 from src.profiler import profile_dataset
@@ -46,16 +46,17 @@ def flags(report) -> dict:
 
 
 def run_clean(raw: pd.DataFrame, mapping, capacity=None) -> tuple[pd.DataFrame, object, list]:
-    from src.ingest import parse_raw
-    from src.schema import TIMESTAMP
-    can, conv = prepare(parse_raw(raw, mapping.source(TIMESTAMP)), mapping)
-    df, rep = clean(can, mapping, cleaning_limits(capacity))
-    return df, rep, conv
+    """A variant of a file is an arbitrary upload: the ingestion graph cleans it with ITS OWN derived limits."""
+    from src.ingestion.graph import run
+    st = run(raw, "schema variant", confirmed_mapping=mapping)
+    if st["result"]["status"] != "ok":
+        raise ValueError(f"ingestion {st['result']['status']}: {st['result'].get('refusal')}")
+    return st["clean"], st["report"], []
 
 
 def scenario_2010() -> dict:
     df, mapping = load_bundled()
-    c, rep = clean(df, mapping)
+    c, rep = frozen_clean(df, mapping, CFG.FROZEN_EVALUATION_SITE_ID)
     with tempfile.TemporaryDirectory() as tmp:
         p = Path(tmp) / "c.parquet"
         mapping.rename_to_source(c).to_parquet(p, index=False)

@@ -128,7 +128,7 @@ def test_the_agents_prediction_tool_uses_the_same_resolver(monkeypatch):
     import src.registry as R
     import src.targets as T
     monkeypatch.setattr(R, "CFG", CFG)                    # the real registry: this test runs the trained model
-    from src.answer import run_tool
+    from tests.site_calls import run_tool
     calls = []
     real = T.resolve_target
     monkeypatch.setattr(T, "resolve_target", lambda *a, **k: calls.append(a[0]) or real(*a, **k))

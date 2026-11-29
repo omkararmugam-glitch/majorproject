@@ -179,13 +179,13 @@ def test_missing_wind_gives_a_reduced_feature_set_without_imputation(cleaned):
 
 
 def test_cleaning_works_without_optional_columns(bundled):
-    from src.clean import clean
+    from src.clean import clean, frozen_limits
     df, mapping = bundled
     # Full year: conditioning the ratio rule on AIR temperature (weaker proxy) flags more rows
     # (722 vs 439 ratio flags) but stays under the 5 % abort guard; on a 2-month subset it trips the
     # guard (5.9 %), which is the guard working as designed rather than silently over-flagging.
     reduced = df.drop(columns=["wind_speed", "module_temp"])
-    out, report = clean(reduced, mapping)
+    out, report = clean(reduced, mapping, frozen_limits("hit_2010"))
     assert len(out) == len(reduced)
     notes = {n["rule"]: n for n in report.notes}
     assert notes["temp_inversion_midday"]["skipped"] and notes["ratio_anomaly"]["conditioned_on"] == "ambient_temp"
@@ -207,13 +207,16 @@ def test_profile_reports_mapping_units_leakage_and_verdict(raw_df):
 
 # --------------------------------------------------------------------------- flag-rate guard
 def test_short_history_cleans_with_a_warning_and_broken_limits_still_abort(bundled):
-    from src.clean import CleaningAbort, clean, cleaning_limits
+    from src.clean import CleaningAbort, clean, cleaning_limits, frozen_limits
     df, mapping = bundled
+    frozen = frozen_limits("hit_2010")                                          # that site's frozen rule version
     short = df.loc[df["timestamp"] < "2010-02-10"].reset_index(drop=True)       # 40 winter days: ~5.6 % flagged
-    out, report = clean(short, mapping)
+    out, report = clean(short, mapping, frozen)
     assert len(out) == len(short)
     assert any(n["rule"] == "flag_rate_warning" for n in report.notes)
     big = df.assign(power=df["power"] * 25)                                     # a 5 kW plant ...
     with pytest.raises(CleaningAbort):
-        clean(big, mapping, cleaning_limits(205.0))                            # ... cleaned with 205 W limits
-    clean(big, mapping, cleaning_limits(205.0 * 25))                            # right capacity: fine
+        clean(big, mapping, frozen)                                            # ... under another plant's frozen limits
+    own = cleaning_limits(205.0 * 25, sampling_minutes=10, inversion_hours=frozen["inversion_hours"])
+    out, report = clean(big, mapping, own)                                      # its own capacity: cleans, no abort
+    assert report.flagged_counts.get("bound_violation:power", 0) == 0

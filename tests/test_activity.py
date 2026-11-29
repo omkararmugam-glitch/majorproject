@@ -204,7 +204,9 @@ def test_ask_writes_history_and_reopens_without_running(offline, monkeypatch):
 def test_performance_model_log_shows_a_hard_rejection_without_a_number(offline):
     ACT.record_prediction(_result(50, 12.3, [OODReason.GT_BELOW_DOMAIN], in_domain=False), site_id="hit_2010")
     ACT.record_prediction(_result(800, 161.7), site_id="hit_2010", actual=120.0, actual_source="csv")
-    at = AppTest.from_file(MAIN, default_timeout=240).run()
+    at = AppTest.from_file(MAIN, default_timeout=240)
+    at.session_state["site_id"] = "hit_2010"                    # the site is chosen, as in the sidebar
+    at.run()
     at.switch_page("app_pages/models.py").run()
     assert not at.exception
     html = _html(at)

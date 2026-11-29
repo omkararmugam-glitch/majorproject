@@ -134,7 +134,7 @@ def forecast_comparison_md() -> str:
                 "|---|---|---|---|---|"]
         for h in CFG.FORECAST_HORIZONS:
             try:
-                d = promotion_decision(f"forecast_h{h}", [f"forecast_h{h}_solar"])
+                d = promotion_decision(f"forecast_h{h}", [f"forecast_h{h}_solar"], CFG.FROZEN_EVALUATION_SITE_ID)
             except FileNotFoundError:
                 continue
             c = d["challengers"].get(f"forecast_h{h}_solar")

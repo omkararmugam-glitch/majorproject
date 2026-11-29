@@ -5,6 +5,8 @@ out) are on Models, never here."""
 import pandas as pd
 import streamlit as st
 
+from app.components import sitekey as K
+
 from app.components import activity, artifacts, fmt, states, tools, ui
 from app.components import live_sites as LS
 from app.components import pipeline as P
@@ -32,7 +34,7 @@ def skill(sid: str) -> None:
     rows = []
     for h in CFG.FORECAST_HORIZONS:
         try:
-            m = P.model_metadata(forecast_model(h), sid)
+            m = P.model_metadata(forecast_model(h, sid), sid)
         except Exception:  # noqa: BLE001  (this site has no forecaster at this horizon)
             continue
         cov = (m.get("conformal") or {}).get("test_coverage") or {}
@@ -94,7 +96,8 @@ def forecast_log(sid: str) -> None:
 def replay(sid: str) -> None:
     from src.registry import has_model
     from src.predict import forecast_model
-    if sid != CFG.DEFAULT_SITE_ID or not has_model(forecast_model(CFG.FORECAST_HORIZONS[0]), sid):
+    from src.registry import site_metadata
+    if not site_metadata(sid).get("measured_record") or not has_model(forecast_model(CFG.FORECAST_HORIZONS[0], sid), sid):
         return
     st.subheader("Forecast: replay on measured data", anchor=False)
     ds = P.require_dataset(need_same_site=True)
@@ -106,14 +109,18 @@ def render() -> None:
     sid = P.selected_site()
     st.subheader("Registered sites", anchor=False)
     registry()
-    st.subheader(f"Forecast: {sid}", anchor=False)
-    LS.target_control(sid)
-    st.subheader("Forecast: skill", anchor=False)
-    skill(sid)
-    st.subheader("Forecast: archive", anchor=False)
-    LS.live_view(sid) if LS.is_live_site(sid) else LS.archive_view(sid)
-    forecast_log(sid)
-    replay(sid)
+    if K.has_selection():
+        st.subheader(f"Forecast: {sid}", anchor=False)
+        LS.target_control(sid)
+        st.subheader("Forecast: skill", anchor=False)
+        skill(sid)
+        st.subheader("Forecast: archive", anchor=False)
+        LS.live_view(sid) if LS.is_live_site(sid) else LS.archive_view(sid)
+        forecast_log(sid)
+        replay(sid)
+    else:
+        ui.empty_state("No site chosen", "There is no default site: a forecast belongs to one site.",
+                       "choose a site in the sidebar.")
     st.subheader("Add a site", anchor=False)
     how = st.segmented_control("How", ["Register by location", "Estimate a plant with no data",
                                        "Train on measured data"], default="Register by location",

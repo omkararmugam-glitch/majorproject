@@ -24,6 +24,11 @@ Conditional edges exist in exactly two places — the router's capability select
 as specified. PRECHECK is an unconditional node: when a gate abstains it records the abstention and the
 synthesis / verification nodes pass through without an LLM call, so the decision routes to ``abstain``.
 
+ActiveContext (src.context): ``state["ctx"]`` names the ONE site every site-scoped node reads. PREDICTION and
+DATA_QUERY fail without it (recorded as a tool error, so the decision abstains); RAG needs none, because the corpus is
+shared general PV knowledge that does not change per site. Every DATA / MODEL evidence item carries ``site_id``, and a
+final answer resting on site evidence names its site in the answer text itself.
+
 Bounded agency: one retry at most (``CFG.GRAPH_MAX_RETRIES``), then abstain; no tool is invented (the
 router's enum), no loop other than that single retry. On retry, RAG retrieves additional passages for
 the (at most ``CFG.RETRY_QUERIES_MAX``) claims that failed verification and synthesis re-runs with the
@@ -53,6 +58,7 @@ DEFAULT_VERIFIER = "interval"
 
 class AgentState(TypedDict, total=False):
     question: str
+    ctx: Any                                               # src.context.ActiveContext (None: corpus-only questions)
     policy: dict
     retrieval: str                                         # src.rag.rerank.MODES (ablations)
     verifier: str                                          # src.verify.verify.VERIFIERS (ablations)
@@ -115,7 +121,7 @@ def prediction_node(state: AgentState) -> dict:
     if bad:
         return {"tool_errors": [f"prediction: ungrounded arguments: {bad}"], "_trace": {"error": "ungrounded arguments"}}
     try:
-        res = run_tool(r["tool_call"])
+        res = run_tool(r["tool_call"], state.get("ctx"))
         attr = shapley_conditional(res)
         ev = from_prediction(res, 1, r["tool_call"], attribution=attr)
         from src.interval_runtime import annotate          # prediction v2: the interval in force, ESS, coverage cell
@@ -136,7 +142,7 @@ def data_query_node(state: AgentState) -> dict:
     if bad:
         return {"tool_errors": [f"data_query: ungrounded arguments: {bad}"], "_trace": {"error": "ungrounded arguments"}}
     try:
-        ev = from_data(run(r["data_query"]), 1)
+        ev = from_data(run(r["data_query"], state.get("ctx")), 1)
     except Exception as exc:
         return {"tool_errors": [f"data_query: {type(exc).__name__}: {exc}"], "_trace": {"error": str(exc)[:200]}}
     return {"evidence": [ev], "_trace": {"op": r["data_query"].get("op")}}
@@ -319,7 +325,15 @@ def finalize_node(state: AgentState) -> dict:
         ans.partial = bool(d.insufficient_evidence)
         ans.missing = d.missing if d.insufficient_evidence else ""
     ans.confidence = _confidence(state, ans)
-    return {"answer": ans.to_dict(), "_trace": {"status": ans.status, "code": ans.abstain_code, "partial": ans.partial}}
+    out = ans.to_dict()
+    sites = sorted({e.site_id for e in ev if getattr(e, "site_id", None)})
+    out["site_ids"] = sites
+    if sites and out.get("final_sentences") and not any(sid in out["text"] for sid in sites):
+        lead = f"Site {', '.join(sites)}: "                     # every answer names its dataset, in the answer itself
+        out["final_sentences"][0] = {**out["final_sentences"][0], "text": lead + out["final_sentences"][0]["text"]}
+        out["text"] = lead + out["text"]
+    return {"answer": out, "_trace": {"status": ans.status, "code": ans.abstain_code, "partial": ans.partial,
+                                      "site_ids": sites}}
 
 
 @_timed("abstain")
@@ -392,15 +406,18 @@ def build():
 _GRAPH = None
 
 
-def run(question: str, policy: Policy = Policy(), retrieval: str = "hybrid_rerank", verifier: str = None) -> dict:
-    """Run the graph once. Returns {"answer", "routing", "trace", "tool_errors"} (all JSON-serialisable)."""
+def run(question: str, policy: Policy = Policy(), retrieval: str = "hybrid_rerank", verifier: str = None,
+        ctx=None) -> dict:
+    """Run the graph once for the site named by ``ctx`` (an ActiveContext; None answers from the shared corpus only,
+    and any site-scoped tool the router picks fails). Returns {"answer", "routing", "trace", "tool_errors", "site_id"}."""
     global _GRAPH
     if _GRAPH is None:
         _GRAPH = build()
     t = time.perf_counter()
     verifier = verifier or DEFAULT_VERIFIER
-    s = _GRAPH.invoke({"question": question, "policy": policy.to_dict(), "retrieval": retrieval, "verifier": verifier},
-                      {"recursion_limit": 25})
+    s = _GRAPH.invoke({"question": question, "policy": policy.to_dict(), "retrieval": retrieval, "verifier": verifier,
+                       "ctx": ctx}, {"recursion_limit": 25})
     return {"answer": s["answer"], "routing": s["routing"], "trace": s.get("trace", []),
+            "site_id": getattr(ctx, "site_id", None),
             "tool_errors": s.get("tool_errors", []), "retries": s.get("retries", 0),
             "total_s": round(time.perf_counter() - t, 3)}

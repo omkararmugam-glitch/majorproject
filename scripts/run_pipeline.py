@@ -17,7 +17,7 @@ import argparse
 
 import _bootstrap  # noqa: F401
 
-from src.clean import clean, load_clean, save_clean
+from src.clean import frozen_clean, frozen_limits, load_clean, save_clean
 from src.config import CFG
 from src.ingest import check_bundled_mapping, load_raw, prepare
 from src.utils.io import load_json
@@ -35,7 +35,7 @@ def stage_clean(use_cache: bool = True) -> None:
     df, _ = prepare(raw, mapping)                # canonical names + automatic leakage detection
     log.info("leakage detected: %s", {c: v["rules"] for c, v in mapping.leakage.items()})
     validate(df)
-    df, report = clean(df, mapping)
+    df, report = frozen_clean(df, mapping, CFG.FROZEN_EVALUATION_SITE_ID)
     save_clean(df, report, mapping)
 
 
@@ -54,7 +54,8 @@ def stage_train_a(feature_sets: list[str]) -> None:
     from src.models import RESULTS_DIR, train_and_compare
     df = load_clean()
     for fs in feature_sets:
-        train_and_compare(df, "conditional", fs)
+        train_and_compare(df, "conditional", fs, site_id=CFG.FROZEN_EVALUATION_SITE_ID,
+                          limits=frozen_limits(CFG.FROZEN_EVALUATION_SITE_ID))
     log.info("wrote %s", write_model_comparison(RESULTS_DIR))
 
 
@@ -65,7 +66,8 @@ def stage_train_b(horizons: list[int], feature_set: str = "lags") -> None:
     from src.models import RESULTS_DIR, train_and_compare
     df = load_clean()
     for h in horizons:
-        train_and_compare(df, "forecast", feature_set=feature_set, horizon_minutes=h)
+        train_and_compare(df, "forecast", feature_set=feature_set, horizon_minutes=h,
+                          site_id=CFG.FROZEN_EVALUATION_SITE_ID, limits=frozen_limits(CFG.FROZEN_EVALUATION_SITE_ID))
     log.info("wrote %s", write_model_comparison(RESULTS_DIR))
 
 

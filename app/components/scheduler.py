@@ -85,7 +85,7 @@ def issue_validated(now: pd.Timestamp, mode: str, horizons=CFG.FORECAST_HORIZONS
                         "is_trainable") if c in hist.columns]
     rows, state = [], site_state(sid)
     for h in horizons:
-        r = predict_forecast(hist[cols].reset_index(drop=True), h)
+        r = predict_forecast(hist[cols].reset_index(drop=True), h, site_id=sid)
         lo, hi = r.prediction_interval if r.prediction_interval else (None, None)
         rows.append(activity.forecast_row(
             mode=mode, site_id=sid, issue_time=now, target_time=now + pd.Timedelta(minutes=h),

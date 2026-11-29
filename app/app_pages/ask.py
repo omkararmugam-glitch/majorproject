@@ -8,6 +8,7 @@ import streamlit as st
 from app.components import activity, fmt
 from app.components import agent as A
 from app.components import artifacts, states, ui
+from app.components import sitekey as K
 from app.components.answer import answer_view, esc, trace_drawer
 from src.config import CFG
 
@@ -117,7 +118,9 @@ def render_turn(i: int, turn: dict) -> None:
                 if st.button("Open trace", key=f"trace_{i}_{turn['at']}", type="tertiary",
                              help="Routing, nodes executed, claims and verdicts, retries, timing. Escape closes it."):
                     trace_drawer(turn, n)
-            ui.provenance_footer(site=CFG.DEFAULT_SITE_ID, model=artifacts.model_version(CFG.DEFAULT_SITE_ID),
+            sid = turn["out"].get("site_id") or "none (shared corpus only)"
+            ui.provenance_footer(site=sid, model=artifacts.model_version(turn["out"]["site_id"])
+                                 if turn["out"].get("site_id") else "none",
                                  corpus=artifacts.corpus_version(), run=f"{n} API calls",
                                  computed=ui.fmt.stamp(turn["at"]))
         return
@@ -169,11 +172,12 @@ def render() -> None:
             st.markdown(esc(prompt))
         with st.chat_message("assistant"):
             with st.status("Routing, gathering evidence, verifying", state="running") as s:
-                turn = A.ask(prompt.strip(), live=blocked is None)
+                sel = K.selected_site() if K.has_selection() else None
+                turn = A.ask(prompt.strip(), live=blocked is None, site_id=sel)
                 turn.update(blocked=blocked, quota=status)
                 s.update(label="Done", state="complete")
         # completed questions -> history; technical failures -> the error log, never an abstention
-        activity.record_turn(turn, site_id=CFG.DEFAULT_SITE_ID, model_version=CFG.LLM_MODEL,
+        activity.record_turn(turn, site_id=(turn.get("out") or {}).get("site_id"), model_version=CFG.LLM_MODEL,
                              corpus_version=artifacts.corpus_version())
         A.turns().append(turn)
         st.rerun()

@@ -46,6 +46,10 @@ _HINTS = {
 }
 
 
+ROBUST_Q = 0.005          # CONFIG: the unit is decided on the 0.5-99.5 % bulk of a column...
+ROBUST_MIN_N = 100        # ...once it has this many values (below, on min / max)
+
+
 @dataclass
 class UnitDetection:
     unit: Optional[str]                 # None = implausible for this quantity in any known unit
@@ -79,9 +83,18 @@ def detect_unit(canonical: str, series: pd.Series, name: str = "") -> UnitDetect
     st = _stats(series)
     if st["n"] == 0:
         return UnitDetection(None, False, "no numeric values", st)
-    lo, hi = st["min"], st["max"]
+    # The unit is decided on the column's BULK (0.5 / 99.5 % quantiles once there are enough values), never on its
+    # single most extreme value: one impossible reading is a row for the cleaner to quarantine, not a reason to leave
+    # the whole column unmapped. min / max stay in the evidence.
+    v = pd.to_numeric(series, errors="coerce")
+    v = v[np.isfinite(v)]
+    if len(v) >= ROBUST_MIN_N:
+        lo, hi = float(v.quantile(ROBUST_Q)), float(v.quantile(1 - ROBUST_Q))
+    else:
+        lo, hi = st["min"], st["max"]
     hint = name_hint(canonical, name)
-    rng = f"observed min {lo:.4g}, max {hi:.4g}, mean {st['mean']:.4g}"
+    rng = f"observed min {st['min']:.4g}, max {st['max']:.4g}, mean {st['mean']:.4g}" + (
+        f"; bulk {lo:.4g} to {hi:.4g}" if (lo, hi) != (st["min"], st["max"]) else "")
 
     if canonical == POWER:
         if lo < -0.05 * max(abs(hi), 1e-9):

@@ -98,20 +98,28 @@ FALLBACK_INSUFFICIENT_HISTORY = "insufficient_history"
 FALLBACK_WEATHER_UNAVAILABLE = "weather_unavailable"
 FALLBACK_NO_SITE_MODEL = "no_model_for_site"      # unregistered site and no capacity for the physics fallback
 FALLBACK_INPUT_REJECTED = "input_data_rejected"   # A8: the inputs did not survive the cleaning layer
-ENERGY_EXCLUSION_NOTE = ("EXCLUDES every hour whose forecast plane-of-array irradiance is below 100 W/m² "
-                         "(dawn, dusk, night, heavy overcast): the model has no validity there, so the "
-                         "true daily energy is HIGHER than this figure.")
+def energy_exclusion_note(meta: Optional[dict]) -> str:
+    """The energy caveat, DERIVED from the model's own validity domain (src.ingestion.caveats): present only when
+    that domain excludes part of the day; for a domain starting at 0 W/m² there is nothing to say."""
+    from src.ingestion.caveats import energy_exclusion
+    floor = domain_min(meta) if meta else None
+    if energy_exclusion(floor) is None:
+        return ""
+    return (f"EXCLUDES every hour whose forecast plane-of-array irradiance is below {floor:.0f} W/m² (outside this "
+            "site's validity domain): the model has no validity there, so the true daily energy is HIGHER than this "
+            "figure.")
 
 
 # --------------------------------------------------------------------------- caching
 @lru_cache(maxsize=None)
-def _model(name: str, site_id: Optional[str] = None) -> tuple[Any, dict]:
-    """Load a persisted model + sidecar (registry: default site unless ``site_id``) once per process."""
-    log.info("Loading model %s (site %s)", name, site_id or CFG.DEFAULT_SITE_ID)
+def _model(name: str, site_id: str) -> tuple[Any, dict]:
+    """Load ``site_id``'s persisted model + sidecar once per process (keyed on the site: never another site's)."""
+    from src.registry import _sid
+    log.info("Loading model %s (site %s)", name, _sid(site_id))
     return load_model(name, site_id)
 
 
-def promotion_decision(incumbent: str, challengers: list[str]) -> dict:
+def promotion_decision(incumbent: str, challengers: list[str], site_id: str = None) -> dict:
     """Promotion gate between persisted model variants (identical CV folds; test set NOT used).
 
     A challenger replaces the incumbent only if it has a lower mean CV MAE AND a lower MAE
@@ -122,7 +130,7 @@ def promotion_decision(incumbent: str, challengers: list[str]) -> dict:
     from src.utils.io import load_json
 
     def meta(n):
-        p = model_paths(n)[1]
+        p = model_paths(n, site_id)[1]
         return load_json(p) if p.exists() else None
     inc = meta(incumbent)
     if inc is None:
@@ -144,9 +152,9 @@ def promotion_decision(incumbent: str, challengers: list[str]) -> dict:
             "rule": "lower mean CV MAE AND wins a strict majority of paired CV folds"}
 
 
-def _cv_best(names: list[str]) -> str:
-    """Incumbent = ``names[0]``; challengers are promoted only through ``promotion_decision``."""
-    return promotion_decision(names[0], list(names[1:]))["chosen"]
+def _cv_best(names: list[str], site_id: str) -> str:
+    """Incumbent = ``names[0]``; challengers are promoted only through ``promotion_decision`` (per site)."""
+    return promotion_decision(names[0], list(names[1:]), site_id)["chosen"]
 
 
 ACTIVE_TIMED_CONDITIONAL = "conditional_env_time"   # non-solar; see module docstring
@@ -159,23 +167,22 @@ def timed_conditional_model() -> str:
 
 
 @lru_cache(maxsize=None)
-def forecast_model(horizon: int) -> str:
-    """The short-horizon forecaster for ``horizon`` (incumbent lags model unless the solar variant is promoted)."""
-    return _cv_best([f"forecast_h{horizon}", f"forecast_h{horizon}_solar"])
+def forecast_model(horizon: int, site_id: str = None) -> str:
+    """``site_id``'s short-horizon forecaster for ``horizon`` (its lags model unless its solar variant was promoted)."""
+    return _cv_best([f"forecast_h{horizon}", f"forecast_h{horizon}_solar"], site_id)
 
 
-@lru_cache(maxsize=1)
-def _clean_frame() -> pd.DataFrame:
-    """The cleaned dataset (for HISTORICAL mode), loaded once."""
-    from src.clean import load_clean
-    return load_clean()
+def _clean_frame(site_id: str) -> pd.DataFrame:
+    """The site's cleaned record (src.site_data: cached per site and file mtime)."""
+    from src.site_data import load_site_clean
+    return load_site_clean(site_id)
 
 
-@lru_cache(maxsize=1)
-def _test_days() -> frozenset:
-    """Calendar days held out from training (identical split to models.train_and_compare)."""
+@lru_cache(maxsize=None)
+def _test_days(site_id: str) -> frozenset:
+    """Calendar days held out from training at the site (identical split to models.train_and_compare)."""
     from src.splits import holdout_days
-    df = _clean_frame()
+    df = _clean_frame(site_id)
     _, test_idx = holdout_days(df)
     return frozenset(df.loc[test_idx, CFG.TIME_COL].dt.normalize())
 
@@ -401,15 +408,15 @@ def _finish(raw_pred: float, *, mode: PredictionMode, horizon: int, inputs: Feat
 # --------------------------------------------------------------------------- public API
 def predict_conditional(gt: float, temp_mid_avg: Optional[float] = None, tamb: Optional[float] = None,
                         ws: Optional[float] = None, timestamp: Optional[datetime] = None,
-                        site_id: Optional[str] = None) -> PredictionResult:
-    """Predict Pmax from environmental inputs (Task 1, PV performance model: what-if).
+                        site_id: str = None) -> PredictionResult:
+    """PV performance model: Pmax from measured environmental inputs at ONE site (what-if).
 
     With ``timestamp`` the time-aware model (``timed_conditional_model()``: the incumbent
     ``conditional_env_time`` unless a solar variant passed the promotion gate) is used, without it the environment-only model
     (``conditional_env``). Never raises on out-of-domain values.
 
-    ``site_id`` selects a registered site's own model (default: the 2010 site); the result's
-    ``model_name`` is then ``name@site_id`` and the OOD ranges are that site's.
+    ``site_id`` names the registered site whose own model, validity domain and calibration are used (required:
+    there is no default site); the result's ``model_name`` is ``name@site_id``.
 
     Optional inputs (module/ambient temperature, wind) may be ``None`` only when the site's model
     was trained without them (reduced feature set); otherwise ``ValueError`` names the missing input.
@@ -418,12 +425,13 @@ def predict_conditional(gt: float, temp_mid_avg: Optional[float] = None, tamb: O
         ``PredictionResult`` with ``mode=CONDITIONAL`` and ``horizon_minutes=0``.
     """
     name = timed_conditional_model() if timestamp is not None else "conditional_env"
-    if timestamp is not None and site_id in (None, CFG.DEFAULT_SITE_ID):
-        # prediction v2 (branch only): the pre-registered selected PV performance model, when it is on disk.
-        # Day-ahead and the API keep timed_conditional_model(), whose Tier 2 error was measured.
+    from src.registry import _sid
+    _sid(site_id)
+    if timestamp is not None:
+        # prediction v2: the pre-registered selected PV performance model, wherever THIS site has one on disk.
         from src.interval_runtime import PERFORMANCE_MODEL_V2
         from src.models import model_paths
-        if model_paths(PERFORMANCE_MODEL_V2)[0].exists():
+        if model_paths(PERFORMANCE_MODEL_V2, site_id)[0].exists():
             name = PERFORMANCE_MODEL_V2
     model, meta = _model(name, site_id)
     fs = meta["feature_set"]
@@ -436,9 +444,8 @@ def predict_conditional(gt: float, temp_mid_avg: Optional[float] = None, tamb: O
     raw = float(model.predict(X)[0])
     if timestamp is None:
         notes.append("No timestamp supplied: environment-only model used (no time-of-day/season features).")
-    if site_id not in (None, CFG.DEFAULT_SITE_ID):
-        notes.insert(0, f"Site model: '{site_id}' (trained on that site's own history; validity domain from "
-                        "that site's data).")
+    notes.insert(0, f"Site: '{site_id}' (performance model trained on that site's own history; validity domain "
+                    "and calibration from that site's data).")
     inputs = FeatureVector(gt=base[IRRADIANCE], temp_mid_avg=_num(base.get(MODULE_TEMP)),
                            tamb=_num(base.get(AMBIENT_TEMP)), ws=_num(base.get(WIND_SPEED)), timestamp=timestamp,
                            extras={c: float(X.iloc[0][c]) for c in X.columns if c not in BASE_COLS})
@@ -446,7 +453,7 @@ def predict_conditional(gt: float, temp_mid_avg: Optional[float] = None, tamb: O
                    model_name=_site_label(name, site_id), gt_for_regime=base[IRRADIANCE], reasons=reasons, notes=notes)
 
 
-def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int) -> PredictionResult:
+def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int, site_id: str = None) -> PredictionResult:
     """Predict ``Pmax(t + horizon)`` from history up to t = the last timestamp of ``history_df``.
 
     ``history_df`` needs canonical columns timestamp, irradiance, power and the environmental
@@ -463,8 +470,8 @@ def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int) -> Predicti
         raise ValueError(f"horizon {horizon_minutes} not trained; choose from {CFG.FORECAST_HORIZONS}")
     if history_df is None or history_df.empty:
         raise ValueError("history_df is empty")
-    name = forecast_model(horizon_minutes)
-    model, meta = _model(name)
+    name = forecast_model(horizon_minutes, site_id)
+    model, meta = _model(name, site_id)
     hist = history_df.sort_values(CFG.TIME_COL).reset_index(drop=True)
     has_flags = "is_trainable" in hist
     X_all, valid = forecast_features(hist, horizon_minutes, require_trainable_history=has_flags,
@@ -521,10 +528,11 @@ def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int) -> Predicti
                  if floor is not None else "Irradiance at the target time is unknown and NOT used.")
     raw = float(model.predict(X)[0])
     return _finish(raw, mode=PredictionMode.FORECAST, horizon=horizon_minutes, inputs=inputs, meta=meta,
-                   model_name=name, gt_for_regime=base["irradiance"], reasons=reasons, notes=notes)
+                   model_name=_site_label(name, site_id), gt_for_regime=base["irradiance"], reasons=reasons,
+                   notes=[f"Site: {site_id}."] + notes)
 
 
-def predict_historical(timestamp: datetime) -> PredictionResult:
+def predict_historical(timestamp: datetime, site_id: str = None) -> PredictionResult:
     """Reconstruct the conditional (time-aware) prediction for a timestamp present in the dataset.
 
     Structured fields: ``in_sample`` (the day was used for training),
@@ -534,15 +542,15 @@ def predict_historical(timestamp: datetime) -> PredictionResult:
     Raises:
         LookupError: the timestamp is not in the dataset (no inputs exist for it).
     """
-    df = _clean_frame()
+    df = _clean_frame(site_id)
     ts = pd.Timestamp(timestamp)
     hit = df.loc[df[CFG.TIME_COL] == ts]
     if hit.empty:
-        raise LookupError(f"{ts} is not in the dataset (10-min daylight samples with Gt ≥ 100 only)")
+        raise LookupError(f"{ts} is not in the cleaned record of site {site_id}")
     r = hit.iloc[0]
     opt = {c: (float(r[c]) if c in r.index else None) for c in (MODULE_TEMP, AMBIENT_TEMP, WIND_SPEED)}
     base = predict_conditional(float(r[IRRADIANCE]), opt[MODULE_TEMP], opt[AMBIENT_TEMP], opt[WIND_SPEED],
-                               timestamp=ts.to_pydatetime())
+                               timestamp=ts.to_pydatetime(), site_id=site_id)
     notes = list(base.notes)
     actual = r[CFG.TARGET]
     has_actual = bool(pd.notna(actual))
@@ -555,7 +563,7 @@ def predict_historical(timestamp: datetime) -> PredictionResult:
                      "reconstruction, not a measurement.")
     if r["quality_flag"]:
         notes.append(f"Row quality_flag = '{r['quality_flag']}': excluded from training and evaluation.")
-    in_sample = ts.normalize() not in _test_days()
+    in_sample = ts.normalize() not in _test_days(site_id)
     notes.append("Training day: comparison is in-sample and optimistic." if in_sample
                  else "Held-out day: comparison is out-of-sample.")
     return replace(base, mode=PredictionMode.HISTORICAL, notes=notes, in_sample=in_sample,
@@ -570,11 +578,11 @@ def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return float(2 * 6371.0 * np.arcsin(np.sqrt(a)))
 
 
-def _to_utc(ts) -> pd.Timestamp:
-    """Naive timestamps are the inferred site's LOCAL STANDARD TIME (UTC+5:30)."""
+def _to_utc(ts, offset_hours: float) -> pd.Timestamp:
+    """A naive timestamp is the serving site's own local standard time (``offset_hours``); aware ones are converted."""
     t = pd.Timestamp(ts)
     if t.tzinfo is None:
-        return (t - pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)).tz_localize("UTC")
+        return (t - pd.Timedelta(hours=offset_hours)).tz_localize("UTC")
     return t.tz_convert("UTC")
 
 
@@ -589,14 +597,18 @@ class _DayAheadSite:
     """
 
     def __init__(self, latitude, longitude, tilt, azimuth, ref: Optional[dict] = None):
-        from src.registry import default_site_metadata
-        self.ref = ref or default_site_metadata()
-        self.lat = CFG.SITE_LATITUDE_DEG if latitude is None else float(latitude)
-        self.lon = CFG.SITE_LONGITUDE_DEG if longitude is None else float(longitude)
-        self.tilt = CFG.ARRAY_TILT_DEG if tilt is None else float(tilt)
-        self.azimuth = CFG.ARRAY_AZIMUTH_DEG if azimuth is None else float(azimuth)
-        r = self.ref
-        self.offset = r.get("utc_offset_hours", CFG.SITE_UTC_OFFSET_HOURS) + (self.lon - r["longitude"]) / 15.0
+        if None in (latitude, longitude, tilt, azimuth):
+            raise ValueError("a day-ahead request needs latitude, longitude, tilt and azimuth: no site's geometry is "
+                             "assumed")
+        self.lat, self.lon, self.tilt, self.azimuth = float(latitude), float(longitude), float(tilt), float(azimuth)
+        # ref: the registered site whose model serves this location; None = no site matched (physics chain)
+        r = self.ref = ref or {"site_id": None, "latitude": self.lat, "longitude": self.lon, "tilt": self.tilt,
+                               "azimuth": self.azimuth, "utc_offset_hours": round(self.lon / 15.0 * 4) / 4}
+        off = r.get("utc_offset_hours")
+        if off is None:
+            off = round(r["longitude"] / 15.0 * 4) / 4                # solar-time clock of the location itself
+        self.ref_offset = off
+        self.offset = off + (self.lon - r["longitude"]) / 15.0
         self.distance_km = _haversine_km(r["latitude"], r["longitude"], self.lat, self.lon)
         self.other = (self.distance_km > CFG.SITE_MATCH_KM or abs(self.tilt - r["tilt"]) > 5
                       or abs(self.azimuth - r["azimuth"]) > 5)
@@ -609,8 +621,8 @@ class _DayAheadSite:
         return (t_utc + pd.Timedelta(hours=self.offset)).tz_localize(None)
 
     def site_clock(self, tau: pd.Timestamp) -> pd.Timestamp:
-        """Equivalent-site clock -> wall clock at the inferred site (UTC+5:30) for display."""
-        return tau - pd.Timedelta(hours=self.offset - CFG.SITE_UTC_OFFSET_HOURS)
+        """Equivalent-site clock -> wall clock of the serving site, for display."""
+        return tau - pd.Timedelta(hours=self.offset - self.ref_offset)
 
     def describe(self) -> str:
         return (f"{self.lat:.3f}°, {self.lon:.3f}° (tilt {self.tilt:.0f}°, azimuth {self.azimuth:.0f}°; "
@@ -618,8 +630,8 @@ class _DayAheadSite:
 
 
 def _site_label(name: str, site_id: Optional[str]) -> str:
-    """Model name as reported in results: ``name`` for the 2010 site, ``name@site_id`` otherwise."""
-    return name if site_id in (None, CFG.DEFAULT_SITE_ID) else f"{name}@{site_id}"
+    """Model name as reported in results: always ``name@site_id`` (every number names its site)."""
+    return f"{name}@{site_id}" if site_id else name
 
 
 def _cleaning_reject(w: pd.DataFrame, targets_utc) -> Optional[dict]:
@@ -655,7 +667,7 @@ def _weather_head(w: pd.Series, site: _DayAheadSite, target_utc: pd.Timestamp, l
     wall = site.site_clock(pd.Timestamp(w[CFG.TIME_COL]))
     return [f"Weather source: Open-Meteo FORECAST (hourly mean ending {w['interval_end_utc']} UTC, stamped at "
             f"its midpoint {wall} site time). Lead time {lead} min ({lead / 60:.1f} h) from issue to target "
-            f"{site.site_clock(site.tau(target_utc))} (site time, UTC+{CFG.SITE_UTC_OFFSET_HOURS:g}).",
+            f"{site.site_clock(site.tau(target_utc))} (site time, UTC{site.ref_offset:+g}).",
             f"Gt = forecast GHI {float(w.get('ghi', np.nan)):.0f} W/m² transposed to the plane (tilt "
             f"{site.tilt:.0f}°, azimuth {site.azimuth:.0f}°) = {base['irradiance']:.0f} W/m²; module temperature ESTIMATED "
             f"({CFG.MODULE_TEMP_MODEL}) = {base['module_temp']:.1f} °C.",
@@ -679,8 +691,8 @@ def _dayahead_core(w: pd.Series, site: _DayAheadSite, target_utc: pd.Timestamp, 
     raw = float(model.predict(X)[0])
     wall = site.site_clock(pd.Timestamp(w[CFG.TIME_COL]))
     head = _weather_head(w, site, target_utc, lead, base)
-    if site_id not in (None, CFG.DEFAULT_SITE_ID):
-        head.insert(0, f"Site model: '{site_id}' (trained on that site's own history).")
+    if site_id:
+        head.insert(0, f"Site: '{site_id}' (model trained on that site's own history).")
     inputs = FeatureVector(gt=base["irradiance"], temp_mid_avg=base["module_temp"], tamb=base["ambient_temp"], ws=base["wind_speed"],
                            timestamp=wall.to_pydatetime(),
                            extras={c: float(X.iloc[0][c]) for c in X.columns if c not in BASE_COLS})
@@ -690,16 +702,9 @@ def _dayahead_core(w: pd.Series, site: _DayAheadSite, target_utc: pd.Timestamp, 
 
 
 def _physics_floor(rated_capacity_w: float) -> Optional[tuple[float, float]]:
-    """Worst Tier 2 band of the 2010 trained model, scaled to ``rated_capacity_w`` (forecast-weather floor)."""
-    try:
-        t2 = _model(ACTIVE_TIMED_CONDITIONAL)[1].get("tier2")
-    except FileNotFoundError:
-        return None
-    if not t2:
-        return None
-    bands = [v for k, v in t2["reliability_by_input_regime"].items() if k != "global"]
-    scale = rated_capacity_w / CFG.RATED_CAPACITY_W
-    return max(v["mae"] for v in bands) * scale, max(v["q90_abs_error"] for v in bands) * scale
+    """No floor. An error measured at one site is never applied to another (Rule 3): a site without its own
+    measured record has no error estimate, and the result says so."""
+    return None
 
 
 def _physics_core(w: pd.Series, site: _DayAheadSite, target_utc: pd.Timestamp, lead: int,
@@ -732,10 +737,9 @@ def _dayahead_setup(latitude, longitude, tilt, azimuth, provider, force_physics:
     """Resolve the request to a registered site (its own model) or to the physics fallback (None)."""
     from src.registry import match_site, site_metadata
     from src.weather import ForecastProvider
-    lat = CFG.SITE_LATITUDE_DEG if latitude is None else float(latitude)
-    lon = CFG.SITE_LONGITUDE_DEG if longitude is None else float(longitude)
-    tl = CFG.ARRAY_TILT_DEG if tilt is None else float(tilt)
-    az = CFG.ARRAY_AZIMUTH_DEG if azimuth is None else float(azimuth)
+    if None in (latitude, longitude, tilt, azimuth):
+        raise ValueError("a day-ahead request needs latitude, longitude, tilt and azimuth: no site's geometry is assumed")
+    lat, lon, tl, az = float(latitude), float(longitude), float(tilt), float(azimuth)
     name = timed_conditional_model()
     sid = None if force_physics else match_site(lat, lon, tl, az, model=name)
     site = _DayAheadSite(lat, lon, tl, az, site_metadata(sid) if sid else None)
@@ -781,8 +785,8 @@ def predict_dayahead(target_datetime, latitude: Optional[float] = None, longitud
     """
     from src.weather import WeatherUnavailable
     site, sid, name, model, meta, prov = _dayahead_setup(latitude, longitude, tilt, azimuth, provider, force_physics)
-    target_utc = _to_utc(target_datetime)
-    now_utc = _to_utc(now) if now is not None else pd.Timestamp.now(tz="UTC")
+    target_utc = _to_utc(target_datetime, site.ref_offset)
+    now_utc = _to_utc(now, site.ref_offset) if now is not None else pd.Timestamp.now(tz="UTC")
     lead = int(round((target_utc - now_utc).total_seconds() / 60))
     tau = site.tau(target_utc)
     try:
@@ -821,7 +825,7 @@ def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optio
     (``attrs["model_name"]`` names the model used).
 
     The daily energy estimate travels WITH its exclusion statement in ``df.attrs["energy"]``:
-    ``{"wh": ..., "excludes": ENERGY_EXCLUSION_NOTE, "hours_counted": ..., "hours_excluded": ...}``.
+    ``{"wh": ..., "excludes": energy_exclusion_note(meta), "hours_counted": ..., "hours_excluded": ...}``.
     Hours with a hard out-of-domain reason (forecast Gt < 100 W/m², or physically impossible
     input) are excluded and their predicted_pmax is NaN. If the forecast is unavailable the
     frame is empty and ``attrs["error"]`` says why.
@@ -831,15 +835,15 @@ def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optio
     site, sid, name, model, meta, prov = _dayahead_setup(latitude, longitude, tilt, azimuth, provider, force_physics)
     used = _site_label(name, sid) if sid else PHYSICS_MODEL_NAME
     day = pd.Timestamp(date).normalize()
-    now_utc = _to_utc(now) if now is not None else pd.Timestamp.now(tz="UTC")
-    start_utc, end_utc = _to_utc(day), _to_utc(day + pd.Timedelta(hours=23, minutes=59))
+    now_utc = _to_utc(now, site.ref_offset) if now is not None else pd.Timestamp.now(tz="UTC")
+    start_utc, end_utc = _to_utc(day, site.ref_offset), _to_utc(day + pd.Timedelta(hours=23, minutes=59), site.ref_offset)
     cols = [CFG.TIME_COL, "irradiance", "ambient_temp", "wind_speed", "module_temp", "predicted_pmax", "in_domain", "ood_reasons",
             "expected_mae", "interval_low", "interval_high", "lead_minutes", "counted_in_energy"]
     try:
         w = prov.get(site.tau(start_utc), site.tau(end_utc))
     except WeatherUnavailable as exc:
         out = pd.DataFrame(columns=cols)
-        out.attrs.update(error=str(exc), energy={"wh": None, "excludes": ENERGY_EXCLUSION_NOTE,
+        out.attrs.update(error=str(exc), energy={"wh": None, "excludes": energy_exclusion_note(meta),
                                                  "hours_counted": 0, "hours_excluded": 0},
                          weather_source=WeatherSource.FORECAST.value, model_name=used)
         return out
@@ -848,14 +852,14 @@ def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optio
         out = pd.DataFrame(columns=cols)
         out.attrs.update(error=f"{rejected['code']}: {rejected['reason']}", a8=rejected,
                          cleaning=w.attrs.get("cleaning"),
-                         energy={"wh": None, "excludes": ENERGY_EXCLUSION_NOTE, "hours_counted": 0, "hours_excluded": 0},
+                         energy={"wh": None, "excludes": energy_exclusion_note(meta), "hours_counted": 0, "hours_excluded": 0},
                          weather_source=WeatherSource.FORECAST.value, model_name=used)
         return out
     if sid is None and not rated_capacity_w:
         out = pd.DataFrame(columns=cols)
         msg = (f"no trained model is registered for {site.describe()} and no rated_capacity_w was given for "
                "the physics fallback")
-        out.attrs.update(error=msg, energy={"wh": None, "excludes": ENERGY_EXCLUSION_NOTE,
+        out.attrs.update(error=msg, energy={"wh": None, "excludes": energy_exclusion_note(meta),
                                             "hours_counted": 0, "hours_excluded": 0},
                          weather_source=WeatherSource.FORECAST.value, model_name=used)
         return out
@@ -882,7 +886,7 @@ def predict_day_profile(date, latitude: Optional[float] = None, longitude: Optio
                  " PHYSICS FALLBACK: no trained model is registered for this site") +
                 f"; PVWatts with rated capacity {rated_capacity_w:g} W is used.") if sid is None else ""
     out.attrs.update(
-        energy={"wh": energy, "excludes": ENERGY_EXCLUSION_NOTE, "hours_counted": int(counted.sum()),
+        energy={"wh": energy, "excludes": energy_exclusion_note(meta), "hours_counted": int(counted.sum()),
                 "hours_excluded": int((~counted).sum())},
         weather_source=WeatherSource.FORECAST.value, model_name=used, site=site.describe(), site_id=sid,
         note=("Hourly forecast means stamped at interval midpoints; Tier 2 (ERA5) error is a lower bound on "
@@ -894,13 +898,13 @@ def format_energy(profile: pd.DataFrame) -> str:
     """The energy figure WITH its exclusion statement (the only sanctioned way to print it)."""
     e = profile.attrs.get("energy") or {}
     if e.get("wh") is None:
-        return f"Daily energy: unavailable ({profile.attrs.get('error', 'no forecast')}). {ENERGY_EXCLUSION_NOTE}"
+        return f"Daily energy: unavailable ({profile.attrs.get('error', 'no forecast')}). {e.get('excludes', '')}".strip()
     return (f"Estimated daily energy: {e['wh']:.0f} Wh over {e['hours_counted']} counted hours "
             f"({e['hours_excluded']} hours excluded). {e['excludes']}")
 
 
 # --------------------------------------------------------------------------- gap-fill deliverable
-def reconstruct_null_targets(path: Path = RECONSTRUCTED_CSV) -> pd.DataFrame:
+def reconstruct_null_targets(site_id: str, path: Path = RECONSTRUCTED_CSV) -> pd.DataFrame:
     """Reconstruct Pmax for every null-target row and save it as a SEPARATE CSV.
 
     The clean dataset is not modified: its targets stay missing. Every row carries
@@ -909,11 +913,11 @@ def reconstruct_null_targets(path: Path = RECONSTRUCTED_CSV) -> pd.DataFrame:
     Returns:
         The reconstruction table (also written to ``path``).
     """
-    df = _clean_frame()
+    df = _clean_frame(site_id)
     null_ts = df.loc[df[CFG.TARGET].isna(), CFG.TIME_COL]
     rows = []
     for ts in null_ts:
-        r = predict_historical(ts.to_pydatetime())
+        r = predict_historical(ts.to_pydatetime(), site_id)
         lo, hi = r.prediction_interval if r.prediction_interval else (None, None)
         rows.append({"timestamp": ts, "irradiance": r.inputs.gt, "module_temp": r.inputs.temp_mid_avg,
                      "ambient_temp": r.inputs.tamb, "wind_speed": r.inputs.ws, **r.inputs.extras,
@@ -972,8 +976,9 @@ def predict_conditional(*args, **kwargs) -> PredictionResult:  # noqa: F811
     return _attach_conditional_record(_predict_conditional_core(*args, **kwargs))
 
 
-def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int) -> PredictionResult:  # noqa: F811
-    return _attach_forecast_record(_predict_forecast_core(history_df, horizon_minutes), history_df, horizon_minutes)
+def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int, site_id: str = None) -> PredictionResult:  # noqa: F811
+    return _attach_forecast_record(_predict_forecast_core(history_df, horizon_minutes, site_id=site_id), history_df,
+                                   horizon_minutes)
 
 
 predict_conditional.__doc__ = _predict_conditional_core.__doc__

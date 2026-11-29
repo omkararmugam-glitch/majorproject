@@ -32,16 +32,20 @@ def call(fn: Callable, *a, **kw):
         raise HTTPException(422, detail={"error": "invalid_request", "detail": deps.scrub(str(exc))})
 
 
+def _require_site(site_id: str) -> None:
+    from src.registry import site_metadata
+    try:
+        site_metadata(site_id)
+    except KeyError:
+        raise HTTPException(404, detail={"error": "not_found", "detail": f"site {site_id!r} is not registered"})
+
+
 @router.post("/conditional", response_model=PredictionOut, responses=ERRORS,
              summary="Power for given weather (what-if)")
 def conditional(body: ConditionalIn) -> PredictionOut:
     from src.predict import predict_conditional
     from src.registry import site_metadata
-    if body.site_id is not None:
-        try:
-            site_metadata(body.site_id)
-        except KeyError:
-            raise HTTPException(404, detail={"error": "not_found", "detail": f"site {body.site_id!r} is not registered"})
+    _require_site(body.site_id)
     return prediction_out(call(predict_conditional, body.gt, body.temp_mid_avg, body.tamb, body.ws,
                                timestamp=body.timestamp, site_id=body.site_id))
 
@@ -51,22 +55,25 @@ def conditional(body: ConditionalIn) -> PredictionOut:
 def forecast(body: ForecastIn) -> PredictionOut:
     from src.answer import run_tool
     from src.predict import predict_forecast
+    from src.context import for_site
+    _require_site(body.site_id)
     if (body.origin is None) == (body.history is None):
         raise HTTPException(422, detail={"error": "invalid_request", "detail": "give exactly one of origin or history"})
     if body.origin is not None:
         spec = {"tool": "predict_forecast", "args": {"origin": body.origin.isoformat(sep=" "),
                                                      "horizon": body.horizon_minutes}}
-        return prediction_out(call(run_tool, spec))
+        return prediction_out(call(run_tool, spec, for_site(body.site_id)))
     hist = pd.DataFrame([r.model_dump() for r in body.history])
     hist[CFG.TIME_COL] = pd.to_datetime(hist[CFG.TIME_COL])
-    return prediction_out(call(predict_forecast, hist, body.horizon_minutes))
+    return prediction_out(call(predict_forecast, hist, body.horizon_minutes, site_id=body.site_id))
 
 
 @router.post("/historical", response_model=PredictionOut, responses=ERRORS,
-             summary="The model's reconstruction for a timestamp in the 2010 data")
+             summary="The site's own model's reconstruction for a timestamp in that site's cleaned record")
 def historical(body: HistoricalIn) -> PredictionOut:
     from src.predict import predict_historical
-    return prediction_out(call(predict_historical, body.timestamp))
+    _require_site(body.site_id)
+    return prediction_out(call(predict_historical, body.timestamp, site_id=body.site_id))
 
 
 @router.post("/dayahead", response_model=PredictionOut, responses=ERRORS,

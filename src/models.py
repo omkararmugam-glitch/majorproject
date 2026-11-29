@@ -480,9 +480,8 @@ def library_versions() -> dict[str, str]:
     return out
 
 
-def save_model(model: Any, metadata: dict, name: str, site_id: str | None = None) -> Path:
-    """Persist ``model`` (joblib) and ``metadata`` (sidecar JSON) under the site's registry
-    directory (default site: ``CFG.DEFAULT_SITE_ID``). Returns the model path."""
+def save_model(model: Any, metadata: dict, name: str, site_id: str) -> Path:
+    """Persist ``model`` (joblib) and ``metadata`` (sidecar JSON) under ``site_id``'s registry directory."""
     from src.registry import site_dir
     from src.utils.io import save_json
     d = site_dir(site_id)
@@ -494,20 +493,15 @@ def save_model(model: Any, metadata: dict, name: str, site_id: str | None = None
     return path
 
 
-def model_paths(name: str, site_id: str | None = None) -> tuple[Path, Path]:
-    """(joblib, sidecar) paths for ``name`` at ``site_id``. For the default site, falls back to the
-    pre-registry flat layout ``artifacts/models/<name>.*`` so existing load paths keep working."""
+def model_paths(name: str, site_id: str) -> tuple[Path, Path]:
+    """(joblib, sidecar) paths for ``name`` at ``site_id`` (artifacts/sites/<site_id>/). No other site is searched."""
     from src.registry import site_dir
     d = site_dir(site_id)
-    if not (d / f"{name}.joblib").exists() and (site_id in (None, CFG.DEFAULT_SITE_ID)):
-        legacy = CFG.MODELS_DIR / f"{name}.joblib"
-        if legacy.exists():
-            return legacy, legacy.with_suffix(".json")
     return d / f"{name}.joblib", d / f"{name}.json"
 
 
-def load_model(name: str, site_id: str | None = None) -> tuple[Any, dict]:
-    """Load a persisted model and its sidecar metadata (default site unless ``site_id``)."""
+def load_model(name: str, site_id: str) -> tuple[Any, dict]:
+    """Load ``site_id``'s persisted model and its sidecar metadata."""
     mp, jp = model_paths(name, site_id)
     model = joblib.load(mp)
     meta = json.loads(jp.read_text(encoding="utf-8"))
@@ -569,7 +563,7 @@ def _importance(run: ModelRun, X_test: pd.DataFrame, y_test: pd.Series) -> dict:
 
 
 def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: str = "env_time",
-                      horizon_minutes: int = 0, site_id: str | None = None, excluded: tuple[str, ...] = (),
+                      horizon_minutes: int = 0, site_id: str = None, excluded: tuple[str, ...] = (),
                       limits: dict | None = None) -> dict:
     """Train/compare the whole zoo on identical splits; persist the CV-selected best.
 
@@ -635,13 +629,16 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
     gt_dev = ctx_dev[IRRADIANCE].to_numpy()
     qs = conformal_quantiles(y_dev.to_numpy(), best.oof_pred, gt_dev)
     cov = interval_coverage(y_test.to_numpy(), best.test_pred, ctx_test[IRRADIANCE].to_numpy(), qs)
-    default_site = site_id in (None, CFG.DEFAULT_SITE_ID)
-    if default_site:
+    from src.registry import _sid
+    _sid(site_id)                                    # a site must be named: there is no default
+    # the diagnostic figures under artifacts/sites/<frozen>/figures are tracked artifacts of the frozen evaluation
+    draws_frozen_figures = site_id == CFG.FROZEN_EVALUATION_SITE_ID
+    if draws_frozen_figures:
         E.plot_diagnostics(tag, y_test.to_numpy(), best.test_pred, X_test, ctx_test[CFG.TIME_COL])
     trees = [r for r in runs if r.name in TREE_MODELS]
     best_tree = min(trees, key=lambda r: r.cv_mae)
     imp = _importance(best_tree, X_test, y_test)
-    if default_site:
+    if draws_frozen_figures:
         E.plot_importance(f"{tag}_{best_tree.name}", imp["features"],
                           None if imp["impurity"] is None else np.array(imp["impurity"]),
                           np.array(imp["permutation_mean"]), np.array(imp["permutation_std"]))
@@ -652,12 +649,12 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
                                                "validity_domain": derived_domain(df.loc[df["is_trainable"]]),
                                                "inputs_absent": [c for c in CFG.FEATURE_POOL if c not in df.columns],
                                                "inputs_excluded_as_leakage": list(excluded),
-                                               "power_bounds": list((limits or {}).get("power_bounds",
-                                                                                       CFG.PMAX_BOUNDS)),
+                                               "power_bounds": [None if v is None else float(v) for v in
+                                                                (limits or {}).get("power_bounds", (0.0, None))],
                                                "selection_rule": "lowest mean CV MAE",
                                                "cv_scheme": cv_scheme,
                                                "max_lookback_minutes": MAX_LOOKBACK_MIN if task == "forecast" else 0,
-                                               "site_id": site_id or CFG.DEFAULT_SITE_ID,
+                                               "site_id": site_id,
                                                "site": site_metadata(site_id),
                                                "training_days": int(ctx_dev[CFG.TIME_COL].dt.normalize().nunique())})
     save_model(best.estimator, meta, tag, site_id)
@@ -703,6 +700,6 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
         "runs": [{"name": r.name, "best_params": {k: str(v) for k, v in r.best_params.items()},
                   "cv_mae": r.cv_mae, "cv_std": r.cv_std, "result": r.result} for r in runs],
     }
-    summary["site_id"] = site_id or CFG.DEFAULT_SITE_ID
+    summary["site_id"] = site_id
     save_json(summary, results_dir(site_id) / f"{tag}.json")
     return summary

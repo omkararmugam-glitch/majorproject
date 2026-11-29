@@ -15,9 +15,6 @@ def source() -> None:
         with c1:
             up = st.file_uploader("Upload .xlsx or .csv", type=["xlsx", "csv"])
         use_bundled = False
-        if K.selected_site() == CFG.DEFAULT_SITE_ID:
-            with c2:
-                use_bundled = st.button(f"Use the bundled {CFG.DEFAULT_SITE_ID} dataset", type="primary")
         if up is not None:
             data = up.getvalue()
             sheet = None

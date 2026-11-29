@@ -89,7 +89,7 @@ TOMORROW = pd.Timestamp("2026-11-20")
 
 
 def test_dayahead_contract_in_domain():
-    from src.predict import predict_dayahead
+    from tests.site_calls import predict_dayahead
     r = predict_dayahead(TOMORROW + pd.Timedelta(hours=12), provider=_StubProvider(), now=NOW)
     assert r.mode is PredictionMode.FORECAST and r.weather_source is WeatherSource.FORECAST
     assert r.horizon_minutes == 27 * 60
@@ -100,14 +100,14 @@ def test_dayahead_contract_in_domain():
 
 
 def test_dayahead_below_domain_is_hard_ood():
-    from src.predict import predict_dayahead
+    from tests.site_calls import predict_dayahead
     r = predict_dayahead(TOMORROW + pd.Timedelta(hours=5), provider=_StubProvider(), now=NOW)  # Gt = 0
     assert r.in_domain is False and OODReason.GT_BELOW_DOMAIN in r.ood_reasons
     assert r.expected_mae is None and r.prediction_interval is None and r.predicted_pmax is None
 
 
 def test_dayahead_weather_failure_returns_result():
-    from src.predict import predict_day_profile, predict_dayahead
+    from tests.site_calls import predict_day_profile, predict_dayahead
     r = predict_dayahead(TOMORROW + pd.Timedelta(hours=12), provider=_StubProvider(fail=True), now=NOW)
     assert r.used_fallback and r.fallback_reason == "weather_unavailable" and r.predicted_pmax is None
     assert r.weather_source is WeatherSource.FORECAST and r.expected_mae is None
@@ -117,7 +117,7 @@ def test_dayahead_weather_failure_returns_result():
 
 def test_unregistered_location_falls_back_to_physics_explicitly():
     """No registered site there: physics is used and SAYS so (model_name + notes), soft site reason."""
-    from src.predict import predict_dayahead
+    from tests.site_calls import predict_dayahead
     r = predict_dayahead(TOMORROW + pd.Timedelta(hours=12), latitude=13.08, longitude=80.27,
                          provider=_StubProvider(), now=NOW, rated_capacity_w=5000.0)
     assert r.model_name == "pvwatts_physics" and any("PHYSICS FALLBACK" in n for n in r.notes)
@@ -127,7 +127,7 @@ def test_unregistered_location_falls_back_to_physics_explicitly():
 
 
 def test_unregistered_location_without_capacity_makes_no_prediction():
-    from src.predict import predict_day_profile, predict_dayahead
+    from tests.site_calls import predict_day_profile, predict_dayahead
     r = predict_dayahead(TOMORROW + pd.Timedelta(hours=12), latitude=13.08, longitude=80.27,
                          provider=_StubProvider(), now=NOW)
     assert r.predicted_pmax is None and r.used_fallback and r.fallback_reason == "no_model_for_site"
@@ -136,31 +136,26 @@ def test_unregistered_location_without_capacity_makes_no_prediction():
     assert prof.empty and "rated_capacity_w" in prof.attrs["error"]
 
 
-def test_unvalidated_site_never_reports_lower_error_than_inferred_site():
-    """Same weather at both places, same capacity: the unregistered site's expected_mae and interval
-    (physics fallback, floored at the trained model's worst Tier 2 band) are >= the inferred site's."""
-    from src.predict import predict_dayahead
+def test_unvalidated_location_gets_no_borrowed_error():
+    """A location no registered site validated the physics chain at gets a physics prediction and NO error estimate:
+    an error measured at one site is never applied to another (Rule 3). The registered site keeps its own."""
+    from tests.site_calls import predict_dayahead
     for hour in (9, 12, 16):
         t = TOMORROW + pd.Timedelta(hours=hour)
-        home = predict_dayahead(t, provider=_StubProvider(), now=NOW)
         away = predict_dayahead(t, latitude=26.24, longitude=73.02, provider=_StubProvider(), now=NOW,
-                                rated_capacity_w=CFG.RATED_CAPACITY_W)
+                                rated_capacity_w=1000.0)
         assert OODReason.SITE_EXTRAPOLATION in away.ood_reasons and away.model_name == "pvwatts_physics"
-        if home.expected_mae is None:
-            assert away.expected_mae is None
-            continue
-        assert away.expected_mae is not None and away.expected_mae_extrapolated
-        assert away.expected_mae >= home.expected_mae
-        hw = lambda r: (r.prediction_interval[1] - r.prediction_interval[0]) / 2  # noqa: E731
-        assert hw(away) >= hw(home) - 1e-9 or away.prediction_interval[1] >= CFG.PMAX_BOUNDS[1]
+        assert away.expected_mae is None and away.prediction_interval is None
+        assert any("none is borrowed" in n for n in away.notes)
 
 
 def test_day_profile_energy_carries_exclusion():
-    from src.predict import format_energy, predict_day_profile
+    from src.predict import format_energy
+    from tests.site_calls import predict_day_profile
     prof = predict_day_profile(TOMORROW, provider=_StubProvider(), now=NOW)
     assert len(prof) == 24
     from src.predict import _model, domain_min
-    low = prof["irradiance"] < domain_min(_model("conditional_env_time")[1])
+    low = prof["irradiance"] < domain_min(_model("conditional_env_time", "hit_2010")[1])
     assert low.any() and not prof.loc[low, "counted_in_energy"].any()
     assert prof.loc[low, "predicted_pmax"].isna().all()                  # hard OOD rows carry no number
     e = prof.attrs["energy"]
@@ -169,6 +164,6 @@ def test_day_profile_energy_carries_exclusion():
 
 
 def test_every_result_carries_weather_source():
-    from src.predict import predict_conditional
+    from tests.site_calls import predict_conditional
     r = predict_conditional(800.0, 50.0, 35.0, 2.0)
     assert r.weather_source is WeatherSource.MEASURED

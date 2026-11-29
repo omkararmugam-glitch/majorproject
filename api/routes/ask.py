@@ -24,12 +24,14 @@ def _error(status: int, error: str, detail: str, **extra) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error": error, "detail": deps.scrub(detail), **plain(extra)})
 
 
-def _run(question: str, live: bool) -> tuple[dict, list]:
+def _run(question: str, live: bool, site_id=None) -> tuple[dict, list]:
     from src.agents.graph import run
+    from src.context import for_site
     from src.llm import cache_only, capture
     from src.llm_budget import run_context
+    ctx = for_site(site_id) if site_id else None
     with (nullcontext() if live else cache_only()), run_context(deps.RUN_ID, None), capture() as calls:
-        out = run(question)
+        out = run(question, ctx=ctx)
     return out, list(calls)
 
 
@@ -48,7 +50,7 @@ def ask(body: AskIn):
     with deps.ASK_LOCK:
         b = deps.budget()
         live = b["key_configured"] and b["enough_for_a_new_question"]
-        out, calls = _run(q, live)
+        out, calls = _run(q, live, getattr(body, "site_id", None))
         if any(c["error"] == CACHE_MISS for c in calls):          # not asked before, and live calls are not possible
             if not b["key_configured"]:
                 return _error(503, "no_api_key", "No API key is configured. Set GEMINI_API_KEY and restart the "
