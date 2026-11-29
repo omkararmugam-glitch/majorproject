@@ -66,13 +66,16 @@ def _from_record(site_id: str, tg, alpha: float) -> dict:
                 "horizon_min": int(r["horizon_min"]), "source": "replay over the measured record"}
     a = AG.aggregate(site_id, "replay", tg.granularity, alpha)
     rows = a["rows"]
-    local = start.tz_convert("UTC").tz_localize(None) + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)
-    hit = rows[rows["period"] == local.normalize()] if len(rows) else rows
+    from src.registry import site_metadata as _meta
+    local = start.tz_convert("UTC").tz_localize(None) + pd.Timedelta(hours=_meta(site_id).get("utc_offset_hours") or 0)
+    hit = (rows[(rows["period"] == local.normalize()) & (rows["model_version"] == a["metric_version"])]
+           if len(rows) else rows)                       # the current model version's row: versions never mixed
     if hit.empty:
         return {"refused": {"kind": "no_record", "reason": f"no paired hours for this {tg.granularity} in the record"}}
     r = hit.iloc[0]
     res = {"value": float(r["predicted_wh"]), "unit": "Wh", "actual": float(r["actual_wh"]), "hours": int(r["hours"]),
-           "caveat": AG.CAVEAT, "source": "replay over the measured record (60-min horizon)",
+           "caveat": AG.caveat(site_id), "model_version": a["metric_version"],
+           "source": "replay over the measured record (60-min horizon)",
            "n_calibration": a.get("n_calibration")}
     if tg.granularity == "day":                      # the hours behind the total, each with the model's own interval
         s = AG.series(site_id, "replay", 60)
@@ -109,27 +112,27 @@ def _forecast_weather(site_id: str, meta: dict, tg, now, fault) -> dict:
                 return {**base, "a8": (r.cleaning or {}).get("a8")}
             return {**base, "value": r.predicted_pmax, "unit": "W", "model": r.model_name,
                     "cleaning": _slim(r.cleaning)}
-        local_day = start.tz_convert("UTC").tz_localize(None) + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)
+        local_day = start.tz_convert("UTC").tz_localize(None) + pd.Timedelta(hours=off)
         if tg.granularity in ("week", "month"):          # a total of daily totals on forecast weather: no interval
             days = pd.date_range(local_day.normalize(), end.tz_convert("UTC").tz_localize(None)
-                                 + pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS) - pd.Timedelta(minutes=1), freq="D")
+                                 + pd.Timedelta(hours=off) - pd.Timedelta(minutes=1), freq="D")
             total, hours = 0.0, 0
             for d in days:
-                prof = predict_day_profile(d, now=issue.to_pydatetime())
+                prof = predict_day_profile(d, now=issue.to_pydatetime(), **geo)
                 if prof.attrs.get("a8"):
                     return {**base, "a8": prof.attrs["a8"]}
                 if prof.empty:
                     return {**base, "refused": {"kind": "weather_unavailable", "reason": prof.attrs.get("error", "")}}
                 total += prof.attrs["energy"]["wh"] or 0.0
                 hours += prof.attrs["energy"]["hours_counted"]
-            return {**base, "value": total, "unit": "Wh", "hours": hours, "caveat": AG.CAVEAT, "days": len(days)}
-        prof = predict_day_profile(local_day.normalize(), now=issue.to_pydatetime())
+            return {**base, "value": total, "unit": "Wh", "hours": hours, "caveat": AG.caveat(site_id), "days": len(days)}
+        prof = predict_day_profile(local_day.normalize(), now=issue.to_pydatetime(), **geo)
         if prof.attrs.get("a8"):
             return {**base, "a8": prof.attrs["a8"]}
         if prof.empty:
             return {**base, "refused": {"kind": "weather_unavailable", "reason": prof.attrs.get("error", "no forecast")}}
         e = prof.attrs["energy"]
-        return {**base, "value": e["wh"], "unit": "Wh", "hours": e["hours_counted"], "caveat": AG.CAVEAT,
+        return {**base, "value": e["wh"], "unit": "Wh", "hours": e["hours_counted"], "caveat": AG.caveat(site_id),
                 "model": prof.attrs.get("model_name"), "energy_excludes": e["excludes"],
                 "hourly": [{"local": str(t), "value": _f(v), "low": None, "high": None, "actual": None}
                            for t, v in zip(prof[CFG.TIME_COL], prof["predicted_pmax"])]}
@@ -159,7 +162,8 @@ def _forecast_weather(site_id: str, meta: dict, tg, now, fault) -> dict:
     counted = win[win["in_metrics"]]
     off = meta.get("utc_offset_hours", 0)
     return {**base, "value": float(counted["power_w"].sum()), "unit": "Wh", "hours": int(len(counted)),
-            "caveat": AG.CAVEAT, "label": "physics estimate, uncalibrated", "model": "pvwatts_live", "provenance": prov,
+            "caveat": AG.caveat(site_id), "label": "physics estimate, uncalibrated", "model": "pvwatts_live",
+            "provenance": prov,
             "cleaning": _slim(stage.record), "assumed": meta.get("assumed"),
             "hourly": [{"local": str(pd.Timestamp(t).tz_localize(None) + pd.Timedelta(hours=off)), "value": _f(v),
                         "low": None, "high": None, "actual": None} for t, v in zip(win["time_utc"], win["power_w"])]}

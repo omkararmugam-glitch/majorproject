@@ -97,6 +97,20 @@ COLUMNS = {
         "requested_elevation_m": "REAL", "notes": "TEXT",
         "provenance": "TEXT DEFAULT 'PREDICTED'", "in_metrics": "INTEGER DEFAULT 1", "cleaning_record": "TEXT",
         "actual_w": "REAL", "actual_source": "TEXT", "actual_attached_at": "TEXT"},
+    # events recorded by a PERSON (never derived from residuals). APPEND-ONLY: a correction is a new row naming the row
+    # it corrects (``corrects``); a withdrawal is a correction with kind 'withdrawn'.
+    "events": {
+        "id": "INTEGER PRIMARY KEY AUTOINCREMENT", "site_id": "TEXT NOT NULL", "start_utc": "TEXT NOT NULL",
+        "end_utc": "TEXT NOT NULL",
+        "kind": "TEXT NOT NULL CHECK (kind IN ('maintenance','cleaning','outage','replacement','curtailment','other',"
+                "'withdrawn'))",
+        "note": "TEXT", "recorded_by": "TEXT NOT NULL", "recorded_at": "TEXT NOT NULL", "corrects": "INTEGER"},
+    # one row per scheduler run, written when the run ends (completed = 0 when it raised)
+    "replay_runs": {
+        "id": "INTEGER PRIMARY KEY AUTOINCREMENT", "site_id": "TEXT NOT NULL", "mode": "TEXT NOT NULL",
+        "started_at": "TEXT NOT NULL", "ended_at": "TEXT", "range_start_utc": "TEXT", "range_end_utc": "TEXT",
+        "model_version": "TEXT", "issued": "INTEGER", "inserted": "INTEGER", "actuals_attached": "INTEGER",
+        "completed": "INTEGER NOT NULL", "error": "TEXT"},
 }
 FORECAST_FIELDS = tuple(c for c in COLUMNS["forecasts"] if c not in ("id", "actual_w", "actual_source",
                                                                      "actual_attached_at"))
@@ -109,8 +123,14 @@ CREATE TRIGGER IF NOT EXISTS quarantine_no_delete BEFORE DELETE ON quarantine
     BEGIN SELECT RAISE(ABORT, 'quarantine rows are never deleted'); END;
 CREATE TRIGGER IF NOT EXISTS quarantine_no_update BEFORE UPDATE ON quarantine
     BEGIN SELECT RAISE(ABORT, 'quarantine rows are never edited'); END;
-CREATE UNIQUE INDEX IF NOT EXISTS forecasts_one_per_pair
-    ON forecasts (mode, site_id, issue_time_utc, target_time_utc, model_name, weather_tier);
+CREATE UNIQUE INDEX IF NOT EXISTS forecasts_one_per_version
+    ON forecasts (mode, site_id, issue_time_utc, target_time_utc, model_name, COALESCE(model_version, ''), weather_tier);
+CREATE TRIGGER IF NOT EXISTS events_no_delete BEFORE DELETE ON events
+    BEGIN SELECT RAISE(ABORT, 'events are never deleted: record a correction'); END;
+CREATE TRIGGER IF NOT EXISTS events_no_update BEFORE UPDATE ON events
+    BEGIN SELECT RAISE(ABORT, 'events are never edited: record a correction'); END;
+CREATE TRIGGER IF NOT EXISTS replay_runs_no_change BEFORE UPDATE ON replay_runs
+    BEGIN SELECT RAISE(ABORT, 'replay runs are recorded once'); END;
 CREATE INDEX IF NOT EXISTS forecasts_target ON forecasts (site_id, mode, target_time_utc);
 CREATE TRIGGER IF NOT EXISTS forecasts_no_delete BEFORE DELETE ON forecasts
     BEGIN SELECT RAISE(ABORT, 'forecasts are append-only: rows are never deleted'); END;
@@ -164,6 +184,9 @@ def _migrate(con: sqlite3.Connection) -> None:
                 added = True
         if added and table == "forecasts":           # the append-only trigger must cover the new columns too
             con.execute("DROP TRIGGER IF EXISTS forecasts_append_only")
+    # the archive key now includes model_version: a retrain's backfill is a separate set of rows, never ignored as a
+    # duplicate of the superseded model's. Dropping the old index touches no row.
+    con.execute("DROP INDEX IF EXISTS forecasts_one_per_pair")
 
 
 def _move_aside(path: Path) -> None:
@@ -740,7 +763,8 @@ def forecast_row(*, mode: str, site_id: str, issue_time, target_time, model_name
 
 
 def append_forecasts(rows: list[dict]) -> int:
-    """Append rows; a row whose (mode, site, issue, target, model, tier) already exists is skipped (idempotent).
+    """Append rows; a row whose (mode, site, issue, target, model, model_version, tier) already exists is skipped
+    (idempotent). Rows of another model version are new rows: history is never rewritten.
     Returns the number actually inserted. Raises on any schema or append-only violation."""
     if not rows:
         return 0
@@ -784,3 +808,66 @@ def forecast_counts() -> list[dict]:
         return [dict(r) for r in con.execute(
             "SELECT mode, site_id, weather_tier, horizon_min, COUNT(*) AS n, SUM(actual_w IS NOT NULL) AS with_actual "
             "FROM forecasts GROUP BY mode, site_id, weather_tier, horizon_min ORDER BY mode, site_id, horizon_min")]
+
+
+# --------------------------------------------------------------------------- events (recorded by a person)
+EVENT_KINDS = ("maintenance", "cleaning", "outage", "replacement", "curtailment", "other")
+
+
+def record_event(site_id: str, start, end, kind: str, note: str, recorded_by: str,
+                 corrects: Optional[int] = None) -> int:
+    """Append one event. Never created from a residual: only a person records one (``recorded_by`` is required).
+    A correction is a new row naming the row it corrects; ``kind='withdrawn'`` withdraws it."""
+    if kind not in EVENT_KINDS + ("withdrawn",):
+        raise ValueError(f"kind must be one of {EVENT_KINDS} (or 'withdrawn' for a correction)")
+    if not str(recorded_by or "").strip():
+        raise ValueError("an event names who recorded it")
+    s_, e_ = utc_iso(start), utc_iso(end)
+    if pd.Timestamp(e_) < pd.Timestamp(s_):
+        raise ValueError("an event ends after it starts")
+    with connection() as con:
+        cur = con.execute("INSERT INTO events (site_id, start_utc, end_utc, kind, note, recorded_by, recorded_at, "
+                          "corrects) VALUES (?,?,?,?,?,?,?,?)",
+                          (site_id, s_, e_, kind, note, recorded_by.strip(), utc_iso(pd.Timestamp.now(tz="UTC")),
+                           corrects))
+        return int(cur.lastrowid)
+
+
+def events(site_id: str, start=None, end=None, effective: bool = True) -> pd.DataFrame:
+    """Events of a site overlapping [start, end]. ``effective``: the latest row of each correction chain, without
+    withdrawn ones; otherwise every row ever recorded (the history)."""
+    with connection() as con:
+        df = pd.read_sql_query("SELECT * FROM events WHERE site_id = ? ORDER BY id", con, params=[site_id])
+    if df.empty:
+        return df
+    if effective:
+        root = {}
+        for r in df.itertuples():
+            root[r.id] = root.get(r.corrects, r.corrects) if pd.notna(r.corrects) else r.id
+        df["chain"] = df["id"].map(root)
+        df = df.sort_values("id").groupby("chain").tail(1)
+        df = df[df["kind"] != "withdrawn"].drop(columns="chain")
+    for c in ("start_utc", "end_utc"):
+        df[c] = pd.to_datetime(df[c], utc=True)
+    if start is not None:
+        df = df[df["end_utc"] >= pd.Timestamp(utc_iso(start))]
+    if end is not None:
+        df = df[df["start_utc"] <= pd.Timestamp(utc_iso(end))]
+    return df.reset_index(drop=True)
+
+
+# --------------------------------------------------------------------------- replay runs
+def record_replay_run(row: dict) -> None:
+    cols = [c for c in COLUMNS["replay_runs"] if c != "id"]
+    with connection() as con:
+        con.execute(f"INSERT INTO replay_runs ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+                    [row.get(c) for c in cols])
+
+
+@_quiet(pd.DataFrame)
+def replay_runs(site_id: Optional[str] = None) -> pd.DataFrame:
+    q, p = "SELECT * FROM replay_runs", []
+    if site_id:
+        q, p = q + " WHERE site_id = ?", [site_id]
+    with connection() as con:
+        return pd.read_sql_query(q + " ORDER BY id", con, params=p)

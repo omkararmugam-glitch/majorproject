@@ -2,8 +2,10 @@
 
 * Series: one horizon (default 60 min) of one mode. Replay and live are never mixed: ``mode`` is a required argument.
 * Energy: each hourly target stands for one hour, so energy (Wh) = the sum of hourly mean power over the PAIRED hours
-  (a forecast and a measured value both present). The daily-energy caveat rides on every aggregate at day level and
-  above: the record holds only Gt >= 100 W/m2 within about 06-18 h, so a "daily" total is not a true daily total.
+  (a forecast and a measured value both present). The energy caveat is DERIVED from the site's own validity domain
+  (src.ingestion.caveats): present when that domain excludes part of the day, absent when it does not.
+* Versions are never pooled. Rows of each model version are aggregated and calibrated separately; a view spanning a
+  version change gets a boundary at it naming both versions (``boundaries``), and no metric averages across it.
 * Intervals do not add. Each granularity gets its own split-conformal interval, calibrated directly on that
   granularity's aggregate residuals |forecast - actual|, leave-one-period-out: period i is calibrated on the others.
 * A7: a split-conformal quantile at miscoverage alpha needs n >= (1 - alpha)/alpha calibration periods
@@ -22,8 +24,22 @@ from src.config import CFG
 
 GRANULARITIES = ("hour", "day", "week", "month")
 ADJ = {"hour": "hourly", "day": "daily", "week": "weekly", "month": "monthly"}
-CAVEAT = ("Excludes hours below 100 W/m² irradiance and outside about 06–18 h (the record holds no others) and any "
-          "hour without both a forecast and a measured value: not a true daily, weekly or monthly total.")
+
+
+def caveat(site_id: str) -> str:
+    """The aggregate caveat, derived from this site's own record. Only hours with a value are counted, so a total is
+    never a true daily / weekly / monthly total; the validity-domain clause is added only when the site has a floor."""
+    from src.ingestion.caveats import energy_exclusion
+    from src.registry import site_metadata
+    try:
+        dom = site_metadata(site_id).get("validity_domain") or {}
+    except KeyError:
+        dom = {}
+    floor = (dom.get("irradiance") or {}).get("min")
+    below = (f"hours below {floor:.0f} W/m² (outside this site's validity domain) and "
+             if energy_exclusion(floor) is not None else "")
+    return (f"Excludes {below}any hour without both a forecast and a measured value: not a true daily, weekly or "
+            "monthly total.")
 
 
 def quantile_index(n: int, alpha: float) -> int:
@@ -40,10 +56,22 @@ def series(site_id: str, mode: str, horizon_min: int = 60) -> pd.DataFrame:
     df = activity.forecasts(site_id, mode, horizon_min)
     if df.empty:
         return df
-    off = site_metadata(site_id).get("utc_offset_hours", CFG.SITE_UTC_OFFSET_HOURS)
+    off = site_metadata(site_id).get("utc_offset_hours") or 0.0
     df["local"] = df["target_time_utc"].dt.tz_localize(None) + pd.Timedelta(hours=off)
     df["paired"] = df["predicted_w"].notna() & df["actual_w"].notna()
+    df["model_version"] = df["model_version"].fillna("unrecorded").astype(str)
     return df
+
+
+def versions_and_boundaries(df: pd.DataFrame) -> tuple[list[str], list[dict]]:
+    """Model versions in order of first issue, and a boundary at each change naming both versions."""
+    first = df.groupby("model_version")["issue_time_utc"].min().sort_values()
+    order = list(first.index)
+    bounds = []
+    for prev, cur in zip(order, order[1:]):
+        at = df.loc[df["model_version"] == cur, "local"].min()
+        bounds.append({"at": at, "from": prev, "to": cur})
+    return order, bounds
 
 
 def _key(local: pd.Series, g: str) -> pd.Series:
@@ -56,16 +84,7 @@ def _key(local: pd.Series, g: str) -> pd.Series:
     raise ValueError(g)
 
 
-def aggregate(site_id: str, mode: str, granularity: str, alpha: float = CFG.CONFORMAL_ALPHA,
-              horizon_min: int = 60) -> dict:
-    """Rows for one granularity plus the calibration facts. Hour = the archive rows with their own intervals."""
-    df = series(site_id, mode, horizon_min)
-    if df.empty:
-        return {"rows": pd.DataFrame(), "n_periods": 0, "caveat": None, "a7": None}
-    if granularity == "hour":
-        rows = df[["local", "predicted_w", "interval_low", "interval_high", "actual_w", "model_name"]].copy()
-        rows["residual_w"] = rows["predicted_w"] - rows["actual_w"]
-        return {"rows": rows, "n_periods": int(df["paired"].sum()), "caveat": None, "a7": None, "unit": "W"}
+def _aggregate_one(df: pd.DataFrame, granularity: str, alpha: float) -> dict:
     p = df[df["paired"]].copy()
     p["period"] = _key(p["local"], granularity)
     g = p.groupby("period").agg(predicted_wh=("predicted_w", "sum"), actual_wh=("actual_w", "sum"),
@@ -86,8 +105,39 @@ def aggregate(site_id: str, mode: str, granularity: str, alpha: float = CFG.CONF
         "code": "A7_NO_VALID_INTERVAL", "n_calibration": n_cal, "needs": math.ceil((1 - alpha) / alpha),
         "reason": f"{n_cal} calibration {granularity}s; a {100 * (1 - alpha):.0f} % split-conformal interval needs "
                   f"ceil((n+1)(1-alpha)) <= n, i.e. n >= {(1 - alpha) / alpha:g}: no valid interval exists"}
-    return {"rows": g, "n_periods": len(g), "n_calibration": n_cal, "alpha": alpha, "a7": a7, "caveat": CAVEAT,
-            "unit": "Wh", "loo_coverage": float(covered.mean()) if ok else None}
+    return {"rows": g, "n_periods": len(g), "n_calibration": n_cal, "a7": a7,
+            "loo_coverage": float(covered.mean()) if ok else None}
+
+
+def aggregate(site_id: str, mode: str, granularity: str, alpha: float = CFG.CONFORMAL_ALPHA,
+              horizon_min: int = 60) -> dict:
+    """Rows for one granularity plus the calibration facts, PER MODEL VERSION. Hour = the archive rows themselves.
+
+    ``rows`` carries a ``model_version`` column; ``by_version`` holds each version's own counts, calibration and A7;
+    the top-level calibration fields are the most recent version's (``metric_version`` names it). ``pooled`` is always
+    False: nothing is averaged across a version change."""
+    df = series(site_id, mode, horizon_min)
+    if df.empty:
+        return {"rows": pd.DataFrame(), "n_periods": 0, "caveat": None, "a7": None, "versions": [], "boundaries": [],
+                "by_version": {}, "pooled": False}
+    versions, bounds = versions_and_boundaries(df)
+    base = {"versions": versions, "boundaries": bounds, "pooled": False, "metric_version": versions[-1]}
+    if granularity == "hour":
+        rows = df[["local", "predicted_w", "interval_low", "interval_high", "actual_w", "model_name",
+                   "model_version"]].copy()
+        rows["residual_w"] = rows["predicted_w"] - rows["actual_w"]
+        by = {v: {"n_periods": int(df.loc[df["model_version"] == v, "paired"].sum())} for v in versions}
+        return {**base, "rows": rows, "n_periods": int(df["paired"].sum()), "caveat": None, "a7": None, "unit": "W",
+                "by_version": by}
+    parts, by = [], {}
+    for v in versions:
+        one = _aggregate_one(df[df["model_version"] == v], granularity, alpha)
+        parts.append(one["rows"].assign(model_version=v))
+        by[v] = {k: one[k] for k in ("n_periods", "n_calibration", "a7", "loo_coverage")}
+    latest = by[versions[-1]]
+    return {**base, "rows": pd.concat(parts, ignore_index=True), "n_periods": sum(b["n_periods"] for b in by.values()),
+            "n_calibration": latest["n_calibration"], "alpha": alpha, "a7": latest["a7"], "caveat": caveat(site_id),
+            "unit": "Wh", "loo_coverage": latest["loo_coverage"], "by_version": by}
 
 
 def calibration_table(site_id: str, mode: str, alphas=(0.10, 0.05), horizon_min: int = 60) -> list[dict]:

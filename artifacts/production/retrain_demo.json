@@ -1,0 +1,45 @@
+{
+ "retrain": {
+  "site_id": "probe_retrain_b",
+  "from": "1.0.0",
+  "to": "1.0.0+r1",
+  "models": {
+   "conditional_env": {
+    "selected": "ridge",
+    "test_mae": 4.241299589549579
+   },
+   "conditional_env_time": {
+    "selected": "ridge",
+    "test_mae": 4.2287007856768835
+   }
+  },
+  "before": {
+   "model_version": "1.0.0",
+   "test_mae_w": 8.91849333929702,
+   "training_days": 77
+  },
+  "after": {
+   "model_version": "1.0.0+r1",
+   "test_mae_w": 4.2287007856768835,
+   "training_days": 51
+  }
+ },
+ "version_history": [
+  {
+   "at": "2026-11-29T20:21:15+00:00",
+   "what": "performance models retrained",
+   "version": "1.0.0+r1",
+   "why": "demonstration: retrained on the first 60 days of the record",
+   "before": {
+    "model_version": "1.0.0",
+    "test_mae_w": 8.91849333929702,
+    "training_days": 77
+   },
+   "after": {
+    "model_version": "1.0.0+r1",
+    "test_mae_w": 4.2287007856768835,
+    "training_days": 51
+   }
+  }
+ ]
+}

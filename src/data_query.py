@@ -128,8 +128,13 @@ def _run(q: dict, site: str) -> dict:
     raise QueryError(op)
 
 
+REEXECUTORS: dict = {}     # op -> re-executor, registered by evidence modules outside src (never seen by the router)
+
+
 def verify_by_reexecution(result: dict) -> bool:
     """DATA evidence verification rule: re-run the recorded query on the SAME site and compare the value exactly."""
+    if result.get("query", {}).get("op") in REEXECUTORS:
+        return REEXECUTORS[result["query"]["op"]](result)
     try:
         return _run(result["query"], result["site_id"])["value"] == result["value"]
     except QueryError:

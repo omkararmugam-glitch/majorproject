@@ -199,8 +199,43 @@ def remote_weather(site_id: str, start_utc: pd.Timestamp, end_utc: pd.Timestamp,
 
 
 # --------------------------------------------------------------------------- the loop
+def current_model_version(site_id: str, horizons=CFG.FORECAST_HORIZONS) -> Optional[str]:
+    """The model version the next replay rows would carry (the site's own short-horizon forecaster)."""
+    from src.predict import _model, forecast_model
+    try:
+        return str(_model(forecast_model(horizons[0], site_id), site_id)[1].get("model_version"))
+    except (FileNotFoundError, KeyError):
+        return None
+
+
 def run(clock: Clock, site_id: str, mode: str, horizons=CFG.FORECAST_HORIZONS) -> dict:
-    """Issue at every tick of ``clock`` (one tick for a SystemClock), attach passed actuals, return counts."""
+    """Issue at every tick of ``clock`` (one tick for a SystemClock), attach passed actuals, return counts.
+
+    Idempotent PER MODEL VERSION: an issue time already archived under the current version is skipped; one archived
+    only under a superseded version is issued again as new rows (a backfill), and the old rows are never touched.
+    Every run is recorded (``replay_runs``), with ``completed = 0`` when it raised."""
+    started = activity.utc_iso(pd.Timestamp.now(tz="UTC"))
+    out = {"issued": 0, "inserted": 0, "skipped": 0, "actuals_attached": 0, "skip_examples": []}
+    version, err = None, None
+    try:
+        version = current_model_version(site_id, horizons)
+        out = _run(clock, site_id, mode, horizons, version)
+        return out
+    except Exception as exc:
+        err = f"{type(exc).__name__}: {exc}"
+        raise
+    finally:
+        rng = (getattr(clock, "start", None), getattr(clock, "end", None))
+        activity.record_replay_run({
+            "site_id": site_id, "mode": mode, "started_at": started,
+            "ended_at": activity.utc_iso(pd.Timestamp.now(tz="UTC")),
+            "range_start_utc": activity.utc_iso(rng[0]) if rng[0] is not None else None,
+            "range_end_utc": activity.utc_iso(rng[1]) if rng[1] is not None else None,
+            "model_version": version, "issued": out["issued"], "inserted": out["inserted"],
+            "actuals_attached": out["actuals_attached"], "completed": 0 if err else 1, "error": err})
+
+
+def _run(clock: Clock, site_id: str, mode: str, horizons, version: Optional[str]) -> dict:
     ticks = clock.ticks() if hasattr(clock, "ticks") else iter([clock.now()])
     from src.registry import replays_measured_record
     tier1 = replays_measured_record(site_id)          # a property of the site, never its name
@@ -209,13 +244,14 @@ def run(clock: Clock, site_id: str, mode: str, horizons=CFG.FORECAST_HORIZONS) -
     if tier1:
         prev = activity.forecasts(site_id, mode)
         if not prev.empty:
-            done = set(prev["issue_time_utc"].map(activity.utc_iso))
+            same = prev["model_version"].astype(str) == str(version)
+            done = set(prev.loc[same, "issue_time_utc"].map(activity.utc_iso))
             pending = set(prev.loc[prev["actual_w"].isna(), "target_time_utc"].map(activity.utc_iso))
     inserted = issued = skipped = attached = 0
     skips = []
     for now in ticks:
         if tier1:
-            if activity.utc_iso(now) in done:                 # idempotent: never recomputed
+            if activity.utc_iso(now) in done:                 # idempotent under this version: never recomputed
                 continue
             rows, sk = issue_validated(now, mode, horizons, rec, site_id)
         else:

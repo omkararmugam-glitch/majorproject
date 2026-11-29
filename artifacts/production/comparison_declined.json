@@ -1,0 +1,46 @@
+{
+ "granularity_mismatch": {
+  "refused": "different granularities (day vs week): totals of different lengths are not comparable"
+ },
+ "live_vs_replay": {
+  "refused": "replay and live are different claims and are never compared in one view"
+ },
+ "no_actuals": {
+  "refused": "the second window (hit_2010, 2011-01-01 to 2011-01-08) has no paired forecast and actual: there is nothing to compare"
+ },
+ "made": {
+  "first": [
+   {
+    "site": "hit_2010",
+    "mode": "replay",
+    "range": "2010-06-01 to 2010-06-08",
+    "model_version": "1.0.0",
+    "weather_tier": "1",
+    "paired_hours": 56,
+    "forecast_wh": 4850,
+    "actual_wh": 4707,
+    "residual_wh": 143
+   }
+  ],
+  "second": [
+   {
+    "site": "hit_2010",
+    "mode": "replay",
+    "range": "2010-07-01 to 2010-07-08",
+    "model_version": "1.0.0",
+    "weather_tier": "1",
+    "paired_hours": 48,
+    "forecast_wh": 4883,
+    "actual_wh": 5034,
+    "residual_wh": -151
+   }
+  ],
+  "pooled": false,
+  "difference": {
+   "residual_wh": -294,
+   "meaning": "difference of residuals between the two periods, same site, model version and tier"
+  },
+  "difference_interval": null,
+  "difference_interval_reason": "no interval has been calibrated for the difference of two periods"
+ }
+}

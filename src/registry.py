@@ -125,3 +125,22 @@ def measured_record_span(site_id: Optional[str]) -> Optional[tuple]:
 def replays_measured_record(site_id: Optional[str]) -> bool:
     """Tier 1: the site has its own measured record AND its own short-horizon forecasters to replay over it."""
     return measured_record_span(site_id) is not None and has_model(f"forecast_h{CFG.FORECAST_HORIZONS[0]}", site_id)
+
+
+def carries_frozen_evaluation(site_id: str) -> bool:
+    """True for the one site whose record the frozen evaluation ran on: it is never retrained in place."""
+    return site_id == CFG.FROZEN_EVALUATION_SITE_ID
+
+
+def record_version(site_id: str, *, what: str, version: str, why: str, before: Optional[dict] = None,
+                   after: Optional[dict] = None) -> list:
+    """Append to the site's version history (site.json ``version_history``): what changed, when, why, and the fitted
+    parameters before and after. Entries are appended, never edited."""
+    from datetime import datetime, timezone
+    m = site_metadata(site_id)
+    hist = list(m.get("version_history") or [])
+    hist.append({"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "what": what, "version": version,
+                 "why": why, "before": before, "after": after})
+    m["version_history"] = hist
+    save_json(m, site_dir(site_id) / SITE_FILE)
+    return hist

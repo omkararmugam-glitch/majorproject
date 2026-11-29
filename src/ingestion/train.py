@@ -150,6 +150,10 @@ def train_and_register(state: IngestState, site_id: str, name: Optional[str] = N
     meta.update(degradations=r["degradations"] + ([f"model: {rungs['model']}"] if not rungs["model"].startswith("full")
                                                   else []))
     register_site(site_id, meta)
+    from src.registry import record_version            # after the last site.json write, so it is not overwritten
+    record_version(site_id, what="site registered from its dataset", version=CFG.MODEL_VERSION,
+                   why="first ingestion", before=None,
+                   after={k: store.maybe(k) for k in ("rated_capacity_w", "temp_coefficient", "validity_domain")})
     return {"site_id": site_id, "model_rung": rungs["model"], "summary": summary, "physics_test_mae_w": phys,
             "findings": findings, "trace": trace}
 
@@ -165,3 +169,51 @@ def ingest_file(raw: pd.DataFrame, name: str, site_id: str, register: bool = Tru
         meta["registration"] = "registered"
         register_site(site_id, meta)
     return out
+
+
+def _next_version(v: str) -> str:
+    """1.0.0 -> 1.0.0+r1 -> 1.0.0+r2: a retrain is a new version of the same model line."""
+    base, _, r = str(v).partition("+r")
+    return f"{base}+r{int(r) + 1 if r.isdigit() else 1}"
+
+
+def retrain_site(site_id: str, why: str, feature_sets: tuple[str, ...] = ("env", "env_time"),
+                 rows=None) -> dict:
+    """Retrain a site's performance models on its own cleaned record (or ``rows`` of it) under a NEW model version.
+
+    The models on disk are replaced by the new version; every row already archived keeps the version that produced
+    it (the archive is append-only and versioned). The version history records the change with the fitted test
+    errors before and after. The frozen evaluation's site is refused."""
+    import json
+    from src.fitted import load
+    from src.models import train_and_compare
+    from src.registry import carries_frozen_evaluation, record_version, site_dir
+    from src.site_data import load_site_clean
+    if carries_frozen_evaluation(site_id):
+        raise ValueError(f"{site_id!r} carries the frozen evaluation; it is never retrained in place")
+    d = site_dir(site_id)
+    side = d / "conditional_env_time.json"
+    old = json.loads(side.read_text(encoding="utf-8"))
+    old_version = str(old.get("model_version"))
+    new_version = _next_version(old_version)
+    clean = load_site_clean(site_id) if rows is None else rows
+    lim = dict(load(site_id).get("cleaning_limits"))
+    lim["power_bounds"] = tuple(lim["power_bounds"])
+    before = {"model_version": old_version, "test_mae_w": (old.get("test_metrics") or {}).get("mae"),
+              "training_days": old.get("training_days")}
+    out = {}
+    for fs in feature_sets:
+        s = train_and_compare(clean, "conditional", fs, site_id=site_id, limits=lim, model_version=new_version)
+        sel = next(r for r in s["runs"] if r["name"] == s["selected_model"])
+        out[f"conditional_{fs}"] = {"selected": s["selected_model"], "test_mae": sel["result"].mae}
+    new = json.loads(side.read_text(encoding="utf-8"))
+    after = {"model_version": new_version, "test_mae_w": (new.get("test_metrics") or {}).get("mae"),
+             "training_days": new.get("training_days")}
+    after["note"] = ("each version's test error is on its own whole-day hold-out: the two figures are not a "
+                     "like-for-like comparison and do not measure a change in performance")
+    record_version(site_id, what="performance models retrained", version=new_version, why=why, before=before,
+                   after=after)
+    from src.predict import _model
+    _model.cache_clear()
+    return {"site_id": site_id, "from": old_version, "to": new_version, "models": out, "before": before,
+            "after": after}

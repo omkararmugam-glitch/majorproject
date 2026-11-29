@@ -1,0 +1,38 @@
+[
+ {
+  "claim": "Measured output was 14 % below the forecast across this window.",
+  "type": "NUMERICAL",
+  "verdict": "SUPPORTED",
+  "evidence_id": "Q1",
+  "score": 1.0,
+  "method": "numeric_exact+reexecution",
+  "detail": "query re-executed to the same value"
+ },
+ {
+  "claim": "A cleaning event is recorded at the site on 12 June.",
+  "type": "MECHANISTIC",
+  "verdict": "SUPPORTED",
+  "evidence_id": "Q2",
+  "score": 0.9938546419143677,
+  "method": "nli",
+  "detail": "entailed"
+ },
+ {
+  "claim": "Output was low because the modules were dirty before the cleaning.",
+  "type": "MECHANISTIC",
+  "verdict": "UNSUPPORTED",
+  "evidence_id": "Q2",
+  "score": 0.00019077428441960365,
+  "method": "nli",
+  "detail": "neutral: best window does not entail the claim"
+ },
+ {
+  "claim": "Output recovered after the cleaning because the cleaning removed soiling.",
+  "type": "MECHANISTIC",
+  "verdict": "UNSUPPORTED",
+  "evidence_id": "Q2",
+  "score": 0.0005054019857198,
+  "method": "nli",
+  "detail": "neutral: best window does not entail the claim"
+ }
+]

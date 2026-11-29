@@ -166,38 +166,66 @@ def archive_view(site_id: str) -> None:
                                     "forecast (W)": show["predicted_w"],
                                     "interval": [fmt.interval(lo, hi) for lo, hi in zip(show["interval_low"], show["interval_high"])],
                                     "actual (W)": show["actual_w"], "residual forecast − actual (W)": show["residual_w"],
-                                    "model": show["model_name"]}),
+                                    "model": show["model_name"], "model version": show["model_version"]}),
                       formats={"forecast (W)": "power", "actual (W)": "power",
                                "residual forecast − actual (W)": lambda v: f"{v:+.1f}"}, max_height=420)
     else:
-        if a["a7"]:
-            ui.notice(a["a7"]["reason"], "refused", "refused", f"A7_NO_VALID_INTERVAL for {AG.ADJ[g]} totals at {level}")
+        for v, b in a["by_version"].items():          # each version calibrated on its own rows: never pooled
+            if b["a7"]:
+                ui.notice(b["a7"]["reason"], "refused", "refused",
+                          f"A7_NO_VALID_INTERVAL for {AG.ADJ[g]} totals at {level} (model version {v})")
         ui.data_table(pd.DataFrame({
-            g: rows["period"].dt.strftime("%Y-%m-%d" if g != "month" else "%Y-%m"), "paired hours": rows["hours"],
+            g: rows["period"].dt.strftime("%Y-%m-%d" if g != "month" else "%Y-%m"), "model version": rows["model_version"],
+            "paired hours": rows["hours"],
             "forecast (Wh)": rows["predicted_wh"], "actual (Wh)": rows["actual_wh"],
             "residual forecast − actual (Wh)": rows["residual_wh"],
             "interval (Wh)": [fmt.MISSING if pd.isna(lo) else f"{lo:,.0f} – {hi:,.0f}"
                               for lo, hi in zip(rows["interval_low_wh"], rows["interval_high_wh"])]}),
             formats={"paired hours": "count", "forecast (Wh)": lambda v: f"{v:,.0f}", "actual (Wh)": lambda v: f"{v:,.0f}",
                      "residual forecast − actual (Wh)": lambda v: f"{v:+,.0f}"}, max_height=420)
-        ui.note(AG.CAVEAT)
+        if a["caveat"]:
+            ui.note(a["caveat"])
         if g == "week":
-            residual_chart(rows)
+            residual_chart(rows, a["boundaries"], site_id)
     provenance(df.iloc[-1], meta, state)
+    window_panel(site_id, df)
 
 
-def residual_chart(rows: pd.DataFrame) -> None:
-    """The weekly residual series with its aggregate interval. Shown, not acted on: no detection, no alerting."""
+def residual_chart(rows: pd.DataFrame, boundaries: list | None = None, site_id: str | None = None) -> None:
+    """The weekly residual series with its aggregate interval. Shown, not acted on: no detection, no alerting.
+    One line per model version (never joined across a change), a rule at each version boundary naming both
+    versions, and every recorded event as a shaded span."""
     d = rows.assign(week=rows["period"], low=rows["interval_low_wh"] - rows["predicted_wh"],
                     high=rows["interval_high_wh"] - rows["predicted_wh"])
     base = alt.Chart(d).encode(x=alt.X("week:T", title="Week"))
     layers = [alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color=token("text_muted")).encode(y="y:Q")]
+    layers += event_spans(site_id, d["week"].min(), d["week"].max() + pd.Timedelta(days=7)) if site_id else []
     if d["low"].notna().any():
-        layers.append(base.mark_area(opacity=0.15, color=token("accent")).encode(y="low:Q", y2="high:Q"))
+        layers.append(base.mark_area(opacity=0.15, color=token("accent")).encode(
+            y="low:Q", y2="high:Q", detail="model_version:N"))
     layers.append(base.mark_line(point=True, color=token("prov_model")).encode(
-        y=alt.Y("residual_wh:Q", title="Residual, forecast − actual (Wh)"),
-        tooltip=[alt.Tooltip("week:T"), alt.Tooltip("residual_wh:Q", format="+,.0f")]))
+        y=alt.Y("residual_wh:Q", title="Residual, forecast − actual (Wh)"), detail="model_version:N",
+        tooltip=[alt.Tooltip("week:T"), alt.Tooltip("model_version:N", title="model version"),
+                 alt.Tooltip("residual_wh:Q", format="+,.0f")]))
+    if boundaries:
+        b = pd.DataFrame([{"at": x["at"], "label": f"{x['from']} → {x['to']}"} for x in boundaries])
+        rule = alt.Chart(b).encode(x="at:T")
+        layers += [rule.mark_rule(color=token("text"), strokeDash=[4, 3], strokeWidth=2),
+                   rule.mark_text(align="left", dx=4, dy=-110, color=token("text")).encode(text="label:N")]
     st.altair_chart(alt.layer(*layers).properties(height=240))
+
+
+def event_spans(site_id: str, start, end) -> list:
+    """Recorded events as shaded spans (a person recorded them; none is ever derived from a residual)."""
+    from app.components import activity as A
+    ev = A.events(site_id, pd.Timestamp(start).tz_localize("UTC") if pd.Timestamp(start).tzinfo is None else start,
+                  pd.Timestamp(end).tz_localize("UTC") if pd.Timestamp(end).tzinfo is None else end)
+    if ev.empty:
+        return []
+    e = ev.assign(start=ev["start_utc"].dt.tz_localize(None), end=ev["end_utc"].dt.tz_localize(None))
+    return [alt.Chart(e).mark_rect(opacity=0.18, color=token("text_muted")).encode(
+        x="start:T", x2="end:T", tooltip=[alt.Tooltip("kind:N"), alt.Tooltip("note:N"),
+                                          alt.Tooltip("recorded_by:N", title="recorded by")])]
 
 
 # --------------------------------------------------------------------------- the target control (section 8A)
@@ -319,3 +347,109 @@ def target_result(res: dict) -> None:
         flag = elevation_flag(pv.get("requested_elevation_m"), pv.get("grid_elevation_m"))
         if flag:
             ui.notice(flag, "caution", "caution", "Elevation difference")
+
+
+# --------------------------------------------------------------------------- events and the window summary
+def window_panel(site_id: str, df: pd.DataFrame) -> None:
+    """A window of the archive: the events a person recorded in it, a form to record one, and the verified summary
+    (user-initiated, cached by window). No event is ever created from a residual."""
+    from datetime import timedelta
+
+    from app.components import activity as A
+    lo, hi = df["target_time_utc"].min().date(), df["target_time_utc"].max().date()
+    c1, c2 = st.columns(2)
+    start = c1.date_input("Window start", lo, min_value=lo, max_value=hi, key=f"win_s_{site_id}")
+    end = c2.date_input("Window end", min(hi, lo + timedelta(days=7)), min_value=lo, max_value=hi, key=f"win_e_{site_id}")
+    s_utc, e_utc = pd.Timestamp(start, tz="UTC"), pd.Timestamp(end, tz="UTC") + pd.Timedelta(days=1)
+    ev = A.events(site_id, s_utc, e_utc)
+    st.markdown(f"**Events recorded in this window:** {len(ev)}")
+    if len(ev):
+        ui.data_table(ev[["id", "kind", "start_utc", "end_utc", "note", "recorded_by", "recorded_at", "corrects"]],
+                      wide=["note"])
+    with st.form(f"event_{site_id}", clear_on_submit=True):
+        f1, f2, f3 = st.columns(3)
+        kind = f1.selectbox("Kind", list(A.EVENT_KINDS) + ["withdrawn"])
+        when = f2.date_input("Date", start)
+        hours = f3.slider("Hours (UTC)", 0, 24, (8, 12))
+        note = st.text_input("What happened")
+        who = st.text_input("Recorded by", help="Required: an event names who recorded it")
+        corrects = st.number_input("Corrects event id (optional)", min_value=0, step=1, value=0)
+        if st.form_submit_button("Record the event"):
+            try:
+                A.record_event(site_id, pd.Timestamp(when, tz="UTC") + pd.Timedelta(hours=hours[0]),
+                               pd.Timestamp(when, tz="UTC") + pd.Timedelta(hours=hours[1]), kind, note, who,
+                               corrects=int(corrects) or None)
+                st.rerun()
+            except ValueError as exc:
+                ui.notice(str(exc), "refused", "refused", "Not recorded")
+    if st.button("Summarize this window", key=f"sum_{site_id}"):
+        from app.components.summary import summarize
+        from app.components import agent
+        st.session_state[f"summary_{site_id}"] = summarize(site_id, "replay", s_utc, e_utc,
+                                                           live=bool(agent.quota().get("key")))
+    from app.components import export as X
+    prov = X.provenance(site_id, "replay", start, end)
+    out = st.session_state.get(f"summary_{site_id}")
+    if out:
+        if out.get("status") == "no_data":
+            ui.empty_state("Nothing to summarize", out["reason"] + ".", "choose another window.")
+        else:
+            if out.get("from_cache"):
+                st.markdown("Stored summary for this window (no quota spent).")
+            summary_view(out["answer"])
+            st.download_button("Export the summary and its claim ledger (PDF)", X.summary_pdf(out, prov),
+                               f"summary_{site_id}_{start}_{end}.pdf", "application/pdf", key=f"pdf_{site_id}")
+    g = st.session_state.get(f"agg_{site_id}", "day")
+    rows = X.view_rows(site_id, "replay", g, 0.10, start, end)
+    st.download_button(f"Export the rows behind the {g} view (CSV)", X.csv_bytes(rows, {**prov, "granularity": g}),
+                       f"{site_id}_{g}_{start}_{end}.csv", "text/csv", key=f"csv_{site_id}")
+    compare_panel(site_id, start, end)
+
+
+def compare_panel(site_id: str, start, end) -> None:
+    """The selected window against a second one (any site): every number labelled, nothing pooled."""
+    from datetime import timedelta
+
+    from app.components.periods import compare
+    from src.registry import list_sites
+    with st.expander("Compare with another window"):
+        c1, c2, c3 = st.columns(3)
+        other = c1.selectbox("Site", list_sites(), index=list_sites().index(site_id), key=f"cmp_site_{site_id}")
+        s2 = c2.date_input("Start", start + timedelta(days=7), key=f"cmp_s_{site_id}")
+        e2 = c3.date_input("End", end + timedelta(days=7), key=f"cmp_e_{site_id}")
+        if st.button("Compare", key=f"cmp_go_{site_id}"):
+            r = compare({"site_id": site_id, "mode": "replay", "start": pd.Timestamp(start, tz="UTC"),
+                         "end": pd.Timestamp(end, tz="UTC") + pd.Timedelta(days=1)},
+                        {"site_id": other, "mode": "replay", "start": pd.Timestamp(s2, tz="UTC"),
+                         "end": pd.Timestamp(e2, tz="UTC") + pd.Timedelta(days=1)})
+            if r.get("refused"):
+                ui.notice(r["refused"], "refused", "refused", "Comparison declined")
+                return
+            ui.data_table(pd.DataFrame([{"window": "first", **x} for x in r["first"]]
+                                       + [{"window": "second", **x} for x in r["second"]]))
+            if r["difference"]:
+                st.markdown(f"Difference: **{r['difference']['residual_wh']:+,} Wh** ({r['difference']['meaning']}). "
+                            f"No interval: {r['difference_interval_reason']}.")
+            else:
+                st.markdown(r.get("difference_refused", ""))
+
+
+def summary_view(a: dict) -> None:
+    """Every sentence with its verdict badge and evidence, then the claim ledger (the same verification as Ask)."""
+    if a.get("status") == "abstained" or not a.get("final_sentences"):
+        ui.notice(a.get("abstain_reason") or a.get("missing") or "no verified sentence", "refused", "refused",
+                  a.get("abstain_code") or "No verified summary")
+    for snt in a.get("final_sentences", []):
+        st.markdown(f"{ui.provenance_md('data' if any(i.startswith('Q') for i in snt.get('evidence_ids', [])) else 'doc')} "
+                    f"{snt['text']}  `{', '.join(snt.get('evidence_ids', []))}`")
+    ledger = [v for att in a.get("attempts", []) for v in att.get("verdicts", [])]
+    if ledger:
+        st.markdown("**Claim ledger**")
+        ui.data_table(pd.DataFrame([{"claim": v["claim"], "type": v["type"], "verdict": v["verdict"],
+                                     "evidence": v.get("evidence_id"), "method": v.get("method")} for v in ledger]),
+                      wide=["claim"])
+
+
+def QUESTION_FOR(site_id, start, end) -> str:
+    from app.components.summary import QUESTION
+    return QUESTION.format(site=site_id, start=start, end=end)

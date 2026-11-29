@@ -96,6 +96,9 @@ def render() -> None:
     results()
     limitations()
     provenance()
+    st.subheader("System health", anchor=False)
+    from app.components import health
+    health.render()
 
 
 render()

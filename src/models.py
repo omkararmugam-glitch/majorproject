@@ -564,8 +564,11 @@ def _importance(run: ModelRun, X_test: pd.DataFrame, y_test: pd.Series) -> dict:
 
 def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: str = "env_time",
                       horizon_minutes: int = 0, site_id: str = None, excluded: tuple[str, ...] = (),
-                      limits: dict | None = None) -> dict:
+                      limits: dict | None = None, model_version: str | None = None) -> dict:
     """Train/compare the whole zoo on identical splits; persist the CV-selected best.
+
+    ``model_version`` stamps the saved sidecar (a retrain passes a new one; default CFG.MODEL_VERSION). Rows already
+    archived under the previous version keep it: history is never rewritten.
 
     ``task="conditional"`` uses ``feature_set``; ``task="forecast"`` uses
     ``horizon_minutes`` (one model per horizon). Selection rule: lowest mean CV
@@ -657,6 +660,8 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
                                                "site_id": site_id,
                                                "site": site_metadata(site_id),
                                                "training_days": int(ctx_dev[CFG.TIME_COL].dt.normalize().nunique())})
+    if model_version:
+        meta["model_version"] = model_version
     save_model(best.estimator, meta, tag, site_id)
 
     vs_baselines, baseline_diag, censoring = None, None, None
