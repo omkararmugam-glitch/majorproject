@@ -1,0 +1,49 @@
+probe_id,topic,question
+P01,module physics and I-V behaviour,What determines the fill factor of a crystalline silicon solar cell?
+P02,module physics and I-V behaviour,How does series resistance change the shape of a module's I-V curve?
+P03,module physics and I-V behaviour,Why does open-circuit voltage rise only logarithmically with irradiance?
+P04,module physics and I-V behaviour,What is the single-diode model of a photovoltaic cell?
+P05,temperature effects,How is the power temperature coefficient of a module measured?
+P06,temperature effects,How quickly does module temperature respond when a cloud passes over the array?
+P07,temperature effects,How does wind speed affect the operating temperature of a module?
+P08,temperature effects,Why do heterojunction modules lose less power in hot weather?
+P09,soiling and cleaning,How is a soiling ratio measured at a PV plant?
+P10,soiling and cleaning,What determines the optimal cleaning frequency for a soiled array?
+P11,soiling and cleaning,How does dust accumulation differ between arid and humid climates?
+P12,soiling and cleaning,Can rain alone restore output lost to soiling?
+P13,degradation mechanisms,What causes potential-induced degradation in crystalline modules?
+P14,degradation mechanisms,How is a long-term degradation rate estimated from field data?
+P15,degradation mechanisms,What is light and elevated temperature induced degradation?
+P16,degradation mechanisms,How does encapsulant browning reduce module output?
+P17,shading and mismatch,How do bypass diodes limit losses under partial shading?
+P18,shading and mismatch,What causes electrical mismatch between modules in a string?
+P19,shading and mismatch,How is row-to-row shading loss estimated for a fixed-tilt array?
+P20,shading and mismatch,Why can a small shadow cause a large drop in string power?
+P21,inverters and clipping,What is inverter clipping and when does it occur?
+P22,inverters and clipping,How does the DC-to-AC ratio affect annual energy yield?
+P23,inverters and clipping,How efficient are string inverters at partial load?
+P24,inverters and clipping,What does maximum power point tracking do in an inverter?
+P25,irradiance measurement and instrumentation,How is a pyrheliometer mounted and tracked to measure direct normal irradiance?
+P26,irradiance measurement and instrumentation,How often should a pyranometer be recalibrated?
+P27,irradiance measurement and instrumentation,How is diffuse horizontal irradiance measured with a shadow band?
+P28,irradiance measurement and instrumentation,What quality control tests are applied to measured solar radiation data?
+P29,forecasting methods,How do numerical weather prediction models forecast solar irradiance?
+P30,forecasting methods,What is a persistence forecast and why is it used as a baseline?
+P31,forecasting methods,How are satellite images used for intraday solar forecasting?
+P32,forecasting methods,What metrics are used to evaluate solar power forecasts?
+P33,grid integration,How does high PV penetration affect distribution grid voltage?
+P34,grid integration,What is curtailment of solar generation and why does it happen?
+P35,grid integration,How can battery storage smooth solar output ramps?
+P36,grid integration,What grid codes govern inverter reactive power support?
+P37,performance standards and monitoring,How is the performance ratio of a PV system defined?
+P38,performance standards and monitoring,What does IEC 61724 require for PV system monitoring?
+P39,performance standards and monitoring,How is a temperature-corrected performance ratio calculated?
+P40,performance standards and monitoring,What availability metrics are reported for PV fleets?
+P41,fault detection and O&M,How are hot spots detected with infrared thermography?
+P42,fault detection and O&M,What are the most common causes of PV system downtime?
+P43,fault detection and O&M,How can string current monitoring reveal faults?
+P44,fault detection and O&M,What preventive maintenance tasks are done at utility-scale PV plants?
+P45,bifacial and newer module types,How much extra energy can bifacial modules gain from ground reflection?
+P46,bifacial and newer module types,What is the bifaciality factor of a module?
+P47,bifacial and newer module types,What are the reliability concerns for TOPCon modules?
+P48,bifacial and newer module types,How do perovskite-silicon tandem cells differ from conventional cells?

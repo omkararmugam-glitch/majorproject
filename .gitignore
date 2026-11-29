@@ -41,3 +41,4 @@ __pycache__/
 !artifacts/cleaning/
 !artifacts/live_sites/
 !artifacts/automatic/
+!artifacts/corpus_probe/

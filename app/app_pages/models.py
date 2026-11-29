@@ -130,6 +130,9 @@ def render() -> None:
     sid = P.selected_site()
     st.subheader("Performance model: metrics", anchor=False)
     if not metrics(sid):
+        st.subheader("Performance model: where it needs data", anchor=False)
+        from app.components import ess_panel
+        ess_panel.render(sid)
         ui.provenance_footer(site=sid, model=artifacts.model_version(sid))
         return
     from app.components import self_description
@@ -144,6 +147,9 @@ def render() -> None:
     reports(sid)
     st.subheader("Performance model: validity domain", anchor=False)
     validity(sid)
+    st.subheader("Performance model: where it needs data", anchor=False)
+    from app.components import ess_panel
+    ess_panel.render(sid)
     st.subheader("Performance model: conditions", anchor=False)
     tools.what_if(sid)
     st.subheader("Performance model: log", anchor=False)

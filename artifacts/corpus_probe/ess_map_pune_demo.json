@@ -1,0 +1,5 @@
+{
+ "site_id": "pune_demo",
+ "available": false,
+ "reason": "this site has no context-aware calibration set, so A7's effective sample is not defined for it (its intervals are split-conformal by irradiance regime)"
+}

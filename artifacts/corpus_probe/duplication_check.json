@@ -1,0 +1,349 @@
+{
+ "n_probe": 48,
+ "n_benchmark": 90,
+ "thresholds": {
+  "jaccard": 0.5,
+  "cosine": 0.85
+ },
+ "flagged": [],
+ "max_cosine_overall": 0.83,
+ "max_jaccard_overall": 0.333,
+ "per_question": [
+  {
+   "probe_id": "P01",
+   "max_cosine": 0.698,
+   "nearest_by_cosine": "T1-03 (dev): How much more power does a crystalline silicon array produce at 0 °C than at 25 °C under the same irradiance?",
+   "max_jaccard": 0.154,
+   "nearest_by_jaccard": "T1-06 (dev)"
+  },
+  {
+   "probe_id": "P02",
+   "max_cosine": 0.643,
+   "nearest_by_cosine": "T5-02 (dev): How strongly is module temperature correlated with power in the 2010 data?",
+   "max_jaccard": 0.133,
+   "nearest_by_jaccard": "T2-09 (test)"
+  },
+  {
+   "probe_id": "P03",
+   "max_cosine": 0.727,
+   "nearest_by_cosine": "R-T7-01 (test): At the same irradiance, why does a PV module produce more power when it is hot than when it is cool?",
+   "max_jaccard": 0.08,
+   "nearest_by_jaccard": "R-T5-01 (test)"
+  },
+  {
+   "probe_id": "P04",
+   "max_cosine": 0.671,
+   "nearest_by_cosine": "T2-04 (dev): How do PV performance models estimate cell temperature from weather data?",
+   "max_jaccard": 0.083,
+   "nearest_by_jaccard": "T1-06 (dev)"
+  },
+  {
+   "probe_id": "P05",
+   "max_cosine": 0.83,
+   "nearest_by_cosine": "T5-02 (dev): How strongly is module temperature correlated with power in the 2010 data?",
+   "max_jaccard": 0.333,
+   "nearest_by_jaccard": "T5-02 (dev)"
+  },
+  {
+   "probe_id": "P06",
+   "max_cosine": 0.716,
+   "nearest_by_cosine": "T5-02 (dev): How strongly is module temperature correlated with power in the 2010 data?",
+   "max_jaccard": 0.167,
+   "nearest_by_jaccard": "T5-07 (dev)"
+  },
+  {
+   "probe_id": "P07",
+   "max_cosine": 0.808,
+   "nearest_by_cosine": "T2-09 (test): How is a module's operating temperature linked both to its output and to its reliability?",
+   "max_jaccard": 0.273,
+   "nearest_by_jaccard": "T2-09 (test)"
+  },
+  {
+   "probe_id": "P08",
+   "max_cosine": 0.774,
+   "nearest_by_cosine": "R-T7-01 (test): At the same irradiance, why does a PV module produce more power when it is hot than when it is cool?",
+   "max_jaccard": 0.154,
+   "nearest_by_jaccard": "R-T7-01 (test)"
+  },
+  {
+   "probe_id": "P09",
+   "max_cosine": 0.71,
+   "nearest_by_cosine": "T2-12 (test): What are the economics of cleaning PV modules, and how is the soiling loss of real fleets estimated?",
+   "max_jaccard": 0.2,
+   "nearest_by_jaccard": "T2-03 (dev)"
+  },
+  {
+   "probe_id": "P10",
+   "max_cosine": 0.705,
+   "nearest_by_cosine": "T2-03 (dev): How should soiling losses be measured, and how often should the instruments be cleaned?",
+   "max_jaccard": 0.083,
+   "nearest_by_jaccard": "T1-07 (dev)"
+  },
+  {
+   "probe_id": "P11",
+   "max_cosine": 0.69,
+   "nearest_by_cosine": "R-T7-02 (test): Given that wind carries dust onto panels, why does windier weather reduce output overall?",
+   "max_jaccard": 0.071,
+   "nearest_by_jaccard": "T1-12 (dev)"
+  },
+  {
+   "probe_id": "P12",
+   "max_cosine": 0.675,
+   "nearest_by_cosine": "R-T7-02 (test): Given that wind carries dust onto panels, why does windier weather reduce output overall?",
+   "max_jaccard": 0.133,
+   "nearest_by_jaccard": "T1-02 (test)"
+  },
+  {
+   "probe_id": "P13",
+   "max_cosine": 0.706,
+   "nearest_by_cosine": "T7-06 (dev): Since thin-film technology now dominates module production, why are crystalline modules still sold?",
+   "max_jaccard": 0.154,
+   "nearest_by_jaccard": "T1-05 (dev)"
+  },
+  {
+   "probe_id": "P14",
+   "max_cosine": 0.701,
+   "nearest_by_cosine": "T2-07 (dev): What reduces the energy delivered by operating PV fleets, and how robust are the methods used to measure degradation?",
+   "max_jaccard": 0.125,
+   "nearest_by_jaccard": "T1-11 (test)"
+  },
+  {
+   "probe_id": "P15",
+   "max_cosine": 0.653,
+   "nearest_by_cosine": "T2-02 (dev): What degradation rates have been reported for conventional silicon and for heterojunction modules?",
+   "max_jaccard": 0.111,
+   "nearest_by_jaccard": "T7-03 (dev)"
+  },
+  {
+   "probe_id": "P16",
+   "max_cosine": 0.703,
+   "nearest_by_cosine": "T2-09 (test): How is a module's operating temperature linked both to its output and to its reliability?",
+   "max_jaccard": 0.182,
+   "nearest_by_jaccard": "T2-09 (test)"
+  },
+  {
+   "probe_id": "P17",
+   "max_cosine": 0.627,
+   "nearest_by_cosine": "T7-09 (dev): Why do typical silicon PV modules lose about 5 % of their output every year?",
+   "max_jaccard": 0.083,
+   "nearest_by_jaccard": "T1-15 (dev)"
+  },
+  {
+   "probe_id": "P18",
+   "max_cosine": 0.629,
+   "nearest_by_cosine": "T2-09 (test): How is a module's operating temperature linked both to its output and to its reliability?",
+   "max_jaccard": 0.083,
+   "nearest_by_jaccard": "T1-01 (dev)"
+  },
+  {
+   "probe_id": "P19",
+   "max_cosine": 0.7,
+   "nearest_by_cosine": "T2-10 (dev): Which models are used to transpose irradiance to a tilted plane, and how well do they perform?",
+   "max_jaccard": 0.143,
+   "nearest_by_jaccard": "T2-12 (test)"
+  },
+  {
+   "probe_id": "P20",
+   "max_cosine": 0.601,
+   "nearest_by_cosine": "R-T7-02 (test): Given that wind carries dust onto panels, why does windier weather reduce output overall?",
+   "max_jaccard": 0.083,
+   "nearest_by_jaccard": "T5-08 (dev)"
+  },
+  {
+   "probe_id": "P21",
+   "max_cosine": 0.577,
+   "nearest_by_cosine": "T7-09 (dev): Why do typical silicon PV modules lose about 5 % of their output every year?",
+   "max_jaccard": 0.0,
+   "nearest_by_jaccard": "T1-01 (dev)"
+  },
+  {
+   "probe_id": "P22",
+   "max_cosine": 0.676,
+   "nearest_by_cosine": "T7-03 (dev): Why is PV output proportional to ambient temperature?",
+   "max_jaccard": 0.125,
+   "nearest_by_jaccard": "T1-02 (test)"
+  },
+  {
+   "probe_id": "P23",
+   "max_cosine": 0.611,
+   "nearest_by_cosine": "T1-06 (dev): What is the record lab efficiency for a monocrystalline wafer-based silicon cell?",
+   "max_jaccard": 0.083,
+   "nearest_by_jaccard": "T6-02 (dev)"
+  },
+  {
+   "probe_id": "P24",
+   "max_cosine": 0.598,
+   "nearest_by_cosine": "T7-01 (dev): Why does high wind speed reduce PV output by around 30 %?",
+   "max_jaccard": 0.1,
+   "nearest_by_jaccard": "T5-08 (dev)"
+  },
+  {
+   "probe_id": "P25",
+   "max_cosine": 0.659,
+   "nearest_by_cosine": "T1-08 (dev): How accurate are rotating shadowband irradiometers for GHI and DNI?",
+   "max_jaccard": 0.077,
+   "nearest_by_jaccard": "T1-07 (dev)"
+  },
+  {
+   "probe_id": "P26",
+   "max_cosine": 0.641,
+   "nearest_by_cosine": "T2-03 (dev): How should soiling losses be measured, and how often should the instruments be cleaned?",
+   "max_jaccard": 0.222,
+   "nearest_by_jaccard": "T2-03 (dev)"
+  },
+  {
+   "probe_id": "P27",
+   "max_cosine": 0.698,
+   "nearest_by_cosine": "T1-08 (dev): How accurate are rotating shadowband irradiometers for GHI and DNI?",
+   "max_jaccard": 0.083,
+   "nearest_by_jaccard": "T1-07 (dev)"
+  },
+  {
+   "probe_id": "P28",
+   "max_cosine": 0.66,
+   "nearest_by_cosine": "T2-04 (dev): How do PV performance models estimate cell temperature from weather data?",
+   "max_jaccard": 0.077,
+   "nearest_by_jaccard": "T6-07 (dev)"
+  },
+  {
+   "probe_id": "P29",
+   "max_cosine": 0.75,
+   "nearest_by_cosine": "T2-04 (dev): How do PV performance models estimate cell temperature from weather data?",
+   "max_jaccard": 0.154,
+   "nearest_by_jaccard": "T2-04 (dev)"
+  },
+  {
+   "probe_id": "P30",
+   "max_cosine": 0.75,
+   "nearest_by_cosine": "T7-12 (dev): Why do solar forecasters never compare their models against persistence?",
+   "max_jaccard": 0.083,
+   "nearest_by_jaccard": "T7-12 (dev)"
+  },
+  {
+   "probe_id": "P31",
+   "max_cosine": 0.693,
+   "nearest_by_cosine": "T2-04 (dev): How do PV performance models estimate cell temperature from weather data?",
+   "max_jaccard": 0.091,
+   "nearest_by_jaccard": "T6-07 (dev)"
+  },
+  {
+   "probe_id": "P32",
+   "max_cosine": 0.671,
+   "nearest_by_cosine": "T2-05 (dev): Which parts of a PV performance model contribute most to prediction uncertainty?",
+   "max_jaccard": 0.091,
+   "nearest_by_jaccard": "T5-08 (dev)"
+  },
+  {
+   "probe_id": "P33",
+   "max_cosine": 0.714,
+   "nearest_by_cosine": "T7-01 (dev): Why does high wind speed reduce PV output by around 30 %?",
+   "max_jaccard": 0.154,
+   "nearest_by_jaccard": "T7-01 (dev)"
+  },
+  {
+   "probe_id": "P34",
+   "max_cosine": 0.672,
+   "nearest_by_cosine": "T7-01 (dev): Why does high wind speed reduce PV output by around 30 %?",
+   "max_jaccard": 0.111,
+   "nearest_by_jaccard": "T6-07 (dev)"
+  },
+  {
+   "probe_id": "P35",
+   "max_cosine": 0.648,
+   "nearest_by_cosine": "T7-01 (dev): Why does high wind speed reduce PV output by around 30 %?",
+   "max_jaccard": 0.167,
+   "nearest_by_jaccard": "T1-12 (dev)"
+  },
+  {
+   "probe_id": "P36",
+   "max_cosine": 0.599,
+   "nearest_by_cosine": "T1-07 (dev): How often does IEC 61724 recommend cleaning irradiance sensors?",
+   "max_jaccard": 0.083,
+   "nearest_by_jaccard": "T5-08 (dev)"
+  },
+  {
+   "probe_id": "P37",
+   "max_cosine": 0.742,
+   "nearest_by_cosine": "T2-05 (dev): Which parts of a PV performance model contribute most to prediction uncertainty?",
+   "max_jaccard": 0.182,
+   "nearest_by_jaccard": "T2-04 (dev)"
+  },
+  {
+   "probe_id": "P38",
+   "max_cosine": 0.785,
+   "nearest_by_cosine": "T1-07 (dev): How often does IEC 61724 recommend cleaning irradiance sensors?",
+   "max_jaccard": 0.182,
+   "nearest_by_jaccard": "T1-07 (dev)"
+  },
+  {
+   "probe_id": "P39",
+   "max_cosine": 0.697,
+   "nearest_by_cosine": "T2-04 (dev): How do PV performance models estimate cell temperature from weather data?",
+   "max_jaccard": 0.182,
+   "nearest_by_jaccard": "T2-04 (dev)"
+  },
+  {
+   "probe_id": "P40",
+   "max_cosine": 0.776,
+   "nearest_by_cosine": "T1-10 (test): What was the median (P50) availability of systems in the U.S. PV fleet study?",
+   "max_jaccard": 0.167,
+   "nearest_by_jaccard": "T2-12 (test)"
+  },
+  {
+   "probe_id": "P41",
+   "max_cosine": 0.615,
+   "nearest_by_cosine": "T7-08 (dev): Photodiode pyranometers are spectrally flat like thermopiles, so why are they cheaper?",
+   "max_jaccard": 0.083,
+   "nearest_by_jaccard": "R-T7-01 (test)"
+  },
+  {
+   "probe_id": "P42",
+   "max_cosine": 0.703,
+   "nearest_by_cosine": "T7-09 (dev): Why do typical silicon PV modules lose about 5 % of their output every year?",
+   "max_jaccard": 0.167,
+   "nearest_by_jaccard": "T2-05 (dev)"
+  },
+  {
+   "probe_id": "P43",
+   "max_cosine": 0.589,
+   "nearest_by_cosine": "T2-09 (test): How is a module's operating temperature linked both to its output and to its reliability?",
+   "max_jaccard": 0.077,
+   "nearest_by_jaccard": "T2-08 (dev)"
+  },
+  {
+   "probe_id": "P44",
+   "max_cosine": 0.693,
+   "nearest_by_cosine": "T2-07 (dev): What reduces the energy delivered by operating PV fleets, and how robust are the methods used to measure degradation?",
+   "max_jaccard": 0.083,
+   "nearest_by_jaccard": "T7-03 (dev)"
+  },
+  {
+   "probe_id": "P45",
+   "max_cosine": 0.708,
+   "nearest_by_cosine": "T2-11 (dev): How is the rise of bifacial modules affecting markets, modelling and reliability?",
+   "max_jaccard": 0.167,
+   "nearest_by_jaccard": "T2-11 (dev)"
+  },
+  {
+   "probe_id": "P46",
+   "max_cosine": 0.811,
+   "nearest_by_cosine": "T2-11 (dev): How is the rise of bifacial modules affecting markets, modelling and reliability?",
+   "max_jaccard": 0.125,
+   "nearest_by_jaccard": "T5-07 (dev)"
+  },
+  {
+   "probe_id": "P47",
+   "max_cosine": 0.672,
+   "nearest_by_cosine": "T2-09 (test): How is a module's operating temperature linked both to its output and to its reliability?",
+   "max_jaccard": 0.222,
+   "nearest_by_jaccard": "T2-11 (dev)"
+  },
+  {
+   "probe_id": "P48",
+   "max_cosine": 0.668,
+   "nearest_by_cosine": "T2-08 (dev): How do photodiode sensors and reference cells differ from thermopile pyranometers when monitoring PV?",
+   "max_jaccard": 0.154,
+   "nearest_by_jaccard": "T2-02 (dev)"
+  }
+ ]
+}

@@ -74,7 +74,11 @@ def main(site_id: str) -> None:
                 clean_mapping=str(CFG.CLEAN_MAPPING_JSON.relative_to(CFG.MODELS_DIR.parents[1])).replace("\\", "/"),
                 measured_record=True, physics_chain_validated_on_own_holdout=True,
                 # how evidence names this site: the exact wording the frozen evaluation's cached prompts used
-                evidence_labels={"record": "the 2010 data", "dataset": "the cleaned 2010 dataset", "model_suffix": ""})
+                evidence_labels={"record": "the 2010 data", "dataset": "the cleaned 2010 dataset", "model_suffix": ""},
+                # this site's context-aware calibration set (prediction v2): what A7 and the ESS map read
+                context_calibration={"calibration": "artifacts/prediction_v2/calibration_performance.parquet",
+                                     "selection": "artifacts/prediction_v2/selection.json"},
+                validity_domain=dom)
     (d / "site.json").write_text(json.dumps(site, indent=2, ensure_ascii=False), encoding="utf-8")
     print(p)
 
