@@ -48,7 +48,7 @@ _NO_EXPL = re.compile(
     r"\b(?:evidence|data|records?|documents?|sources?|passages?|information|knowledge base|archive)\b[^.;]{0,40}?"
     r"\b(?:(?:does|do|did|can|could) not|doesn't|don't|didn't|cannot|can't)\b"
     r"[^.;]{0,60}?\b(?:why\b|what (?:caused|explains|drove)|(?:the|a|any|an|its|their) "
-    r"(?:cause|causes|reason|reasons|explanation)\b)"
+    r"(?:[a-z-]+ ){0,2}(?:cause|causes|reason|reasons|explanation)\b)"     # "a specific cause", "any clear reason"
     r"|\bno (?:supported |identified |known |clear |recorded )?(?:cause|explanation|reason)s? "
     r"(?:is|was|were|has been|have been|could be|can be) (?:found|identified|established|supported|given|recorded)"
     r"|\b(?:cause|reason) (?:is|was|remains) (?:unknown|unexplained|unidentified|not identified)"

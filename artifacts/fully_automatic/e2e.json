@@ -1,0 +1,32 @@
+{
+ "source": "Data page, AppTest headless, upload of data/raw/Solar PV HIT-data.xlsx; step times from the run log",
+ "site_id": "s20_rev205_42cb93e9",
+ "clicks": 0,
+ "steps_s": {
+  "detect (graph: detect, verify mapping, clean, checks)": 6.8,
+  "confirm": 0.0,
+  "clean": 0.0,
+  "check": 0.0,
+  "explore": 0.0,
+  "train (wall)": 3542.1,
+  "register": 0.0,
+  "replay": 1.0,
+  "aggregates": 0.1,
+  "windows": 0.2,
+  "summary 1 (NLI load + LLM)": 124
+ },
+ "standby": [
+  [
+   "17:27:49",
+   "18:07:51",
+   2402
+  ],
+  [
+   "18:11:06",
+   "18:22:51",
+   705
+  ]
+ ],
+ "train_effective_s": 435.1,
+ "outcome": "site registered; replay, windows and summary 1 cached; the AppTest run then hit its 3600 s limit during summary 2 because 52 min of it was Modern Standby. Summaries 2 and 3 were completed by scripts/fully_automatic/prewarm.py."
+}

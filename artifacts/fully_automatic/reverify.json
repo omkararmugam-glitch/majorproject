@@ -1,0 +1,48 @@
+{
+ "sites": {
+  "s20_rev205_42cb93e9": [
+   {
+    "window": "Day of 10 June 2010",
+    "stale_meta_sentences": [
+     "The retrieved evidence does not identify a specific cause for this difference."
+    ],
+    "after": [
+     {
+      "type": "NUMERICAL",
+      "verdict": "SUPPORTED",
+      "text": "On 2010-06-10, the measured output for site s20_rev205_42cb93e9 was 7.6 % below the expectation of the site's performance model (measured 1,157 Wh, expected 1,252 Wh)."
+     },
+     {
+      "type": "NO_EXPLANATION",
+      "verdict": "SUPPORTED",
+      "text": "The retrieved evidence does not identify a specific cause for this difference."
+     }
+    ],
+    "answer_missing": null
+   },
+   {
+    "window": "Day of 3 July 2010",
+    "stale_meta_sentences": []
+   },
+   {
+    "window": "Week of 22 March 2010",
+    "stale_meta_sentences": []
+   }
+  ],
+  "hit_2010": [
+   {
+    "window": "Day of 10 June 2010",
+    "stale_meta_sentences": []
+   },
+   {
+    "window": "Day of 3 July 2010",
+    "stale_meta_sentences": []
+   },
+   {
+    "window": "Week of 22 March 2010",
+    "stale_meta_sentences": []
+   }
+  ]
+ },
+ "llm_calls": 0
+}

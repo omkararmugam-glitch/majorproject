@@ -124,6 +124,21 @@ def notice(text: str, tone: str = "notice", glyph: str = "info", title: str = ""
             + (f"<p>{e(text)}</p>" if text else "") + "</div>")
 
 
+def outcome(title: str, lines: Iterable[str] = (), tone: str = "ok", glyph: Optional[str] = None) -> None:
+    """The one outcome line of a run: what happened, then one or two short lines of what it produced."""
+    g = glyph or {"ok": "ok", "refused": "refused", "caution": "caution"}.get(tone, "info")
+    st.html(f'<div class="card card-{tone}"><h4>{icon(g)}{e(title)}</h4>'
+            + "".join(f'<p class="meta">{e(x)}</p>' for x in lines if x) + "</div>")
+
+
+SPINNER = "⣾"                          # braille spinner frame: a text glyph, not an emoji or icon font
+
+
+def live_line(text: str) -> str:
+    """The single live progress line while a run is in progress (markdown, written into one placeholder)."""
+    return f"{SPINNER}&nbsp;&nbsp;{text}"
+
+
 def system_notice(text: str, glyph: str = "info") -> None:
     """The app speaking, not the agent: a plain grey line, never styled as an answer or an abstention."""
     st.html(f'<div class="sysnote">{icon(glyph)} <b>System notice, not an answer.</b> {e(text)}</div>')

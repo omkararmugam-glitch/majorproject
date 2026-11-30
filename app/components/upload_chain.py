@@ -1,4 +1,8 @@
-"""The upload chain on Data: Detect, Confirm, Clean, Check, Explore, Train, Register.
+"""The upload chain on Data: Detect, Confirm, Clean, Check, Explore, Train, Register, then the findings.
+
+Confirm decides by itself (src.ingestion.mapping_check: every candidate scored by physics) and asks a person only when
+the top two candidates of a required field tie within the stated margin. After Register the chain continues into the
+replay of the full record, the notable windows and their verified summaries (app.components.findings).
 
 Every step CALLS ``src`` (schema detection, cleaning, leakage detection, EDA, training, the registry); nothing here
 re-implements a rule. The chain only enforces order: a step runs after the one above it succeeded, a re-run clears the
@@ -70,9 +74,9 @@ def current_state(ds: Optional[dict]) -> tuple[str, str, str]:
         if out is None:
             u = (s.get("detect") or {}).get("unresolved")
             if step == "confirm" and u:
-                return ("Waiting for a mapping", "; ".join(f"No column was detected for {c} (candidates: "
-                                                          f"{', '.join(v[:6])})" for c, v in u.items()) + ".",
-                        "choose the source column in 2. Confirm; the chain then carries on by itself.")
+                return ("Waiting for a mapping", "; ".join(f"{len(v)} columns fit {c} equally well by the physics "
+                                                          f"tests ({', '.join(v)})" for c, v in u.items()) + ".",
+                        "choose one of the two; the chain then carries on by itself.")
             stop = ds.get("stop_before") or AUTO_STOP_BEFORE
             if stop and i >= STEPS.index(stop):
                 return (f"Stopped before {i + 1}. {LABEL[step]}", "A debugging re-run re-runs the chain up to, not "
@@ -112,18 +116,20 @@ def _detect(ds: dict) -> None:
     unmapped = [str(c) for c in raw.columns if str(c) not in used]
     missing = [c for c in REQUIRED if c not in m.columns and c not in m.ambiguities]
     ds["mapping"], ds["ingest"] = m, state
-    _set(ds, "detect", True, missing=missing, unmapped=unmapped, unresolved=unresolved(raw, missing, unmapped))
+    _set(ds, "detect", True, missing=missing, unmapped=unmapped, unresolved=unresolved(m),
+         ties={c: [x for x in v["scores"] if x["column"] in v["tied"]] for c, v in ties(m).items()})
 
 
-def unresolved(raw: pd.DataFrame, missing: list[str], unmapped: list[str]) -> dict[str, list[str]]:
-    """The one thing the chain stops for: a required field with no detected column but columns that could be it.
+def ties(m: ColumnMapping) -> dict[str, dict]:
+    """Required fields with two or more candidates within the stated margin of the top score (mapping_check)."""
+    return {c: v for c, v in m.choices.items() if isinstance(v, dict) and v.get("tie") and len(v.get("tied", [])) > 1}
 
-    Candidates are the unmapped columns that hold any value, numeric ones first. A required field with NO candidate
-    is not a question for a person: the ingestion graph refuses the file under its rule (no timestamp / no power)."""
-    cands = [c for c in unmapped if raw[c].notna().any()]
-    numeric = [c for c in cands if pd.to_numeric(raw[c], errors="coerce").notna().mean() >= 0.5]
-    ordered = numeric + [c for c in cands if c not in numeric]
-    return {canon: ordered for canon in missing if ordered}
+
+def unresolved(m: ColumnMapping) -> dict[str, list[str]]:
+    """The one thing the chain stops for: a REQUIRED field whose best candidates the physics tests cannot tell apart
+    (every candidate within the margin is offered). Everything else is decided by the scores (Confirm reports how). A
+    required field with no candidate at all is not a question for a person: the ingestion graph refuses the file."""
+    return {c: list(v["tied"]) for c, v in ties(m).items()}
 
 
 def detect_output(ds: dict) -> None:
@@ -156,23 +162,70 @@ def _auto_confirm(ds: dict) -> None:
     _set(ds, "confirm", True, mapping=ds["mapping"], auto=True)
 
 
+def decisions_table(m: ColumnMapping) -> None:
+    """What Confirm decided for every field, and why: the physics score of each candidate (src.ingestion.mapping_check)."""
+    rows = []
+    for c, v in m.choices.items():
+        if not isinstance(v, dict) or c.startswith("_") or "scores" not in v:
+            continue
+        sc = v["scores"]
+        rows.append({"field": c, "column": v.get("chosen"), "score": sc[0]["score"] if sc else None,
+                     "runner-up": f"{sc[1]['column']} ({sc[1]['score']:.2f})" if len(sc) > 1 else "none",
+                     "decided by": v.get("decided_by") or ("a person (tie)" if v.get("tie") else "physics score"),
+                     "tests": "; ".join(f"{k}: {x:.2f}" if isinstance(x, float) else f"{k}: {x}"
+                                        for k, x in (sc[0]["tests"] if sc else {}).items())})
+    if rows:
+        ui.data_table(pd.DataFrame(rows), formats={"score": "ratio"}, wide=["tests"])
+    v = m.choices.get("_verification") or {}
+    if v:
+        st.markdown(f"Each score is the product of its tests (each in [0, 1]). A person is asked only when the top two "
+                    f"candidates of a required field are within {v.get('margin')} of each other. "
+                    f"LLM calls: {v.get('llm_calls', 0)}.")
+
+
 def confirm_output(ds: dict) -> None:
     s = ds["steps"].get("confirm") or {}
-    if s.get("status") == "ok" and s.get("auto"):
+    if s.get("status") == "ok":
         m: ColumnMapping = s["mapping"]
-        ruled = [f"{c} → `{esc(v['chosen'])}` ({v.get('why', 'rule')})" for c, v in m.choices.items()
-                 if isinstance(v, dict) and v.get("why")]
-        st.markdown(f"Resolved without input: {fmt.count(len(m.columns))} fields mapped"
-                    + (". Decided by rule: " + "; ".join(ruled) if ruled else "") + ".")
+        st.markdown(f"Decided without input: {fmt.count(len(m.columns))} fields mapped." if s.get("auto") else
+                    f"{fmt.count(len(m.columns))} fields mapped; one decided by a person (the scores tied).")
+        decisions_table(m)
         with st.expander("Override the mapping (debugging: re-runs the chain up to Train)"):
             mapping_editor(ds)
         return
-    u = (ds["steps"].get("detect") or {}).get("unresolved") or {}
-    if u:
-        ui.notice("The chain is waiting here: " + "; ".join(f"no column was detected for {c}" for c in u)
-                  + ". Choose the source column below; the candidates are the file's unmapped columns.",
-                  "caution", "caution", "Waiting for a mapping")
-    mapping_editor(ds)
+    if ds.get("mapping") is not None:
+        decisions_table(ds["mapping"])
+
+
+def tie_question(ds: dict) -> None:
+    """The single remaining human input: two candidates for a required field that the tests cannot tell apart."""
+    from src.ingestion.graph import run
+    from src.schema import apply_choice_units
+    t = (ds["steps"].get("detect") or {}).get("ties") or {}
+    for canon, tied in t.items():
+        ui.outcome(f"Which column is {canon}?", [
+            ", ".join(f"'{s['column']}' scores {s['score']:.2f}" for s in tied) + ": all within the "
+            f"{CFG.MAPPING_TIE_MARGIN} margin of the best, so the data cannot tell them apart."],
+            tone="caution", glyph="caution")
+        for s in tied:
+            st.markdown(f"- `{esc(s['column'])}`: " + "; ".join(
+                f"{k} {x:.2f}" if isinstance(x, float) else f"{k} ({x})" for k, x in s["tests"].items()))
+        cols = [s["column"] for s in tied]
+        pick = st.radio(f"Column for {canon}", cols, key=f"tie_{canon}_{ds['key']}", horizontal=True)
+        if st.button(f"Use '{pick}' for {canon}", key=f"tie_go_{canon}_{ds['key']}", type="primary"):
+            m = ColumnMapping.from_dict(ds["mapping"].to_dict())
+            m.resolve(canon, pick)
+            apply_choice_units(m, ds["raw"], canon)
+            m.choices[canon] = {"chosen": pick, "candidates": cols, "scores": tied, "tie": True, "tied": cols,
+                                "decided_by": "a person (the top two scored within the margin)",
+                                "why": "chosen by a person: the physics scores tied"}
+            m.confirm_conversions()
+            m.confirm()
+            ds["ingest"] = run(ds["raw_original"], ds["name"], confirmed_mapping=m)
+            ds["mapping"] = m
+            _set(ds, "confirm", True, mapping=m, auto=False)
+            st.rerun()
+        return                                         # one question at a time
 
 
 def mapping_editor(ds: dict) -> None:
@@ -369,21 +422,49 @@ def training_estimate(n_rows: int) -> str:
             f"({SECONDS_PER_1000_ROWS:.0f} s per 1,000 rows, measured on this machine). The page waits until it finishes")
 
 
-class _Elapsed(logging.Handler):
-    """Shows elapsed time and the pipeline's latest log line while training blocks. Same thread, no workers: it
-    runs inside src's own logging calls, so it updates exactly as often as training reports progress."""
+def duration(seconds: float) -> str:
+    s = int(round(max(seconds, 0)))
+    return f"{s // 60} min {s % 60:02d} s" if s >= 60 else f"{s} s"
 
-    def __init__(self, slot, start: float, estimate_s: float):
+
+class Live:
+    """The ONE live progress line. Steps that finish in under a second are never announced: only the steps that take
+    longer (reading and checking the file, training, the replay and the summaries) write to it."""
+
+    def __init__(self, slot):
+        self.slot = slot
+
+    def say(self, text: str) -> None:
+        if self.slot is not None:
+            self.slot.markdown(ui.live_line(text))
+
+
+def n_models() -> int:
+    """Candidates trained: every algorithm of the zoo for each conditional feature set (src.models)."""
+    from src.models import model_registry
+    from src.site_training import DEFAULT_FEATURE_SETS
+    return len(DEFAULT_FEATURE_SETS) * len(model_registry("conditional"))
+
+
+class _Elapsed(logging.Handler):
+    """Updates the live line from training's own log: which model of how many, elapsed, and the row-count estimate of
+    what remains. Same thread, no workers: it runs inside src's logging calls."""
+
+    def __init__(self, live: Live, start: float, estimate_s: float):
         super().__init__(logging.INFO)
-        self.slot, self.start, self.estimate_s = slot, start, estimate_s
+        self.live, self.start, self.estimate_s = live, start, estimate_s
+        self.k, self.n = 0, n_models()
 
     def emit(self, record: logging.LogRecord) -> None:
+        if record.getMessage().startswith("[conditional] model "):
+            self.k += 1
         el = time.monotonic() - self.start
-        self.slot.markdown(f"Elapsed **{int(el // 60)} min {int(el % 60):02d} s** of about "
-                           f"{max(1, round(self.estimate_s / 60))} min · `{esc(record.getMessage()[:120])}`")
+        left = self.estimate_s - el
+        rest = f"about {duration(left)} remaining" if left > 0 else "longer than the row-count estimate"
+        self.live.say(f"Training — model {max(self.k, 1)} of {self.n} · {duration(el)} elapsed · {rest}")
 
 
-def _train(ds: dict) -> None:
+def _train(ds: dict, live: Optional[Live] = None) -> None:
     """Train and persist the site. Its id and name are DERIVED (an identifier column in the file, else the file name),
     never typed; capacity, location, tilt and the temperature coefficient come from the ladders (1. Detect)."""
     from src.ingestion.identity import derive_identity
@@ -398,31 +479,27 @@ def _train(ds: dict) -> None:
                            (ds.get("table_choice") or {}).get("sheet"), ds["mapping_confirmed"])
     ident = derive_identity(ds["raw_original"], ds["name"], dataset_id=did)
     sid, update = ident["site_id"], bool(ident.get("existing"))
+    live = live or Live(st.empty())
     est = estimate_seconds(len(ds["clean"]))
     start = time.monotonic()
-    doing = (f"updating {sid} to a new model version (same dataset: file, table and mapping)" if update else sid)
-    with st.status(f"6. Train: {doing}. {training_estimate(len(ds['clean']))}", expanded=True) as box:
-        slot = box.empty()
-        handler = _Elapsed(slot, start, est)
-        src_log = logging.getLogger("src")
-        src_log.addHandler(handler)
-        try:
-            out = train_and_register(ds["ingest"], sid, name=ident["name"], identity=ident, update=update,
-                                     why="re-ingested on Data" if update else "first ingestion")
-        except (Refused, ValueError, FileExistsError) as exc:
-            box.update(label=f"6. Train failed after {time.monotonic() - start:.0f} s", state="error")
-            _set(ds, "train", False, error=str(exc), action="see the reason above; earlier steps are intact.")
-            return
-        finally:
-            src_log.removeHandler(handler)
-        _write_comparison(sid)
-        el = time.monotonic() - start
-        box.update(label=f"6. Train: {sid} {out['model_version']} in {int(el // 60)} min {int(el % 60):02d} s "
-                         f"({out['model_rung']})",
-                   state="complete")
+    handler = _Elapsed(live, start, est)
+    handler.emit(logging.LogRecord("src", logging.INFO, "", 0, "starting", None, None))
+    src_log = logging.getLogger("src")
+    src_log.addHandler(handler)
+    try:
+        out = train_and_register(ds["ingest"], sid, name=ident["name"], identity=ident, update=update,
+                                 why="re-ingested on Data" if update else "first ingestion")
+    except (Refused, ValueError, FileExistsError) as exc:
+        _set(ds, "train", False, error=str(exc), action="see the reason above; earlier steps are intact.",
+             seconds=time.monotonic() - start)
+        return
+    finally:
+        src_log.removeHandler(handler)
+    _write_comparison(sid)
+    el = time.monotonic() - start
     P.predict_cache_clear()
     _set(ds, "train", True, site_id=sid, identity=ident, model_version=out["model_version"], updated=update,
-         summary=out["summary"] or {}, seconds=el,
+         summary=out["summary"] or {}, seconds=el, physics_test_mae_w=out.get("physics_test_mae_w"),
          model_rung=out["model_rung"], findings=out["findings"])
 
 
@@ -520,14 +597,18 @@ def register_output(ds: dict) -> None:
 
 
 # --------------------------------------------------------------------------- the chain
-# The chain runs itself: on upload every step runs in order in the same script run, no clicks. It stops for exactly one
-# reason, a mapping it cannot resolve (it then waits on 2. Confirm). A failed step halts the chain there, names itself
-# and the reason, and leaves earlier results intact. The cards are a live progress display; each finished step keeps
-# one Re-run for debugging, which re-runs the chain up to (not including) Train, so a debugging re-run never registers
-# a second site by accident. Tests set AUTO_STOP_BEFORE to keep a run short; None runs to Register.
+# The chain runs itself: on upload every step runs in order in the same script run, no clicks, and after Register it
+# continues by itself (app.components.findings: replay, aggregates, notable windows, verified summaries). It stops for
+# exactly one reason: two candidates for a required field that the physics tests cannot tell apart. A failed step halts
+# the chain there and is named in the outcome line; earlier results are kept.
+#
+# The page shows RESULTS, not procedure: while it runs, one live line; afterwards, one outcome line and the result.
+# Every step's detail (and its one debugging Re-run, which re-runs up to but not including Train, so it never registers
+# a second site) is inside "How this was derived", collapsed. Tests set AUTO_STOP_BEFORE to keep a run short.
 AUTO_STOP_BEFORE: Optional[str] = None
 RUNNERS = {"detect": _detect, "clean": _clean, "check": _check, "explore": lambda ds: _set(ds, "explore", True),
            "train": _train, "register": _register}
+ANNOUNCE = {"detect": "Reading and checking the file"}       # the only pre-Train step that takes over a second
 
 
 def _may_advance(ds: dict, step: str) -> bool:
@@ -541,25 +622,24 @@ def _may_advance(ds: dict, step: str) -> bool:
     return True
 
 
-def _advance(ds: dict, i: int, step: str) -> bool:
+def _advance(ds: dict, i: int, step: str, live: Live) -> bool:
     """Run ``step`` if it is next and the chain may advance; True if it ran."""
     if not _may_advance(ds, step):
         return False
     if step == "confirm":
         _auto_confirm(ds)
-    elif step == "train":                      # has its own st.status with elapsed time and the estimate
-        _train(ds)
-    else:
-        with st.status(f"{i + 1}. {LABEL[step]}: running", expanded=False) as box:
-            try:
-                RUNNERS[step](ds)
-            except Exception as exc:  # noqa: BLE001  (a step that raises halts the chain, named, with its reason)
-                _set(ds, step, False, error=f"{type(exc).__name__}: {exc}", rule=f"{LABEL[step]} raised",
-                     rows=f"{type(exc).__name__}: {exc}", action="this is a defect in the step, not in the file; "
-                     "earlier steps are intact.", fired=[{"test": "step raised", "column": "", "reason": str(exc)}])
-            ok = status(ds, step) == "ok"
-            box.update(label=f"{i + 1}. {LABEL[step]}: {'done' if ok else 'failed'}",
-                       state="complete" if ok else "error")
+        return True
+    if step == "train":
+        _train(ds, live)
+        return True
+    if step in ANNOUNCE:
+        live.say(f"{ANNOUNCE[step]} — {fmt.count(len(ds['raw']))} rows")
+    try:
+        RUNNERS[step](ds)
+    except Exception as exc:  # noqa: BLE001  (a step that raises halts the chain, named, with its reason)
+        _set(ds, step, False, error=f"{type(exc).__name__}: {exc}", rule=f"{LABEL[step]} raised",
+             rows=f"{type(exc).__name__}: {exc}", action="this is a defect in the step, not in the file; "
+             "earlier steps are intact.", fired=[{"test": "step raised", "column": "", "reason": str(exc)}])
     return True
 
 
@@ -571,7 +651,7 @@ def _button(ds: dict, step: str, disabled: bool = False) -> bool:
 
 
 def _rerun_button(ds: dict, step: str) -> None:
-    """One Re-run per finished step, for debugging. Not the normal path."""
+    """One Re-run per finished step, for debugging, inside the disclosure. Not the normal path."""
     if status(ds, step) is None or step == "confirm":         # confirm's re-run is the mapping override
         return
     note = {"train": "Re-run: Train (same dataset: updates this site to a new model version)",
@@ -579,6 +659,7 @@ def _rerun_button(ds: dict, step: str) -> None:
     if st.button(note, key=f"run_{step}_{ds['key']}", type="tertiary"):
         if step == "train":
             _train(ds)
+            ds.pop("findings_ran", None)                       # a new model version: replay and findings again
         else:
             RUNNERS[step](ds)
             if STEPS.index(step) < STEPS.index("train"):
@@ -587,14 +668,14 @@ def _rerun_button(ds: dict, step: str) -> None:
 
 
 def _head(ds: dict, i: int, step: str) -> None:
-    outcome = status(ds, step)
-    waiting = step == "confirm" and outcome is None and (ds["steps"].get("detect") or {}).get("unresolved")
-    if outcome == "ok":
+    outcome_ = status(ds, step)
+    waiting = step == "confirm" and outcome_ is None and (ds["steps"].get("detect") or {}).get("unresolved")
+    if outcome_ == "ok":
         tone, chip = "ok", "done"
-    elif outcome == "failed":
+    elif outcome_ == "failed":
         tone, chip = "refused", "failed"
     elif waiting:
-        tone, chip = "caution", "waiting for a mapping"
+        tone, chip = "caution", "waiting for a person: two columns tie"
     elif _ready(ds, step):
         stop = ds.get("stop_before") or AUTO_STOP_BEFORE
         tone, chip = "notice", ("stopped: re-run above" if stop and STEPS.index(step) >= STEPS.index(stop)
@@ -607,17 +688,63 @@ def _head(ds: dict, i: int, step: str) -> None:
 OUTPUT = {"detect": detect_output, "clean": clean_output, "check": check_output, "explore": explore_output,
           "train": train_output, "register": register_output}
 
+REFUSED_AT = {"No parseable timestamp column": "Detect", "No power or energy column": "Detect"}
 
-def render(ds: dict) -> None:
-    top = st.empty()
-    registered = False
+
+def _cap(text: str) -> str:
+    return text[:1].upper() + text[1:] if text else text
+
+
+def outcome(ds: dict) -> tuple[str, str, list[str]]:
+    """(tone, title, lines): the one outcome line of the run."""
+    s = ds.get("steps", {})
+    for i, step in enumerate(STEPS):
+        out = s.get(step)
+        if out is None:
+            if step == "confirm" and (s.get("detect") or {}).get("unresolved"):
+                f = next(iter(s["detect"]["unresolved"]))
+                return "caution", f"Waiting for one decision: which column is {f}", [
+                    "Its best candidates score within the stated margin of each other; everything else was decided."]
+            stop = ds.get("stop_before") or AUTO_STOP_BEFORE
+            if stop and i >= STEPS.index(stop):
+                return "notice", f"Stopped before {LABEL[step]}", [
+                    "A debugging re-run runs the chain up to, not including, Train, so it never registers a second "
+                    "site. Re-run Train inside 'How this was derived' to continue, or upload the file again."]
+            return "notice", f"Running: {LABEL[step]}", []
+        if out["status"] == "failed":
+            if step == "clean":
+                at = REFUSED_AT.get(out.get("rule"), "Clean")
+                return "refused", f"Refused at {at}", [f"{out['rule']}: {out['rows']}.", _cap(out["action"])]
+            if step == "check":
+                f = out["fired"][0]
+                return "refused", "Refused at Check", [f"Test '{f['test']}' fired on column {f['column']}: "
+                                                       f"{f['reason']}"]
+            return "refused", f"Refused at {LABEL[step]}", [out.get("error", ""), _cap(out.get("action", ""))]
+    t, reg = s["train"], s["register"]
+    summ = t.get("summary") or {}
+    m = (summ.get("models") or {}).get("conditional_env") or {}
+    mae = m.get("test_mae") if m else t.get("physics_test_mae_w")
+    days = (summ.get("volume") or {}).get("n_days")
+    rows = len(ds["clean"]) if ds.get("clean") is not None else None
+    parts = [f"{fmt.count(rows)} rows" if rows else None, f"{fmt.count(days)} days" if days else None,
+             f"model v{t.get('model_version')}", f"MAE {mae:.2f} W" if mae is not None else None,
+             "domain derived" if _has_domain(reg["site_id"]) else None]
+    return "ok", f"{reg['site_id']} registered", [" · ".join(p for p in parts if p)]
+
+
+def _has_domain(sid: str) -> bool:
+    from src.registry import site_metadata
+    try:
+        return bool(site_metadata(sid).get("validity_domain"))
+    except KeyError:
+        return False
+
+
+def derivation(ds: dict) -> None:
+    """Every step's detail and its one debugging Re-run: the content is unchanged, only collapsed."""
     for i, step in enumerate(STEPS):
         with st.container(border=True, key=f"step_{step}"):
-            head = st.empty()
-            ran = _advance(ds, i, step)
-            registered |= ran and step == "register" and status(ds, step) == "ok"
-            with head.container():
-                _head(ds, i, step)
+            _head(ds, i, step)
             if step == "confirm":
                 if _ready(ds, step):
                     confirm_output(ds)
@@ -629,9 +756,73 @@ def render(ds: dict) -> None:
             if status(ds, step) is not None:
                 OUTPUT[step](ds)
             _rerun_button(ds, step)
-    title, cause, action = current_state(ds)
-    tone = "refused" if "failed" in title or "rejected" in title else ("ok" if title == "Registered" else "notice")
+
+
+def _findings(ds: dict, live: Live) -> None:
+    """Registration is not the end: replay the full record, aggregate, find the notable windows and summarise them."""
+    from app.components import agent as A
+    from app.components import findings as F
+    sid = ds["steps"]["register"]["site_id"]
+    q = A.quota()
+    llm = bool(q.get("key")) and bool(q.get("enough")) and not A.cached_only_on()
+    labels = {"replay": "Replaying the full record", "aggregates": "Computing aggregates",
+              "windows": "Finding the windows that need explaining"}
+    t0 = time.monotonic()
+
+    def say(step, info):
+        el = duration(time.monotonic() - t0)
+        if step == "summaries":
+            live.say(f"Summarising — {info['window']} ({info['i']} of {info['n']}) · {el} elapsed")
+        elif step in labels:
+            live.say(f"{labels[step]} · {el} elapsed")
+    try:
+        out = F.run(sid, live=llm, progress=say)
+        ds["findings_timings"] = out.get("timings_s")
+        ds.pop("findings_error", None)
+    except Exception as exc:  # noqa: BLE001  (reported beside the outcome, never hidden)
+        ds["findings_error"] = f"{type(exc).__name__}: {exc}"
+    ds["findings_ran"] = True
+    ds["findings_llm"] = llm
+
+
+def result(ds: dict) -> None:
+    """Below the outcome line: the tie question, or the findings of a registered site."""
+    if (ds["steps"].get("detect") or {}).get("unresolved") and status(ds, "confirm") is None:
+        tie_question(ds)
+        return
+    if status(ds, "register") != "ok":
+        return
+    from app.components import findings as F
+    sid = ds["steps"]["register"]["site_id"]
+    if ds.get("findings_error"):
+        ui.notice(ds["findings_error"], "refused", "refused", "The findings could not be computed")
+        return
+    f = F.cached(sid)
+    if f is None:
+        return
+    F.landing(sid, f)
+    with st.expander("Full archive"):
+        F.full_archive(sid)
+
+
+def render(ds: dict, prelude=None) -> None:
+    """One live line while it runs; then the outcome line, the result, and the collapsed derivation. ``prelude``
+    draws the page's own detail (which sheet was read) at the top of the derivation."""
+    top = st.empty()
+    live = Live(top)
+    registered = False
+    for i, step in enumerate(STEPS):
+        ran = _advance(ds, i, step, live)
+        registered |= ran and step == "register" and status(ds, step) == "ok"
+    if status(ds, "register") == "ok" and not ds.get("findings_ran"):
+        _findings(ds, live)
+    tone, title, lines = outcome(ds)
     with top.container():
-        ui.notice(f"{cause} Next: {action}", tone, {"refused": "refused", "ok": "ok"}.get(tone, "info"), title)
+        ui.outcome(title, lines, tone=tone)
+    result(ds)
+    with st.expander("How this was derived"):
+        if prelude is not None:
+            prelude()
+        derivation(ds)
     if registered:
         st.rerun()                             # the sidebar and every page now select the new site

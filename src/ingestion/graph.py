@@ -85,18 +85,14 @@ def _refused(state: IngestState) -> bool:
 
 # --------------------------------------------------------------------------- INSPECT
 def _auto_mapping(df: pd.DataFrame, name: str) -> ColumnMapping:
-    """The detected mapping, accepted as the pre-filled default. Ambiguity is resolved by a stated, deterministic rule
-    (irradiance: the plane-of-array column, since the modules sit in that plane), never by a value from another file."""
-    from src.schema import apply_choice_units, detect_schema
+    """The detected mapping, VERIFIED by physics (src.ingestion.mapping_check): every candidate assignment is scored
+    against what the quantity must do, and each field takes its best-scoring column, never a value from another file.
+    A required field whose top two candidates score within the stated margin is a tie: the provisional top scorer is
+    assigned and ``choices[field]["tie"]`` is set, so the caller (Data) asks a person before anything is trained."""
+    from src.ingestion import mapping_check as MC
+    from src.schema import detect_schema
     m = detect_schema(df, source_name=name)
-    for canon, cands in list(m.ambiguities.items()):
-        pick = cands[0]
-        if canon == IRRADIANCE:
-            poa = [c for c in cands if L.stated_irradiance_kind(c) == "poa"]
-            pick = poa[0] if poa else cands[0]
-        m.resolve(canon, pick)
-        apply_choice_units(m, df, canon)
-        m.choices[canon]["why"] = "automatic: plane of array preferred" if canon == IRRADIANCE else "automatic: first"
+    MC.apply(df, m, MC.verify(df, m))
     m.confirm_conversions()
     if not m.missing_required:
         m.confirm()

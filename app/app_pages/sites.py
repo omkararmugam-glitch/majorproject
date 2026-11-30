@@ -143,28 +143,72 @@ def replay(sid: str) -> None:
     tools.short_horizon({"clean": load_site_clean(sid)})      # this site's own record, its own forecasters
 
 
+def findings(sid: str) -> None:
+    """Findings first: the notable windows of the replayed record, each opening its evidence and claim ledger. A site
+    registered before the chain continued past registration gets them here, once, by the same rule (replay, windows,
+    summaries; live LLM only with a key, quota and cached-only off); afterwards they are read from the cache."""
+    from app.components import agent as A
+    from app.components import findings as F
+    from src.registry import has_model, site_dir
+    if not (has_model("conditional_env", sid) or (site_dir(sid) / "pvwatts_physics.json").exists()):
+        ui.empty_state(f"No performance model for {sid}", "Findings replay the site's own model over its record.",
+                       "upload the plant's data on Data.")
+        return
+    f = F.cached(sid)
+    q = A.quota()
+    llm = bool(q.get("key")) and bool(q.get("enough")) and not A.cached_only_on()
+    missing = f is None or any(s is None for s in f["summaries"])
+    unwritten = f is not None and any(s is not None and s.get("answer") is None for s in f["summaries"])
+    if missing or (unwritten and llm):                   # computed once; a written summary is added when it can be
+        slot = st.empty()
+        say = lambda step, info: slot.markdown(ui.live_line(  # noqa: E731
+            f"Summarising — {info['window']} ({info['i']} of {info['n']})" if step == "summaries"
+            else {"replay": "Replaying the full record", "aggregates": "Computing aggregates",
+                  "windows": "Finding the windows that need explaining"}[step]))
+        try:
+            F.run(sid, live=llm, progress=say)
+        except Exception as exc:  # noqa: BLE001  (named, never hidden)
+            slot.empty()
+            ui.notice(f"{type(exc).__name__}: {exc}", "refused", "refused", "The findings could not be computed")
+            return
+        slot.empty()
+        f = F.cached(sid)
+    F.landing(sid, f)
+
+
 def render() -> None:
     sid = P.selected_site()
-    st.subheader("Registered sites", anchor=False)
-    registry()
     if K.has_selection():
+        from app.components import findings as F
         from app.components import self_description
-        st.subheader(f"Site: {sid}, the record its dataset produced", anchor=False)
-        derived_record(sid)
-        trace = self_description.load_trace(sid)
-        if trace:                                            # how this site's dataset was ingested, from its own trace
-            self_description.render(trace)
+        findings(sid)
         st.subheader(f"Forecast: {sid}", anchor=False)
         LS.target_control(sid)
-        st.subheader("Forecast: skill", anchor=False)
-        skill(sid)
-        st.subheader("Forecast: archive", anchor=False)
-        LS.live_view(sid) if LS.is_live_site(sid) else LS.archive_view(sid)
-        forecast_log(sid)
-        replay(sid)
-    elif P.visible_sites():
-        ui.empty_state("No site chosen", "There is no default site: a forecast belongs to one site.",
-                       "choose a site in the sidebar.")
+        with st.expander("Full archive"):
+            from src.registry import has_model
+            if has_model("conditional_env", sid):
+                st.markdown("**Expectation replay** (the performance model over the measured record)")
+                F.full_archive(sid)
+            st.markdown("**Forecast archive** (forecasts issued ahead of their target)")
+            LS.live_view(sid) if LS.is_live_site(sid) else LS.archive_view(sid)
+            forecast_log(sid)
+        with st.expander("How this was derived"):
+            st.markdown(f"**Site {sid}: the record its dataset produced**")
+            derived_record(sid)
+            trace = self_description.load_trace(sid)
+            if trace:                                        # how this site's dataset was ingested, from its own trace
+                self_description.render(trace)
+            st.markdown("**Forecast skill**")
+            skill(sid)
+            replay(sid)
+        with st.expander("All registered sites"):
+            registry()
+    else:
+        st.subheader("Registered sites", anchor=False)
+        registry()
+        if P.visible_sites():
+            ui.empty_state("No site chosen", "There is no default site: a forecast belongs to one site.",
+                           "choose a site in the sidebar.")
     ui.provenance_footer(site=sid, model=artifacts.model_version(sid), computed=artifacts.now())
 
 

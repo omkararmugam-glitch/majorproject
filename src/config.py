@@ -312,6 +312,14 @@ class Settings:
     FAIMAN_U0_U1: tuple[float, float] = (25.0, 6.84)   # pvlib defaults; temp-coefficient rung 2 (cell temp estimated)
     LEAKAGE_COPY_SHARE: float = 0.9            # leakage rule 5: share of rows within LEAKAGE_RECON_RTOL of the target
     HEADER_SEARCH_ROWS: int = 30               # upload: the header row is searched for by content in the first rows
+    # Mapping verified by physics (src/ingestion/mapping_check.py). Every test score is a share or a fit quality in
+    # [0, 1]; a field's score is the product of its tests that could run.
+    MAPPING_TIE_MARGIN: float = 0.05           # top two candidates of a REQUIRED field closer than this: ask a person
+    MAPPING_MIN_SCORE: float = 0.5             # an unlabelled column scoring below this is not a candidate at all
+    # Notable windows after the replay (src/notable.py): the residual threshold is the model's own conformal interval;
+    # these two are stated choices about method.
+    FINDINGS_TEST_LEVEL: float = 0.01          # exact binomial tests for the shortfall and coverage criteria
+    FINDINGS_TOP: int = 3                      # windows summarised after a replay
     # Training-time estimate shown while the chain trains. A property of THIS MACHINE, not of any dataset: measured
     # 2026-11-23, train_site_models took 479 s for 18,581 rows (both performance models, no forecast horizons). It
     # scales the estimate by row count and is never used as a model input or a parameter of any site.

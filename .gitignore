@@ -45,3 +45,4 @@ __pycache__/
 !artifacts/production/
 artifacts/production/pytest.xml
 !artifacts/build/
+!artifacts/fully_automatic/

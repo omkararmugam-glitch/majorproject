@@ -293,14 +293,39 @@ def test_rejected_and_different_site_datasets_get_their_designed_states():
     assert "different from" not in _shown(at)                       # an upload is never judged against one site
 
 
-def test_an_unresolvable_mapping_is_the_one_stop_and_names_the_candidates():
-    from src.ingest import load_raw
-    df = load_raw().rename(columns={"Pmax": "Leistung"}).assign(Leistung=lambda d: d["Leistung"].astype(str) + "x")
+def test_a_physics_tie_is_the_one_stop_and_offers_every_candidate_within_the_margin():
+    """No column is NAMED power: the unlabelled numeric columns are scored by how well irradiance explains them. The
+    two currents and the real power column all score within the margin, so a person is asked, once, with all three;
+    after the choice the chain carries on by itself."""
+    df = _short().rename(columns={"Pmax": "X1"})
     at = _upload(df)
-    assert _steps(at) == {"detect": "ok"}                            # stopped on Confirm, nothing below ran
-    text = _shown(at)
-    assert "Waiting for a mapping" in text and "power" in text and "Leistung" in text
-    assert any(b.label == "Confirm this mapping" for b in at.button)
+    assert _steps(at) == {"detect": "ok"}                            # stopped before Confirm, nothing below ran
+    assert "Waiting for one decision: which column is power" in _html(at)
+    radio = next(r for r in at.radio if r.label == "Column for power")
+    assert "X1" in radio.options and len(radio.options) >= 2
+    radio.set_value("X1").run()
+    next(b for b in at.button if b.label == "Use 'X1' for power").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert _steps(at) == UP_TO_TRAIN
+    m = at.session_state["datasets"][NEW]["mapping"]
+    assert m.columns["power"] == "X1" and m.choices["power"]["decided_by"].startswith("a person")
+
+
+def test_data_shows_one_outcome_line_and_the_steps_only_inside_the_disclosure():
+    """Results, not procedure: no step card and no Re-run outside 'How this was derived'."""
+    data = (ROOT / "tests" / "fixtures" / "SYNTHETIC_ambiguous_test.xlsx").read_bytes()
+    at = _open("data", site=None)
+    at.file_uploader[0].set_value(("SYNTHETIC_ambiguous_test.xlsx", data,
+                                   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).run()
+    assert not at.exception, [e.value for e in at.exception]
+    html = _html(at)
+    first = html[html.find('<div class="card'):]
+    assert first.startswith('<div class="card card-refused">') and "Refused at Clean" in first[:300]
+    assert "Mixed units in one column: 24" in first and "Ambient_Temp_C" in first
+    disclosure = next(e for e in at.expander if e.label == "How this was derived")
+    inside = {b.label for b in disclosure.button}
+    assert {b.label for b in at.button if b.label.startswith("Re-run")} <= inside      # re-runs only in there
+    assert not [b for b in at.main.button if b.label.startswith("Re-run") and b.label not in inside]
 
 
 def _short():
@@ -338,7 +363,7 @@ def test_broken_upload_with_no_daylight_rows_is_refused_with_the_rule():
         return
     html = _html(at)
     assert steps["clean"] == "failed" and "check" not in steps      # halts at the failed step, names it
-    assert "Cleaning rejected the dataset" in html and "No daylight rows" in html
+    assert "Refused at Clean" in html and "No daylight rows" in html       # the one outcome line names rule
 
 
 @pytest.mark.parametrize("column", ["Pmax (kW)", "Pmax"])
@@ -369,9 +394,14 @@ def test_upload_registers_the_site_it_describes_with_no_form(monkeypatch):
     """The whole chain, no clicks, through Register: the site is created from what ingestion derived."""
     import shutil
 
+    from app.components import findings as F
     from app.components import upload_chain as U
     from src.registry import site_dir, site_metadata
     monkeypatch.setattr(U, "AUTO_STOP_BEFORE", None)
+    # the candidate-cause ledger runs the local NLI verifier (minutes on CPU); stubbed here, tested on its own
+    monkeypatch.setattr(F, "_hypotheses", lambda sid, w, ev: {
+        "ledger": [], "explained": False, "supported_causes": [], "refused_causes": ["soiling"],
+        "no_explanation": {"verdict": "SUPPORTED"}, "llm_calls": 0})
     at = _upload(_short(), "e2e_probe_plant.csv")
     sid = at.session_state["site_id"]
     try:
@@ -382,7 +412,11 @@ def test_upload_registers_the_site_it_describes_with_no_form(monkeypatch):
         assert prov["site_state"]["value"] == "ACCUMULATING"
         assert all(v["source"] in ("read", "fitted", "inferred", "absent") for k, v in prov.items()
                    if k != "site_state")
-        assert "Registered" in _shown(at)
+        assert f"{sid} registered" in _html(at)                    # one outcome line
+        # registration flows straight into the replay and the notable windows, with no further input
+        f = F.cached(sid)
+        assert f is not None and f["replay"]["rows"] > 0 and f["llm_calls"] == 0
+        assert "days replayed" in _shown(at)
     finally:
         if sid and sid not in (NEW, SITE):
             shutil.rmtree(site_dir(sid), ignore_errors=True)

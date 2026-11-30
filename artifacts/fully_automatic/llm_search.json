@@ -1,0 +1,232 @@
+{
+ "llm_reachable_modules": [
+  {
+   "module": "src/agents/graph.py",
+   "imports": {
+    "src.answer": [
+     48
+    ],
+    "src.agents.router": [
+     103
+    ],
+    "src.synthesize": [
+     214
+    ]
+   },
+   "produces": "the question-answering graph: routing a question to a tool, then synthesis"
+  },
+  {
+   "module": "src/agents/router.py",
+   "imports": {
+    "src.llm": [
+     28
+    ]
+   },
+   "produces": "the question-answering graph: routing a question to a tool, then synthesis"
+  },
+  {
+   "module": "src/agents/systems.py",
+   "imports": {
+    "src.answer": [
+     24
+    ],
+    "src.llm": [
+     26
+    ],
+    "src.synthesize": [
+     78
+    ],
+    "src.agents.graph": [
+     105
+    ]
+   },
+   "produces": "the question-answering graph: routing a question to a tool, then synthesis"
+  },
+  {
+   "module": "src/answer.py",
+   "imports": {
+    "src.synthesize": [
+     29
+    ]
+   },
+   "produces": "calls synthesis; verification decides what is kept"
+  },
+  {
+   "module": "src/llm.py",
+   "imports": {
+    "google.genai": [
+     153
+    ]
+   },
+   "produces": "the client itself"
+  },
+  {
+   "module": "src/synthesize.py",
+   "imports": {
+    "src.llm": [
+     16
+    ]
+   },
+   "produces": "answer sentences from given evidence (then verified claim by claim)"
+  },
+  {
+   "module": "app/components/agent.py",
+   "imports": {
+    "src.llm": [
+     79,
+     139
+    ],
+    "src.agents.graph": [
+     138
+    ]
+   },
+   "produces": "Ask: a person's question"
+  },
+  {
+   "module": "app/components/findings.py",
+   "imports": {
+    "src.answer": [
+     107
+    ],
+    "src.llm": [
+     108
+    ]
+   },
+   "produces": "the written window summary (inside summarize(), after the windows are chosen)"
+  },
+  {
+   "module": "app/components/summary.py",
+   "imports": {
+    "src.answer": [
+     38
+    ],
+    "src.llm": [
+     51
+    ]
+   },
+   "produces": "the archive's window summary (user-initiated)"
+  },
+  {
+   "module": "api/routes/ask.py",
+   "imports": {
+    "src.agents.graph": [
+     28
+    ],
+    "src.llm": [
+     30,
+     43
+    ]
+   },
+   "produces": "Ask over the API: a person's question"
+  },
+  {
+   "module": "api/routes/predict.py",
+   "imports": {
+    "src.answer": [
+     56
+    ]
+   },
+   "produces": "imports src.answer.run_tool only: a deterministic model call, no LLM"
+  },
+  {
+   "module": "scripts/analyse_phase7.py",
+   "imports": {
+    "src.agents.metrics": [
+     22
+    ]
+   },
+   "produces": "evaluation / benchmark script"
+  },
+  {
+   "module": "scripts/check_llm.py",
+   "imports": {
+    "google.genai": [
+     81
+    ]
+   },
+   "produces": "evaluation / benchmark script"
+  },
+  {
+   "module": "scripts/check_structured_output.py",
+   "imports": {
+    "src.synthesize": [
+     21
+    ],
+    "src.llm": [
+     22
+    ]
+   },
+   "produces": "evaluation / benchmark script"
+  },
+  {
+   "module": "scripts/run_phase5.py",
+   "imports": {
+    "src.answer": [
+     23
+    ]
+   },
+   "produces": "evaluation / benchmark script"
+  },
+  {
+   "module": "scripts/run_phase6.py",
+   "imports": {
+    "src.agents.graph": [
+     23
+    ],
+    "src.answer": [
+     24
+    ]
+   },
+   "produces": "evaluation / benchmark script"
+  },
+  {
+   "module": "scripts/run_phase7.py",
+   "imports": {
+    "src.agents": [
+     36
+    ],
+    "src.agents.metrics": [
+     37
+    ],
+    "src.llm": [
+     39
+    ]
+   },
+   "produces": "evaluation / benchmark script"
+  },
+  {
+   "module": "scripts/walkthrough_phase4.py",
+   "imports": {
+    "src.answer": [
+     19
+    ],
+    "src.llm": [
+     21
+    ]
+   },
+   "produces": "evaluation / benchmark script"
+  }
+ ],
+ "chain_modules": [
+  "src/ingestion/mapping_check.py",
+  "src/ingestion/graph.py",
+  "src/ingestion/ladders.py",
+  "src/ingestion/train.py",
+  "src/ingestion/identity.py",
+  "src/ingestion/sheets.py",
+  "src/cleaning/intake.py",
+  "src/cleaning/record.py",
+  "src/qc.py",
+  "src/physics.py",
+  "src/fitted.py",
+  "src/site_training.py",
+  "src/models.py",
+  "src/expectation.py",
+  "src/notable.py",
+  "src/ess_map.py",
+  "app/components/expectation_evidence.py",
+  "app/components/upload_chain.py"
+ ],
+ "chain_hits": {},
+ "verdict": "no module on the chain from upload to the notable windows imports an LLM"
+}

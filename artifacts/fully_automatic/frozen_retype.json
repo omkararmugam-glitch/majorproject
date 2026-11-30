@@ -1,0 +1,10 @@
+{
+ "rule": "evidence-subject, negated; why / cause / reason as object, up to two modifiers before 'cause'",
+ "files_with_typed_sentences": 144,
+ "typed_sentences_scanned": 374,
+ "of_which_META": 27,
+ "type_would_change": 0,
+ "changes": [],
+ "causal_attribution_sentences": 0,
+ "causal_examples": []
+}
