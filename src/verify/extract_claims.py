@@ -41,9 +41,14 @@ from src.evidence import NUMBER_RE
 TYPES = ("NUMERICAL", "MECHANISTIC", "DEFINITIONAL", "PROCEDURAL", "META", "NO_EXPLANATION")
 
 _NO_EXPL = re.compile(
-    r"\b(?:(?:does|do|did|can|could) not|doesn't|don't|didn't|cannot|can't) "
-    r"(?:identify|explain|establish|show|indicate|reveal|determine|account for|tell us)\s+"
-    r"(?:why|the cause|a cause|any cause|what caused|the reason|a reason)"
+    # the EVIDENCE as subject, negated, with the why / cause / reason as object, whatever the verb ("the evidence does
+    # not identify / explain / cover / address / say / contain why ..."): the claim is that no explanation is
+    # available, not that a topic is uncovered ("does not address warranties" stays META) and not a negated cause
+    # about the world ("temperature is not the reason modules degrade" is MECHANISTIC)
+    r"\b(?:evidence|data|records?|documents?|sources?|passages?|information|knowledge base|archive)\b[^.;]{0,40}?"
+    r"\b(?:(?:does|do|did|can|could) not|doesn't|don't|didn't|cannot|can't)\b"
+    r"[^.;]{0,60}?\b(?:why\b|what (?:caused|explains|drove)|(?:the|a|any|an|its|their) "
+    r"(?:cause|causes|reason|reasons|explanation)\b)"
     r"|\bno (?:supported |identified |known |clear |recorded )?(?:cause|explanation|reason)s? "
     r"(?:is|was|were|has been|have been|could be|can be) (?:found|identified|established|supported|given|recorded)"
     r"|\b(?:cause|reason) (?:is|was|remains) (?:unknown|unexplained|unidentified|not identified)"

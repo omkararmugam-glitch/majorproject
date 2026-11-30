@@ -1,0 +1,77 @@
+{
+ "reverified_from_llm_cache": true,
+ "window": {
+  "site_id": "hit_2010",
+  "mode": "replay",
+  "start": "2010-09-17 00:00:00+00:00",
+  "end": "2010-09-24 00:00:00+00:00"
+ },
+ "from_cache": false,
+ "status": "answered",
+ "abstain_code": null,
+ "abstain_reason": "",
+ "final_text": "In the 2010 data, across 2010-09-17 to 2010-09-24, measured output was 6.3 % below the forecast over 41 paired hours (actual 3,452 Wh, forecast 3,685 Wh). The retrieved evidence does not cover why this happened at site hit_2010 during this period.",
+ "final_sentences": [
+  {
+   "text": "In the 2010 data, across 2010-09-17 to 2010-09-24, measured output was 6.3 % below the forecast over 41 paired hours (actual 3,452 Wh, forecast 3,685 Wh).",
+   "evidence_ids": [
+    "Q1"
+   ],
+   "type": "NUMERICAL",
+   "verdict": "SUPPORTED",
+   "supported_by": "Q1"
+  },
+  {
+   "text": "The retrieved evidence does not cover why this happened at site hit_2010 during this period.",
+   "evidence_ids": [],
+   "type": "NO_EXPLANATION",
+   "verdict": "SUPPORTED",
+   "supported_by": null
+  }
+ ],
+ "attempts": [
+  {
+   "draft": [
+    "In the 2010 data, across 2010-09-17 to 2010-09-24, measured output was 6.3 % below the forecast over 41 paired hours (actual 3,452 Wh, forecast 3,685 Wh).",
+    "The retrieved evidence does not cover why this happened at site hit_2010 during this period."
+   ],
+   "llm": {
+    "model": null,
+    "cached": true
+   },
+   "ledger": [
+    {
+     "claim_id": "C1",
+     "claim": "In the 2010 data, across 2010-09-17 to 2010-09-24, measured output was 6.3 % below the forecast over 41 paired hours (actual 3,452 Wh, forecast 3,685 Wh).",
+     "type": "NUMERICAL",
+     "verdict": "SUPPORTED",
+     "strength": "",
+     "method": "numeric_exact+reexecution",
+     "evidence_id": "Q1",
+     "detail": "query re-executed to the same value"
+    },
+    {
+     "claim_id": "C2",
+     "claim": "The retrieved evidence does not cover why this happened at site hit_2010 during this period.",
+     "type": "NO_EXPLANATION",
+     "verdict": "SUPPORTED",
+     "strength": "",
+     "method": "no_explanation_ledger",
+     "evidence_id": null,
+     "detail": "the ledger holds no causal claim",
+     "considered_causal_claims": []
+    }
+   ],
+   "passes": true
+  }
+ ],
+ "retried": false,
+ "evidence_ids": [
+  "Q1",
+  "D2",
+  "D3",
+  "D4",
+  "D5",
+  "D6"
+ ]
+}

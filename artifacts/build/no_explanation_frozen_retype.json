@@ -1,7 +1,9 @@
 {
+ "rule": "final (evidence-subject, negated why/cause/reason)",
  "traces_scanned": 234,
- "claims_scanned": 371,
- "claims_now_typed_or_split_NO_EXPLANATION": 0,
+ "typed_sentences_scanned": 417,
+ "of_which_META": 47,
+ "now_NO_EXPLANATION": 0,
  "examples": [],
- "causal_attribution_claims": 0
+ "causal_attribution_sentences": 0
 }

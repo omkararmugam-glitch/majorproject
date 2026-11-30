@@ -33,6 +33,11 @@ def test_the_clause_is_its_own_claim_and_never_meta():
                                             "The available evidence does not identify why.")
     assert classify("The available evidence does not identify why output fell this week.")[0] == "NO_EXPLANATION"
     assert classify("The retrieved evidence does not address inverter warranties.")[0] == "META"     # coverage only
+    # the sentence the LLM actually wrote in the first generated summary: it was typed META and exempted until the
+    # rule classified on what is denied (the why) rather than on the verb ("cover")
+    assert classify("The retrieved evidence does not cover why this happened at site hit_2010 during this period."
+                    )[0] == "NO_EXPLANATION"
+    assert classify("Higher temperature is not the reason modules degrade.")[0] == "MECHANISTIC"     # a world claim
     assert is_causal_attribution("Output fell because the inverter was clipping at its rated power.")
     assert is_causal_attribution("The shortfall is explained by the inverter outage.")
     assert not is_causal_attribution("Soiling reduces the light reaching the cells and so reduces output.")
