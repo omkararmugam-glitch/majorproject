@@ -117,9 +117,14 @@ def test_averaging_must_be_stated_and_cloud_edge_enhancement_is_flagged_not_capp
     df = pd.DataFrame({"time_utc": t, "ghi": [1180.0, 900.0, 800.0]})
     with pytest.raises(ValueError, match="stated"):
         clean_weather(df, source="forecast", averaging=None, lat=28.5, lon=77.25)
-    r = clean_weather(df, source="forecast", averaging="instant", lat=28.5, lon=77.25)
+    r = clean_weather(df, source="forecast", averaging="instant", lat=28.5, lon=77.25, site_id="hit_2010")
     assert r.frame["ghi"].max() == 1180.0 and not r.quarantine            # never capped at clear-sky
-    assert r.frame["above_clear_sky_tolerance"].iloc[0]
+    assert r.frame["above_clear_sky_tolerance"].iloc[0]                   # v1's tolerance: fitted on THIS site
+    # any other site: v1's fitted tolerance and its -10..60 degC / 0..40 m/s ranges are never borrowed
+    other = clean_weather(df.assign(temp_air=-25.0), source="forecast", averaging="instant", lat=28.5, lon=77.25,
+                          site_id="some_other_site")
+    assert not other.frame["above_clear_sky_tolerance"].any() and not other.quarantine      # -25 degC is real
+    assert "above_clear_sky_tolerance: could not run" in other.record["flags"]
 
 
 def test_hour_mean_bound_uses_hour_mean_extraterrestrial():
@@ -201,7 +206,7 @@ def test_day_ahead_returns_a8_when_the_target_hour_is_quarantined():
                                  "interval_end_utc": e, "shortwave_radiation": 9999.0, "diffuse_radiation": 100.0,
                                  "direct_normal_irradiance": 500.0, "temperature_2m": 30.0, "wind_speed_10m": 2.0})
     now = pd.Timestamp("2026-06-14 12:00", tz="UTC")
-    r = predict_dayahead(pd.Timestamp("2026-06-15 12:00"), provider=Bad(issued=now.date()), now=now)
+    r = predict_dayahead(pd.Timestamp("2026-06-15 12:00"), provider=Bad.for_site("hit_2010", issued=now.date()), now=now)
     assert r.predicted_pmax is None and r.fallback_reason == FALLBACK_INPUT_REJECTED
     assert r.cleaning["a8"]["code"] == "A8_INPUT_DATA_REJECTED"
 

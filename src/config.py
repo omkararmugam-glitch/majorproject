@@ -71,11 +71,6 @@ class Settings:
     # 1400 W/m^2, so 1500 is the edge of physical possibility, not an impossibility. Used by
     # cleaning (bound_violation) AND by the inference physical check: Gt in (training max ~1100,
     # 1500] is SOFT OOD (gt_above_training); Gt > 1500 is HARD (physically_inconsistent).
-    GT_BOUNDS: tuple[float, float] = (0.0, 1500.0)
-    TAMB_BOUNDS: tuple[float, float] = (-10.0, 60.0)
-    TEMP_MID_BOUNDS: tuple[float, float] = (-10.0, 90.0)
-    WS_BOUNDS: tuple[float, float] = (0.0, 40.0)
-    PMAX_BOUNDS: tuple[float, float] = (0.0, 300.0)
     RATIO_BOUNDS: tuple[float, float] = (0.10, 0.30)   # Pmax/Gt, before temperature conditioning
 
     # ---- cleaning: ratio anomaly rule (Section 9 step 5) --------------------
@@ -110,13 +105,7 @@ class Settings:
     # (src/site_inference.py; report: artifacts/site_inference.md). Clock time fixes only
     # (longitude - 15 x UTC offset); the UTC offset was chosen by ERA5 cloud correlation.
     # Result: 28.5 N, 77.25 E (ERA5-agreement region 27.5-29.0 N, 76.2-77.8 E), tilt 33 deg (25-41).
-    SITE_LATITUDE_DEG: float | None = 28.5    # INFERRED from data, not supplied
-    SITE_LONGITUDE_DEG: float | None = 77.25  # INFERRED from data, not supplied
-    ARRAY_TILT_DEG: float | None = 33.0       # INFERRED from data, not supplied
-    ARRAY_AZIMUTH_DEG: float = 180.0          # ASSUMED south-facing; the azimuth scan also picks 180
-    SITE_UTC_OFFSET_HOURS: float = 5.5        # INFERRED from data: `time` is local standard time UTC+5:30
     GT_IS_POA: bool = True                    # INFERRED from data: Gt is plane-of-array, not GHI
-    SITE_ALTITUDE_M: float = 200.0            # ASSUMED (only weakly affects clear-sky irradiance)
     LINKE_TURBIDITY: float = 4.0              # clear-sky model turbidity (shape nuisance; scale fitted)
     GROUND_ALBEDO: float = 0.2
     CLEARSKY_MIN_W: float = 50.0              # clear-sky denominator floor for clearsky_index
@@ -187,7 +176,6 @@ class Settings:
     # ---- physics model (PVWatts, zero training data) -------------------------
     # Rated capacity is NOT recorded in the dataset: 205 W is an ASSUMPTION read from the module
     # designation "S20_REV205". Sensitivity is reported at +/-10 % (src/physics_model.py).
-    RATED_CAPACITY_W: float = 205.0
     PHYSICS_TEMP_COEFF: float = -0.0035      # 1/°C, PVWatts default-class crystalline coefficient
     PHYSICS_CAPACITY_SENSITIVITY: tuple[float, ...] = (0.9, 1.1)
 
@@ -329,15 +317,6 @@ class Settings:
     # scales the estimate by row count and is never used as a model input or a parameter of any site.
     TRAIN_SECONDS_PER_1000_ROWS: float = 479.0 / 18.581
 
-    def bounds_by_column(self) -> dict[str, tuple[float, float]]:
-        """Physical plausibility bounds keyed by canonical column name (power: the 2010 module's)."""
-        return {
-            "irradiance": self.GT_BOUNDS,
-            "ambient_temp": self.TAMB_BOUNDS,
-            "module_temp": self.TEMP_MID_BOUNDS,
-            "wind_speed": self.WS_BOUNDS,
-            self.TARGET: self.PMAX_BOUNDS,
-        }
 
 
 CFG = Settings()

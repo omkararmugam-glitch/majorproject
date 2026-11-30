@@ -105,7 +105,8 @@ def check_bounds(df: pd.DataFrame, bounds: dict | None = None) -> dict[str, int]
         ``{column: n_violations}`` for every bounded column present in ``df``.
     """
     out: dict[str, int] = {}
-    for col, (lo, hi) in (bounds or CFG.bounds_by_column()).items():
+    from src import physics as PH
+    for col, (lo, hi) in (bounds or {**PH.bounds(), "irradiance": PH.irradiance_bounds(None)}).items():
         if col not in df.columns:
             continue
         s = df[col]
@@ -137,7 +138,7 @@ def coverage_details(df: pd.DataFrame) -> dict[str, Any]:
 def derived_domain(df: pd.DataFrame) -> dict[str, dict[str, float]]:
     """What the data has SEEN: min/max of every environmental feature present (data, not physics).
 
-    Physical bounds (``CFG.bounds_by_column``) say what CAN occur; this says what a model trained
+    Physical bounds (``src.physics``) say what CAN occur; this says what a model trained
     on ``df`` has observed. Irradiance below the derived minimum is outside the validity domain.
     """
     from src.schema import ENV_COLUMNS

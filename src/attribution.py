@@ -70,7 +70,9 @@ def shapley_conditional(result) -> Optional[dict]:
     rows = pd.concat(frames, ignore_index=True)
     ts = pd.Timestamp(result.inputs.timestamp) if result.inputs.timestamp is not None else pd.NaT
     rows[CFG.TIME_COL] = ts
-    X = conditional_features(rows, meta["feature_set"], features=meta["features"])
+    from src.registry import site_geometry_or_none
+    X = conditional_features(rows, meta["feature_set"], features=meta["features"],
+                             site=site_geometry_or_none(meta.get("site_id")))
     pred = np.asarray(model.predict(X), dtype=float).reshape(len(coalitions), m).mean(axis=1)
     v = dict(zip(coalitions, pred))
     phi = {}

@@ -1,0 +1,10 @@
+{
+ "committed_file_sha256": "2d3141b60aadecde86fa3a71f77bd91fead43ed725f95038156294a11d673a44",
+ "layer_file_sha256": "2d3141b60aadecde86fa3a71f77bd91fead43ed725f95038156294a11d673a44",
+ "committed_content_sha256": "5de66331761ada4eca680f8680b11ecfd03c13becd4e8b965454c3b850405c86",
+ "layer_content_sha256": "5de66331761ada4eca680f8680b11ecfd03c13becd4e8b965454c3b850405c86",
+ "rows": 18581,
+ "columns": 16,
+ "identical_bytes": true,
+ "identical_content": true
+}

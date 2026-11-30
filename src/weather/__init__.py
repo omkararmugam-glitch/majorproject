@@ -145,15 +145,24 @@ class _OpenMeteoProvider:
 
     def __init__(self, latitude: float | None = None, longitude: float | None = None,
                  tilt: float | None = None, azimuth: float | None = None,
-                 utc_offset_hours: float | None = None, temp_model: str | None = None):
-        self.lat = CFG.SITE_LATITUDE_DEG if latitude is None else float(latitude)
-        self.lon = CFG.SITE_LONGITUDE_DEG if longitude is None else float(longitude)
-        self.tilt = CFG.ARRAY_TILT_DEG if tilt is None else float(tilt)
-        self.azimuth = CFG.ARRAY_AZIMUTH_DEG if azimuth is None else float(azimuth)
-        self.utc_offset = CFG.SITE_UTC_OFFSET_HOURS if utc_offset_hours is None else float(utc_offset_hours)
+                 utc_offset_hours: float | None = None, temp_model: str | None = None,
+                 altitude: float | None = None, site_id: str | None = None):
+        if None in (latitude, longitude, tilt, azimuth, utc_offset_hours):
+            raise ValueError("a weather provider needs the site's latitude, longitude, tilt, azimuth and UTC offset "
+                             "(src.registry.site_geometry): there is no default site")
+        self.lat, self.lon, self.tilt, self.azimuth = float(latitude), float(longitude), float(tilt), float(azimuth)
+        self.utc_offset = float(utc_offset_hours)
+        self.altitude = 0.0 if altitude is None else float(altitude)     # sea level: pvlib's reference
+        self.site_id = site_id
         self.temp_model = temp_model or CFG.MODULE_TEMP_MODEL
-        if self.lat is None or self.lon is None or self.tilt is None:
-            raise ValueError("site coordinates/tilt not configured (run site inference first)")
+
+    @classmethod
+    def for_site(cls, site_id: str, **kw):
+        """A provider at ``site_id``'s own recorded geometry."""
+        from src.registry import site_geometry
+        g = site_geometry(site_id)
+        return cls(g["lat"], g["lon"], g["tilt"], g["azimuth"], utc_offset_hours=g["utc_offset_hours"],
+                   altitude=g["altitude"], site_id=site_id, **kw)
 
     def _params(self, start_d: date, end_d: date) -> dict:
         return {"latitude": round(self.lat, 4), "longitude": round(self.lon, 4),
@@ -186,7 +195,7 @@ class _OpenMeteoProvider:
                               "dni": hf["direct_normal_irradiance"], "temp_air": hf["temperature_2m"],
                               "wind_speed": hf["wind_speed_10m"]})
         res = clean_weather(canon, source=self.name, averaging="preceding_hour", lat=self.lat, lon=self.lon,
-                            issue_time=getattr(self, "issued", None), source_table=f"weather:{self.name}")
+                            site_id=self.site_id, issue_time=getattr(self, "issued", None), source_table=f"weather:{self.name}")
         c = res.frame
         end_utc = c["time_utc"].dt.tz_localize(None)
         back = pd.DataFrame({CFG.TIME_COL: end_utc - pd.Timedelta(minutes=30) + pd.Timedelta(hours=self.utc_offset),
@@ -205,7 +214,7 @@ class _OpenMeteoProvider:
                                         "interval_end_utc", "time_utc", "ghi", "provenance", "night", "in_metrics"])
             out.attrs.update(cleaning=stage.record, quarantine=stage.quarantine)
             return out
-        sp = solar_position(hf[CFG.TIME_COL], self.lat, self.lon, self.utc_offset)
+        sp = solar_position(hf[CFG.TIME_COL], self.lat, self.lon, self.utc_offset, self.altitude)
         ghi = hf["shortwave_radiation"].to_numpy(float)
         dhi, dni = hf["diffuse_radiation"].to_numpy(float), hf["direct_normal_irradiance"].to_numpy(float)
         have_split = np.isfinite(dhi).all() and np.isfinite(dni).all()

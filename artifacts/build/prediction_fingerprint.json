@@ -1,0 +1,355 @@
+{
+ "before_commit": "5922d7a",
+ "after": {
+  "cond 1450 2010-07-01 12:00": [
+   175.48185766352333,
+   [
+    161.6346983403536,
+    189.32901698669306
+   ],
+   [
+    "OODReason.GT_ABOVE_RANGE",
+    "OODReason.MULTIVARIATE"
+   ],
+   "conditional_env_time_physics@hit_2010"
+  ],
+  "cond 1700 2010-06-15 12:00": [
+   null,
+   null,
+   [
+    "OODReason.PHYSICALLY_INCONSISTENT",
+    "OODReason.GT_ABOVE_RANGE"
+   ],
+   "conditional_env_time_physics@hit_2010"
+  ],
+  "cond 300 2010-12-21 10:00": [
+   61.50467380638733,
+   [
+    48.91911510062887,
+    74.09023251214579
+   ],
+   [
+    "OODReason.NONE"
+   ],
+   "conditional_env_time_physics@hit_2010"
+  ],
+  "cond 50 2010-03-01 09:00": [
+   null,
+   null,
+   [
+    "OODReason.GT_BELOW_DOMAIN"
+   ],
+   "conditional_env_time_physics@hit_2010"
+  ],
+  "cond 800 2010-05-14 12:00": [
+   155.15542568335758,
+   [
+    143.91430645053063,
+    166.39654491618452
+   ],
+   [
+    "OODReason.NONE"
+   ],
+   "conditional_env_time_physics@hit_2010"
+  ],
+  "cond 800 None": [
+   160.41474734301195,
+   [
+    147.18000446876488,
+    173.64949021725903
+   ],
+   [
+    "OODReason.NONE"
+   ],
+   "conditional_env@hit_2010"
+  ],
+  "cond 900 2010-04-01 13:00": [
+   175.6728825496446,
+   [
+    161.82572322647488,
+    189.52004187281435
+   ],
+   [
+    "OODReason.TEMP_OUT_OF_RANGE"
+   ],
+   "conditional_env_time_physics@hit_2010"
+  ],
+  "fc10 2010-05-14 12:00": [
+   159.92463655575162,
+   [
+    146.26719250184885,
+    173.58208060965438
+   ],
+   "forecast_h10_solar@hit_2010"
+  ],
+  "fc10 2010-09-20 11:00": [
+   33.0,
+   null,
+   "persistence"
+  ],
+  "fc30 2010-05-14 12:00": [
+   157.7935080673991,
+   [
+    139.54036861337127,
+    176.04664752142693
+   ],
+   "forecast_h30_solar@hit_2010"
+  ],
+  "fc30 2010-09-20 11:00": [
+   33.0,
+   null,
+   "persistence"
+  ],
+  "fc60 2010-05-14 12:00": [
+   159.30820733605665,
+   [
+    136.01596347404455,
+    182.60045119806875
+   ],
+   "forecast_h60_solar@hit_2010"
+  ],
+  "fc60 2010-09-20 11:00": [
+   33.0,
+   null,
+   "persistence"
+  ],
+  "interval 1450 2010-07-01 12:00": {
+   "context_available": "True",
+   "coverage_cell": "{'by': 'hour', 'cell': 12, 'picp': 0.8897882938978829, 'n': 1606, 'status': 'scored', 'basis': 'measured', 'surface': 'dev calibration surface (artifacts/prediction_v2/selection.json)'}",
+   "ess": "16.208019999246986",
+   "ess_threshold": "9.0",
+   "finite": "True",
+   "half_width": "20.86819588104484",
+   "level": "0.9",
+   "point": "175.48185766352333",
+   "scheme": "knn:200"
+  },
+  "interval 1700 2010-06-15 12:00": null,
+  "interval 300 2010-12-21 10:00": {
+   "context_available": "True",
+   "coverage_cell": "{'by': 'hour', 'cell': 10, 'picp': 0.8878807517822424, 'n': 1543, 'status': 'scored', 'basis': 'measured', 'surface': 'dev calibration surface (artifacts/prediction_v2/selection.json)'}",
+   "ess": "124.91841371482623",
+   "ess_threshold": "9.0",
+   "finite": "True",
+   "half_width": "12.685649248770687",
+   "level": "0.9",
+   "point": "61.50467380638733",
+   "scheme": "knn:200"
+  },
+  "interval 50 2010-03-01 09:00": null,
+  "interval 800 2010-05-14 12:00": {
+   "context_available": "True",
+   "coverage_cell": "{'by': 'hour', 'cell': 12, 'picp': 0.8897882938978829, 'n': 1606, 'status': 'scored', 'basis': 'measured', 'surface': 'dev calibration surface (artifacts/prediction_v2/selection.json)'}",
+   "ess": "750.8310368605856",
+   "ess_threshold": "9.0",
+   "finite": "True",
+   "half_width": "9.14106052282213",
+   "level": "0.9",
+   "point": "155.15542568335758",
+   "scheme": "knn:200"
+  },
+  "interval 800 None": {
+   "context_available": "False",
+   "coverage_cell": "{'by': 'gt_regime', 'cell': '600-900', 'picp': 0.9002870813397129, 'n': 5225, 'status': 'scored', 'basis': 'by_construction', 'surface': 'dev calibration surface (artifacts/prediction_v2/selection.json)'}",
+   "ess": "None",
+   "ess_threshold": "9.0",
+   "finite": "True",
+   "half_width": "13.234742874247075",
+   "level": "0.9",
+   "point": "160.41474734301195",
+   "scheme": "split"
+  },
+  "interval 900 2010-04-01 13:00": {
+   "context_available": "True",
+   "coverage_cell": "{'by': 'hour', 'cell': 13, 'picp': 0.8997445721583652, 'n': 1566, 'status': 'scored', 'basis': 'measured', 'surface': 'dev calibration surface (artifacts/prediction_v2/selection.json)'}",
+   "ess": "745.8746352121757",
+   "ess_threshold": "9.0",
+   "finite": "True",
+   "half_width": "7.806219638280709",
+   "level": "0.9",
+   "point": "175.6728825496446",
+   "scheme": "knn:200"
+  },
+  "physics ghi": [
+   121.4250413403156,
+   624.2263856974017
+  ]
+ },
+ "identical": true,
+ "n": 21,
+ "before": {
+  "cond 1450 2010-07-01 12:00": [
+   175.48185766352333,
+   [
+    161.6346983403536,
+    189.32901698669306
+   ],
+   [
+    "OODReason.GT_ABOVE_RANGE",
+    "OODReason.MULTIVARIATE"
+   ],
+   "conditional_env_time_physics@hit_2010"
+  ],
+  "cond 1700 2010-06-15 12:00": [
+   null,
+   null,
+   [
+    "OODReason.PHYSICALLY_INCONSISTENT",
+    "OODReason.GT_ABOVE_RANGE"
+   ],
+   "conditional_env_time_physics@hit_2010"
+  ],
+  "cond 300 2010-12-21 10:00": [
+   61.50467380638733,
+   [
+    48.91911510062887,
+    74.09023251214579
+   ],
+   [
+    "OODReason.NONE"
+   ],
+   "conditional_env_time_physics@hit_2010"
+  ],
+  "cond 50 2010-03-01 09:00": [
+   null,
+   null,
+   [
+    "OODReason.GT_BELOW_DOMAIN"
+   ],
+   "conditional_env_time_physics@hit_2010"
+  ],
+  "cond 800 2010-05-14 12:00": [
+   155.15542568335758,
+   [
+    143.91430645053063,
+    166.39654491618452
+   ],
+   [
+    "OODReason.NONE"
+   ],
+   "conditional_env_time_physics@hit_2010"
+  ],
+  "cond 800 None": [
+   160.41474734301195,
+   [
+    147.18000446876488,
+    173.64949021725903
+   ],
+   [
+    "OODReason.NONE"
+   ],
+   "conditional_env@hit_2010"
+  ],
+  "cond 900 2010-04-01 13:00": [
+   175.6728825496446,
+   [
+    161.82572322647488,
+    189.52004187281435
+   ],
+   [
+    "OODReason.TEMP_OUT_OF_RANGE"
+   ],
+   "conditional_env_time_physics@hit_2010"
+  ],
+  "fc10 2010-05-14 12:00": [
+   159.92463655575162,
+   [
+    146.26719250184885,
+    173.58208060965438
+   ],
+   "forecast_h10_solar@hit_2010"
+  ],
+  "fc10 2010-09-20 11:00": [
+   33.0,
+   null,
+   "persistence"
+  ],
+  "fc30 2010-05-14 12:00": [
+   157.7935080673991,
+   [
+    139.54036861337127,
+    176.04664752142693
+   ],
+   "forecast_h30_solar@hit_2010"
+  ],
+  "fc30 2010-09-20 11:00": [
+   33.0,
+   null,
+   "persistence"
+  ],
+  "fc60 2010-05-14 12:00": [
+   159.30820733605665,
+   [
+    136.01596347404455,
+    182.60045119806875
+   ],
+   "forecast_h60_solar@hit_2010"
+  ],
+  "fc60 2010-09-20 11:00": [
+   33.0,
+   null,
+   "persistence"
+  ],
+  "interval 1450 2010-07-01 12:00": {
+   "context_available": "True",
+   "coverage_cell": "{'by': 'hour', 'cell': 12, 'picp': 0.8897882938978829, 'n': 1606, 'status': 'scored', 'basis': 'measured', 'surface': 'dev calibration surface (artifacts/prediction_v2/selection.json)'}",
+   "ess": "16.208019999246986",
+   "ess_threshold": "9.0",
+   "finite": "True",
+   "half_width": "20.86819588104484",
+   "level": "0.9",
+   "point": "175.48185766352333",
+   "scheme": "knn:200"
+  },
+  "interval 1700 2010-06-15 12:00": null,
+  "interval 300 2010-12-21 10:00": {
+   "context_available": "True",
+   "coverage_cell": "{'by': 'hour', 'cell': 10, 'picp': 0.8878807517822424, 'n': 1543, 'status': 'scored', 'basis': 'measured', 'surface': 'dev calibration surface (artifacts/prediction_v2/selection.json)'}",
+   "ess": "124.91841371482623",
+   "ess_threshold": "9.0",
+   "finite": "True",
+   "half_width": "12.685649248770687",
+   "level": "0.9",
+   "point": "61.50467380638733",
+   "scheme": "knn:200"
+  },
+  "interval 50 2010-03-01 09:00": null,
+  "interval 800 2010-05-14 12:00": {
+   "context_available": "True",
+   "coverage_cell": "{'by': 'hour', 'cell': 12, 'picp': 0.8897882938978829, 'n': 1606, 'status': 'scored', 'basis': 'measured', 'surface': 'dev calibration surface (artifacts/prediction_v2/selection.json)'}",
+   "ess": "750.8310368605856",
+   "ess_threshold": "9.0",
+   "finite": "True",
+   "half_width": "9.14106052282213",
+   "level": "0.9",
+   "point": "155.15542568335758",
+   "scheme": "knn:200"
+  },
+  "interval 800 None": {
+   "context_available": "False",
+   "coverage_cell": "{'by': 'gt_regime', 'cell': '600-900', 'picp': 0.9002870813397129, 'n': 5225, 'status': 'scored', 'basis': 'by_construction', 'surface': 'dev calibration surface (artifacts/prediction_v2/selection.json)'}",
+   "ess": "None",
+   "ess_threshold": "9.0",
+   "finite": "True",
+   "half_width": "13.234742874247075",
+   "level": "0.9",
+   "point": "160.41474734301195",
+   "scheme": "split"
+  },
+  "interval 900 2010-04-01 13:00": {
+   "context_available": "True",
+   "coverage_cell": "{'by': 'hour', 'cell': 13, 'picp': 0.8997445721583652, 'n': 1566, 'status': 'scored', 'basis': 'measured', 'surface': 'dev calibration surface (artifacts/prediction_v2/selection.json)'}",
+   "ess": "745.8746352121757",
+   "ess_threshold": "9.0",
+   "finite": "True",
+   "half_width": "7.806219638280709",
+   "level": "0.9",
+   "point": "175.6728825496446",
+   "scheme": "knn:200"
+  },
+  "physics ghi": [
+   121.4250413403156,
+   624.2263856974017
+  ]
+ }
+}

@@ -102,7 +102,7 @@ def test_elevation_difference_is_a_flag():
 # --------------------------------------------------------------------------- archive and scheduler
 def test_replay_is_idempotent_and_attaches_actuals():
     from app.components import activity, scheduler
-    off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)
+    off = pd.Timedelta(hours=5.5)                 # hit_2010's own recorded clock
     start = (pd.Timestamp("2010-03-10 08:30") - off).tz_localize("UTC")
     end = (pd.Timestamp("2010-03-10 13:00") - off).tz_localize("UTC")
     a = scheduler.run(scheduler.ReplayClock(start, end), "hit_2010", "replay")

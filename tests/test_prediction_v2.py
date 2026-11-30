@@ -36,13 +36,17 @@ def test_thin_calibration_mass_gives_an_infinite_interval_not_a_number():
 
 
 def test_solar_day_position_runs_sunrise_to_sunset():
-    pos = solar_day_position(pd.to_datetime(["2010-06-15 04:00", "2010-06-15 12:21", "2010-06-15 21:00"]))
+    from src.registry import site_geometry
+    g = site_geometry("hit_2010")
+    pos = solar_day_position(pd.to_datetime(["2010-06-15 04:00", "2010-06-15 12:21", "2010-06-15 21:00"]),
+                             g["lat"], g["lon"], g["utc_offset_hours"])
     assert pos[0] == 0.0 and pos[2] == 1.0 and 0.45 < pos[1] < 0.55
 
 
 def test_context_conformal_standardises_with_calibration_statistics():
     t = pd.date_range("2010-03-01 08:00", periods=400, freq="10min")
-    ctx = context_frame(t, np.linspace(0.2, 1.1, 400), np.linspace(10, 180, 400))
+    from src.registry import site_geometry
+    ctx = context_frame(t, np.linspace(0.2, 1.1, 400), np.linspace(10, 180, 400), site_geometry("hit_2010"))
     cc = ContextConformal("rbf", 1.0, 1.0).fit(ctx, np.linspace(0, 20, 400))
     assert np.allclose(cc.transform(ctx).mean(0), 0, atol=1e-9)
     assert cc.halfwidth(ctx.iloc[:3]).shape == (3,) and cc.ess(ctx.iloc[:3]).min() > 0
@@ -55,7 +59,8 @@ def test_physics_block_has_no_target_and_passes_the_leakage_guard():
     assert_no_leakage(CONDITIONAL_FEATURE_SETS["env_time_physics"])
     df = pd.DataFrame({CFG.TIME_COL: pd.to_datetime(["2010-06-15 12:00"]), "irradiance": [800.0],
                        "module_temp": [50.0], "ambient_temp": [32.0], "wind_speed": [2.0]})
-    X = conditional_features(df, "env_time_physics")
+    from src.registry import site_geometry
+    X = conditional_features(df, "env_time_physics", site=site_geometry("hit_2010"))
     assert 1320 < X["extra_radiation"].iloc[0] < 1420 and 40 < X["faiman_cell_temp"].iloc[0] < 70
 
 

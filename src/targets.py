@@ -59,7 +59,10 @@ def site_tz(meta: dict):
     if meta.get("timezone"):
         from zoneinfo import ZoneInfo
         return ZoneInfo(meta["timezone"])
-    off = float(meta.get("utc_offset_hours", CFG.SITE_UTC_OFFSET_HOURS))
+    if meta.get("utc_offset_hours") is None:
+        raise ValueError(f"site {meta.get('site_id')!r} has no timezone or UTC offset in its own record: a target "
+                         "time cannot be placed on its clock, and no other site's clock is used")
+    off = float(meta["utc_offset_hours"])
     return timezone(timedelta(hours=off), "IST" if off == 5.5 else f"UTC{off:+g}")
 
 

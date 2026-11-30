@@ -44,11 +44,11 @@ PHYSICS_MODEL_NAME = "pvwatts_physics"
 
 # --------------------------------------------------------------------------- vectorised core
 def poa_from_ghi(ghi, local_times, latitude: float, longitude: float, tilt: float, azimuth: float,
-                 utc_offset_hours: Optional[float] = None) -> np.ndarray:
+                 utc_offset_hours: Optional[float] = None, altitude: float = 0.0) -> np.ndarray:
     """GHI -> plane-of-array irradiance (src.solar.transpose_ghi: Erbs split + isotropic transposition)."""
     from src.solar import transpose_ghi
     return transpose_ghi(local_times, ghi, latitude, longitude, tilt=tilt, azimuth=azimuth,
-                         utc_offset_hours=utc_offset_hours)
+                         utc_offset_hours=utc_offset_hours, altitude=altitude)
 
 
 def pvwatts_power(poa, tamb, ws, rated_capacity_w: float,
@@ -129,6 +129,7 @@ def predict_physics(gt_or_ghi: float, tamb: float, ws: float, timestamp: Optiona
                     latitude: float, longitude: float, tilt: float, azimuth: float,
                     rated_capacity_w: float, temp_coefficient: float = CFG.PHYSICS_TEMP_COEFF,
                     irradiance_is_poa: bool = False, *, utc_offset_hours: Optional[float] = None,
+                    altitude: float = 0.0,
                     weather_source: WeatherSource = WeatherSource.MEASURED,
                     mode: PredictionMode = PredictionMode.CONDITIONAL, horizon_minutes: int = 0,
                     error_floor: Optional[tuple[float, float]] = None,
@@ -152,8 +153,12 @@ def predict_physics(gt_or_ghi: float, tamb: float, ws: float, timestamp: Optiona
         if timestamp is None:
             raise ValueError("a timestamp is required to transpose GHI to the array plane")
         ghi = float(gt_or_ghi)
+        if utc_offset_hours is None:               # the location's own solar-time clock, never another site's
+            utc_offset_hours = round(float(longitude) / 15.0 * 4) / 4
+            notes.append(f"No UTC offset given: the timestamp is read on this location's solar-time clock "
+                         f"(UTC{utc_offset_hours:+g}, from longitude {float(longitude):.2f}°).")
         poa = float(poa_from_ghi([ghi], pd.DatetimeIndex([pd.Timestamp(timestamp)]), latitude, longitude, tilt,
-                                 azimuth, utc_offset_hours)[0])
+                                 azimuth, utc_offset_hours, altitude)[0])
         notes.append(f"GHI {ghi:.0f} W/m² transposed to the plane (tilt {tilt:.0f}°, azimuth {azimuth:.0f}°; "
                      f"Erbs split + isotropic sky) = {poa:.0f} W/m².")
     pdc, t_cell = pvwatts_power([poa], [tamb], [ws], rated_capacity_w, temp_coefficient)
@@ -171,7 +176,7 @@ def predict_physics(gt_or_ghi: float, tamb: float, ws: float, timestamp: Optiona
         notes.append(f"Plane-of-array irradiance {poa:g} W/m² is below the validated domain "
                      f"(irradiance ≥ {floor:g} W/m², the lowest value in the physics validation), the same "
                      "rule as the trained models.")
-    phys = physical_inconsistencies(poa, t_cell, float(tamb), float(ws))
+    phys = physical_inconsistencies(poa, t_cell, float(tamb), float(ws), irradiance_kind="poa")   # always in-plane here
     if phys:
         reasons.append(OODReason.PHYSICALLY_INCONSISTENT)
         notes += phys
@@ -214,7 +219,7 @@ def predict_physics(gt_or_ghi: float, tamb: float, ws: float, timestamp: Optiona
 
 
 # --------------------------------------------------------------------------- validation (Task 2)
-def validate(capacity_w: float = CFG.RATED_CAPACITY_W) -> dict:
+def validate(capacity_w: Optional[float] = None) -> dict:
     """Run PVWatts over the full 2010 record with MEASURED weather and compare with measured Pmax.
 
     Measured Gt is plane-of-array (``CFG.GT_IS_POA``), so transposition is skipped; the cell
@@ -247,6 +252,9 @@ def validate(capacity_w: float = CFG.RATED_CAPACITY_W) -> dict:
                          "bias": float(np.mean(pred[m] - y[m]))}
         return out, pred
 
+    if capacity_w is None:                         # the frozen evaluation's site: its own recorded capacity
+        from src.registry import site_metadata
+        capacity_w = float(site_metadata(CFG.FROZEN_EVALUATION_SITE_ID)["rated_capacity_w"])
     base, pred = run(capacity_w, PHYSICS_MODEL_NAME)
     sens = {f"{f:.0%}": run(capacity_w * f, f"{PHYSICS_MODEL_NAME}@{f:.0%}")[0] for f in CFG.PHYSICS_CAPACITY_SENSITIVITY}
     measured_t = pvlib.pvsystem.pvwatts_dc(tr[IRRADIANCE].to_numpy(float), tr[MODULE_TEMP].to_numpy(float),

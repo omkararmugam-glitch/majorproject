@@ -179,19 +179,6 @@ def _mapping_key(m: ColumnMapping) -> str:
     return json.dumps({"c": m.columns, "u": m.units, "o": sorted(m.leakage_overrides)}, sort_keys=True)
 
 
-def assumed_capacity(raw: pd.DataFrame, mapping: ColumnMapping) -> tuple[float, str]:
-    """Rated capacity cannot be detected. What is assumed is always shown, and is editable."""
-    from src.profiler import tentative_canonical
-    from src.schema import POWER
-    try:
-        top = float(pd.to_numeric(tentative_canonical(raw, mapping)[POWER], errors="coerce").quantile(0.999))
-    except (KeyError, ValueError):
-        top = float("nan")
-    if np.isfinite(top) and top > 0 and not 0.5 * CFG.RATED_CAPACITY_W <= top <= CFG.PMAX_BOUNDS[1]:
-        return round(top, 1), "assumed from the highest observed power (99.9th percentile); the nameplate may be higher"
-    return float(CFG.RATED_CAPACITY_W), "assumed equal to the 2010 module's, whose power range this file matches"
-
-
 def live_leakage(data_key_: str, mapping_key: str, raw: pd.DataFrame, mapping: ColumnMapping) -> dict:
     """Leakage on the tentative canonical frame for the CURRENT (edited) mapping, keyed by source name."""
     return _live_leakage(data_key_, mapping_key, K.key(), raw, mapping)

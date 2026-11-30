@@ -1,0 +1,105 @@
+[
+ {
+  "file": "SYNTHETIC_holdout_test.xlsx",
+  "found": false,
+  "searched": [
+   "C:\\Users\\Omkar\\OneDrive\\Documents\\majorproject\\solar-prediction\\tests\\fixtures\\SYNTHETIC_holdout_test.xlsx",
+   "C:\\Users\\Omkar\\Downloads\\SYNTHETIC_holdout_test.xlsx"
+  ]
+ },
+ {
+  "found": true,
+  "file": "SYNTHETIC_ambiguous_test.xlsx",
+  "clicks": 0,
+  "seconds": 2.8,
+  "exception": [],
+  "table_choice": {
+   "sheet": "data",
+   "header_row": 0,
+   "why": "score 9 (timestamp, irradiance, module_temp, ambient_temp, power, wind_speed); skipped as documentation: 'READ_ME' (score 0), 'ANSWER_KEY' (score 2)",
+   "tried": [
+    {
+     "sheet": "READ_ME",
+     "score": 0,
+     "header_row": 0,
+     "matched": {},
+     "usable_rows": 0,
+     "rows": 7,
+     "columns": 1,
+     "documentation_name": true
+    },
+    {
+     "sheet": "data",
+     "score": 9,
+     "header_row": 0,
+     "matched": {
+      "timestamp": [
+       "Date_Time"
+      ],
+      "irradiance": [
+       "GHI_Wm2"
+      ],
+      "module_temp": [
+       "Module_Temp_C"
+      ],
+      "ambient_temp": [
+       "Ambient_Temp_C"
+      ],
+      "power": [
+       "P_max_W"
+      ],
+      "wind_speed": [
+       "Wind_Speed_ms"
+      ]
+     },
+     "usable_rows": 342,
+     "rows": 342,
+     "columns": 13,
+     "documentation_name": false
+    },
+    {
+     "sheet": "ANSWER_KEY",
+     "score": 2,
+     "header_row": 2,
+     "matched": {
+      "irradiance": [
+       "GHI_Wm2"
+      ]
+     },
+     "usable_rows": 0,
+     "rows": 20,
+     "columns": 4,
+     "documentation_name": true
+    }
+   ]
+  },
+  "steps": {
+   "detect": {
+    "status": "ok",
+    "unresolved": {}
+   },
+   "confirm": {
+    "status": "ok"
+   },
+   "clean": {
+    "status": "failed",
+    "rule": "Mixed units in one column",
+    "rows": "24 (column 'Ambient_Temp_C': 24 values are on a \u00b0F scale beside \u00b0C (on 2012-03-12). A conversion is never guessed. Fix: export 'Ambient_Temp_C' on one unit throughout and upload again)"
+   }
+  },
+  "graph_status": "refused",
+  "refusal": {
+   "rule": "Mixed units in one column",
+   "count": 24,
+   "detail": "column 'Ambient_Temp_C': 24 values are on a \u00b0F scale beside \u00b0C (on 2012-03-12). A conversion is never guessed. Fix: export 'Ambient_Temp_C' on one unit throughout and upload again"
+  },
+  "ladders": [],
+  "final_state": [
+   "Cleaning rejected the dataset",
+   "Rule: Mixed units in one column. Rows affected: 24 (column 'Ambient_Temp_C': 24 values are on a \u00b0F scale beside \u00b0C (on 2012-03-12). A conversion is never guessed. Fix: export 'Ambient_Temp_C' on one unit throughout and upload again).",
+   "correct that in the file and upload it again."
+  ],
+  "registered": [],
+  "selected_after": null
+ }
+]

@@ -28,7 +28,9 @@ from src.weather import ReanalysisProvider, hourly_frame  # noqa: E402
 install()
 OUT = ROOT / "artifacts" / "cleaning"
 CACHE = CFG.WEATHER_CACHE_DIR
-LAT, LON = CFG.SITE_LATITUDE_DEG, CFG.SITE_LONGITUDE_DEG
+from src.registry import site_geometry  # noqa: E402
+GEOM = site_geometry(CFG.FROZEN_EVALUATION_SITE_ID)
+LAT, LON = GEOM["lat"], GEOM["lon"]
 
 
 def summarise(res, name: str, daylight_targets: bool = True) -> dict:
@@ -57,7 +59,7 @@ def res_step(rec):
 
 
 def era5_2010() -> dict:
-    p = ReanalysisProvider(LAT, LON)
+    p = ReanalysisProvider.for_site(CFG.FROZEN_EVALUATION_SITE_ID)
     hf = p.raw(pd.Timestamp("2010-01-01 00:00"), pd.Timestamp("2010-12-31 23:59"))       # cached
     _, res = p.clean_raw(hf)
     return summarise(res, "ERA5 reanalysis, hit_2010, 2010 (hour means)")
@@ -67,7 +69,7 @@ def forecasts() -> list:
     out = []
     for f in sorted(CACHE.glob("forecast_*.json")):
         payload = json.loads(f.read_text(encoding="utf-8"))
-        hf = hourly_frame(payload, CFG.SITE_UTC_OFFSET_HOURS)
+        hf = hourly_frame(payload, GEOM["utc_offset_hours"])
         lat, lon = float(payload.get("latitude", LAT)), float(payload.get("longitude", LON))
         canon = pd.DataFrame({"time_utc": pd.to_datetime(hf["interval_end_utc"]).dt.tz_localize("UTC"),
                               "ghi": hf["shortwave_radiation"], "dhi": hf["diffuse_radiation"],

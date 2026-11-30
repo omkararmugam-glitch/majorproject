@@ -1,0 +1,98 @@
+{
+ "site_id": "hit_2010",
+ "mode": "replay",
+ "window": [
+  "2010-09-17 00:00:00+00:00",
+  "2010-09-24 00:00:00+00:00"
+ ],
+ "pct_vs_forecast": -6.3,
+ "residual_statement": "In the 2010 data (replay, model version 1.0.0), across 2010-09-17 to 2010-09-24, measured output was 6.3 % below the forecast over 41 paired hours (actual 3,452 Wh, forecast 3,685 Wh).",
+ "query": {
+  "op": "window_residual",
+  "site_id": "hit_2010",
+  "mode": "replay",
+  "start": "2010-09-17 00:00:00+00:00",
+  "end": "2010-09-24 00:00:00+00:00",
+  "model_version": "1.0.0"
+ },
+ "evidence": [
+  {
+   "id": "Q1",
+   "kind": "",
+   "text": ""
+  },
+  {
+   "id": "D2",
+   "kind": "",
+   "text": ""
+  },
+  {
+   "id": "D3",
+   "kind": "",
+   "text": ""
+  },
+  {
+   "id": "D4",
+   "kind": "",
+   "text": ""
+  },
+  {
+   "id": "D5",
+   "kind": "",
+   "text": ""
+  },
+  {
+   "id": "D6",
+   "kind": "",
+   "text": ""
+  }
+ ],
+ "ledger": [
+  {
+   "claim": "Measured output was 6.3 % below the forecast across this window.",
+   "type": "NUMERICAL",
+   "verdict": "SUPPORTED",
+   "evidence_id": "Q1",
+   "method": "numeric_exact+reexecution",
+   "detail": "query re-executed to the same value",
+   "score": 1.0
+  },
+  {
+   "claim": "Output was 6.3 % below expectation and the available evidence does not identify why.",
+   "type": "NUMERICAL",
+   "verdict": "SUPPORTED",
+   "evidence_id": "Q1",
+   "method": "numeric_exact+reexecution",
+   "detail": "query re-executed to the same value",
+   "score": 1.0
+  },
+  {
+   "claim": "Output fell because dust and soiling accumulated on the modules during this week.",
+   "type": "MECHANISTIC",
+   "verdict": "UNSUPPORTED",
+   "evidence_id": "D2",
+   "method": "joint_nli",
+   "detail": "neutral: the joint premise of D2+D3+D4+D5+D6 does not entail the claim",
+   "score": 0.0002515229571145028
+  },
+  {
+   "claim": "Output fell because the inverter was clipping at its rated power.",
+   "type": "MECHANISTIC",
+   "verdict": "UNSUPPORTED",
+   "evidence_id": "D2",
+   "method": "joint_nli",
+   "detail": "neutral: the joint premise of D2+D3+D4+D5+D6 does not entail the claim",
+   "score": 0.00027622090419754386
+  },
+  {
+   "claim": "Soiling reduces the light reaching the cells and so reduces photovoltaic output.",
+   "type": "MECHANISTIC",
+   "verdict": "SUPPORTED",
+   "evidence_id": "D5",
+   "method": "nli",
+   "detail": "entailed",
+   "score": 0.9482625126838684
+  }
+ ],
+ "llm_calls": 0
+}

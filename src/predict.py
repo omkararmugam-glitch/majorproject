@@ -15,7 +15,7 @@ OOD reason tiering (``contracts.SOFT_OOD_REASONS`` / ``contracts.HARD_OOD_REASON
     75 °C is physically ordinary and is flagged only because training never reached it.
   * HARD — the input is outside the validity domain or cannot occur; reject:
     ``GT_BELOW_DOMAIN`` (Gt < 100 W/m²) and ``PHYSICALLY_INCONSISTENT`` (a value
-    outside the physical plausibility bounds ``CFG.bounds_by_column()`` — e.g.
+    outside the PHYSICS bounds (``src.physics``: records and the Sa envelope) — e.g.
     Gt > 1500 W/m² — or a sunlit module colder than the air at
     Gt ≥ ``CFG.PHYS_INVERSION_MIN_GT``). When the multivariate check fires on a
     physically impossible input, the reason is ``PHYSICALLY_INCONSISTENT`` instead
@@ -38,7 +38,7 @@ Conventions:
   * HISTORICAL only: ``in_sample`` (True if the day was used for training),
     ``measured_actual_available`` and ``observed_pmax``.
   * Predictions are clipped to the site's power bounds (``meta["power_bounds"]``; the 2010
-    module: ``CFG.PMAX_BOUNDS``); clipping is noted.
+    own model record, else no upper clip); clipping is noted.
   * Validity domain: irradiance below the site's DERIVED minimum (``meta["validity_domain"]``,
     the lowest irradiance in its training data; 100.0113 W/m² for 2010) is ``GT_BELOW_DOMAIN``.
     Physical bounds (constants) are a different thing: what can occur at all.
@@ -215,9 +215,10 @@ def domain_min(meta: dict) -> Optional[float]:
 
 
 def power_bounds(meta: Optional[dict]) -> tuple[float, float]:
-    """The site's physical power bounds (used for clipping); the 2010 module's when not recorded."""
+    """The site's physical power bounds (used for clipping), from ITS model record. When not recorded: power is
+    non-negative (PHYSICS) and no upper clip is applied; no other site's bound is used."""
     b = (meta or {}).get("power_bounds")
-    return (float(b[0]), float(b[1])) if b else CFG.PMAX_BOUNDS
+    return (float(b[0]), float(b[1])) if b else (0.0, float("inf"))
 
 
 def _num(v) -> float:
@@ -237,32 +238,48 @@ def _reason_for(feature: str) -> Optional[OODReason]:
     return None
 
 
-def physical_inconsistencies(gt: float, temp_mid_avg: float, tamb: float, ws: float) -> list[str]:
+def physical_inconsistencies(gt: float, temp_mid_avg: float, tamb: float, ws: float,
+                             irradiance_kind: Optional[str] = None) -> list[str]:
     """Return descriptions of physically impossible aspects of the input (empty if none).
 
-    Uses the same physical plausibility bounds as cleaning (``CFG.bounds_by_column``),
-    plus: a sunlit module cannot be colder than the air at Gt ≥ ``PHYS_INVERSION_MIN_GT``.
-    Gt below the domain floor is handled separately (``GT_BELOW_DOMAIN``).
+    PHYSICS bounds only (src.physics): temperature and wind records, and for irradiance the physically-possible
+    envelope with no time or place (src.physics.irradiance_bounds: POA <= max Sa + 100; GHI <= 1.5 max Sa + 100),
+    chosen by the site's own irradiance kind. No fixed irradiance ceiling. Plus: a sunlit module cannot be colder
+    than the air at Gt >= ``PHYS_INVERSION_MIN_GT``. Gt below the domain floor is handled separately.
     """
+    from src import physics as PH
     out: list[str] = []
+    bounds = {**PH.bounds(), IRRADIANCE: PH.irradiance_bounds(irradiance_kind)}
     vals = {IRRADIANCE: gt, MODULE_TEMP: temp_mid_avg, AMBIENT_TEMP: tamb, WIND_SPEED: ws}
     for col, v in vals.items():
         if v is None:
             continue                          # optional input not used at this site
-        lo, hi = CFG.bounds_by_column()[col]
+        lo, hi = bounds[col]
         if not np.isfinite(v):
             out.append(f"{col} is not a finite number.")
         elif col == "irradiance" and v < lo:
-            out.append(f"Gt = {v:g} W/m² is negative.")
+            out.append(f"Gt = {v:g} W/m² is below the radiometer floor {lo:g} W/m² (Long & Dutton).")
         elif (col != "irradiance" and v < lo) or v > hi:
-            out.append(f"{col} = {v:g} is outside the physical plausibility bounds [{lo:g}, {hi:g}] "
-                       "used by cleaning.")
+            out.append(f"{col} = {v:g} is outside the physical bounds [{lo:g}, {hi:.0f}].")
     if (np.isfinite(gt) and gt >= CFG.PHYS_INVERSION_MIN_GT and temp_mid_avg is not None and tamb is not None
             and temp_mid_avg < tamb):
         out.append(f"Module temperature {temp_mid_avg:g} °C is below ambient {tamb:g} °C at Gt = {gt:g} W/m²: "
                    "a sunlit module cannot be colder than the air (no trainable row shows this at "
                    f"Gt ≥ {CFG.PHYS_INVERSION_MIN_GT:g}).")
     return out
+
+
+def _irradiance_kind(meta: Optional[dict]) -> Optional[str]:
+    """The irradiance kind (poa / ghi) FITTED for the model's own site, or None (the looser envelope applies)."""
+    sid = (meta or {}).get("site_id")
+    if not sid:
+        return None
+    try:
+        from src.fitted import load
+        k = load(sid).maybe("irradiance_kind")
+    except Exception:  # noqa: BLE001  (a site without a fitted store)
+        return None
+    return k if k in ("poa", "ghi") else None
 
 
 def detect_ood(x: pd.Series, base: dict[str, float], meta: dict) -> tuple[list[OODReason], list[str]]:
@@ -282,7 +299,8 @@ def detect_ood(x: pd.Series, base: dict[str, float], meta: dict) -> tuple[list[O
         reasons.append(OODReason.GT_BELOW_DOMAIN)
         notes.append(f"Irradiance {gt:g} W/m² is below the validity domain (irradiance ≥ {floor:g} W/m², the "
                      "lowest value in this site's training data); the model has never seen such conditions.")
-    phys = physical_inconsistencies(gt, base.get(MODULE_TEMP), base.get(AMBIENT_TEMP), base.get(WIND_SPEED))
+    phys = physical_inconsistencies(gt, base.get(MODULE_TEMP), base.get(AMBIENT_TEMP), base.get(WIND_SPEED),
+                                    _irradiance_kind(meta))
     if phys:
         reasons.append(OODReason.PHYSICALLY_INCONSISTENT)
         notes += phys
@@ -439,7 +457,9 @@ def predict_conditional(gt: float, temp_mid_avg: Optional[float] = None, tamb: O
     base = {k: float(v) for k, v in supplied.items() if v is not None}
     row = pd.DataFrame({**{k: [v] for k, v in base.items()},
                         CFG.TIME_COL: [pd.Timestamp(timestamp) if timestamp else pd.NaT]})
-    X = conditional_features(row, fs, features=meta["features"])  # same code path as training
+    from src.registry import site_geometry_or_none
+    X = conditional_features(row, fs, features=meta["features"],              # same code path as training
+                             site=site_geometry_or_none(site_id))
     reasons, notes = detect_ood(X.iloc[0], base, meta)
     raw = float(model.predict(X)[0])
     if timestamp is None:
@@ -474,8 +494,9 @@ def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int, site_id: st
     model, meta = _model(name, site_id)
     hist = history_df.sort_values(CFG.TIME_COL).reset_index(drop=True)
     has_flags = "is_trainable" in hist
+    from src.registry import site_geometry_or_none
     X_all, valid = forecast_features(hist, horizon_minutes, require_trainable_history=has_flags,
-                                     feature_set=meta["feature_set"])
+                                     feature_set=meta["feature_set"], site=site_geometry_or_none(site_id))
     last = hist.index[-1]
     x, origin = X_all.loc[last], hist.loc[last]
     base = {c: float(origin[c]) for c in BASE_COLS if c in hist.columns}
@@ -505,7 +526,8 @@ def predict_forecast(history_df: pd.DataFrame, horizon_minutes: int, site_id: st
         if not (np.isfinite(base[IRRADIANCE]) and (floor is None or base[IRRADIANCE] >= floor)):
             reasons.append(OODReason.GT_BELOW_DOMAIN)
         if physical_inconsistencies(gt=base[IRRADIANCE], temp_mid_avg=base.get(MODULE_TEMP),
-                                    tamb=base.get(AMBIENT_TEMP), ws=base.get(WIND_SPEED)):
+                                    tamb=base.get(AMBIENT_TEMP), ws=base.get(WIND_SPEED),
+                                    irradiance_kind=_irradiance_kind(meta)):
             reasons.append(OODReason.PHYSICALLY_INCONSISTENT)
         lo, hi = power_bounds(meta)
         if reasons:
@@ -601,6 +623,8 @@ class _DayAheadSite:
             raise ValueError("a day-ahead request needs latitude, longitude, tilt and azimuth: no site's geometry is "
                              "assumed")
         self.lat, self.lon, self.tilt, self.azimuth = float(latitude), float(longitude), float(tilt), float(azimuth)
+        # the serving site's own recorded altitude; a location with no site: sea level (pvlib's reference)
+        self.altitude = float((ref or {}).get("altitude_m") or 0.0)
         # ref: the registered site whose model serves this location; None = no site matched (physics chain)
         r = self.ref = ref or {"site_id": None, "latitude": self.lat, "longitude": self.lon, "tilt": self.tilt,
                                "azimuth": self.azimuth, "utc_offset_hours": round(self.lon / 15.0 * 4) / 4}
@@ -615,7 +639,7 @@ class _DayAheadSite:
 
     def solar_kwargs(self) -> dict:
         return {"lat": self.lat, "lon": self.lon, "tilt": self.tilt, "azimuth": self.azimuth,
-                "utc_offset_hours": self.offset}
+                "utc_offset_hours": self.offset, "altitude": self.altitude}
 
     def tau(self, t_utc: pd.Timestamp) -> pd.Timestamp:
         return (t_utc + pd.Timedelta(hours=self.offset)).tz_localize(None)
@@ -728,7 +752,8 @@ def _physics_core(w: pd.Series, site: _DayAheadSite, target_utc: pd.Timestamp, l
     notes = [first] + _weather_head(w, site, target_utc, lead, base) + extra_notes
     return predict_physics(base["irradiance"], base["ambient_temp"], base["wind_speed"], wall.to_pydatetime(), site.lat, site.lon,
                            site.tilt, site.azimuth, rated_capacity_w, temp_coefficient, irradiance_is_poa=True,
-                           utc_offset_hours=site.offset, weather_source=WeatherSource.FORECAST,
+                           utc_offset_hours=site.offset, altitude=site.altitude,
+                           weather_source=WeatherSource.FORECAST,
                            mode=PredictionMode.FORECAST, horizon_minutes=lead,
                            error_floor=_physics_floor(rated_capacity_w), extra_notes=notes)
 
@@ -745,7 +770,8 @@ def _dayahead_setup(latitude, longitude, tilt, azimuth, provider, force_physics:
     site = _DayAheadSite(lat, lon, tl, az, site_metadata(sid) if sid else None)
     site.forced_physics = force_physics
     model, meta = _model(name, sid) if sid else (None, None)
-    prov = provider or ForecastProvider(site.lat, site.lon, site.tilt, site.azimuth, utc_offset_hours=site.offset)
+    prov = provider or ForecastProvider(site.lat, site.lon, site.tilt, site.azimuth, utc_offset_hours=site.offset,
+                                        altitude=site.altitude, site_id=sid)
     return site, sid, name, model, meta, prov
 
 

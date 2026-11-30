@@ -13,7 +13,7 @@ TS = pd.Timestamp("2010-06-15 12:00")
 
 
 def _finite_in_bounds(r: PredictionResult) -> bool:
-    lo, hi = CFG.PMAX_BOUNDS
+    lo, hi = 0.0, 300.0           # hit_2010's model record: power_bounds
     return math.isfinite(r.predicted_pmax) and lo <= r.predicted_pmax <= hi
 
 

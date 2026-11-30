@@ -33,8 +33,7 @@ RULE_PLAIN = {
 def _rule_plain(rule: str) -> str:
     if rule.startswith("bound_violation:"):
         col = rule.split(":", 1)[1]
-        lo, hi = CFG.bounds_by_column().get(col, (None, None))
-        return f"{col} outside its physical plausibility bounds [{lo}, {hi}]."
+        return f"{col} outside the dataset's physical plausibility bounds (see the cleaning limits above)."
     return RULE_PLAIN.get(rule, "")
 
 

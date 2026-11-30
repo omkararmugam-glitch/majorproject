@@ -16,9 +16,21 @@ import pvlib
 from src.config import CFG
 
 
+class NoGeometry(ValueError):
+    """A solar-geometry call was made without the site's own geometry. There is no default site."""
+
+
+def _need(**kw) -> None:
+    missing = [k for k, v in kw.items() if v is None]
+    if missing:
+        raise NoGeometry(f"solar geometry needs {', '.join(missing)} of the site (src.registry.site_geometry); "
+                         "no other site's value is used")
+
+
 def to_aware(local_times, utc_offset_hours: float = None) -> pd.DatetimeIndex:
-    """Naive local-standard-time stamps -> tz-aware index with a fixed UTC offset."""
-    off = CFG.SITE_UTC_OFFSET_HOURS if utc_offset_hours is None else utc_offset_hours
+    """Naive local-standard-time stamps -> tz-aware index with the SITE's fixed UTC offset (required)."""
+    _need(utc_offset_hours=utc_offset_hours)
+    off = utc_offset_hours
     idx = pd.DatetimeIndex(pd.to_datetime(local_times))
     if idx.tz is not None:
         return idx.tz_convert(timezone(timedelta(hours=off)))
@@ -28,8 +40,9 @@ def to_aware(local_times, utc_offset_hours: float = None) -> pd.DatetimeIndex:
 def solar_position(local_times, lat: float, lon: float, utc_offset_hours: float = None,
                    altitude: float = None) -> pd.DataFrame:
     """Apparent zenith/elevation and azimuth (degrees), indexed like ``local_times``."""
+    _need(lat=lat, lon=lon, altitude=altitude)
     t = to_aware(local_times, utc_offset_hours)
-    alt = CFG.SITE_ALTITUDE_M if altitude is None else altitude
+    alt = altitude
     sp = pvlib.solarposition.get_solarposition(t, lat, lon, altitude=alt, method="nrel_numpy")
     return pd.DataFrame({"zenith": sp["apparent_zenith"].to_numpy(),
                          "elevation": sp["apparent_elevation"].to_numpy(),
@@ -44,7 +57,8 @@ def clearsky(local_times, lat: float, lon: float, *, tilt: float, azimuth: float
     A fixed Linke turbidity (``CFG.LINKE_TURBIDITY``) is used rather than the pvlib
     climatology lookup: the data showed a free scale is needed anyway (see site inference).
     """
-    alt = CFG.SITE_ALTITUDE_M if altitude is None else altitude
+    _need(altitude=altitude)
+    alt = altitude
     tl = CFG.LINKE_TURBIDITY if linke_turbidity is None else linke_turbidity
     if sp is None:
         sp = solar_position(local_times, lat, lon, utc_offset_hours, alt)
@@ -70,8 +84,8 @@ def poa_from_components(ghi, dni, dhi, sp: pd.DataFrame, tilt: float, azimuth: f
 
 
 def transpose_ghi(local_times, ghi, lat: float, lon: float, *, tilt: float, azimuth: float,
-                  dhi=None, dni=None, utc_offset_hours: float = None, sp: pd.DataFrame | None = None
-                  ) -> np.ndarray:
+                  dhi=None, dni=None, utc_offset_hours: float = None, sp: pd.DataFrame | None = None,
+                  altitude: float = 0.0) -> np.ndarray:
     """Transpose gridded GHI (W/m²) to the array plane — a MATERIAL transformation, not a unit change.
 
     If DHI/DNI are not supplied, GHI is split with the Erbs decomposition model first. Then the
@@ -79,7 +93,7 @@ def transpose_ghi(local_times, ghi, lat: float, lon: float, *, tilt: float, azim
     the split (diffuse fraction) propagate into POA, most strongly at low sun.
     """
     if sp is None:
-        sp = solar_position(local_times, lat, lon, utc_offset_hours)
+        sp = solar_position(local_times, lat, lon, utc_offset_hours, altitude)
     ghi = np.clip(np.asarray(ghi, float), 0, None)
     doy = pd.DatetimeIndex(local_times).dayofyear
     if dhi is None or dni is None:
@@ -111,7 +125,7 @@ def module_temperature(poa, tamb, ws, model: str = None) -> np.ndarray:
 
 
 def solar_features(local_times, gt=None, lat: float = None, lon: float = None, tilt: float = None,
-                   azimuth: float = None, utc_offset_hours: float = None) -> pd.DataFrame:
+                   azimuth: float = None, utc_offset_hours: float = None, altitude: float = None) -> pd.DataFrame:
     """Solar-geometry features for the model, indexed positionally like ``local_times``.
 
     Columns: solar_elevation, solar_azimuth, solar_zenith, airmass, clearsky_ghi,
@@ -119,13 +133,11 @@ def solar_features(local_times, gt=None, lat: float = None, lon: float = None, t
     plane of ``Gt`` (POA or GHI per ``CFG.GT_IS_POA``), with the denominator floored at
     ``CFG.CLEARSKY_MIN_W`` and the ratio clipped to ``CFG.CLEARSKY_INDEX_CLIP``.
     """
-    lat = CFG.SITE_LATITUDE_DEG if lat is None else lat
-    lon = CFG.SITE_LONGITUDE_DEG if lon is None else lon
-    tilt = CFG.ARRAY_TILT_DEG if tilt is None else tilt
-    azimuth = CFG.ARRAY_AZIMUTH_DEG if azimuth is None else azimuth
+    _need(lat=lat, lon=lon, tilt=tilt, azimuth=azimuth, utc_offset_hours=utc_offset_hours, altitude=altitude)
     times = pd.DatetimeIndex(pd.to_datetime(np.asarray(local_times)))
-    sp = solar_position(times, lat, lon, utc_offset_hours)
-    cs = clearsky(times, lat, lon, tilt=tilt, azimuth=azimuth, utc_offset_hours=utc_offset_hours, sp=sp)
+    sp = solar_position(times, lat, lon, utc_offset_hours, altitude)
+    cs = clearsky(times, lat, lon, tilt=tilt, azimuth=azimuth, utc_offset_hours=utc_offset_hours, altitude=altitude,
+                  sp=sp)
     am = pvlib.atmosphere.get_relative_airmass(sp["zenith"].to_numpy())
     out = pd.DataFrame({
         "solar_elevation": sp["elevation"].to_numpy(),

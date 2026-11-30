@@ -142,8 +142,10 @@ def scenario_no_wind(raw: pd.DataFrame, train: bool) -> dict:
         try:
             # full year: shorter winter subsets trip the 5 % cleaning abort guard (see the checkpoint report)
             sub = df.reset_index(drop=True)
-            meta = {"latitude": CFG.SITE_LATITUDE_DEG, "longitude": CFG.SITE_LONGITUDE_DEG, "tilt": CFG.ARRAY_TILT_DEG,
-                    "azimuth": CFG.ARRAY_AZIMUTH_DEG, "rated_capacity_w": 205.0, "name": "synthetic, no wind"}
+            from src.registry import site_metadata as _sm
+            _f = _sm(CFG.FROZEN_EVALUATION_SITE_ID)
+            meta = {"latitude": _f["latitude"], "longitude": _f["longitude"], "tilt": _f["tilt"],
+                    "azimuth": _f["azimuth"], "rated_capacity_w": 205.0, "name": "synthetic, no wind"}
             mm = detect_schema(sub); mm.confirm()
             s = train_site_models(sub, "synthetic_no_wind", meta, feature_sets=("env",), mapping=mm)
             _, side = M.load_model("conditional_env", "synthetic_no_wind")

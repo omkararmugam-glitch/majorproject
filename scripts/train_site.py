@@ -25,7 +25,7 @@ if __name__ == "__main__":
     p.add_argument("--tilt", type=float, required=True)
     p.add_argument("--azimuth", type=float, default=180.0)
     p.add_argument("--capacity", type=float, required=True, help="rated DC capacity in W")
-    p.add_argument("--utc-offset", type=float, default=CFG.SITE_UTC_OFFSET_HOURS)
+    p.add_argument("--utc-offset", type=float, required=True, help="the site's own clock offset: no default site")
     p.add_argument("--sheet", default=CFG.SHEET_NAME)
     p.add_argument("--horizons", nargs="*", type=int, default=[])
     a = p.parse_args()

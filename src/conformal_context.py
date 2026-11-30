@@ -32,12 +32,11 @@ def ess_threshold(alpha: float = CFG.CONFORMAL_ALPHA) -> float:
 
 
 def solar_day_position(local_times, lat: float = None, lon: float = None, utc_offset_hours: float = None) -> np.ndarray:
-    """(t - sunrise) / (sunset - sunrise), clipped to [0, 1], at the (inferred) site."""
+    """(t - sunrise) / (sunset - sunrise), clipped to [0, 1], at the site (its own geometry: required)."""
     import pvlib
 
-    from src.solar import to_aware
-    lat = CFG.SITE_LATITUDE_DEG if lat is None else lat
-    lon = CFG.SITE_LONGITUDE_DEG if lon is None else lon
+    from src.solar import _need, to_aware
+    _need(lat=lat, lon=lon, utc_offset_hours=utc_offset_hours)
     t = to_aware(local_times, utc_offset_hours)
     noon = pd.DatetimeIndex(t.normalize().unique()) + pd.Timedelta(hours=12)      # one solar-day lookup per date
     srs = pvlib.solarposition.sun_rise_set_transit_spa(noon, lat, lon)            # tz-aware, same offset as t
@@ -48,15 +47,15 @@ def solar_day_position(local_times, lat: float = None, lon: float = None, utc_of
     return np.clip(np.asarray(pos, float), 0.0, 1.0)
 
 
-def context_frame(times, csi, pred) -> pd.DataFrame:
-    """The 7-dimensional context for rows with local-standard-time ``times``."""
+def context_frame(times, csi, pred, site: dict) -> pd.DataFrame:
+    """The 7-dimensional context for rows with local-standard-time ``times`` at ``site`` (its own geometry)."""
     t = pd.DatetimeIndex(pd.to_datetime(np.asarray(times)))
     hour = t.hour + t.minute / 60.0
     doy = t.dayofyear.to_numpy(float)
     return pd.DataFrame({
         "hour_sin": np.sin(2 * np.pi * hour / 24), "hour_cos": np.cos(2 * np.pi * hour / 24),
         "doy_sin": np.sin(2 * np.pi * doy / 365.25), "doy_cos": np.cos(2 * np.pi * doy / 365.25),
-        "solar_day_pos": solar_day_position(t), "csi": np.asarray(csi, float), "pred": np.asarray(pred, float)})
+        "solar_day_pos": solar_day_position(t, site["lat"], site["lon"], site["utc_offset_hours"]), "csi": np.asarray(csi, float), "pred": np.asarray(pred, float)})
 
 
 def _sq_dist(A: np.ndarray, B: np.ndarray) -> np.ndarray:

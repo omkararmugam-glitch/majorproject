@@ -62,7 +62,8 @@ def domain_floor(df: pd.DataFrame) -> float:
 def era5_year(year: int = 2010, temp_model: str | None = None) -> pd.DataFrame:
     """ERA5 at the inferred site for a whole year, transposed to POA, module temperature estimated."""
     from src.weather import ReanalysisProvider
-    return ReanalysisProvider(temp_model=temp_model).get(f"{year}-01-01 00:00", f"{year}-12-31 23:59")
+    return ReanalysisProvider.for_site(CFG.FROZEN_EVALUATION_SITE_ID, temp_model=temp_model).get(
+        f"{year}-01-01 00:00", f"{year}-12-31 23:59")
 
 
 def hourly_alignment(df: pd.DataFrame, era: pd.DataFrame, test_days: set) -> pd.DataFrame:
@@ -129,8 +130,10 @@ def module_temperature_eval(df: pd.DataFrame, test_days: set) -> dict:
 
 # --------------------------------------------------------------------------- model runs
 def _predict(model, meta: dict, fs: str, frame: pd.DataFrame) -> np.ndarray:
-    X = conditional_features(frame, fs)[meta["features"]]
-    lo, hi = CFG.PMAX_BOUNDS
+    from src.predict import power_bounds
+    from src.registry import site_geometry
+    X = conditional_features(frame, fs, site=site_geometry(CFG.FROZEN_EVALUATION_SITE_ID))[meta["features"]]
+    lo, hi = power_bounds(meta)
     return np.clip(np.asarray(model.predict(X), float), lo, hi)
 
 
@@ -224,8 +227,12 @@ def neighbour_sensitivity(df: pd.DataFrame, test_days: set, model, meta: dict, t
     from src.weather import ReanalysisProvider
     out = []
     for dlat, dlon in NEIGHBOUR_OFFSETS:
-        lat, lon = CFG.SITE_LATITUDE_DEG + dlat, CFG.SITE_LONGITUDE_DEG + dlon
-        era = ReanalysisProvider(latitude=lat, longitude=lon, temp_model=temp_model).get(
+        from src.registry import site_geometry
+        g = site_geometry(CFG.FROZEN_EVALUATION_SITE_ID)
+        lat, lon = g["lat"] + dlat, g["lon"] + dlon
+        era = ReanalysisProvider(latitude=lat, longitude=lon, tilt=g["tilt"], azimuth=g["azimuth"],
+                                 utc_offset_hours=g["utc_offset_hours"], altitude=g["altitude"],
+                                 site_id=CFG.FROZEN_EVALUATION_SITE_ID, temp_model=temp_model).get(
             "2010-01-01 00:00", "2010-12-31 23:59")
         j = hourly_alignment(df, era, test_days)
         g = _cmp(j["irradiance_e"].to_numpy(), j["irradiance"].to_numpy())

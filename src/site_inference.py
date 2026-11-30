@@ -32,6 +32,11 @@ log = get_logger(__name__)
 
 TOL = 0.05                       # uncertainty region: objective within 5 % of the best
 REF_UTC_OFFSET = 5.5             # longitudes are expressed under this offset, then re-mapped
+# The frozen inference's method assumptions (it ran once, on the frozen evaluation's record): an equator-facing
+# array and a 200 m site altitude (the latter only weakly affects clear-sky irradiance). Method choices of this
+# script, not values any other site reads.
+ASSUMED_AZIMUTH_DEG = 180.0
+ASSUMED_ALTITUDE_M = 200.0
 TZ_CANDIDATES = (0.0, 3.0, 4.0, 5.0, 5.5, 6.0, 7.0)
 INFERENCE_JSON = CFG.MODELS_DIR / CFG.FROZEN_EVALUATION_SITE_ID / "site_inference.json"
 INFERENCE_MD = CFG.MODELS_DIR.parent / "site_inference.md"
@@ -78,11 +83,11 @@ def grid_fit(cd: pd.DataFrame, lats, lons, tilts, tls, azimuth: float = 180.0) -
     times, obs = cd[CFG.TIME_COL], cd["irradiance"].to_numpy(float)
     rows = []
     for lat, lon in itertools.product(lats, lons):
-        sp = solar_position(times, lat, lon, REF_UTC_OFFSET)
+        sp = solar_position(times, lat, lon, REF_UTC_OFFSET, ASSUMED_ALTITUDE_M)
         for tl in tls:
             for tilt in tilts:
                 cs = clearsky(times, lat, lon, tilt=tilt, azimuth=azimuth, utc_offset_hours=REF_UTC_OFFSET,
-                              linke_turbidity=tl, sp=sp)
+                              linke_turbidity=tl, altitude=ASSUMED_ALTITUDE_M, sp=sp)
                 rmse, k = _objective(obs, cs["clearsky_poa"].to_numpy())
                 rows.append((lat, lon, tilt, tl, k, rmse))
     return pd.DataFrame(rows, columns=["lat", "lon", "tilt", "tl", "scale", "rmse"])
@@ -135,7 +140,8 @@ def era5_agreement(meas: pd.DataFrame, lat: float, lon: float, utc_offset: float
     """
     from src.weather import ReanalysisProvider
     lon = ((lon + 180) % 360) - 180
-    raw = ReanalysisProvider(latitude=lat, longitude=lon, tilt=0.0, utc_offset_hours=utc_offset).raw(
+    raw = ReanalysisProvider(latitude=lat, longitude=lon, tilt=0.0, azimuth=ASSUMED_AZIMUTH_DEG,
+                             utc_offset_hours=utc_offset, altitude=ASSUMED_ALTITUDE_M).raw(
         "2010-01-01 00:00", "2010-12-31 23:59")
     hours = raw[CFG.TIME_COL].dt.hour + raw[CFG.TIME_COL].dt.minute / 60
     e = raw.loc[(hours >= 10) & (hours <= 15)].groupby(raw[CFG.TIME_COL].dt.normalize()).agg(
@@ -207,8 +213,8 @@ def envelope_plot(df: pd.DataFrame, lat: float, lon: float, tilt: float, tl: flo
     fig, axes = plt.subplots(3, 4, figsize=(14, 9), sharex=True, sharey=True)
     for m, ax in zip(range(1, 13), axes.ravel()):
         t = pd.date_range(f"2010-{m:02d}-15 05:00", f"2010-{m:02d}-15 19:50", freq="10min")
-        cs = clearsky(t, lat, lon, tilt=tilt, azimuth=CFG.ARRAY_AZIMUTH_DEG, utc_offset_hours=utc_offset,
-                      linke_turbidity=tl)
+        cs = clearsky(t, lat, lon, tilt=tilt, azimuth=ASSUMED_AZIMUTH_DEG, utc_offset_hours=utc_offset,
+                      linke_turbidity=tl, altitude=ASSUMED_ALTITUDE_M)
         hrs = t.hour + t.minute / 60
         ax.plot(hrs, scale * cs["clearsky_poa"], color=SERIES[0], lw=2, label="model clear-sky POA (×k)")
         ax.plot(hrs, scale * cs["clearsky_ghi"], color=INK_MUTED, lw=1.2, ls="--", label="model clear-sky GHI (×k)")
@@ -224,7 +230,7 @@ def envelope_plot(df: pd.DataFrame, lat: float, lon: float, tilt: float, tl: flo
     for ax in axes[:, 0]:
         ax.set_ylabel("W/m²")
     fig.suptitle(f"Clear-sky model vs observed Gt envelope — inferred site {lat:.1f}°N {lon:.1f}°E, "
-                 f"tilt {tilt:.0f}°, azimuth {CFG.ARRAY_AZIMUTH_DEG:.0f}°, UTC{utc_offset:+g}", fontsize=11)
+                 f"tilt {tilt:.0f}°, azimuth {ASSUMED_AZIMUTH_DEG:.0f}°, UTC{utc_offset:+g}", fontsize=11)
     fig.tight_layout()
     fig.savefig(path, dpi=110)
     plt.close(fig)

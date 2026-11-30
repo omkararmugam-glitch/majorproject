@@ -60,7 +60,7 @@ def main(site_id: str) -> None:
                  "file's own", n_rows=report["rows_in"], derived_from="data/processed/cleaning_report.json")
     s.put("cleaning_limits", {
         "rule_version": "v1 (frozen: the Phase 7 evaluation ran on it)",
-        "rated_capacity_w": CFG.RATED_CAPACITY_W, "power_bounds": list(CFG.PMAX_BOUNDS),
+        "rated_capacity_w": 205.0, "power_bounds": [0.0, 300.0],     # the frozen v1 values, as written to its store
         "ratio_hard_max": CFG.RATIO_HARD_MAX,
         "bounds": {k: list(v) for k, v in PH.bounds().items()},
         "sampling_minutes": float(CFG.SAMPLING_MINUTES),

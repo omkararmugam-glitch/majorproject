@@ -43,7 +43,9 @@ def derive_v1() -> dict:
     from src.solar import solar_features
     df = load_clean()
     assert_training(df, where="clear-sky tolerance derivation")            # measured rows only
-    sf = solar_features(df[CFG.TIME_COL].to_numpy(), gt=df["irradiance"].to_numpy(float))
+    from src.registry import site_geometry
+    sf = solar_features(df[CFG.TIME_COL].to_numpy(), gt=df["irradiance"].to_numpy(float),
+                        **site_geometry(CFG.FROZEN_EVALUATION_SITE_ID))
     cs = sf["clearsky_poa"].to_numpy()
     ok = cs >= TOLERANCE_MIN_CLEARSKY_W
     k = df["irradiance"].to_numpy(float)[ok] / cs[ok]
@@ -63,7 +65,9 @@ def derive_v1() -> dict:
             "irradiance_negative": "clamp to 0 and flag (twilight artefact of reanalysis and satellite)",
             "ghi_above_extraterrestrial": "quarantine (physically impossible); reference = extraterrestrial normal "
                                           "irradiance x cos(zenith), zenith < 90 deg",
-            "temp_air_c": list(CFG.TAMB_BOUNDS), "wind_speed_m_s": list(CFG.WS_BOUNDS), "cloud_cover_pct": [0.0, 100.0],
+            # v1's own values, as frozen in artifacts/cleaning/rules_v1.json (applied to the frozen site only:
+            # src.cleaning.stage gives every other site the PHYSICS records)
+            "temp_air_c": [-10.0, 60.0], "wind_speed_m_s": [0.0, 40.0], "cloud_cover_pct": [0.0, 100.0],
             "out_of_range": "quarantine, never clamp"},
         "domain": {
             "night": "solar elevation <= 0 deg: kept in the archive, excluded from every metric and baseline",

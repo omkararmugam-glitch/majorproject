@@ -70,12 +70,36 @@ def _sun(times_utc: pd.Series, lat: float, lon: float) -> tuple[np.ndarray, np.n
     return sp["apparent_zenith"].to_numpy(float), etr
 
 
+def rules_for_site(rules: dict, site_id: Optional[str]) -> dict:
+    """A rule set's FITTED parts belong to the site it was derived on. v1 was derived on the frozen evaluation's site:
+    that site gets v1 unchanged. Every other site (or none named) gets the PHYSICS temperature and wind records and
+    its OWN fitted clear-sky tolerance (src.ingestion.ladders), or no tolerance check at all; never v1's."""
+    import copy
+
+    from src import physics as PH
+    from src.registry import carries_frozen_evaluation
+    if site_id is not None and carries_frozen_evaluation(site_id):
+        return rules
+    r = copy.deepcopy(rules)
+    r["physical"]["temp_air_c"] = list(PH.AIR_TEMP_C)
+    r["physical"]["wind_speed_m_s"] = list(PH.WIND_M_S)
+    tol = None
+    if site_id:
+        try:
+            from src.fitted import load as load_fitted
+            tol = load_fitted(site_id).maybe("clear_sky_tolerance")
+        except Exception:  # noqa: BLE001  (no fitted store: no tolerance)
+            tol = None
+    r["clear_sky_tolerance"] = {"value": tol, "source": f"fitted for {site_id}" if tol else "none for this site"}
+    return r
+
+
 def clean_weather(frame: pd.DataFrame, *, source: str, averaging: str, lat: float, lon: float,
                   site_id: Optional[str] = None, issue_time=None, step: pd.Timedelta = pd.Timedelta(hours=1),
                   version: str = "v1", source_table: str = "weather") -> StageResult:
     """Clean one weather series. ``frame`` needs ``time_utc`` plus any of ghi, dhi, dni, gti, temp_air, wind_speed,
     cloud_cover (and optionally grid_lat / grid_lon). ``averaging``: "instant" | "preceding_hour" (no default)."""
-    rules = load(version)
+    rules = rules_for_site(load(version), site_id)
     if averaging not in ("instant", "preceding_hour"):
         raise ValueError(f"the averaging convention must be stated: instant | preceding_hour, not {averaging!r}")
     df = frame.copy()
@@ -135,10 +159,15 @@ def clean_weather(frame: pd.DataFrame, *, source: str, averaging: str, lat: floa
                                      dni_extra=etr)["ghi"]
         cs = np.nan_to_num(np.asarray(cs, float))
         k = np.where(cs >= 200.0, df["ghi"].to_numpy(float) / np.maximum(cs, 1e-9), np.nan)
-        enh = k > rules["clear_sky_tolerance"]["value"]
-        if np.nansum(enh):
-            flags["above_clear_sky_tolerance"] = int(np.nansum(enh))
-        df["above_clear_sky_tolerance"] = np.nan_to_num(enh).astype(bool)
+        tol = (rules.get("clear_sky_tolerance") or {}).get("value")
+        if tol is None:                            # not fitted for this site: the check could not run (not passed)
+            flags["above_clear_sky_tolerance: could not run"] = "no clear-sky tolerance fitted for this site"
+            df["above_clear_sky_tolerance"] = False
+        else:
+            enh = k > tol
+            if np.nansum(enh):
+                flags["above_clear_sky_tolerance"] = int(np.nansum(enh))
+            df["above_clear_sky_tolerance"] = np.nan_to_num(enh).astype(bool)
     vals = [c for c in (*IRRADIANCE, *RANGES) if c in df]
     df.loc[bad, vals] = np.nan                                   # quarantined values leave the clean series
 

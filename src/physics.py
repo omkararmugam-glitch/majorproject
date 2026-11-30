@@ -104,3 +104,23 @@ def c_to_f(c: float) -> float:
 def bounds() -> dict[str, tuple[float, float]]:
     """Physical bounds for the non-irradiance canonical columns. Irradiance has no fixed bound: see ``src.qc``."""
     return {"module_temp": MODULE_TEMP_C, "ambient_temp": AIR_TEMP_C, "wind_speed": WIND_M_S}
+
+
+def sa_max() -> float:
+    """The largest extraterrestrial normal irradiance in any year (perihelion), W/m² (pvlib, Spencer)."""
+    import pandas as pd
+    import pvlib
+    return float(pvlib.irradiance.get_extra_radiation(pd.date_range("2001-01-01", periods=366, freq="D")).max())
+
+
+def irradiance_bounds(kind=None) -> tuple[float, float]:
+    """Physically-possible irradiance with no time or place known: the envelope of the per-timestamp limits at
+    mu0 = 1 and the year's largest Sa. POA: max Sa + POA_ALLOWANCE_W. GHI: BSRN p.1 at mu0 = 1. Unknown kind: the
+    looser of the two (a stricter bound would reject good data). Lower bound: Long & Dutton's radiometer floor.
+    Not a fixed ceiling: it is computed from Sa, and per-timestamp checks (src.qc) use Sa(t) and mu0(t)."""
+    sa = sa_max()
+    poa = sa + POA_ALLOWANCE_W
+    g = BSRN_PHYSICAL["ghi"]
+    ghi = sa * g["mult"] + g["min"]
+    hi = poa if kind == "poa" else ghi if kind == "ghi" else max(poa, ghi)
+    return IRRADIANCE_LB_PHYSICAL, hi

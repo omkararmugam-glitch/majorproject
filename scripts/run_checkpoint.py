@@ -346,15 +346,16 @@ def checkpoint_4() -> None:
     assert r_held.measured_actual_available is True and r_held.observed_pmax is not None and r_null.observed_pmax is None
     print("[PASS] historical: in_sample False/True on held-out/training day; measured_actual_available False "
           "on the outage row")
-    lo, hi = CFG.PMAX_BOUNDS
+    from src.registry import site_metadata
+    lo, hi = 0.0, 300.0                  # the frozen site's model record: power_bounds [0, 300]
     from src.contracts import HARD_OOD_REASONS
     for _, r in results:
         if set(r.ood_reasons) & HARD_OOD_REASONS:
             assert r.predicted_pmax is None and r.expected_mae is None and r.prediction_interval is None
         else:
             assert math.isfinite(r.predicted_pmax) and lo <= r.predicted_pmax <= hi
-    print(f"[PASS] hard OOD -> predicted_pmax None; every other prediction finite and within PMAX_BOUNDS "
-          f"{CFG.PMAX_BOUNDS}")
+    print(f"[PASS] hard OOD -> predicted_pmax None; every other prediction finite and within the frozen site's "
+          f"power bounds {(lo, hi)}")
 
 
 def checkpoint_5() -> None:
@@ -377,8 +378,9 @@ def checkpoint_5() -> None:
     print(f"  tilt {site['tilt']:.0f} deg (region {tf['tilt_region']}); azimuth 180 (scan best {site['azimuth_best']:.0f})")
     print(f"  Gt is {'POA' if site['gt_is_poa'] else 'GHI'}: GHI RMSE {tf['ghi_rmse_at_site']:.1f} vs tilted "
           f"{tf['rmse']:.1f} W/m2; climate consistent = {site['climate_consistent']}")
-    assert CFG.SITE_LATITUDE_DEG == round(site["latitude"], 2) and CFG.ARRAY_TILT_DEG == site["tilt"]
-    print("[PASS] config records the inferred site")
+    reg = site_metadata(CFG.FROZEN_EVALUATION_SITE_ID)
+    assert reg["latitude"] == round(site["latitude"], 2) and reg["tilt"] == site["tilt"]
+    print("[PASS] the site's own record holds the inferred site")
 
     print("\n[2] Conditional CV scheme and solar-geometry features")
     print(f"  CV scheme per task: {dict(CFG.CV_SCHEME_BY_TASK)}")
@@ -435,13 +437,13 @@ def checkpoint_5() -> None:
               f"Gt MAE {n['gt_mae']:6.1f}  Tier 2 MAE {n['tier2_mae_test']:5.2f}")
 
     print("\n[6] predict_dayahead (live Open-Meteo forecast)")
-    off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)
+    off = pd.Timedelta(hours=site_metadata(CFG.FROZEN_EVALUATION_SITE_ID)["utc_offset_hours"])
     today = (pd.Timestamp.now(tz="UTC").tz_localize(None) + off).normalize()
     tomorrow = today + pd.Timedelta(days=1)
     r1 = predict_dayahead(tomorrow + pd.Timedelta(hours=12))
     show_result(f"tomorrow {tomorrow.date()} 12:00 at the inferred site", r1)
     r2 = predict_dayahead(tomorrow + pd.Timedelta(hours=12), latitude=26.24, longitude=73.02,
-                          rated_capacity_w=CFG.RATED_CAPACITY_W)
+                          rated_capacity_w=site_metadata(CFG.FROZEN_EVALUATION_SITE_ID)["rated_capacity_w"])
     show_result("tomorrow 12:00 at an UNREGISTERED location (26.24 N, 73.02 E, same tilt, 205 W) -> physics", r2)
     r3 = predict_dayahead(tomorrow + pd.Timedelta(hours=6))
     show_result("tomorrow 06:00 at the inferred site (before sunrise)", r3)

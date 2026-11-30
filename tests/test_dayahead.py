@@ -15,26 +15,31 @@ from src.contracts import HARD_OOD_REASONS, OODReason, PredictionMode, WeatherSo
 
 # --------------------------------------------------------------------------- solar geometry
 def test_inferred_site_is_recorded_and_geometry_is_sane():
-    from src.solar import solar_features
-    assert CFG.SITE_LATITUDE_DEG is not None and CFG.SITE_LONGITUDE_DEG is not None
-    assert CFG.ARRAY_TILT_DEG is not None and CFG.GT_IS_POA
+    from src.registry import site_geometry
+    from src.solar import NoGeometry, solar_features
+    g = site_geometry("hit_2010")                  # the site's own record, not CONFIG
+    assert CFG.GT_IS_POA and not hasattr(CFG, "SITE_LATITUDE_DEG") and not hasattr(CFG, "ARRAY_TILT_DEG")
+    with pytest.raises(NoGeometry):
+        solar_features(pd.date_range("2010-03-21 12:00", periods=1, freq="h"))     # no default site
     t = pd.date_range("2010-03-21 06:00", "2010-03-21 19:00", freq="10min")
-    sf = solar_features(t, gt=np.full(len(t), 500.0))
+    sf = solar_features(t, gt=np.full(len(t), 500.0), **g)
     noon = t[int(np.argmax(sf["solar_elevation"].to_numpy()))]
     assert pd.Timestamp("2010-03-21 12:00") <= noon <= pd.Timestamp("2010-03-21 12:50")   # ~12:25 clock time
     assert sf["clearsky_index"].between(*CFG.CLEARSKY_INDEX_CLIP).all()
-    dec = solar_features(pd.date_range("2010-12-21 12:00", periods=1, freq="h"))
+    dec = solar_features(pd.date_range("2010-12-21 12:00", periods=1, freq="h"), **g)
     assert dec["clearsky_poa"].iloc[0] > dec["clearsky_ghi"].iloc[0]       # tilted plane gains in winter
 
 
 def test_solar_feature_sets_are_leakage_free(cleaned, leakage_columns):
     from src.features import build_conditional_matrix, build_forecast_matrix
+    from src.registry import site_geometry
+    g = site_geometry("hit_2010")
     for fs in ("env_solar", "env_time_solar"):
-        X, _, names = build_conditional_matrix(cleaned[0], fs)
+        X, _, names = build_conditional_matrix(cleaned[0], fs, site=g)
         assert not set(names) & (leakage_columns | {CFG.TARGET}) and X.notna().all().all()
     from src.utils.timeseries import value_at_offset
     df = cleaned[0]
-    X, _, _ = build_forecast_matrix(df, 30, "lags_solar")
+    X, _, _ = build_forecast_matrix(df, 30, "lags_solar", site=g)
     future_gt = value_at_offset(df, "irradiance", -30).loc[X.index].to_numpy()
     for c in X.columns:
         assert not np.allclose(X[c].to_numpy(), future_gt), f"{c} equals Gt(t+30)"
@@ -50,14 +55,15 @@ def test_network_failure_raises_typed_error_and_is_not_cached(monkeypatch, tmp_p
         raise urllib.error.URLError("offline")
     monkeypatch.setattr(weather.urllib.request, "urlopen", boom)
     with pytest.raises(weather.WeatherUnavailable):
-        weather.ReanalysisProvider().get("2010-06-01 00:00", "2010-06-01 23:00")
+        weather.ReanalysisProvider.for_site("hit_2010").get("2010-06-01 00:00", "2010-06-01 23:00")
     assert not (tmp_path / "x.json").exists()
 
 
 def test_forecast_cache_key_includes_issue_date():
     from datetime import date
     from src.weather import ForecastProvider, _cache_file
-    a, b = ForecastProvider(issued=date(2026, 1, 1)), ForecastProvider(issued=date(2026, 1, 2))
+    a, b = (ForecastProvider.for_site("hit_2010", issued=date(2026, 1, 1)),
+            ForecastProvider.for_site("hit_2010", issued=date(2026, 1, 2)))
     pa = a._params(date(2026, 1, 3), date(2026, 1, 3))
     assert _cache_file("forecast", {**pa, **a._cache_tag()}) != _cache_file("forecast", {**pa, **b._cache_tag()})
 
@@ -123,7 +129,7 @@ def test_unregistered_location_falls_back_to_physics_explicitly():
     assert r.model_name == "pvwatts_physics" and any("PHYSICS FALLBACK" in n for n in r.notes)
     assert OODReason.SITE_EXTRAPOLATION in r.ood_reasons and r.in_domain is False
     assert not set(r.ood_reasons) & HARD_OOD_REASONS and math.isfinite(r.predicted_pmax)
-    assert r.predicted_pmax > CFG.PMAX_BOUNDS[1]                # a 5 kW plant is not clipped to the 2010 module
+    assert r.predicted_pmax > 300.0                 # a 5 kW plant is not clipped to the 2010 module's 300 W bound
 
 
 def test_unregistered_location_without_capacity_makes_no_prediction():

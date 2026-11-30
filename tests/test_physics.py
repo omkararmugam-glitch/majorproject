@@ -9,8 +9,9 @@ import pytest
 from src.config import CFG
 from src.contracts import HARD_OOD_REASONS, OODReason, PredictionMode, PredictionResult
 
-SITE = dict(latitude=CFG.SITE_LATITUDE_DEG, longitude=CFG.SITE_LONGITUDE_DEG, tilt=CFG.ARRAY_TILT_DEG,
-            azimuth=CFG.ARRAY_AZIMUTH_DEG)
+from tests.site_calls import geometry  # noqa: E402
+
+SITE = {**geometry(), "altitude": 200.0, "utc_offset_hours": 5.5}    # the frozen site's own record
 
 
 def test_contract_and_identity():

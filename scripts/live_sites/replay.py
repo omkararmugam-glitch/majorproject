@@ -30,7 +30,8 @@ def main() -> None:
     a.add_argument("--end", default="2010-12-31 23:59")
     a.add_argument("--step-min", type=int, default=60)
     args = a.parse_args()
-    off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)
+    from src.registry import site_geometry
+    off = pd.Timedelta(hours=site_geometry(CFG.FROZEN_EVALUATION_SITE_ID)["utc_offset_hours"])
     clock = S.ReplayClock((pd.Timestamp(args.start) - off).tz_localize("UTC") + pd.Timedelta(minutes=30),
                           (pd.Timestamp(args.end) - off).tz_localize("UTC"), pd.Timedelta(minutes=args.step_min))
     t0 = time.time()

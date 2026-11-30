@@ -588,7 +588,7 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
     Returns:
         A JSON-serialisable summary (also written to the site's results directory).
     """
-    from src.registry import results_dir, site_metadata
+    from src.registry import results_dir, site_geometry_or_none, site_metadata
     from src import evaluate as E
     from src.features import (FORECAST_FEATURE_SETS, MAX_LOOKBACK_MIN, build_conditional_matrix,
                               build_forecast_matrix, evaluation_context, forecast_context)
@@ -598,12 +598,13 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
 
     dev_idx, test_idx = holdout_days(df)          # identical whole-day hold-out for both tasks
     if task == "conditional":
-        X, y, names = build_conditional_matrix(df, feature_set, excluded)
+        X, y, names = build_conditional_matrix(df, feature_set, excluded, site=site_geometry_or_none(site_id))
         ctx = evaluation_context(df)
         tag, maha_cols = f"{task}_{feature_set}", CFG.FEATURE_POOL
     elif task == "forecast":
         feature_set = feature_set if feature_set in FORECAST_FEATURE_SETS else "lags"
-        X, y, names = build_forecast_matrix(df, horizon_minutes, feature_set, excluded)
+        X, y, names = build_forecast_matrix(df, horizon_minutes, feature_set, excluded,
+                                            site=site_geometry_or_none(site_id))
         ctx = forecast_context(df, horizon_minutes)
         suffix = "" if feature_set == "lags" else "_solar"
         tag, maha_cols = f"{task}_h{horizon_minutes}{suffix}", ("gt_lag0", MODULE_TEMP, AMBIENT_TEMP, WIND_SPEED)

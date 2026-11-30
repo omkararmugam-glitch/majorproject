@@ -42,6 +42,35 @@ def site_dir(site_id: Optional[str]) -> Path:
     return CFG.MODELS_DIR / _sid(site_id)
 
 
+class NoGeometry(ValueError):
+    """A site's solar geometry (latitude, longitude, tilt, azimuth, UTC offset) is not in its own record. Nothing is
+    borrowed from another site."""
+
+
+def site_geometry(site_id: Optional[str]) -> dict:
+    """The solar-geometry keyword arguments of ``site_id`` (``src.solar.solar_features``), from ITS site.json only.
+
+    Altitude: the site's ``altitude_m`` if recorded, else 0.0 m (sea level, pvlib's own reference; only weakly affects
+    clear-sky irradiance). Raises ``NoGeometry`` when any of the other five is absent: there is no default site."""
+    m = site_metadata(site_id)
+    keys = {"lat": "latitude", "lon": "longitude", "tilt": "tilt", "azimuth": "azimuth",
+            "utc_offset_hours": "utc_offset_hours"}
+    missing = [v for v in keys.values() if m.get(v) is None]
+    if missing:
+        raise NoGeometry(f"site {site_id!r} has no {', '.join(missing)} in its own record: solar-geometry features "
+                         "cannot be computed, and no other site's geometry is used")
+    g = {k: float(m[v]) for k, v in keys.items()}
+    g["altitude"] = float(m.get("altitude_m") or 0.0)
+    return g
+
+
+def site_geometry_or_none(site_id: Optional[str]) -> Optional[dict]:
+    try:
+        return site_geometry(site_id) if site_id else None
+    except (NoGeometry, KeyError):
+        return None
+
+
 def results_dir(site_id: Optional[str]) -> Path:
     """Results JSON location: ``artifacts/sites/<site_id>/results/``, for every site."""
     return site_dir(site_id) / "results"

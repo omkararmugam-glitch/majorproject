@@ -46,7 +46,7 @@ def main() -> None:
     m = meas.merge(wx, on="time_utc", how="inner")
     assert (pd.DatetimeIndex(m["local"]).minute == 30).all()          # UTC instants fall on local :30
     t = pd.DatetimeIndex(m["time_utc"])
-    sp = pvlib.solarposition.get_solarposition(t, lat, lon, altitude=CFG.SITE_ALTITUDE_M, method="nrel_numpy")
+    sp = pvlib.solarposition.get_solarposition(t, lat, lon, altitude=__import__('src.registry', fromlist=['x']).site_geometry(CFG.FROZEN_EVALUATION_SITE_ID)["altitude"], method="nrel_numpy")
     dni_extra = pvlib.irradiance.get_extra_radiation(t)
     am = pvlib.atmosphere.get_relative_airmass(sp["apparent_zenith"].to_numpy())
     rows = {"gti_openmeteo": m["gti"].to_numpy(float)}
@@ -57,7 +57,9 @@ def main() -> None:
             albedo=ALBEDO, model=model)
         rows[f"pvlib_{model}"] = np.nan_to_num(np.asarray(tot["poa_global"], float))
     gt = m["gt"].to_numpy(float)
-    cs = solar_features(m["local"].to_numpy(), gt=gt)["clearsky_index"].to_numpy()
+    from src.registry import site_geometry
+    cs = solar_features(m["local"].to_numpy(), gt=gt, **site_geometry(CFG.FROZEN_EVALUATION_SITE_ID))[
+        "clearsky_index"].to_numpy()
     csi_bin = np.where(cs < 0.40, "overcast", np.where(cs < 0.80, "partly cloudy", "clear"))
     hour = pd.DatetimeIndex(m["local"]).hour.to_numpy()
 

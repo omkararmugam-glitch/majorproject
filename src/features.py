@@ -127,17 +127,26 @@ def add_temporal_features(df: pd.DataFrame, time_col: str = CFG.TIME_COL) -> pd.
     return out
 
 
+def _site(site: dict | None) -> dict:
+    """The site's own solar geometry (src.registry.site_geometry). There is no default site."""
+    if site is None:
+        from src.solar import NoGeometry
+        raise NoGeometry("solar-geometry features need the site's own geometry (src.registry.site_geometry); "
+                         "no other site's geometry is used")
+    return site
+
+
 def add_solar_features(df: pd.DataFrame, site: dict | None = None) -> pd.DataFrame:
     """Return a copy with ``SOLAR_FEATURES`` computed by pvlib at the (inferred) site.
 
-    ``site`` may override lat/lon/tilt/azimuth/utc_offset_hours (day-ahead at another
-    location); by default the inferred site in ``CFG`` is used. Requires ``time``.
+    ``site`` is the site's own geometry (src.registry.site_geometry: lat/lon/tilt/azimuth/utc_offset_hours/
+    altitude); required, there is no default site. Requires ``time``.
     """
     from src.solar import solar_features
     t = pd.to_datetime(df[CFG.TIME_COL])
     if t.isna().any():
         raise ValueError("solar features need a timestamp for every row")
-    sf = solar_features(t.to_numpy(), gt=df[IRRADIANCE].to_numpy(float), **(site or {}))
+    sf = solar_features(t.to_numpy(), gt=df[IRRADIANCE].to_numpy(float), **_site(site))
     out = df.copy()
     for c in SOLAR_FEATURES:
         out[c] = sf[c].to_numpy()
@@ -212,8 +221,8 @@ def conditional_features(df: pd.DataFrame, feature_set: str = "env_time",
     return X
 
 
-def build_conditional_matrix(df: pd.DataFrame, feature_set: str = "env_time", excluded: Iterable[str] = ()
-                             ) -> tuple[pd.DataFrame, pd.Series, list[str]]:
+def build_conditional_matrix(df: pd.DataFrame, feature_set: str = "env_time", excluded: Iterable[str] = (),
+                             site: dict | None = None) -> tuple[pd.DataFrame, pd.Series, list[str]]:
     """Task 1 (PV performance model) design matrix on trainable rows only (reduced automatically when optional inputs are
     absent or excluded as leakage).
 
@@ -223,7 +232,7 @@ def build_conditional_matrix(df: pd.DataFrame, feature_set: str = "env_time", ex
     from src.cleaning.provenance import assert_training
     assert_training(df, where="training path (conditional matrix)")      # MEASURED rows only, never PREDICTED
     sub = df.loc[df["is_trainable"]]
-    X = conditional_features(sub, feature_set, excluded=excluded)
+    X = conditional_features(sub, feature_set, site=site, excluded=excluded)
     y = sub[CFG.TARGET].astype(float)
     if y.isna().any():
         raise ValueError("null target among trainable rows — cleaning contract broken")
@@ -275,7 +284,7 @@ def forecast_feature_names(feature_set: str = "lags", available: Iterable[str] |
 
 def forecast_features(df: pd.DataFrame, horizon_minutes: int,
                       require_trainable_history: bool = True, feature_set: str = "lags",
-                      excluded: Iterable[str] = ()) -> tuple[pd.DataFrame, pd.Series]:
+                      excluded: Iterable[str] = (), site: dict | None = None) -> tuple[pd.DataFrame, pd.Series]:
     """Build Task 2 (PV power forecast) features for EVERY row of ``df`` treated as forecast origin t.
 
     Only information available at t is used: power/irradiance at t-k (k <= MAX_LOOKBACK_MIN),
@@ -328,10 +337,10 @@ def forecast_features(df: pd.DataFrame, horizon_minutes: int,
     if feature_set == "lags_solar":
         from src.solar import solar_features
         lo, hi = CFG.CLEARSKY_INDEX_CLIP
-        tgt = solar_features(target_time[CFG.TIME_COL].to_numpy())
+        tgt = solar_features(target_time[CFG.TIME_COL].to_numpy(), **_site(site))
         csi, cs_now = {}, None
         for k in _window_offsets(30):
-            cs_k = solar_features((t - pd.Timedelta(minutes=k)).to_numpy())["clearsky_poa"].to_numpy()
+            cs_k = solar_features((t - pd.Timedelta(minutes=k)).to_numpy(), **_site(site))["clearsky_poa"].to_numpy()
             cs_now = cs_k if k == 0 else cs_now
             csi[k] = (gt[k] / np.maximum(cs_k, CFG.CLEARSKY_MIN_W)).clip(lo, hi)
         C = pd.concat([csi[k] for k in _window_offsets(30)], axis=1)
@@ -378,7 +387,8 @@ def forecast_target(df: pd.DataFrame, horizon_minutes: int) -> tuple[pd.Series, 
 
 
 def build_forecast_matrix(df: pd.DataFrame, horizon_minutes: int, feature_set: str = "lags",
-                          excluded: Iterable[str] = ()) -> tuple[pd.DataFrame, pd.Series, list[str]]:
+                          excluded: Iterable[str] = (), site: dict | None = None
+                          ) -> tuple[pd.DataFrame, pd.Series, list[str]]:
     """Task 2 (PV power forecast) design matrix for one horizon: rows whose whole lag window and target are
     observed, same-day and trainable.
 
@@ -387,7 +397,7 @@ def build_forecast_matrix(df: pd.DataFrame, horizon_minutes: int, feature_set: s
     """
     from src.cleaning.provenance import assert_training
     assert_training(df, where="training path (forecast matrix)")         # MEASURED rows only, never PREDICTED
-    X, valid_hist = forecast_features(df, horizon_minutes, feature_set=feature_set, excluded=excluded)
+    X, valid_hist = forecast_features(df, horizon_minutes, feature_set=feature_set, excluded=excluded, site=site)
     y, valid_tgt = forecast_target(df, horizon_minutes)
     keep = valid_hist & valid_tgt
     log.info("Forecast h=%d: %d / %d origins survive (history-invalid %d, target-invalid %d)",

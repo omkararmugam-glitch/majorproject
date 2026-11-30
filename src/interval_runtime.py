@@ -69,10 +69,12 @@ def annotate(result: Any) -> Optional[dict]:
     if str(result.model_name).split("@")[0] == PERFORMANCE_MODEL_V2 and ts is not None:
         import pandas as pd
 
+        from src.registry import site_geometry
         from src.solar import solar_features
+        geom = site_geometry(str(result.model_name).split("@")[-1])     # the model's own site
         t = pd.Timestamp(ts)
-        csi = float(solar_features([t], gt=[gt])["clearsky_index"].iloc[0])
-        ctx = context_frame([t], [csi], [pred])
+        csi = float(solar_features([t], gt=[gt], **geom)["clearsky_index"].iloc[0])
+        ctx = context_frame([t], [csi], [pred], geom)
         ess = float(s["cc"].ess(ctx)[0])
         if s["in_force"]:
             hw = float(s["cc"].halfwidth(ctx)[0])
