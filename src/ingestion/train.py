@@ -72,12 +72,62 @@ def physics_chain(df: pd.DataFrame, capacity_w: float, gamma: Optional[float]) -
     return capacity_w * g / PH.G_STC_W_M2 * (1 + gamma * (t - PH.T_STC_C))
 
 
+# what one model version of an ingested site consists of: archived whole before a re-ingestion replaces it
+VERSIONED = ("*.joblib", "conditional_*.json", "forecast_*.json", "pvwatts_physics.json", "fitted_parameters.json",
+             "decision_trace.json", "model_comparison.md", "cleaning_report.json", "column_mapping.json",
+             "clean_dataset.parquet", "results/*.json")
+CARRIED = ("version_history", "registration", "registered_at", "state", "state_evidence", "dataset_identity")
+
+
+def current_version(site_id: str) -> str:
+    from src.registry import site_dir
+    for f in ("conditional_env_time.json", "conditional_env.json", "pvwatts_physics.json"):
+        p = site_dir(site_id) / f
+        if p.exists():
+            v = json.loads(p.read_text(encoding="utf-8")).get("model_version")
+            if v:
+                return str(v)
+    return CFG.MODEL_VERSION
+
+
+def archive_version(site_id: str, version: str) -> dict:
+    """Copy every artifact of the current model version into ``versions/<version>/`` and prove each copy
+    byte-identical (SHA-256). The archive is never written again: a version that is already archived is refused."""
+    import hashlib
+    import shutil
+
+    from src.registry import site_dir
+    d = site_dir(site_id)
+    dest = d / "versions" / version
+    if dest.exists():
+        raise FileExistsError(f"{dest} exists: an archived version is never rewritten")
+    files = sorted({p for pat in VERSIONED for p in d.glob(pat) if p.is_file()})
+    out = {}
+    for p in files:
+        rel = p.relative_to(d)
+        q = dest / rel
+        q.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(p, q)
+        a, b = (hashlib.sha256(x.read_bytes()).hexdigest() for x in (p, q))
+        if a != b:
+            raise RuntimeError(f"archive copy of {rel} differs")
+        out[rel.as_posix()] = a
+    return out
+
+
 def train_and_register(state: IngestState, site_id: str, name: Optional[str] = None,
-                       horizons: tuple[int, ...] = (), identity: Optional[dict] = None) -> dict:
+                       horizons: tuple[int, ...] = (), identity: Optional[dict] = None, update: bool = False,
+                       why: str = "first ingestion") -> dict:
     """Train the best rung the data supports, compare with the physics chain, persist everything under ``site_id``.
 
     ``identity`` (``src.ingestion.identity.derive_identity``) says where the id and name came from; every registered
-    field carries read / fitted / inferred / absent with its method and confidence (``field_provenance``)."""
+    field carries read / fitted / inferred / absent with its method and confidence (``field_provenance``).
+
+    ``update``: the dataset identity matches this registered site (same file, table and confirmed mapping), so it is
+    UPDATED, never duplicated: the current version's artifacts are archived byte-identical under ``versions/``, the
+    models are trained under the next model version, the earlier fitted parameters are appended to the store's
+    ``history``, and the version history records what changed with the parameters before and after. Archive rows are
+    not touched: they keep the version that produced them."""
     from src.ingestion.identity import field_provenance
     from src.registry import register_site, site_dir
     from src.site_data import CLEAN_FILE, MAPPING_FILE
@@ -89,8 +139,19 @@ def train_and_register(state: IngestState, site_id: str, name: Optional[str] = N
     if r["status"] != "ok":
         raise Refused(f"ingestion did not complete: {r['status']}")
     d = site_dir(site_id)
-    if d.exists():
+    old_meta, old_store, archived, version, old_version = {}, None, {}, CFG.MODEL_VERSION, None
+    if d.exists() and not update:
         raise FileExistsError(f"{d} exists: a site is never overwritten")
+    if update:
+        from src.fitted import load as load_fitted
+        from src.registry import carries_frozen_evaluation, site_metadata
+        if carries_frozen_evaluation(site_id):
+            raise ValueError(f"{site_id!r} carries the frozen evaluation; it is never retrained in place")
+        old_meta = site_metadata(site_id)
+        old_store = load_fitted(site_id) if (d / "fitted_parameters.json").exists() else None
+        old_version = current_version(site_id)
+        version = _next_version(old_version)
+        archived = archive_version(site_id, old_version)
     lad = state["ladders"]
     cap, gam = lad["capacity"].value, lad["temperature coefficient"].value
     thermal = r["thermal_term"] is not None
@@ -106,8 +167,22 @@ def train_and_register(state: IngestState, site_id: str, name: Optional[str] = N
     identity = identity or {"site_id": site_id, "name": name or site_id,
                             "provenance": {"source": "read", "method": "given by the caller"}}
     meta["field_provenance"] = field_provenance(state, identity)
+    meta["dataset_identity"] = (identity or {}).get("dataset_identity") or old_meta.get("dataset_identity")
+    meta["model_version"] = version
+    for k in CARRIED:                                     # an update keeps the record's history and state
+        if k in old_meta and k != "dataset_identity":
+            meta[k] = old_meta[k]
+    for k, p in (old_meta.get("field_provenance") or {}).items():
+        if p.get("source") == "edited":                   # a person's correction outlives a retrain
+            meta[k] = old_meta.get(k)
+            meta["field_provenance"][k] = p
     register_site(site_id, meta)
     store = fitted_store(state, site_id)
+    if old_store is not None:
+        store.history = list(old_store.history) + [{"model_version": old_version,
+                                                    "parameters": old_store.params,
+                                                    "archived_to": f"versions/{old_version}/"
+                                                                   "fitted_parameters.json"}]
     clean_df, mapping = state["clean"], state["mapping"]
     mapping.rename_to_source(clean_df.drop(columns=[c for c in ("provenance",) if c in clean_df])).to_parquet(
         d / CLEAN_FILE, index=False)
@@ -118,7 +193,8 @@ def train_and_register(state: IngestState, site_id: str, name: Optional[str] = N
     try:
         summary = train_site_models(None, site_id, meta, horizons=horizons or None,
                                     prepared={"mapping": mapping, "clean": clean_df, "report": state["report"],
-                                              "limits": state["limits"]}, excluded_extra=excluded_extra)
+                                              "limits": state["limits"]}, excluded_extra=excluded_extra,
+                                    model_version=version)
         rungs["model"] = ("full feature set" if thermal and not excluded_extra else "irradiance only (thermal "
                           "term dropped)" if excluded_extra else "full feature set (no temperature inputs in file)")
     except (InsufficientHistory, ValueError) as exc:
@@ -144,7 +220,7 @@ def train_and_register(state: IngestState, site_id: str, name: Optional[str] = N
                              "action": "reported plainly; not hidden, not retried"})
     else:
         pv = {"model_name": "pvwatts_physics", "rated_capacity_w": cap, "temp_coefficient": gam if thermal else None,
-              "test_metrics": {"mae": phys}, "site_id": site_id, "reason": model_error}
+              "test_metrics": {"mae": phys}, "site_id": site_id, "reason": model_error, "model_version": version}
         (d / "pvwatts_physics.json").write_text(json.dumps(pv, indent=2), encoding="utf-8")
     trace = dict(r)
     trace["ladders"] = trace["ladders"] + [{"ladder": "model", "rung": rungs["model"], "level":
@@ -157,14 +233,32 @@ def train_and_register(state: IngestState, site_id: str, name: Optional[str] = N
     store.save(d)
     meta.update(degradations=r["degradations"] + ([f"model: {rungs['model']}"] if not rungs["model"].startswith("full")
                                                   else []))
-    meta["field_provenance"] = field_provenance(state, identity, rungs["model"])
+    prov = field_provenance(state, identity, rungs["model"])
+    for k, p in (old_meta.get("field_provenance") or {}).items():
+        if p.get("source") == "edited" or k == "site_state":
+            prov[k] = p
+    meta["field_provenance"] = prov
     register_site(site_id, meta)
     from src.registry import record_version            # after the last site.json write, so it is not overwritten
-    record_version(site_id, what="site registered from its dataset", version=CFG.MODEL_VERSION,
-                   why="first ingestion", before=None,
-                   after={k: store.maybe(k) for k in ("rated_capacity_w", "temp_coefficient", "validity_domain")})
+    keys = ("rated_capacity_w", "temp_coefficient", "validity_domain", "performance_model_test_mae_w",
+            "physics_chain_test_mae_w")
+    if update:
+        before = {"model_version": old_version,
+                  **{k: (old_store.maybe(k) if old_store else None) for k in keys}}
+        record_version(site_id, what="re-ingested and retrained: same dataset identity, new model version",
+                       version=version, why=why, before=before,
+                       after={"model_version": version, **{k: store.maybe(k) for k in keys},
+                              "archived": f"versions/{before['model_version']}/ ({len(archived)} files, "
+                                          "SHA-256 identical)",
+                              "note": "each version's test error is on its own whole-day hold-out; the two are not "
+                                      "a like-for-like measurement of a change in performance"})
+    else:
+        record_version(site_id, what="site registered from its dataset", version=version, why=why, before=None,
+                       after={k: store.maybe(k) for k in ("rated_capacity_w", "temp_coefficient", "validity_domain")})
     return {"site_id": site_id, "model_rung": rungs["model"], "summary": summary, "physics_test_mae_w": phys,
-            "findings": findings, "trace": trace}
+            "findings": findings, "trace": trace, "model_version": version, "updated": update,
+            "archived": archived}
+
 
 
 def ingest_file(raw: pd.DataFrame, name: str, site_id: str, register: bool = True) -> dict:

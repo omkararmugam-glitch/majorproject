@@ -1,0 +1,115 @@
+{
+ "1_first_upload": {
+  "site_id": "s20_rev205_4a3c6c78",
+  "model_version": "1.0.0",
+  "dataset_identity": "4a3c6c78d6f442832e714c60d17fb71854b888fa69b71f2b8c9f6c992244550a",
+  "sites_added": [
+   "s20_rev205_4a3c6c78"
+  ]
+ },
+ "3_rerun_train": {
+  "button": "Re-run: Train (same dataset: updates this site to a new model version)",
+  "site_id": "s20_rev205_4a3c6c78",
+  "model_version": "1.0.0+r1",
+  "sites_added": [
+   "s20_rev205_4a3c6c78"
+  ]
+ },
+ "4_reupload_same_file": {
+  "site_id": "s20_rev205_4a3c6c78",
+  "model_version": "1.0.0+r2",
+  "sites_added": [
+   "s20_rev205_4a3c6c78"
+  ]
+ },
+ "5_old_rows": {
+  "v1_sha256_before": "d3417aecccb3547161cef7615616be7e1dadebd4c28811ddd4e97c1237372510",
+  "v1_sha256_after": "d3417aecccb3547161cef7615616be7e1dadebd4c28811ddd4e97c1237372510",
+  "untouched": true,
+  "rows_by_version": {
+   "1.0.0": 108,
+   "1.0.0+r1": 108,
+   "1.0.0+r2": 108
+  }
+ },
+ "6_aggregate": {
+  "versions": [
+   "1.0.0",
+   "1.0.0+r1",
+   "1.0.0+r2"
+  ],
+  "boundaries": [
+   [
+    "1.0.0",
+    "1.0.0+r1"
+   ],
+   [
+    "1.0.0+r1",
+    "1.0.0+r2"
+   ]
+  ],
+  "pooled": false,
+  "period_mixes_versions": false,
+  "week_boundaries": [
+   [
+    "1.0.0",
+    "1.0.0+r1"
+   ],
+   [
+    "1.0.0+r1",
+    "1.0.0+r2"
+   ]
+  ]
+ },
+ "6_chart": {
+  "granularity": "week",
+  "boundary_labels_in_chart": {
+   "1.0.0 -> 1.0.0+r1": true,
+   "1.0.0+r1 -> 1.0.0+r2": true
+  }
+ },
+ "2_store_and_archive": {
+  "fitted_history_versions": [
+   "1.0.0",
+   "1.0.0+r1"
+  ],
+  "archived_versions": [
+   "1.0.0",
+   "1.0.0+r1"
+  ],
+  "version_history": [
+   [
+    "site registered from its dataset",
+    "1.0.0"
+   ],
+   [
+    "re-ingested and retrained: same dataset identity, new model version",
+    "1.0.0+r1"
+   ],
+   [
+    "re-ingested and retrained: same dataset identity, new model version",
+    "1.0.0+r2"
+   ]
+  ]
+ },
+ "7_different_dataset": {
+  "site_id": "s20_rev205_29297ce4",
+  "different_site": true,
+  "sites_added": [
+   "s20_rev205_29297ce4",
+   "s20_rev205_4a3c6c78"
+  ]
+ },
+ "verdict": {
+  "one_site_after_two_retrains": true,
+  "versions": [
+   "1.0.0",
+   "1.0.0+r1",
+   "1.0.0+r2"
+  ],
+  "old_rows_untouched": true,
+  "boundary_named": true,
+  "different_dataset_new_site": true
+ },
+ "seconds": 2043
+}

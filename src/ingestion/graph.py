@@ -367,8 +367,8 @@ def adapt_node(state: IngestState) -> dict:
 
 # --------------------------------------------------------------------------- REPORT
 def monitoring_measurements(state: IngestState) -> dict:
-    """What the dataset measures, against the parameters IEC 61724-1 Tables 1 and 3 ask for. The class itself is NOT
-    assigned: the standard's text was not obtained (artifacts/automatic/REPORT.md section 4)."""
+    """What the dataset measures (the measured quantities only). No IEC 61724-1 monitoring class is assigned and no
+    clause or table of it is cited: the standard's text was not read."""
     can, kinds = state.get("canonical"), state.get("kinds", {})
     if can is None:
         return {}
@@ -376,7 +376,7 @@ def monitoring_measurements(state: IngestState) -> dict:
     return {"in_plane_irradiance": kinds.get(IRRADIANCE) == "poa", "horizontal_irradiance": "ghi" in kinds.values(),
             "module_temperature": MODULE_TEMP in have, "ambient_temperature": "ambient_temp" in have,
             "wind_speed": "wind_speed" in have, "recording_interval_minutes": state.get("minutes"),
-            "class": None, "class_note": "IEC 61724-1 Tables 1 and 3 not obtained: class not assigned"}
+            "class": None, "class_note": "IEC 61724-1 not read: no monitoring class assigned"}
 
 
 @_node("REPORT")

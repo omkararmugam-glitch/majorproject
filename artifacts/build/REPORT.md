@@ -286,3 +286,141 @@ appear on a site with no artifacts, on Sites, Data, Models, Ask and Knowledge, n
 9. **The frozen site's fitted store points at a moved path.** The `derived_from` of `location` and `irradiance_kind`
    in `hit_2010/fitted_parameters.json` still says `artifacts/site_inference.json`, which now lives at
    `artifacts/sites/hit_2010/site_inference.json`. It was left unedited to keep the tracked store byte-identical.
+
+
+---
+
+# Addendum: two fixes, then building stops
+
+Same branch (`audit-finish`). `master` is still `13d3559`, and nothing was written to `artifacts/evaluation/` (tree hash
+`888c061f…33cc`, unchanged). The evaluated site's cleaned output is still `2d3141b6…a44`: identical bytes and content
+when re-derived from raw (`frozen_equivalence_final.json`). Suite: 364 passed, 2 failed (the two documented provenance
+guards).
+
+## A1. The "no explanation" clause is verified
+
+**Claim type `NO_EXPLANATION`** (`src/verify/extract_claims.py`). The rule is: the evidence is the subject, it is
+negated, and the why, cause or reason is the object, whatever the verb.
+
+- Examples it catches: "the evidence does not identify / explain / cover / state why …", "no supported cause was
+  found", "the cause remains unexplained".
+- A compound "N % below … and the evidence does not identify why" is split. The number is verified as before, and the
+  clause becomes its own claim.
+- Coverage of a topic ("does not address warranties") stays META.
+- A negated cause about the world ("temperature is not the reason …") stays MECHANISTIC.
+
+**Causal attribution** (`is_causal_attribution`) is decided by rule, the same way as the claim types. The claim must
+assert that something caused, explains, accounts for or is responsible for the **observed** outcome (shortfall, drop,
+this window's output). A general mechanism or a negated cause is not an attribution.
+
+**Verification** (`src/verify/verify.py::apply_no_explanation`) runs after every claim is verified, in both
+`verify_all` and the interval verifier. It needs no LLM and no retrieval.
+
+- **SUPPORTED** iff no causal claim in the same ledger is SUPPORTED or NOT_REFUTED.
+- Otherwise **CONTRADICTED with strength `REFUTED`**. The sentence is dropped as false, through the same path as any
+  contradicted claim.
+- Every causal claim considered, with its verdict, is written to the verdict (`nli.considered_causal_claims`) and so
+  to the trace.
+
+**Both cases, on the real replay window** (hit_2010, 2010-09-17..24, −6.3 %; `no_explanation_cases.json`):
+
+| case | causal claims in the ledger | clause |
+|---|---|---|
+| 1. nothing explains it | "fell because of soiling" UNSUPPORTED; "fell because of clipping" UNSUPPORTED | **SUPPORTED**, both considered claims recorded |
+| 1b. no causal claim at all | none | **SUPPORTED** ("the ledger holds no causal claim") |
+| 2. constructed deliberately | "the shortfall was caused by the inverter outage" **SUPPORTED** by one constructed DATA item (labelled CONSTRUCTED, never stored) | **CONTRADICTED / REFUTED**, naming C2 |
+
+**The generated summary found a real hole, which is now closed.** One fully generated summary was run on the same
+window (Gemini; `generated_summary_first_run.json`). The model wrote *"The retrieved evidence does not **cover** why
+this happened…"*. The first version of the rule listed verbs and missed "cover", so the sentence was typed META and
+exempted. The rule was rewritten to classify on what is denied (above). Re-verified from the LLM call cache with no
+new call (`generated_summary.json`): **NO_EXPLANATION, SUPPORTED by the ledger, no causal claim considered.**
+`tests/test_no_explanation.py` pins that exact sentence.
+
+**The frozen evaluation is unaffected.** 0 of 417 typed sentences in the 234 traces (47 of them META) change type, and
+none is a causal attribution (`no_explanation_frozen_retype.json`). The main graph (`src/agents`, `src/rag`) is
+unchanged.
+
+**Limit of the rule as specified.** It checks the clause against the claims *made*. An answer that omits a cause the
+evidence supports, and then says nothing explains the shortfall, passes.
+
+## A2. Re-training never creates a second site
+
+**Identity** (`src/ingestion/identity.py::dataset_identity`) is SHA-256 over three things:
+
+- the raw file's SHA-256
+- the table read from it (sheet)
+- the confirmed mapping (each field's source column and unit)
+
+The site id is `<name>_<first 8 hex of the identity>`. A dataset already registered resolves to its site.
+
+**Update instead of duplicate** (`src/ingestion/train.py::train_and_register(update=True)`):
+
+- The current version's artifacts are copied to `versions/<version>/`, each checked byte-identical by SHA-256 and
+  never rewritten.
+- Models are trained under the next version (`1.0.0 → 1.0.0+r1 → …`).
+- The earlier fitted parameters are appended to `fitted_parameters.json` `history`.
+- `version_history` records what changed and when, with parameters and test errors before and after.
+- State, registration and person-edited fields are carried over.
+- Archive rows are never touched.
+
+On Data, both a re-upload of the same file and **Re-run: Train** update the site.
+
+**Verified on the real Data page** (`retrain_same_dataset.json`, 34 min, temporary activity store):
+
+| step | site | version | sites added |
+|---|---|---|---|
+| upload | `s20_rev205_4a3c6c78` | 1.0.0 | 1 |
+| Re-run: Train | same | 1.0.0+r1 | still 1 |
+| re-upload the same file, new session | same | 1.0.0+r2 | still 1 |
+| upload with one row dropped | `s20_rev205_29297ce4` | 1.0.0 | 2 (a different dataset is a different site) |
+
+- **Old rows untouched:** the 108 rows under 1.0.0 hash identically before and after (`d3417aec…`); 108 rows were
+  written under each later version.
+- **Boundaries:** the day and week aggregates report `versions` [1.0.0, 1.0.0+r1, 1.0.0+r2] and two boundaries.
+  `pooled` is false and no period mixes versions.
+- **Chart:** the Sites week chart draws `1.0.0 → 1.0.0+r1` and `1.0.0+r1 → 1.0.0+r2`
+  (`tests/test_version_boundary_chart.py` asserts it).
+- New sites have no replay forecasters, so the archive rows in this check are SYNTHETIC. The probe sites were deleted.
+
+## A3. Documented, not fixed
+
+**57 live-mode rows belong to `pune_demo`, a site removed during development.** Every view filters by site, so they
+are excluded from all of them. They are retained because the archive does not mutate history.
+
+Confirmed by query (`pune_demo_rows.json`):
+
+- 9,381 rows in the archive
+- 9,324 visible to every aggregate entry point (aggregate and calibration per registered site, mode and granularity;
+  the health surface's per-site counts)
+- the difference is exactly the 57, and no entry point reads them
+
+**IEC 61724-1.** No library attempt was possible from this machine: there is no university library access. **That one
+attempt is yours to make.** What exists:
+
+- **Implemented:** PR = Σ P / (P0 · Σ G / G_STC) and the temperature-corrected form, taken from Dierauf et al.,
+  NREL/TP-5200-57991 (2013), which presents them as the IEC 61724 performance ratio. Every result carries
+  `iec_text_verified: false`.
+- **Not implemented:** the monitoring classes, sampling-interval requirements and filtering rules.
+- **Clause citations removed.** The code cited "clause 10.3", "10.3.1 / 10.3.2" and "Tables 1 and 3", numbers that
+  came from the secondary source. Those are now removed from `src/qc.py` and `src/ingestion/graph.py`, and the formula
+  is attributed to the NREL report.
+
+## A4. Also
+
+- **`SYNTHETIC_holdout_test.xlsx` is unavailable.** The whole home directory was searched; only the ambiguous fixture
+  exists. Once the file is on the machine, run `python scripts/build/run_uploads.py PATH`.
+- **One fully generated summary was run,** on one window. Result: answered. The numeric sentence was SUPPORTED by
+  re-execution. The clause was SUPPORTED as NO_EXPLANATION after the fix in A1.
+
+## Acceptance
+
+- [x] `NO_EXPLANATION` verified against the ledger's causal claims
+- [x] Both cases demonstrated; the false one constructed deliberately
+- [x] Considered causal claims and their verdicts recorded in the trace
+- [x] `site_id` derived from dataset identity; re-training updates the site
+- [x] One site, multiple model versions after retrains; old rows untouched
+- [x] Version boundary marked on the chart; no metric pools across versions
+- [x] `pune_demo` rows documented; confirmed by query that no aggregate counts them
+- [x] Holdout file stated as unavailable
+- [x] Evaluated site's cleaned output byte-identical; `master` untouched

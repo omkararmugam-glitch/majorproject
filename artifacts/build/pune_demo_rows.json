@@ -1,0 +1,83 @@
+{
+ "raw_counts": [
+  {
+   "mode": "replay",
+   "site_id": "hit_2010",
+   "rows": 9324,
+   "with_actual": 8417
+  },
+  {
+   "mode": "live",
+   "site_id": "pune_demo",
+   "rows": 57,
+   "with_actual": 0
+  }
+ ],
+ "registered_sites": [
+  "hit_2010"
+ ],
+ "removed_site_registered": false,
+ "removed_site_rows": {
+  "mode": "live",
+  "site_id": "pune_demo",
+  "rows": 57,
+  "with_actual": 0
+ },
+ "aggregate_entry_points": {
+  "hit_2010/replay/hour": {
+   "rows_read": 9324,
+   "periods": 3108,
+   "versions": [
+    "1.0.0"
+   ]
+  },
+  "hit_2010/replay/day": {
+   "rows_read": 9324,
+   "periods": 340,
+   "versions": [
+    "1.0.0"
+   ]
+  },
+  "hit_2010/replay/week": {
+   "rows_read": 9324,
+   "periods": 51,
+   "versions": [
+    "1.0.0"
+   ]
+  },
+  "hit_2010/replay/month": {
+   "rows_read": 9324,
+   "periods": 12,
+   "versions": [
+    "1.0.0"
+   ]
+  },
+  "hit_2010/live/hour": {
+   "rows_read": 0,
+   "periods": 0,
+   "versions": []
+  },
+  "hit_2010/live/day": {
+   "rows_read": 0,
+   "periods": 0,
+   "versions": []
+  },
+  "hit_2010/live/week": {
+   "rows_read": 0,
+   "periods": 0,
+   "versions": []
+  },
+  "hit_2010/live/month": {
+   "rows_read": 0,
+   "periods": 0,
+   "versions": []
+  }
+ },
+ "health_archive_rows": {
+  "hit_2010": 9324
+ },
+ "removed_rows_counted_anywhere": false,
+ "rows_visible_to_views": 9324,
+ "rows_in_archive": 9381,
+ "difference_is_exactly_the_removed_rows": true
+}

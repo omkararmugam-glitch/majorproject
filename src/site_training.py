@@ -56,7 +56,7 @@ def volume_assessment(n_days: int) -> dict:
 def train_site_models(df: pd.DataFrame, site_id: str, site_metadata: dict,
                       feature_sets: tuple[str, ...] = DEFAULT_FEATURE_SETS,
                       horizons: Optional[tuple[int, ...]] = None, mapping=None, prepared: Optional[dict] = None,
-                      excluded_extra: tuple[str, ...] = ()) -> dict:
+                      excluded_extra: tuple[str, ...] = (), model_version: Optional[str] = None) -> dict:
     """Clean, guard, train, evaluate and register models for one site.
 
     Args:
@@ -136,12 +136,14 @@ def train_site_models(df: pd.DataFrame, site_id: str, site_metadata: dict,
 
     models = {}
     for fs in feature_sets:
-        s = train_and_compare(clean_df, "conditional", fs, site_id=site_id, excluded=excluded, limits=limits)
+        s = train_and_compare(clean_df, "conditional", fs, site_id=site_id, excluded=excluded, limits=limits,
+                              model_version=model_version)
         sel = next(r for r in s["runs"] if r["name"] == s["selected_model"])
         models[f"conditional_{fs}"] = {"selected": s["selected_model"], "cv_mae": sel["cv_mae"],
                                        "test_mae": sel["result"].mae, "n_test_days": s["n_test_days"]}
     for h in horizons or ():
-        s = train_and_compare(clean_df, "forecast", horizon_minutes=h, site_id=site_id, excluded=excluded,
+        s = train_and_compare(clean_df, "forecast", horizon_minutes=h, site_id=site_id, model_version=model_version,
+                              excluded=excluded,
                               limits=limits)
         sel = next(r for r in s["runs"] if r["name"] == s["selected_model"])
         models[f"forecast_h{h}"] = {"selected": s["selected_model"], "cv_mae": sel["cv_mae"],

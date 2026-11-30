@@ -253,7 +253,8 @@ def power_checks(df: pd.DataFrame, capacity_w: Optional[float], irradiance_kind:
         sunlit = g >= PH.COMPARISON_MIN_W
         out.append(_ran("performance ratio above PR_MAX", OURS, f"PR > {PH.PR_MAX} (src.physics)", pr > PH.PR_MAX,
                         sunlit & pr.notna(), QUARANTINE, "pr_above_max",
-                        "IEC 61724-1 PR form; in-plane only when the irradiance column is POA"
+                        "PR form as given by NREL/TP-5200-57991 (IEC 61724 text not read); in-plane only when the "
+                        "irradiance column is POA"
                         if irradiance_kind == "poa" else "irradiance is not POA: PR here is referenced to "
                                                          f"{irradiance_kind.upper()}, not the IEC in-plane quantity"))
     if dominant_minutes and p.notna().sum() >= 50:
@@ -303,9 +304,9 @@ def performance_ratio(power_w, irradiance_w_m2, capacity_w: float, *, module_tem
     """Performance ratio over a period, and its temperature-corrected form.
 
     PR = sum(P) / (P0 x sum(G) / G_STC); temperature-corrected PR divides each rated-output term by
-    (1 + gamma (T_mod - 25 °C)). The form follows the public description of IEC 61724-1 clause 10.3 in Dierauf et al.,
-    "Weather-Corrected Performance Ratio", NREL/TP-5200-57991 (2013). The standard's own text was NOT obtained, so
-    conformance to 10.3.1 / 10.3.2 is not verified (see artifacts/automatic/REPORT.md section 4).
+    (1 + gamma (T_mod - 25 °C)). The form is taken from Dierauf et al., "Weather-Corrected Performance Ratio",
+    NREL/TP-5200-57991 (2013), which presents it as the IEC 61724 performance ratio. The standard's own text was NOT
+    read, so no clause of it is cited and conformance to it is not claimed (``iec_text_verified: False``).
     """
     p = pd.to_numeric(pd.Series(power_w), errors="coerce").to_numpy(float)
     g = pd.to_numeric(pd.Series(irradiance_w_m2), errors="coerce").to_numpy(float)

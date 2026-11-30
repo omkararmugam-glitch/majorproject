@@ -59,10 +59,46 @@ def identifier_column(raw: pd.DataFrame) -> Optional[tuple[str, str]]:
     return None if best is None else (best[1], best[2])
 
 
-def derive_identity(raw: pd.DataFrame, source_name: str, exists=None) -> dict:
-    """Site id and name from an identifier column in the file, else the file name. A taken id gets a numeric suffix:
-    an existing site is never overwritten."""
-    from src.registry import site_dir
+def dataset_identity(file_sha256: str, table: Optional[str], mapping) -> str:
+    """The identity of a dataset: SHA-256 over the raw file's SHA-256, the table read from it (sheet), and the
+    CONFIRMED schema mapping (each canonical field's source column and unit). Same file, same table, same mapping:
+    same dataset, so the same site."""
+    import hashlib
+    import json
+    m = {"columns": dict(sorted(mapping.columns.items())), "units": dict(sorted(mapping.units.items())),
+         "excluded": sorted(mapping.excluded_columns)}
+    sig = json.dumps({"file_sha256": file_sha256, "table": table, "mapping": m}, sort_keys=True, default=str)
+    return hashlib.sha256(sig.encode()).hexdigest()
+
+
+def site_for_dataset(identity: str) -> Optional[str]:
+    """The registered site this dataset already describes, if any."""
+    from src.registry import list_sites, site_metadata
+    for sid in list_sites():
+        try:
+            if site_metadata(sid).get("dataset_identity") == identity:
+                return sid
+        except KeyError:
+            continue
+    return None
+
+
+def derive_identity(raw: pd.DataFrame, source_name: str, exists=None, dataset_id: Optional[str] = None) -> dict:
+    """Site id and name. With ``dataset_id`` (``dataset_identity``) the id is STABLE: a dataset that is already
+    registered returns that site (``existing``: re-ingesting updates it to a new model version); a new one gets
+    ``<name>_<first 8 hex of the identity>``. The name comes from an identifier column in the file, else the file
+    name. A taken id gets a numeric suffix: an existing site is never overwritten by a different dataset."""
+    from src.registry import site_dir, site_metadata
+    if dataset_id:
+        known = site_for_dataset(dataset_id)
+        if known:
+            m = site_metadata(known)
+            prov = (m.get("field_provenance") or {}).get("site_id") or {}
+            return {"site_id": known, "name": m.get("name") or known, "existing": True,
+                    "dataset_identity": dataset_id,
+                    "provenance": {"source": prov.get("source", "read"),
+                                   "method": "dataset identity matches this registered site (same file SHA-256, "
+                                             "table and confirmed mapping)"}}
     exists = exists or (lambda sid: site_dir(sid).exists())
     found = identifier_column(raw)
     stem = Path(str(source_name).split(" [")[0]).stem
@@ -71,14 +107,16 @@ def derive_identity(raw: pd.DataFrame, source_name: str, exists=None) -> dict:
         name, prov = value, {"source": "read", "method": f"column '{col}' holds one value across the file"}
     else:
         name, prov = stem, {"source": "inferred", "method": "the uploaded file's name (no identifier column found)"}
-    base = slug(name)
+    base = slug(name) + (f"_{dataset_id[:8]}" if dataset_id else "")
     sid, n = base, 1
     while exists(sid):
         n += 1
         sid = f"{base}_{n}"
     if n > 1:
         prov = {**prov, "method": prov["method"] + f"; '{base}' was taken, so '_{n}' was appended"}
-    return {"site_id": sid, "name": name, "provenance": prov}
+    if dataset_id:
+        prov = {**prov, "method": prov["method"] + f"; suffix = first 8 hex of the dataset identity"}
+    return {"site_id": sid, "name": name, "provenance": prov, "existing": False, "dataset_identity": dataset_id}
 
 
 def _rung_source(ladder: str, level: int) -> str:

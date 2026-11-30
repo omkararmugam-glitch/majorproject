@@ -393,17 +393,22 @@ def _train(ds: dict) -> None:
     if vol["refusal"]:
         _set(ds, "train", False, error=vol["refusal"], action="upload a longer record of this plant.")
         return
-    ident = derive_identity(ds["raw_original"], ds["name"])
-    sid = ident["site_id"]
+    from src.ingestion.identity import dataset_identity
+    did = dataset_identity(ds.get("file_sha256") or P.data_key(ds["raw_original"]),
+                           (ds.get("table_choice") or {}).get("sheet"), ds["mapping_confirmed"])
+    ident = derive_identity(ds["raw_original"], ds["name"], dataset_id=did)
+    sid, update = ident["site_id"], bool(ident.get("existing"))
     est = estimate_seconds(len(ds["clean"]))
     start = time.monotonic()
-    with st.status(f"6. Train: {sid}. {training_estimate(len(ds['clean']))}", expanded=True) as box:
+    doing = (f"updating {sid} to a new model version (same dataset: file, table and mapping)" if update else sid)
+    with st.status(f"6. Train: {doing}. {training_estimate(len(ds['clean']))}", expanded=True) as box:
         slot = box.empty()
         handler = _Elapsed(slot, start, est)
         src_log = logging.getLogger("src")
         src_log.addHandler(handler)
         try:
-            out = train_and_register(ds["ingest"], sid, name=ident["name"], identity=ident)
+            out = train_and_register(ds["ingest"], sid, name=ident["name"], identity=ident, update=update,
+                                     why="re-ingested on Data" if update else "first ingestion")
         except (Refused, ValueError, FileExistsError) as exc:
             box.update(label=f"6. Train failed after {time.monotonic() - start:.0f} s", state="error")
             _set(ds, "train", False, error=str(exc), action="see the reason above; earlier steps are intact.")
@@ -412,10 +417,12 @@ def _train(ds: dict) -> None:
             src_log.removeHandler(handler)
         _write_comparison(sid)
         el = time.monotonic() - start
-        box.update(label=f"6. Train: {sid} in {int(el // 60)} min {int(el % 60):02d} s ({out['model_rung']})",
+        box.update(label=f"6. Train: {sid} {out['model_version']} in {int(el // 60)} min {int(el % 60):02d} s "
+                         f"({out['model_rung']})",
                    state="complete")
     P.predict_cache_clear()
-    _set(ds, "train", True, site_id=sid, identity=ident, summary=out["summary"] or {}, seconds=el,
+    _set(ds, "train", True, site_id=sid, identity=ident, model_version=out["model_version"], updated=update,
+         summary=out["summary"] or {}, seconds=el,
          model_rung=out["model_rung"], findings=out["findings"])
 
 
@@ -449,7 +456,9 @@ def train_output(ds: dict) -> None:
     sid, summ = s["site_id"], s["summary"]
     ident = (s.get("identity") or {}).get("provenance") or {}
     st.markdown(f"**{sid}** trained in {int(s['seconds'] // 60)} min {int(s['seconds'] % 60):02d} s. "
-                f"Model rung: {s.get('model_rung', '')}. Site id {ident.get('source', '')}: {ident.get('method', '')}.")
+                f"Model rung: {s.get('model_rung', '')}. Model version {s.get('model_version', '')}"
+                + (" (this dataset was already registered: the site was UPDATED, the earlier version archived)"
+                   if s.get("updated") else "") + f". Site id {ident.get('source', '')}: {ident.get('method', '')}.")
     for f in s.get("findings", []):
         ui.notice(f"{f['symptom']}: {f['diagnosis']}.", "caution", "caution", "Trained model loses to the physics chain")
     cmp_md = K.site_file("model_comparison.md", sid)
@@ -565,7 +574,7 @@ def _rerun_button(ds: dict, step: str) -> None:
     """One Re-run per finished step, for debugging. Not the normal path."""
     if status(ds, step) is None or step == "confirm":         # confirm's re-run is the mapping override
         return
-    note = {"train": "Re-run: Train (registers a NEW site; the registered one is never overwritten)",
+    note = {"train": "Re-run: Train (same dataset: updates this site to a new model version)",
             "register": "Re-run: Register"}.get(step, f"Re-run: {BUTTON[step]}")
     if st.button(note, key=f"run_{step}_{ds['key']}", type="tertiary"):
         if step == "train":

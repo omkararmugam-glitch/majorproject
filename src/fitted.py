@@ -46,6 +46,8 @@ class FittedStore:
     site_id: str
     dataset_version: str
     params: dict[str, dict] = field(default_factory=dict)
+    # earlier model versions' parameter sets, appended on every re-ingestion of the same dataset, never edited
+    history: list = field(default_factory=list)
 
     def put(self, name: str, value: Any, *, method: str, n_rows: int, ci: Optional[list] = None,
             derived_from: Optional[str] = None, rung: Optional[str] = None, **extra) -> Any:
@@ -68,11 +70,14 @@ class FittedStore:
         return self.params.get(name, {}).get("value")
 
     def to_dict(self) -> dict:
-        return {"site_id": self.site_id, "dataset_version": self.dataset_version, "parameters": self.params}
+        d = {"site_id": self.site_id, "dataset_version": self.dataset_version, "parameters": self.params}
+        if self.history:
+            d["history"] = self.history
+        return d
 
     @classmethod
     def from_dict(cls, d: dict) -> "FittedStore":
-        return cls(d["site_id"], d["dataset_version"], dict(d.get("parameters", {})))
+        return cls(d["site_id"], d["dataset_version"], dict(d.get("parameters", {})), list(d.get("history", [])))
 
     def save(self, site_dir: Path) -> Path:
         site_dir.mkdir(parents=True, exist_ok=True)

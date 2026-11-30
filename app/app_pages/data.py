@@ -4,6 +4,8 @@ from what the ingestion graph derived. The only stop is a mapping the system can
 
 Which sheet, and which row is the header, are chosen by content (src.ingestion.sheets), never by position; the
 choice and its reason are stated, and the sheet dropdown overrides it."""
+import hashlib
+
 import streamlit as st
 
 from app.components import sitekey as K
@@ -52,6 +54,7 @@ def source() -> None:
             label = up.name + (f" [{choice.chosen.sheet}]" if choice.chosen.sheet is not None else "")
             ds = U.new_bundle(choice.frame, label)
             ds["table_choice"] = choice.summary()
+            ds["file_sha256"] = hashlib.sha256(data).hexdigest()       # with table + mapping: the dataset identity
             st.session_state[K.skey("last_upload")] = seen
 
 
