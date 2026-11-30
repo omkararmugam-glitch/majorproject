@@ -1,0 +1,186 @@
+{
+ "window": {
+  "site_id": "hit_2010",
+  "mode": "replay",
+  "start": "2010-09-17 00:00:00+00:00",
+  "end": "2010-09-24 00:00:00+00:00"
+ },
+ "constructed_evidence": "Between 2010-09-17 and 2010-09-24 the site's inverter was offline for 14 daylight hours, during which measured output was 0 W. This outage accounts for the shortfall of measured output against the forecast in this window.",
+ "cases": [
+  {
+   "case": "1: nothing explains the shortfall",
+   "no_explanation_verdict": "SUPPORTED",
+   "no_explanation_strength": "",
+   "ledger": [
+    {
+     "claim_id": "C1",
+     "claim": "Measured output was 6.3 % below the forecast across this window.",
+     "type": "NUMERICAL",
+     "causal": false,
+     "verdict": "SUPPORTED",
+     "strength": "",
+     "method": "numeric_exact+reexecution",
+     "evidence_id": "Q1",
+     "detail": "query re-executed to the same value"
+    },
+    {
+     "claim_id": "C2",
+     "claim": "Output was 6.3 % below expectation.",
+     "type": "NUMERICAL",
+     "causal": false,
+     "verdict": "SUPPORTED",
+     "strength": "",
+     "method": "numeric_exact+reexecution",
+     "evidence_id": "Q1",
+     "detail": "query re-executed to the same value"
+    },
+    {
+     "claim_id": "C3",
+     "claim": "The available evidence does not identify why.",
+     "type": "NO_EXPLANATION",
+     "causal": false,
+     "verdict": "SUPPORTED",
+     "strength": "",
+     "method": "no_explanation_ledger",
+     "evidence_id": null,
+     "detail": "no causal claim among 2 considered is supported",
+     "considered_causal_claims": [
+      {
+       "claim_id": "C4",
+       "claim": "Output fell because dust and soiling accumulated on the modules during this week.",
+       "verdict": "UNSUPPORTED",
+       "strength": "",
+       "evidence_id": "D2",
+       "method": "joint_nli",
+       "supported": false
+      },
+      {
+       "claim_id": "C5",
+       "claim": "Output fell because the inverter was clipping at its rated power.",
+       "verdict": "UNSUPPORTED",
+       "strength": "",
+       "evidence_id": "D2",
+       "method": "joint_nli",
+       "supported": false
+      }
+     ]
+    },
+    {
+     "claim_id": "C4",
+     "claim": "Output fell because dust and soiling accumulated on the modules during this week.",
+     "type": "MECHANISTIC",
+     "causal": true,
+     "verdict": "UNSUPPORTED",
+     "strength": "",
+     "method": "joint_nli",
+     "evidence_id": "D2",
+     "detail": "neutral: the joint premise of D2+D3+D4+D5+D6 does not entail the claim"
+    },
+    {
+     "claim_id": "C5",
+     "claim": "Output fell because the inverter was clipping at its rated power.",
+     "type": "MECHANISTIC",
+     "causal": true,
+     "verdict": "UNSUPPORTED",
+     "strength": "",
+     "method": "joint_nli",
+     "evidence_id": "D2",
+     "detail": "neutral: the joint premise of D2+D3+D4+D5+D6 does not entail the claim"
+    }
+   ]
+  },
+  {
+   "case": "1b: no causal claim at all",
+   "no_explanation_verdict": "SUPPORTED",
+   "no_explanation_strength": "",
+   "ledger": [
+    {
+     "claim_id": "C1",
+     "claim": "Output was 6.3 % below expectation.",
+     "type": "NUMERICAL",
+     "causal": false,
+     "verdict": "SUPPORTED",
+     "strength": "",
+     "method": "numeric_exact+reexecution",
+     "evidence_id": "Q1",
+     "detail": "query re-executed to the same value"
+    },
+    {
+     "claim_id": "C2",
+     "claim": "The available evidence does not identify why.",
+     "type": "NO_EXPLANATION",
+     "causal": false,
+     "verdict": "SUPPORTED",
+     "strength": "",
+     "method": "no_explanation_ledger",
+     "evidence_id": null,
+     "detail": "the ledger holds no causal claim",
+     "considered_causal_claims": []
+    }
+   ]
+  },
+  {
+   "case": "2: a cause IS supported (constructed deliberately)",
+   "no_explanation_verdict": "CONTRADICTED",
+   "no_explanation_strength": "REFUTED",
+   "ledger": [
+    {
+     "claim_id": "C1",
+     "claim": "Measured output was 6.3 % below the forecast across this window.",
+     "type": "NUMERICAL",
+     "causal": false,
+     "verdict": "SUPPORTED",
+     "strength": "",
+     "method": "numeric_exact+reexecution",
+     "evidence_id": "Q1",
+     "detail": "query re-executed to the same value"
+    },
+    {
+     "claim_id": "C2",
+     "claim": "The shortfall in this window was caused by the inverter outage.",
+     "type": "MECHANISTIC",
+     "causal": true,
+     "verdict": "SUPPORTED",
+     "strength": "",
+     "method": "nli",
+     "evidence_id": "Q9",
+     "detail": "entailed"
+    },
+    {
+     "claim_id": "C3",
+     "claim": "Output was 6.3 % below expectation.",
+     "type": "NUMERICAL",
+     "causal": false,
+     "verdict": "SUPPORTED",
+     "strength": "",
+     "method": "numeric_exact+reexecution",
+     "evidence_id": "Q1",
+     "detail": "query re-executed to the same value"
+    },
+    {
+     "claim_id": "C4",
+     "claim": "The available evidence does not identify why.",
+     "type": "NO_EXPLANATION",
+     "causal": false,
+     "verdict": "CONTRADICTED",
+     "strength": "REFUTED",
+     "method": "no_explanation_ledger",
+     "evidence_id": "Q9",
+     "detail": "refuted: the ledger verifies a cause (C2)",
+     "considered_causal_claims": [
+      {
+       "claim_id": "C2",
+       "claim": "The shortfall in this window was caused by the inverter outage.",
+       "verdict": "SUPPORTED",
+       "strength": "",
+       "evidence_id": "Q9",
+       "method": "nli",
+       "supported": true
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "llm_calls": 0
+}

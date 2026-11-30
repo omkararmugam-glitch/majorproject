@@ -134,7 +134,8 @@ def verify_interval_all(claims: list[Claim], evidence: list[Evidence]) -> list:
                            ev.evidence_id, 1.0 if v.verdict == NOT_REFUTED else 0.0, method, True, "", v.detail,
                            {k: (list(x) if isinstance(x, tuple) else x) for k, x in v.to_dict().items()},
                            strength=v.verdict))
-    return out
+    from src.verify.verify import apply_no_explanation
+    return apply_no_explanation(claims, out, evidence)
 
 
 def verify_claim_interval(c: Claim, evidence: list[Evidence], info: Optional[IntervalInfo]) -> IntervalVerdict:

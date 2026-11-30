@@ -14,6 +14,16 @@ claim is typed by deterministic rules, applied in this order:
     PROCEDURAL   recommends an action (modal / recommendation verbs, or an imperative opening)
     MECHANISTIC  asserts a causal or physical relationship (causal verbs and connectives, co-variation)
     DEFINITIONAL states what something is (copula / definition patterns); also the default.
+    NO_EXPLANATION asserts that the evidence does NOT identify why an observed outcome happened ("... and the
+                 available evidence does not identify why"). Checked first: it would otherwise be typed META and
+                 exempted, or ride on a NUMERICAL sentence unchecked. It is a claim about the ABSENCE of a supported
+                 cause, so it is verified against this answer's own ledger (src.verify.verify.apply_no_explanation):
+                 SUPPORTED iff no causal-attribution claim in the ledger was verified; REFUTED otherwise. A compound
+                 sentence is split: the clause is NO_EXPLANATION, the rest is typed by the rules below.
+
+Causal attribution (``is_causal_attribution``) is a rule-based property of a claim, like the types: it asserts that
+something caused / explains / accounts for / is responsible for the OBSERVED outcome (a shortfall, a drop, this
+window's output). A general mechanism ("soiling reduces output") is not an attribution about the window.
 
 Typing was moved off the LLM to stay inside the free-tier request quota (each LLM typing call was one
 of 20 daily requests). For verification only three distinctions change the route — NUMERICAL (exact
@@ -28,7 +38,50 @@ from typing import Optional
 
 from src.evidence import NUMBER_RE
 
-TYPES = ("NUMERICAL", "MECHANISTIC", "DEFINITIONAL", "PROCEDURAL", "META")
+TYPES = ("NUMERICAL", "MECHANISTIC", "DEFINITIONAL", "PROCEDURAL", "META", "NO_EXPLANATION")
+
+_NO_EXPL = re.compile(
+    r"\b(?:(?:does|do|did|can|could) not|doesn't|don't|didn't|cannot|can't) "
+    r"(?:identify|explain|establish|show|indicate|reveal|determine|account for|tell us)\s+"
+    r"(?:why|the cause|a cause|any cause|what caused|the reason|a reason)"
+    r"|\bno (?:supported |identified |known |clear |recorded )?(?:cause|explanation|reason)s? "
+    r"(?:is|was|were|has been|have been|could be|can be) (?:found|identified|established|supported|given|recorded)"
+    r"|\b(?:cause|reason) (?:is|was|remains) (?:unknown|unexplained|unidentified|not identified)"
+    r"|\bnothing in the (?:evidence|data|records?) (?:explains|identifies|accounts for)"
+    r"|\b(?:remains|is|was) unexplained\b", re.I)
+_NO_EXPL_SPLIT = re.compile(r"^(?P<head>.{8,}?)(?:,\s*|\s*;\s*|\s+)(?:and|but|while|yet)\s+(?P<clause>.+)$", re.I)
+_CAUSE_LINK = re.compile(
+    r"\b(because|due to|caused|causing|cause of|the cause|explain(s|ed)?|accounts? for|accounted for|"
+    r"responsible for|attributable to|attributed to|the result of|result(ed)? from|owing to|led to|reason for)\b", re.I)
+_NEGATED_CAUSE = re.compile(r"\b(not|no|never|neither|nor)\b[^.]{0,30}\b(because|due to|caused|explain|account|"
+                            r"responsible|attribut|result|led to|reason)", re.I)
+_OBSERVED = re.compile(
+    r"\b(shortfall|deficit|residual|underperform\w*|(output|power|generation|production|yield|energy)\s+"
+    r"(was|were|fell|dropped|declined|decreased|went down|stayed|remained)|fell|dropped|declined|was \S+ ?%? below|"
+    r"below (the )?(forecast|expectation|expected)|lower than (expected|forecast)|this (week|window|period|day|month)|"
+    r"during (the|this))\b", re.I)
+
+
+def is_no_explanation(text: str) -> bool:
+    return bool(_NO_EXPL.search(text))
+
+
+def is_causal_attribution(text: str) -> bool:
+    """A claim that something caused / explains / accounts for the OBSERVED outcome (rule-based, like the types).
+    Not: a no-explanation statement, a negated cause, or a general mechanism with no observed outcome."""
+    if is_no_explanation(text) or _NEGATED_CAUSE.search(text):
+        return False
+    return bool(_CAUSE_LINK.search(text) and _OBSERVED.search(text))
+
+
+def split_no_explanation(text: str) -> Optional[tuple[str, str]]:
+    """'Output was 6.3 % below expectation and the evidence does not identify why.' -> (claim, clause)."""
+    m = _NO_EXPL_SPLIT.match(text.strip())
+    if not m or not is_no_explanation(m.group("clause")) or is_no_explanation(m.group("head")):
+        return None
+    head = m.group("head").strip().rstrip(",;") + "."
+    clause = m.group("clause").strip()
+    return head, clause[0].upper() + clause[1:]
 
 _META = re.compile(r"\b((provided|retrieved|available|supplied|cited) )?(evidence|documents?|passages?|sources?|"
                    r"knowledge base|context)( provided| retrieved| supplied)?\b.{0,60}"
@@ -65,6 +118,10 @@ class Claim:
     numbers: list[str] = field(default_factory=list)       # numbers in the claim NOT echoed from the question
     classified_by: str = "rules"
 
+    @property
+    def causal(self) -> bool:
+        return is_causal_attribution(self.text)
+
 
 def claim_numbers(text: str, question: str = "") -> list[str]:
     q = {n.replace("−", "-").replace("–", "-") for n in NUMBER_RE.findall(question)}
@@ -85,6 +142,8 @@ def is_meta(text: str, question: str = "") -> bool:
 
 def classify(text: str, question: str = "") -> tuple[str, str]:
     """Local rule-based type and the rule that fired."""
+    if is_no_explanation(text):
+        return "NO_EXPLANATION", "no_explanation"
     if claim_numbers(text, question):
         return "NUMERICAL", "digit"
     if is_meta(text, question):
@@ -131,7 +190,8 @@ def extract(draft, question: str = "") -> list[Claim]:
                                 classified_by="rules:premise_rejection"))
             texts = [rest]
         else:
-            texts = [s["text"]]
+            ne = split_no_explanation(s["text"])
+            texts = list(ne) if ne else [s["text"]]
         for text in texts:
             t, rule = classify(text, question)
             claims.append(Claim(claim_id=f"C{len(claims) + 1}", text=text, cited=cited, type=t,

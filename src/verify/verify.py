@@ -375,7 +375,62 @@ def _verify_nli(c: Claim, evidence: list[Evidence]) -> Verdict:
                    "neutral: best window does not entail the claim", scores[i])
 
 
+REFUTED_BY_LEDGER = "REFUTED"            # strength of a NO_EXPLANATION clause that a supported cause contradicts
+
+
+def _causal_supported(v: Verdict) -> bool:
+    """A causal claim counts as SUPPORTED when it was verified, or NOT_REFUTED by the interval verifier."""
+    return v.verdict == SUPPORTED or v.strength == "NOT_REFUTED"
+
+
+def apply_no_explanation(claims: list[Claim], verdicts: list[Verdict], evidence: list[Evidence]) -> list[Verdict]:
+    """Verify every NO_EXPLANATION claim against THIS answer's ledger (deterministic: no LLM, no retrieval).
+
+    The clause asserts that the evidence does not identify why the observed outcome happened. It is
+      * SUPPORTED iff no causal-attribution claim in the ledger was verified (none at all is the honest case);
+      * CONTRADICTED with strength REFUTED iff any causal claim was SUPPORTED or NOT_REFUTED: the answer would
+        say "nothing explains it" beside a cause it verified, so the sentence is false and says so.
+    Every causal claim considered, with its verdict, is recorded in ``nli["considered_causal_claims"]``, so the
+    verdict is auditable rather than asserted. A clause carrying numbers must also pass the numeric check."""
+    from src.verify.extract_claims import is_causal_attribution
+    causal = [(c, v) for c, v in zip(claims, verdicts)
+              if c.type != "NO_EXPLANATION" and is_causal_attribution(c.text)]
+    considered = [{"claim_id": c.claim_id, "claim": c.text, "verdict": v.verdict, "strength": v.strength,
+                   "evidence_id": v.evidence_id, "method": v.method, "supported": _causal_supported(v)}
+                  for c, v in causal]
+    supported = [x for x in considered if x["supported"]]
+    out = []
+    for c, v in zip(claims, verdicts):
+        if c.type != "NO_EXPLANATION":
+            out.append(v)
+            continue
+        record = {"rule": "SUPPORTED iff no causal claim in this answer's ledger is SUPPORTED or NOT_REFUTED",
+                  "considered_causal_claims": considered}
+        if supported:
+            ids = [x["claim_id"] for x in supported]
+            out.append(Verdict(c.claim_id, c.text, c.type, CONTRADICTED, supported[0]["evidence_id"], 1.0,
+                               "no_explanation_ledger", False, "",
+                               f"refuted: the ledger verifies a cause ({', '.join(ids)})", record,
+                               [x["evidence_id"] for x in supported if x["evidence_id"]], strength=REFUTED_BY_LEDGER))
+            continue
+        if c.numbers:                                    # "...the 6.3 % shortfall has no identified cause"
+            nv = _verify_numerical(c, evidence)
+            if nv.verdict != SUPPORTED:
+                out.append(Verdict(c.claim_id, c.text, c.type, UNSUPPORTED, nv.evidence_id, 0.0,
+                                   "no_explanation_ledger+numeric_exact", nv.cited_supports, "",
+                                   f"no cause is verified, but its number is not: {nv.detail}", record))
+                continue
+        why = (f"no causal claim among {len(considered)} considered is supported" if considered
+               else "the ledger holds no causal claim")
+        out.append(Verdict(c.claim_id, c.text, c.type, SUPPORTED, None, 1.0, "no_explanation_ledger", None, "",
+                           why, record))
+    return out
+
+
 def verify_claim(c: Claim, evidence: list[Evidence]) -> Verdict:
+    if c.type == "NO_EXPLANATION":                       # needs the whole ledger: settled by apply_no_explanation
+        return Verdict(c.claim_id, c.text, c.type, UNSUPPORTED, method="no_explanation_pending",
+                       detail="verified against the answer's ledger (apply_no_explanation), not alone")
     if c.type == "META":
         return Verdict(c.claim_id, c.text, c.type, EXEMPT, method="meta", detail="statement about evidence coverage")
     if c.type == "NUMERICAL":
@@ -388,7 +443,7 @@ def verify_claim(c: Claim, evidence: list[Evidence]) -> Verdict:
 
 
 def verify_all(claims: list[Claim], evidence: list[Evidence]) -> list[Verdict]:
-    return [verify_claim(c, evidence) for c in claims]
+    return apply_no_explanation(claims, [verify_claim(c, evidence) for c in claims], evidence)
 
 
 def verify_uniform(claims: list[Claim], evidence: list[Evidence]) -> list[Verdict]:
