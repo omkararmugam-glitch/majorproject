@@ -1,0 +1,1082 @@
+{
+ "base_rev": "7a3de71",
+ "counts_before": {
+  "literal": 45,
+  "irradiance vs 100": 16,
+  "hour vs 6/18": 2,
+  "flag-rate 15 / 0.15": 1,
+  "day / month count 90 / 3": 1,
+  "single-site CFG field": 43
+ },
+ "counts_after": {
+  "literal": 42,
+  "irradiance vs 100": 15,
+  "hour vs 6/18": 2,
+  "flag-rate 15 / 0.15": 1,
+  "day / month count 90 / 3": 1,
+  "single-site CFG field": 0
+ },
+ "classes_after": {
+  "PROVENANCE": 20,
+  "NOT A DATASET VALUE": 1,
+  "PROVENANCE TEXT": 31,
+  "CONFIG": 7,
+  "PROVENANCE TEXT (main graph, unchanged)": 1,
+  "CONFIG (frozen v1 only)": 1
+ },
+ "after": {
+  "literal": [
+   {
+    "file": "api/schemas.py",
+    "line": 122,
+    "text": "{\"site_id\": \"hit_2010\", \"gt\": 800, \"temp_mid_avg\": 50, \"tamb\": 32, \"ws\": 2.5},",
+    "class": "PROVENANCE",
+    "rule": "API example body",
+    "where": "OpenAPI example requests name their site, because a request must name one"
+   },
+   {
+    "file": "api/schemas.py",
+    "line": 123,
+    "text": "{\"site_id\": \"hit_2010\", \"gt\": 50, \"temp_mid_avg\": 20, \"tamb\": 18, \"ws\": 1.0}]})",
+    "class": "PROVENANCE",
+    "rule": "API example body",
+    "where": "OpenAPI example requests name their site, because a request must name one"
+   },
+   {
+    "file": "api/schemas.py",
+    "line": 140,
+    "text": "{\"site_id\": \"hit_2010\", \"origin\": \"2010-05-14 12:00\", \"horizon_minutes\": 30}]})",
+    "class": "PROVENANCE",
+    "rule": "API example body",
+    "where": "OpenAPI example requests name their site, because a request must name one"
+   },
+   {
+    "file": "api/schemas.py",
+    "line": 148,
+    "text": "{\"site_id\": \"hit_2010\", \"timestamp\": \"2010-05-14 12:00\"}]})",
+    "class": "PROVENANCE",
+    "rule": "API example body",
+    "where": "OpenAPI example requests name their site, because a request must name one"
+   },
+   {
+    "file": "app/components/export.py",
+    "line": 56,
+    "text": "fig.text(0.06, 0.96, \"\\n\".join(lines[i:i + 55]), va=\"top\", family=\"monospace\", fontsize=8)",
+    "class": "NOT A DATASET VALUE",
+    "rule": "page layout literal",
+    "where": "0.96 is a figure-text position in the PDF export"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 9,
+    "text": "* ``hit_2010`` (VALIDATED, Tier 1 measured): the trained short-horizon forecasters at 10 / 30 / 60 min from the",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 72,
+    "text": "\"\"\"hit_2010 at ``now`` (UTC): rows for each horizon, plus skips with their reason.\"\"\"",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 104,
+    "text": "\"\"\"Attach the measured power to archived hit_2010 targets that have passed (``targets``: the pending target",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "app/components/target_forecast.py",
+    "line": 6,
+    "text": "* tier 1 (hit_2010 inside 2010): read from the replay archive. An hour carries the model's own interval; a day, week",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 46,
+    "text": "\"n\": 18581,",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 57,
+    "text": "\"n\": 18581,",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 68,
+    "text": "\"n\": 18581,",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 79,
+    "text": "\"n\": 18581,",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 194,
+    "text": "\"source_name\": \"Solar PV HIT-data.xlsx\"",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "scripts/build_benchmark.py",
+    "line": 238,
+    "text": "[\"the prediction is for this HIT module only\", \"CdTe has a smaller temperature coefficient than c-Si, so heat hurts it less\"],",
+    "class": "PROVENANCE",
+    "rule": "frozen-evaluation script",
+    "where": "a script or report about the frozen evaluation's record; values it prints are facts about it"
+   },
+   {
+    "file": "scripts/check_kb.py",
+    "line": 38,
+    "text": "\"E\": (\"E_technology\", 3, 6),            # module technology (HIT/HJT) + costs (IRENA)",
+    "class": "PROVENANCE",
+    "rule": "frozen-evaluation script",
+    "where": "a script or report about the frozen evaluation's record; values it prints are facts about it"
+   },
+   {
+    "file": "scripts/cleaning/audit.py",
+    "line": 65,
+    "text": "return summarise(res, \"ERA5 reanalysis, hit_2010, 2010 (hour means)\")",
+    "class": "PROVENANCE",
+    "rule": "frozen-evaluation script",
+    "where": "a script or report about the frozen evaluation's record; values it prints are facts about it"
+   },
+   {
+    "file": "scripts/cleaning/audit.py",
+    "line": 117,
+    "text": "added = activity.backfill_record_quarantine(\"hit_2010\")",
+    "class": "PROVENANCE",
+    "rule": "frozen-evaluation script",
+    "where": "a script or report about the frozen evaluation's record; values it prints are facts about it"
+   },
+   {
+    "file": "scripts/live_sites/gti_experiment.py",
+    "line": 1,
+    "text": "\"\"\"GTI versus pvlib transposition, scored against measured Gt at hit_2010 (pre-registration addendum G1-G6, b7f0087).",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "scripts/live_sites/replay.py",
+    "line": 1,
+    "text": "\"\"\"Replay over the measured record (hit_2010): the scheduler with a ReplayClock walking 2010 in hourly steps.",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "scripts/live_sites/satellite_coverage.py",
+    "line": 53,
+    "text": "res[\"_site\"] = {\"lat\": LAT, \"lon\": LON, \"note\": \"hit_2010 (Delhi area)\"}",
+    "class": "PROVENANCE",
+    "rule": "frozen-evaluation script",
+    "where": "a script or report about the frozen evaluation's record; values it prints are facts about it"
+   },
+   {
+    "file": "scripts/move_to_site_namespace.py",
+    "line": 4,
+    "text": "artifacts/model_comparison.md     -> artifacts/sites/hit_2010/model_comparison.md",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "scripts/move_to_site_namespace.py",
+    "line": 5,
+    "text": "artifacts/figures/*               -> artifacts/sites/hit_2010/figures/*",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "scripts/move_to_site_namespace.py",
+    "line": 27,
+    "text": "DEFAULT_SITE = \"hit_2010\"",
+    "class": "PROVENANCE",
+    "rule": "frozen-evaluation script",
+    "where": "a script or report about the frozen evaluation's record; values it prints are facts about it"
+   },
+   {
+    "file": "scripts/production/samples.py",
+    "line": 28,
+    "text": "sid = \"hit_2010\"",
+    "class": "PROVENANCE",
+    "rule": "frozen-evaluation script",
+    "where": "a script or report about the frozen evaluation's record; values it prints are facts about it"
+   },
+   {
+    "file": "scripts/run_schema_checks.py",
+    "line": 215,
+    "text": "f\"- Detected mapping: `{s0['mapping']}` \u2014 equal to the reviewed `configs/hit_2010_mapping.json`; no \"",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "scripts/run_site_inference.py",
+    "line": 5,
+    "text": "Writes artifacts/site_inference.{json,md} and artifacts/sites/hit_2010/figures/site_envelope.png.",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "scripts/train_site.py",
+    "line": 5,
+    "text": "--tilt 26 --azimuth 180 --capacity 5000 [--sheet HIT] [--utc-offset 5.5] [--horizons 10 30 60]",
+    "class": "PROVENANCE",
+    "rule": "frozen-evaluation script",
+    "where": "a script or report about the frozen evaluation's record; values it prints are facts about it"
+   },
+   {
+    "file": "src/agents/systems.py",
+    "line": 101,
+    "text": "BENCHMARK_SITE_ID = \"hit_2010\"",
+    "class": "CONFIG",
+    "rule": "frozen-site identifier",
+    "where": "names the one site the frozen evaluation and benchmark were written about (src/config.py)"
+   },
+   {
+    "file": "src/cleaning/rules.py",
+    "line": 4,
+    "text": "value (the clear-sky tolerance) was derived once from the 341 measured days by ``derive_v1`` and is loaded thereafter.",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "src/cleaning/rules.py",
+    "line": 61,
+    "text": "f\"{CFG.LINKE_TURBIDITY}, inferred hit_2010 geometry) over every row of the 341-day record \"",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "src/config.py",
+    "line": 27,
+    "text": "RAW_PATH: Path = PROJECT_ROOT / \"data\" / \"raw\" / \"Solar PV HIT-data.xlsx\"",
+    "class": "CONFIG",
+    "rule": "frozen raw file / mapping path",
+    "where": "path of the frozen evaluation's own raw file, reviewed mapping and report directory"
+   },
+   {
+    "file": "src/config.py",
+    "line": 28,
+    "text": "SHEET_NAME: str = \"HIT\"",
+    "class": "CONFIG",
+    "rule": "frozen raw file / mapping path",
+    "where": "path of the frozen evaluation's own raw file, reviewed mapping and report directory"
+   },
+   {
+    "file": "src/config.py",
+    "line": 33,
+    "text": "FIGURES_DIR: Path = PROJECT_ROOT / \"artifacts\" / \"sites\" / \"hit_2010\" / \"figures\"",
+    "class": "CONFIG",
+    "rule": "frozen raw file / mapping path",
+    "where": "path of the frozen evaluation's own raw file, reviewed mapping and report directory"
+   },
+   {
+    "file": "src/config.py",
+    "line": 34,
+    "text": "MODEL_COMPARISON_MD: Path = PROJECT_ROOT / \"artifacts\" / \"sites\" / \"hit_2010\" / \"model_comparison.md\"",
+    "class": "CONFIG",
+    "rule": "frozen raw file / mapping path",
+    "where": "path of the frozen evaluation's own raw file, reviewed mapping and report directory"
+   },
+   {
+    "file": "src/config.py",
+    "line": 37,
+    "text": "DATASET_MAPPING_JSON: Path = PROJECT_ROOT / \"configs\" / \"hit_2010_mapping.json\"",
+    "class": "CONFIG",
+    "rule": "frozen raw file / mapping path",
+    "where": "path of the frozen evaluation's own raw file, reviewed mapping and report directory"
+   },
+   {
+    "file": "src/config.py",
+    "line": 185,
+    "text": "FROZEN_EVALUATION_SITE_ID: str = \"hit_2010\"",
+    "class": "CONFIG",
+    "rule": "frozen-site identifier",
+    "where": "names the one site the frozen evaluation and benchmark were written about (src/config.py)"
+   },
+   {
+    "file": "src/config.py",
+    "line": 316,
+    "text": "# 2026-11-23, train_site_models took 479 s for 18,581 rows (both performance models, no forecast horizons). It",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 12,
+    "text": "chain on its own held-out days), never by a day count. ``hit_2010`` is the only VALIDATED site.",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 14,
+    "text": "The trained HIT model never runs on another site: ``model_for_site`` returns the site's own model only when the site",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 156,
+    "text": "\"property belongs to the hit_2010 model, not to PVWatts\"]",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "src/weather/client.py",
+    "line": 3,
+    "text": "tier \"1\"   measured on-site        the cleaned 2010 record (hit_2010 only)",
+    "class": "PROVENANCE TEXT",
+    "rule": "module docstring",
+    "where": "docstring describing the frozen record"
+   }
+  ],
+  "irradiance vs 100": [
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 428,
+    "text": "f\"{t2['n_excluded_era5_below_domain']} rows excluded (ERA5 Gt < 100)\")",
+    "class": "PROVENANCE",
+    "rule": "frozen-evaluation script",
+    "where": "a script or report about the frozen evaluation's record; values it prints are facts about it"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 466,
+    "text": "\"site_not_validated (physics); forecast Gt < 100 -> in_domain=False, gt_below_100, no estimate\")",
+    "class": "PROVENANCE",
+    "rule": "persisted enum",
+    "where": "enum value persisted in the frozen evaluation's traces; renaming it would break them"
+   },
+   {
+    "file": "scripts/run_tier2_experiment.py",
+    "line": 28,
+    "text": "f\"{s['n_excluded_era5_below_domain']} excluded (ERA5 Gt < 100)\")",
+    "class": "PROVENANCE",
+    "rule": "frozen-evaluation script",
+    "where": "a script or report about the frozen evaluation's record; values it prints are facts about it"
+   },
+   {
+    "file": "src/abstain.py",
+    "line": 49,
+    "text": "A1: \"Inputs inside the model's validated domain (irradiance >= 100 W/m\u00b2, within the training ranges of \"",
+    "class": "PROVENANCE TEXT (main graph, unchanged)",
+    "rule": "main-graph text (frozen)",
+    "where": "A1's user-facing description; the check itself reads each model's derived validity_domain. The main graph is not edited (C9 rule 2)"
+   },
+   {
+    "file": "src/cleaning/rules.py",
+    "line": 76,
+    "text": "\"cleaning_report.json), replacing the inherited Gt >= 100 shape\",",
+    "class": "PROVENANCE TEXT",
+    "rule": "frozen v1 rule record text",
+    "where": "description stored in the frozen v1 rule record (derive_v1 refuses to run again)"
+   },
+   {
+    "file": "src/config.py",
+    "line": 60,
+    "text": "#    the 2010 file (pre-filtered at Gt >= 100 W/m^2) it derives to 100.0113 W/m^2.",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "src/config.py",
+    "line": 267,
+    "text": "# question reaches it (in-domain ratios 0.03-0.10 inside the Gt >= 100 W/m\u00b2 validity domain).",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "src/contracts.py",
+    "line": 21,
+    "text": "GT_BELOW_DOMAIN   = \"gt_below_100\"      # outside the Gt >= 100 validity domain",
+    "class": "PROVENANCE",
+    "rule": "persisted enum",
+    "where": "enum value persisted in the frozen evaluation's traces; renaming it would break them"
+   },
+   {
+    "file": "src/evaluate.py",
+    "line": 307,
+    "text": "the file. Because the file is pre-filtered at Gt >= 100 W/m^2, an absent",
+    "class": "PROVENANCE TEXT",
+    "rule": "module docstring",
+    "where": "docstring describing the frozen record"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 17,
+    "text": "``GT_BELOW_DOMAIN`` (Gt < 100 W/m\u00b2) and ``PHYSICALLY_INCONSISTENT`` (a value",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 808,
+    "text": "``expected_mae_extrapolated=True``. Forecast Gt < 100 W/m\u00b2 gives ``in_domain=False`` with",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 855,
+    "text": "Hours with a hard out-of-domain reason (forecast Gt < 100 W/m\u00b2, or physically impossible",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 901,
+    "text": "# hard out-of-domain hours (night, Gt < 100) carry no usable prediction",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "src/tier2.py",
+    "line": 14,
+    "text": "Gt \u2265 100 but the site measured < 100 cannot be scored at all (the source file is pre-filtered",
+    "class": "PROVENANCE TEXT",
+    "rule": "comment or docstring",
+    "where": "describes the frozen record where it is about that record; no value is read from it"
+   },
+   {
+    "file": "src/tier2.py",
+    "line": 206,
+    "text": "\"fitted_on\": \"dev (training) days only; whole-hour rows with site Gt >= 100 W/m2\"}",
+    "class": "PROVENANCE",
+    "rule": "frozen-evaluation script",
+    "where": "a script or report about the frozen evaluation's record; values it prints are facts about it"
+   }
+  ],
+  "hour vs 6/18": [
+   {
+    "file": "scripts/production/samples.py",
+    "line": 48,
+    "text": "for t in (t0 + pd.Timedelta(hours=h) for h in range(6 * 24)) if 2 <= t.hour <= 11]",
+    "class": "PROVENANCE",
+    "rule": "frozen-evaluation script",
+    "where": "a script or report about the frozen evaluation's record; values it prints are facts about it"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 448,
+    "text": "r3 = predict_dayahead(tomorrow + pd.Timedelta(hours=6))",
+    "class": "PROVENANCE",
+    "rule": "frozen-evaluation script",
+    "where": "a script or report about the frozen evaluation's record; values it prints are facts about it"
+   }
+  ],
+  "flag-rate 15 / 0.15": [
+   {
+    "file": "src/config.py",
+    "line": 89,
+    "text": "ABORT_FLAGGED_FRACTION: float = 0.15  # abort above this",
+    "class": "CONFIG (frozen v1 only)",
+    "rule": "frozen v1 rule set",
+    "where": "the 15 % abort runs only in the frozen v1 rule set (flag_rate_policy 'abort'); uploads use ASSESS"
+   }
+  ],
+  "day / month count 90 / 3": [
+   {
+    "file": "src/learning_curve.py",
+    "line": 30,
+    "text": "VOLUME_LABEL = {7: \"1 week\", 14: \"2 weeks\", 30: \"1 month\", 61: \"2 months\", 91: \"3 months\",",
+    "class": "PROVENANCE",
+    "rule": "frozen-evaluation script",
+    "where": "a script or report about the frozen evaluation's record; values it prints are facts about it"
+   }
+  ],
+  "single-site CFG field": []
+ },
+ "before": {
+  "literal": [
+   {
+    "file": "api/schemas.py",
+    "line": 122,
+    "text": "{\"site_id\": \"hit_2010\", \"gt\": 800, \"temp_mid_avg\": 50, \"tamb\": 32, \"ws\": 2.5},"
+   },
+   {
+    "file": "api/schemas.py",
+    "line": 123,
+    "text": "{\"site_id\": \"hit_2010\", \"gt\": 50, \"temp_mid_avg\": 20, \"tamb\": 18, \"ws\": 1.0}]})"
+   },
+   {
+    "file": "api/schemas.py",
+    "line": 140,
+    "text": "{\"site_id\": \"hit_2010\", \"origin\": \"2010-05-14 12:00\", \"horizon_minutes\": 30}]})"
+   },
+   {
+    "file": "api/schemas.py",
+    "line": 148,
+    "text": "{\"site_id\": \"hit_2010\", \"timestamp\": \"2010-05-14 12:00\"}]})"
+   },
+   {
+    "file": "app/components/export.py",
+    "line": 56,
+    "text": "fig.text(0.06, 0.96, \"\\n\".join(lines[i:i + 55]), va=\"top\", family=\"monospace\", fontsize=8)"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 9,
+    "text": "* ``hit_2010`` (VALIDATED, Tier 1 measured): the trained short-horizon forecasters at 10 / 30 / 60 min from the"
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 72,
+    "text": "\"\"\"hit_2010 at ``now`` (UTC): rows for each horizon, plus skips with their reason.\"\"\""
+   },
+   {
+    "file": "app/components/scheduler.py",
+    "line": 104,
+    "text": "\"\"\"Attach the measured power to archived hit_2010 targets that have passed (``targets``: the pending target"
+   },
+   {
+    "file": "app/components/target_forecast.py",
+    "line": 6,
+    "text": "* tier 1 (hit_2010 inside 2010): read from the replay archive. An hour carries the model's own interval; a day, week"
+   },
+   {
+    "file": "app/components/upload_chain.py",
+    "line": 32,
+    "text": "# Measured 2026-11-23 on this machine: train_site_models on 18,581 rows (both performance models, no forecast"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 46,
+    "text": "\"n\": 18581,"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 57,
+    "text": "\"n\": 18581,"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 68,
+    "text": "\"n\": 18581,"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 79,
+    "text": "\"n\": 18581,"
+   },
+   {
+    "file": "configs/hit_2010_mapping.json",
+    "line": 194,
+    "text": "\"source_name\": \"Solar PV HIT-data.xlsx\""
+   },
+   {
+    "file": "scripts/build_benchmark.py",
+    "line": 238,
+    "text": "[\"the prediction is for this HIT module only\", \"CdTe has a smaller temperature coefficient than c-Si, so heat hurts it less\"],"
+   },
+   {
+    "file": "scripts/check_kb.py",
+    "line": 38,
+    "text": "\"E\": (\"E_technology\", 3, 6),            # module technology (HIT/HJT) + costs (IRENA)"
+   },
+   {
+    "file": "scripts/cleaning/audit.py",
+    "line": 63,
+    "text": "return summarise(res, \"ERA5 reanalysis, hit_2010, 2010 (hour means)\")"
+   },
+   {
+    "file": "scripts/cleaning/audit.py",
+    "line": 115,
+    "text": "added = activity.backfill_record_quarantine(\"hit_2010\")"
+   },
+   {
+    "file": "scripts/live_sites/gti_experiment.py",
+    "line": 1,
+    "text": "\"\"\"GTI versus pvlib transposition, scored against measured Gt at hit_2010 (pre-registration addendum G1-G6, b7f0087)."
+   },
+   {
+    "file": "scripts/live_sites/replay.py",
+    "line": 1,
+    "text": "\"\"\"Replay over the measured record (hit_2010): the scheduler with a ReplayClock walking 2010 in hourly steps."
+   },
+   {
+    "file": "scripts/live_sites/satellite_coverage.py",
+    "line": 53,
+    "text": "res[\"_site\"] = {\"lat\": LAT, \"lon\": LON, \"note\": \"hit_2010 (Delhi area)\"}"
+   },
+   {
+    "file": "scripts/live_sites/target_demo.py",
+    "line": 39,
+    "text": "(\"hit_2010\", \"tomorrow\", None, {}), (\"hit_2010\", \"2010-06-15\", None, {}),"
+   },
+   {
+    "file": "scripts/live_sites/target_demo.py",
+    "line": 40,
+    "text": "(\"hit_2010\", \"2010-03-10 12:00\", None, {}), (\"hit_2010\", \"2010-06-15\", \"month\", {\"alpha\": 0.05}),"
+   },
+   {
+    "file": "scripts/move_to_site_namespace.py",
+    "line": 4,
+    "text": "artifacts/model_comparison.md     -> artifacts/sites/hit_2010/model_comparison.md"
+   },
+   {
+    "file": "scripts/move_to_site_namespace.py",
+    "line": 5,
+    "text": "artifacts/figures/*               -> artifacts/sites/hit_2010/figures/*"
+   },
+   {
+    "file": "scripts/move_to_site_namespace.py",
+    "line": 27,
+    "text": "DEFAULT_SITE = \"hit_2010\""
+   },
+   {
+    "file": "scripts/production/samples.py",
+    "line": 28,
+    "text": "sid = \"hit_2010\""
+   },
+   {
+    "file": "scripts/run_schema_checks.py",
+    "line": 213,
+    "text": "f\"- Detected mapping: `{s0['mapping']}` \u2014 equal to the reviewed `configs/hit_2010_mapping.json`; no \""
+   },
+   {
+    "file": "scripts/run_site_inference.py",
+    "line": 5,
+    "text": "Writes artifacts/site_inference.{json,md} and artifacts/sites/hit_2010/figures/site_envelope.png."
+   },
+   {
+    "file": "scripts/train_site.py",
+    "line": 5,
+    "text": "--tilt 26 --azimuth 180 --capacity 5000 [--sheet HIT] [--utc-offset 5.5] [--horizons 10 30 60]"
+   },
+   {
+    "file": "src/agents/systems.py",
+    "line": 101,
+    "text": "BENCHMARK_SITE_ID = \"hit_2010\""
+   },
+   {
+    "file": "src/cleaning/rules.py",
+    "line": 4,
+    "text": "value (the clear-sky tolerance) was derived once from the 341 measured days by ``derive_v1`` and is loaded thereafter."
+   },
+   {
+    "file": "src/cleaning/rules.py",
+    "line": 59,
+    "text": "f\"{CFG.LINKE_TURBIDITY}, inferred hit_2010 geometry) over every row of the 341-day record \""
+   },
+   {
+    "file": "src/config.py",
+    "line": 27,
+    "text": "RAW_PATH: Path = PROJECT_ROOT / \"data\" / \"raw\" / \"Solar PV HIT-data.xlsx\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 28,
+    "text": "SHEET_NAME: str = \"HIT\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 33,
+    "text": "FIGURES_DIR: Path = PROJECT_ROOT / \"artifacts\" / \"sites\" / \"hit_2010\" / \"figures\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 34,
+    "text": "MODEL_COMPARISON_MD: Path = PROJECT_ROOT / \"artifacts\" / \"sites\" / \"hit_2010\" / \"model_comparison.md\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 37,
+    "text": "DATASET_MAPPING_JSON: Path = PROJECT_ROOT / \"configs\" / \"hit_2010_mapping.json\""
+   },
+   {
+    "file": "src/config.py",
+    "line": 197,
+    "text": "FROZEN_EVALUATION_SITE_ID: str = \"hit_2010\""
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 12,
+    "text": "chain on its own held-out days), never by a day count. ``hit_2010`` is the only VALIDATED site."
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 14,
+    "text": "The trained HIT model never runs on another site: ``model_for_site`` returns the site's own model only when the site"
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 34,
+    "text": "# PVWatts module-type temperature coefficients (1/\u00b0C). Never the -0.430 %/\u00b0C measured for the HIT module at hit_2010."
+   },
+   {
+    "file": "src/site_state.py",
+    "line": 232,
+    "text": "\"property belongs to the hit_2010 model, not to PVWatts\"]"
+   },
+   {
+    "file": "src/weather/client.py",
+    "line": 3,
+    "text": "tier \"1\"   measured on-site        the cleaned 2010 record (hit_2010 only)"
+   }
+  ],
+  "irradiance vs 100": [
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 426,
+    "text": "f\"{t2['n_excluded_era5_below_domain']} rows excluded (ERA5 Gt < 100)\")"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 464,
+    "text": "\"site_not_validated (physics); forecast Gt < 100 -> in_domain=False, gt_below_100, no estimate\")"
+   },
+   {
+    "file": "scripts/run_tier2_experiment.py",
+    "line": 28,
+    "text": "f\"{s['n_excluded_era5_below_domain']} excluded (ERA5 Gt < 100)\")"
+   },
+   {
+    "file": "src/abstain.py",
+    "line": 49,
+    "text": "A1: \"Inputs inside the model's validated domain (irradiance >= 100 W/m\u00b2, within the training ranges of \""
+   },
+   {
+    "file": "src/cleaning/rules.py",
+    "line": 72,
+    "text": "\"cleaning_report.json), replacing the inherited Gt >= 100 shape\","
+   },
+   {
+    "file": "src/config.py",
+    "line": 60,
+    "text": "#    the 2010 file (pre-filtered at Gt >= 100 W/m^2) it derives to 100.0113 W/m^2."
+   },
+   {
+    "file": "src/config.py",
+    "line": 279,
+    "text": "# question reaches it (in-domain ratios 0.03-0.10 inside the Gt >= 100 W/m\u00b2 validity domain)."
+   },
+   {
+    "file": "src/contracts.py",
+    "line": 21,
+    "text": "GT_BELOW_DOMAIN   = \"gt_below_100\"      # outside the Gt >= 100 validity domain"
+   },
+   {
+    "file": "src/evaluate.py",
+    "line": 307,
+    "text": "the file. Because the file is pre-filtered at Gt >= 100 W/m^2, an absent"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 17,
+    "text": "``GT_BELOW_DOMAIN`` (Gt < 100 W/m\u00b2) and ``PHYSICALLY_INCONSISTENT`` (a value"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 782,
+    "text": "``expected_mae_extrapolated=True``. Forecast Gt < 100 W/m\u00b2 gives ``in_domain=False`` with"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 829,
+    "text": "Hours with a hard out-of-domain reason (forecast Gt < 100 W/m\u00b2, or physically impossible"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 875,
+    "text": "# hard out-of-domain hours (night, Gt < 100) carry no usable prediction"
+   },
+   {
+    "file": "src/site_estimate.py",
+    "line": 345,
+    "text": "\"method\": \"sum ERA5 POA / sum measured POA over matched full hours (measured Gt >= 100 W/m2 only)\"}"
+   },
+   {
+    "file": "src/tier2.py",
+    "line": 14,
+    "text": "Gt \u2265 100 but the site measured < 100 cannot be scored at all (the source file is pre-filtered"
+   },
+   {
+    "file": "src/tier2.py",
+    "line": 203,
+    "text": "\"fitted_on\": \"dev (training) days only; whole-hour rows with site Gt >= 100 W/m2\"}"
+   }
+  ],
+  "hour vs 6/18": [
+   {
+    "file": "scripts/production/samples.py",
+    "line": 48,
+    "text": "for t in (t0 + pd.Timedelta(hours=h) for h in range(6 * 24)) if 2 <= t.hour <= 11]"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 446,
+    "text": "r3 = predict_dayahead(tomorrow + pd.Timedelta(hours=6))"
+   }
+  ],
+  "flag-rate 15 / 0.15": [
+   {
+    "file": "src/config.py",
+    "line": 94,
+    "text": "ABORT_FLAGGED_FRACTION: float = 0.15  # abort above this"
+   }
+  ],
+  "day / month count 90 / 3": [
+   {
+    "file": "src/learning_curve.py",
+    "line": 30,
+    "text": "VOLUME_LABEL = {7: \"1 week\", 14: \"2 weeks\", 30: \"1 month\", 61: \"2 months\", 91: \"3 months\","
+   }
+  ],
+  "single-site CFG field": [
+   {
+    "file": "app/components/pipeline.py",
+    "line": 190,
+    "text": "if np.isfinite(top) and top > 0 and not 0.5 * CFG.RATED_CAPACITY_W <= top <= CFG.PMAX_BOUNDS[1]:"
+   },
+   {
+    "file": "app/components/pipeline.py",
+    "line": 192,
+    "text": "return float(CFG.RATED_CAPACITY_W), \"assumed equal to the 2010 module's, whose power range this file matches\""
+   },
+   {
+    "file": "app/components/report_tables.py",
+    "line": 36,
+    "text": "lo, hi = CFG.bounds_by_column().get(col, (None, None))"
+   },
+   {
+    "file": "scripts/cleaning/audit.py",
+    "line": 31,
+    "text": "LAT, LON = CFG.SITE_LATITUDE_DEG, CFG.SITE_LONGITUDE_DEG"
+   },
+   {
+    "file": "scripts/cleaning/audit.py",
+    "line": 70,
+    "text": "hf = hourly_frame(payload, CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "scripts/live_sites/gti_experiment.py",
+    "line": 49,
+    "text": "sp = pvlib.solarposition.get_solarposition(t, lat, lon, altitude=CFG.SITE_ALTITUDE_M, method=\"nrel_numpy\")"
+   },
+   {
+    "file": "scripts/live_sites/replay.py",
+    "line": 33,
+    "text": "off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 349,
+    "text": "lo, hi = CFG.PMAX_BOUNDS"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 357,
+    "text": "f\"{CFG.PMAX_BOUNDS}\")"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 380,
+    "text": "assert CFG.SITE_LATITUDE_DEG == round(site[\"latitude\"], 2) and CFG.ARRAY_TILT_DEG == site[\"tilt\"]"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 438,
+    "text": "off = pd.Timedelta(hours=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "scripts/run_checkpoint.py",
+    "line": 444,
+    "text": "rated_capacity_w=CFG.RATED_CAPACITY_W)"
+   },
+   {
+    "file": "scripts/run_schema_checks.py",
+    "line": 145,
+    "text": "meta = {\"latitude\": CFG.SITE_LATITUDE_DEG, \"longitude\": CFG.SITE_LONGITUDE_DEG, \"tilt\": CFG.ARRAY_TILT_DEG,"
+   },
+   {
+    "file": "scripts/run_schema_checks.py",
+    "line": 146,
+    "text": "\"azimuth\": CFG.ARRAY_AZIMUTH_DEG, \"rated_capacity_w\": 205.0, \"name\": \"synthetic, no wind\"}"
+   },
+   {
+    "file": "scripts/train_site.py",
+    "line": 28,
+    "text": "p.add_argument(\"--utc-offset\", type=float, default=CFG.SITE_UTC_OFFSET_HOURS)"
+   },
+   {
+    "file": "src/cleaning/rules.py",
+    "line": 66,
+    "text": "\"temp_air_c\": list(CFG.TAMB_BOUNDS), \"wind_speed_m_s\": list(CFG.WS_BOUNDS), \"cloud_cover_pct\": [0.0, 100.0],"
+   },
+   {
+    "file": "src/conformal_context.py",
+    "line": 39,
+    "text": "lat = CFG.SITE_LATITUDE_DEG if lat is None else lat"
+   },
+   {
+    "file": "src/conformal_context.py",
+    "line": 40,
+    "text": "lon = CFG.SITE_LONGITUDE_DEG if lon is None else lon"
+   },
+   {
+    "file": "src/physics_model.py",
+    "line": 217,
+    "text": "def validate(capacity_w: float = CFG.RATED_CAPACITY_W) -> dict:"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 18,
+    "text": "outside the physical plausibility bounds ``CFG.bounds_by_column()`` \u2014 e.g."
+   },
+   {
+    "file": "src/predict.py",
+    "line": 41,
+    "text": "module: ``CFG.PMAX_BOUNDS``); clipping is noted."
+   },
+   {
+    "file": "src/predict.py",
+    "line": 220,
+    "text": "return (float(b[0]), float(b[1])) if b else CFG.PMAX_BOUNDS"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 243,
+    "text": "Uses the same physical plausibility bounds as cleaning (``CFG.bounds_by_column``),"
+   },
+   {
+    "file": "src/predict.py",
+    "line": 252,
+    "text": "lo, hi = CFG.bounds_by_column()[col]"
+   },
+   {
+    "file": "src/site_inference.py",
+    "line": 210,
+    "text": "cs = clearsky(t, lat, lon, tilt=tilt, azimuth=CFG.ARRAY_AZIMUTH_DEG, utc_offset_hours=utc_offset,"
+   },
+   {
+    "file": "src/site_inference.py",
+    "line": 227,
+    "text": "f\"tilt {tilt:.0f}\u00b0, azimuth {CFG.ARRAY_AZIMUTH_DEG:.0f}\u00b0, UTC{utc_offset:+g}\", fontsize=11)"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 21,
+    "text": "off = CFG.SITE_UTC_OFFSET_HOURS if utc_offset_hours is None else utc_offset_hours"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 32,
+    "text": "alt = CFG.SITE_ALTITUDE_M if altitude is None else altitude"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 47,
+    "text": "alt = CFG.SITE_ALTITUDE_M if altitude is None else altitude"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 122,
+    "text": "lat = CFG.SITE_LATITUDE_DEG if lat is None else lat"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 123,
+    "text": "lon = CFG.SITE_LONGITUDE_DEG if lon is None else lon"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 124,
+    "text": "tilt = CFG.ARRAY_TILT_DEG if tilt is None else tilt"
+   },
+   {
+    "file": "src/solar.py",
+    "line": 125,
+    "text": "azimuth = CFG.ARRAY_AZIMUTH_DEG if azimuth is None else azimuth"
+   },
+   {
+    "file": "src/targets.py",
+    "line": 62,
+    "text": "off = float(meta.get(\"utc_offset_hours\", CFG.SITE_UTC_OFFSET_HOURS))"
+   },
+   {
+    "file": "src/tier2.py",
+    "line": 133,
+    "text": "lo, hi = CFG.PMAX_BOUNDS"
+   },
+   {
+    "file": "src/tier2.py",
+    "line": 227,
+    "text": "lat, lon = CFG.SITE_LATITUDE_DEG + dlat, CFG.SITE_LONGITUDE_DEG + dlon"
+   },
+   {
+    "file": "src/validate.py",
+    "line": 108,
+    "text": "for col, (lo, hi) in (bounds or CFG.bounds_by_column()).items():"
+   },
+   {
+    "file": "src/validate.py",
+    "line": 140,
+    "text": "Physical bounds (``CFG.bounds_by_column``) say what CAN occur; this says what a model trained"
+   },
+   {
+    "file": "src/weather/__init__.py",
+    "line": 149,
+    "text": "self.lat = CFG.SITE_LATITUDE_DEG if latitude is None else float(latitude)"
+   },
+   {
+    "file": "src/weather/__init__.py",
+    "line": 150,
+    "text": "self.lon = CFG.SITE_LONGITUDE_DEG if longitude is None else float(longitude)"
+   },
+   {
+    "file": "src/weather/__init__.py",
+    "line": 151,
+    "text": "self.tilt = CFG.ARRAY_TILT_DEG if tilt is None else float(tilt)"
+   },
+   {
+    "file": "src/weather/__init__.py",
+    "line": 152,
+    "text": "self.azimuth = CFG.ARRAY_AZIMUTH_DEG if azimuth is None else float(azimuth)"
+   },
+   {
+    "file": "src/weather/__init__.py",
+    "line": 153,
+    "text": "self.utc_offset = CFG.SITE_UTC_OFFSET_HOURS if utc_offset_hours is None else float(utc_offset_hours)"
+   }
+  ]
+ }
+}
