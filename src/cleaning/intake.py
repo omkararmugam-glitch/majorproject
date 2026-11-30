@@ -5,7 +5,9 @@ is not that tidy, so before it reaches the cleaner every defect below is looked 
 count, ZERO INCLUDED: a report that lists only what it found cannot be told apart from one that failed to look.
 
 Each defect is fixed, quarantined (left for ``clean``'s own flag, which keeps the row out of training), or stated as
-the reason the dataset is refused. Nothing here reads a model output; the ``ratio_low`` performance-ratio exclusion
+the reason the dataset is refused. Unit, scale, clock and format defects go through the repair ladder
+(``src.cleaning.repair``): a repair is applied only when a test against the data passes, its rows are quarantined when
+it fails, and the dataset is refused only when a required field stays unusable after every candidate. Nothing here reads a model output; the ``ratio_low`` performance-ratio exclusion
 stays in ``clean``.
 
 Two phases, so that no statistic is computed over a sentinel:
@@ -60,6 +62,8 @@ class IntakeResult:
     quarantined: list = field(default_factory=list)   # rows taken out of the frame: kept here with their reason
     clamped: dict = field(default_factory=dict)       # column -> values clamped (only irradiance in [-4, 0))
     co_null: list = field(default_factory=list)       # [{"columns": [...], "rows": n}] discovered per file
+    repairs: list = field(default_factory=list)       # the repair ladder's records (src.cleaning.repair): DATA evidence
+    clock_offset_hours: Optional[float] = None        # a naive clock's UTC offset, when the repair ladder confirmed it
 
     def quarantine(self, rows: pd.DataFrame, reason: str) -> None:
         """Rows that cannot stay in the frame are never deleted: they are kept with the reason they left."""
@@ -113,10 +117,16 @@ def _far_positive_sentinel(s: pd.Series) -> pd.Series:
     return cand & ((s - med).abs() > CFG.SENTINEL_ROBUST_K * spread)
 
 
-def intake_raw(raw: pd.DataFrame) -> tuple[pd.DataFrame, IntakeResult]:
-    """Sentinels to null, text in numeric columns coerced or nulled, whole-null columns and rows removed."""
+def intake_raw(raw: pd.DataFrame, disabled=()) -> tuple[pd.DataFrame, IntakeResult]:
+    """Repeated header rows dropped and decimal commas reparsed (each only on a passing test: src.cleaning.repair),
+    sentinels to null, text in numeric columns coerced or nulled, whole-null columns and rows removed."""
+    from src.cleaning import repair as R
     res = IntakeResult()
+    led = R.Ledger(disabled)
     df = raw.copy()
+    hdr = R.header_rows(df, led, res.quarantine)
+    if hdr.any():
+        df = df.loc[~hdr]
     n_text_sent, n_num_sent, per_col_sent, per_col_num = 0, 0, {}, {}
     n_coerced, n_nulled, per_col_text = 0, 0, {}
     for c in df.columns:
@@ -130,7 +140,11 @@ def intake_raw(raw: pd.DataFrame) -> tuple[pd.DataFrame, IntakeResult]:
             s = s.mask(is_text_sent)
         if s.dtype == object:
             non_null = s.dropna()
-            num = pd.to_numeric(non_null.astype(str).str.replace(",", "", regex=False).str.strip(), errors="coerce")
+            txt = non_null.astype(str).str.strip()
+            num = pd.to_numeric(txt.str.replace(",", "", regex=False), errors="coerce")
+            dec = R.decimal_comma(str(c), txt[non_null.map(lambda v: isinstance(v, str))], led)
+            if dec is not None:
+                num.loc[dec.index] = dec.to_numpy(float)
             if len(non_null) and num.notna().mean() >= NUMERIC_SHARE:
                 was_text = non_null.map(lambda v: isinstance(v, str))
                 coerced = int((was_text & num.notna()).sum())
@@ -165,6 +179,9 @@ def intake_raw(raw: pd.DataFrame) -> tuple[pd.DataFrame, IntakeResult]:
     blank_rows = df.isna().all(axis=1)
     df = df.loc[~blank_rows].reset_index(drop=True)
     res.add("Null: whole row", int(blank_rows.sum()), "fixed", "dropped")
+    if not any(r.defect == R.DECIMAL for r in led.records):
+        led.none(R.DECIMAL)
+    res.repairs = led.table()
     return df, res
 
 
@@ -175,15 +192,6 @@ def _canonical_values(df: pd.DataFrame, m: ColumnMapping) -> pd.DataFrame:
     can, _ = to_canonical(df, m)
     can.index = df.index
     return can[[c for c in can.columns if c in m.columns and c != TIMESTAMP]].apply(pd.to_numeric, errors="coerce")
-
-
-def _mixed_scale(v: pd.Series, lo_band: tuple, hi_band: tuple) -> tuple[int, int]:
-    v = v.dropna()
-    if v.empty:
-        return 0, 0
-    lo = int(v.between(*lo_band).sum())
-    hi = int(v.between(*hi_band).sum())
-    return lo, hi
 
 
 def co_null_groups(df: pd.DataFrame, min_rows: int = 2) -> list[dict]:
@@ -224,7 +232,10 @@ def second_temperature_scale(v: pd.Series, t: pd.Series, *, module: bool) -> Opt
         spread = float((med - med.median()).abs().median()) * 1.4826 or 1.0
         neigh = med.rolling(5, center=True, min_periods=2).median().fillna(med.median())
         far_in_c = (med - neigh).abs() > 4 * spread
-        near_in_f = ((med - 32.0) * 5.0 / 9.0 - neigh).abs() <= 2 * spread
+        # a SCREEN, not the decision: the °F reading lands nearer the neighbouring days than the °C reading by more
+        # than the far threshold (the repair ladder's same-hour test decides whether a conversion is applied)
+        near_in_f = ((med - 32.0) * 5.0 / 9.0 - neigh).abs() <= np.maximum(
+            2 * spread, (med - neigh).abs() - 4 * spread)
         f_days = med.index[far_in_c & near_in_f]
         if len(f_days):
             found["°F"] = found["°F"] | (day.isin(f_days) & ok)
@@ -233,7 +244,7 @@ def second_temperature_scale(v: pd.Series, t: pd.Series, *, module: bool) -> Opt
     if n >= CFG.MIXED_SCALE_MIN_ROWS or (n and n >= MIXED_SHARE * int(ok.sum())):
         days = sorted({str(d.date()) for d in pd.to_datetime(t[rows])})
         more = " ..." if len(days) > 5 else ""
-        return {"scale": scale, "n_rows": n, "days": days,
+        return {"scale": scale, "n_rows": n, "days": days, "mask": rows.reindex(v.index).fillna(False).astype(bool),
                 "why": f"{n} values are on a {scale} scale beside °C (on {', '.join(days[:5])}{more})"}
     return None
 
@@ -256,9 +267,15 @@ def volume_checks(res: IntakeResult, t: pd.Series, daylight: pd.Series, daylight
 
 
 def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.MIN_TRAIN_DAYS,
-                  defer_volume: bool = False) -> tuple[pd.DataFrame, IntakeResult]:
-    """Every structural and physical check that needs to know which column is which. Returns the fixed raw frame."""
+                  defer_volume: bool = False, disabled=()) -> tuple[pd.DataFrame, IntakeResult]:
+    """Every structural and physical check that needs to know which column is which. Returns the fixed raw frame.
+
+    The repair ladder (src.cleaning.repair) runs twice inside it: the timestamp repairs (daylight saving, clock
+    offset) before sorting and de-duplication, the value repairs after the canonical units. ``disabled``: repair ids a
+    person reverted; their rows are quarantined instead."""
+    from src.cleaning import repair as R
     res = IntakeResult()
+    led = R.Ledger(disabled)
     df = raw.copy()
     tcol = m.source(TIMESTAMP)
 
@@ -294,6 +311,21 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
     else:
         res.add("Timezone absent or ambiguous", 0, "reported", f"timezone in the data: {tz}")
         t = t.dt.tz_convert(None)
+
+    # ---- repair ladder, timestamps: daylight-saving steps and clock offset, tested on solar noon (before sorting and
+    # de-duplication, which a one-hour shift changes)
+    df[tcol] = t
+    if m.source(IRRADIANCE) in df.columns:
+        g0 = _canonical_values(df, m).get(IRRADIANCE)
+        if g0 is not None:
+            t, dst_rows = R.daylight_saving(df, t, g0, led, tcol)
+            if dst_rows.any():
+                res.quarantine(df.loc[dst_rows], f"{R.DST}: the shift failed its test")
+                df, t, g0 = df.loc[~dst_rows], t.loc[~dst_rows], g0.loc[~dst_rows]
+            t, res.clock_offset_hours = R.clock_offset(raw, t, g0, tz is not None, led, tcol)
+    else:
+        for d in (R.DST, R.CLOCK):
+            led.add(R.Repair(R._slug(d), d, tcol, "not testable", detail="no irradiance column"))
     df[tcol] = t
 
     # ---- unsorted
@@ -360,34 +392,29 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
     res.add("Sentinel standing in for null (0 where zero is impossible)", n_zero, "fixed",
             f"exactly 0 °C under >= {ZERO_SENTINEL_MIN_GT:.0f} W/m² converted to null before any statistic")
 
-    # ---- mixed units in one column -> refuse, do not guess
-    mixed = []
-    if POWER in can and IRRADIANCE in can:
-        day = can[IRRADIANCE] >= CFG.SUNLIT_W
-        ratio = (can.loc[day, POWER] / can.loc[day, IRRADIANCE]).replace([np.inf, -np.inf], np.nan).dropna()
-        ratio = ratio[ratio > 0]
-        if len(ratio) >= 20:
-            lr = np.log10(ratio)
-            med = float(lr.median())
-            lo, hi = int((lr < med - 2).sum()), int((lr > med + 2).sum())
-            n_off = max(lo, hi)
-            if n_off >= MIXED_SHARE * len(lr):
-                mixed.append((m.columns[POWER], n_off, "two power scales about 1000x apart against irradiance"))
-    for c in TEMPERATURES:
-        if c in can:
-            hit = second_temperature_scale(can[c], t, module=(c == "module_temp"))
-            if hit:
-                mixed.append((m.columns[c], hit["n_rows"], hit["why"]))
-    if IRRADIANCE in can:
-        v = can[IRRADIANCE].dropna()
-        v = v[v > 0]
-        lo, hi = _mixed_scale(v, (0, 1.6), (20, 1600))
-        if len(v) and min(lo, hi) >= MIXED_SHARE * len(v):
-            mixed.append((m.columns[IRRADIANCE], min(lo, hi), "values on both a kW/m² and a W/m² scale"))
-    if mixed:
-        col, n, why = mixed[0]
-        res.refuse("Mixed units in one column", n, f"column '{col}': {why}. A conversion is never guessed. Fix: export "
-                                                   f"'{col}' on one unit throughout and upload again")
+    # ---- repair ladder, values: cumulative energy, sign flips, mixed and whole-column scales, temperature units,
+    # swapped temperatures. Each repair is applied only when its test against the data passes; otherwise its rows are
+    # quarantined; the dataset is refused only when a REQUIRED field is unusable after every candidate failed.
+    reasons, dropped = R.value_repairs(df, raw, t, can, m, led)
+    res.dropped_features.extend(c for c in dropped if c not in res.dropped_features)
+    q = reasons.notna()
+    for why, idx in reasons[q].groupby(reasons[q]).groups.items():
+        res.quarantine(df.loc[idx], f"repair ladder — {why}")
+    if q.any():
+        df, t, can = df.loc[~q].reset_index(drop=True), t.loc[~q].reset_index(drop=True), can.loc[~q].reset_index(
+            drop=True)
+    units = [r for r in led.records if r.defect in (R.TEMP_UNITS, R.MIXED_SCALE, R.WHOLE_SCALE)
+             and r.outcome in ("repaired", "quarantined", "refused", "reverted")]
+    if led.refusal:
+        res.refuse(led.refusal["rule"], led.refusal["count"], led.refusal["detail"])
+        if led.refusal["rule"] != "Mixed units in one column":
+            res.add("Mixed units in one column", 0, "refused")
+    elif units:
+        worst = next(o for o in ("quarantined", "reverted", "repaired") if any(r.outcome == o for r in units))
+        res.add("Mixed units in one column", sum(r.rows for r in units),
+                {"reverted": "quarantined"}.get(worst, worst),
+                "; ".join(f"{r.column}: {r.rows} rows {r.outcome}" for r in units)
+                + " (repair ladder: each conversion applied only on a passing test)")
     else:
         res.add("Mixed units in one column", 0, "refused")
 
@@ -476,6 +503,7 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
     res.add("Null: scattered", total, "fixed" if res.imputed else "reported",
             ("; ".join(per) + f"; method: {gaps['method']}") if per else "")
 
+    res.repairs = led.table()
     if defer_volume:                   # the ingestion graph runs the daylight ladder first, then volume_checks
         return df.reset_index(drop=True), res
     # ---- no daylight rows / too few days -> refuse

@@ -46,3 +46,4 @@ __pycache__/
 artifacts/production/pytest.xml
 !artifacts/build/
 !artifacts/fully_automatic/
+!artifacts/repair/

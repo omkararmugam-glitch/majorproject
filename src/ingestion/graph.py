@@ -10,7 +10,10 @@ Role separation (the same as the question-answering graph): the DATA and the PHY
 src.ingestion.ladders, src.qc); this graph decides which path to take and when to retry; no LLM is called anywhere in it.
 
 Refusal, these five only: no parseable timestamp column; no power or energy column; no daylight rows; fewer days than
-the training minimum; two unit scales in one column. Every other problem degrades a rung and is named.
+the training minimum; two unit scales in one column. Every other problem degrades a rung and is named. A unit or scale
+defect is first put through the repair ladder (src.cleaning.repair: detect, propose, TEST against the data, apply only
+on a pass); "two unit scales in one column" now refuses only when a REQUIRED field stays unusable after every candidate
+repair failed. ``disabled_repairs`` re-runs the graph with those repairs reverted (their rows quarantined instead).
 """
 from __future__ import annotations
 
@@ -39,6 +42,7 @@ class IngestState(TypedDict, total=False):
     name: str
     site_id: Optional[str]
     confirmed_mapping: Optional[dict]        # the user's confirmed mapping (UI step 2); None = accept the detection
+    disabled_repairs: list                   # repair ids a person reverted (src.cleaning.repair)
     mapping: Any
     intake_raw: Any
     intake: Any
@@ -140,7 +144,8 @@ def inspect_node(state: IngestState) -> dict:
     from src.leakage import annotate_mapping
     from src.profiler import tentative_canonical
     raw = state["raw"]
-    df, r1 = intake_raw(raw)
+    disabled = tuple(state.get("disabled_repairs") or ())
+    df, r1 = intake_raw(raw, disabled=disabled)
     if state.get("confirmed_mapping"):
         m = ColumnMapping.from_dict(state["confirmed_mapping"])
     else:
@@ -173,7 +178,7 @@ def inspect_node(state: IngestState) -> dict:
     if not m.confirmed:
         m.confirm()
     annotate_mapping(tentative_canonical(df, m), m)
-    fixed, r2 = intake_mapped(df, m, defer_volume=True)
+    fixed, r2 = intake_mapped(df, m, defer_volume=True, disabled=disabled)
     out.update(intake=r2, fixed=fixed)
     if r2.refusal:
         return {**out, "refusal": r2.refusal, "_step": {"refused": r2.refusal["rule"]}}
@@ -200,7 +205,7 @@ def plan_node(state: IngestState) -> dict:
     from src.cleaning.intake import volume_checks
     can, m, raw = state["canonical"], state["mapping"], state["raw"]
     stated = state["kinds"][IRRADIANCE]
-    tz_off = None
+    tz_off = state["intake"].clock_offset_hours           # a naive clock's UTC offset, confirmed by the repair ladder
     ghi_col = next((c for c, k in state["kinds"].items() if k == "ghi" and c != IRRADIANCE), None)
     loc, kind = L.location(raw, can, IRRADIANCE, state["minutes"], stated if stated != "unknown" else None, tz_off,
                            ghi_col=ghi_col)
@@ -388,6 +393,9 @@ def report_node(state: IngestState) -> dict:
         degradations.append("thermal term dropped (temperature coefficient implausible)")
     defects = (state["intake_raw"].table() if state.get("intake_raw") else []) + (
         state["intake"].table() if state.get("intake") else [])
+    from src.cleaning.repair import summary as repair_summary
+    repairs = (state["intake_raw"].repairs if state.get("intake_raw") else []) + (
+        state["intake"].repairs if state.get("intake") else [])
     rep = state.get("report")
     body = {
         "site_id": state.get("site_id"), "dataset": state.get("name"),
@@ -400,6 +408,8 @@ def report_node(state: IngestState) -> dict:
         "thermal_term": None if (thermal_dropped or not gam or gam.value is None) else "fitted",
         "checks": [c.record() for c in state.get("checks", [])],
         "defects": defects,
+        "repairs": repairs, "repair_summary": repair_summary(repairs),
+        "disabled_repairs": list(state.get("disabled_repairs") or []),
         "quarantined_rows": int(len(state["intake"].quarantine_frame())) if state.get("intake") else 0,
         "imputed": state["intake"].imputed if state.get("intake") else {},
         "co_null_groups": state["intake"].co_null if state.get("intake") else [],
@@ -440,12 +450,14 @@ _GRAPH = None
 
 
 def run(raw: pd.DataFrame, name: str, site_id: Optional[str] = None,
-        confirmed_mapping: Optional[ColumnMapping] = None) -> IngestState:
-    """Run the graph. Returns the final state; ``state["result"]`` is the decision trace (JSON-serialisable)."""
+        confirmed_mapping: Optional[ColumnMapping] = None, disabled_repairs=()) -> IngestState:
+    """Run the graph. Returns the final state; ``state["result"]`` is the decision trace (JSON-serialisable).
+    ``disabled_repairs``: repair ids to revert (src.cleaning.repair); the ladder treats each as failed."""
     global _GRAPH
     _GRAPH = _GRAPH or build()
     return _GRAPH.invoke({"raw": raw, "name": name, "site_id": site_id, "attempt": 0, "trace": [],
-                          "confirmed_mapping": confirmed_mapping.to_dict() if confirmed_mapping else None})
+                          "confirmed_mapping": confirmed_mapping.to_dict() if confirmed_mapping else None,
+                          "disabled_repairs": sorted(disabled_repairs or ())})
 
 
 def save_trace(state: IngestState, site_dir) -> None:

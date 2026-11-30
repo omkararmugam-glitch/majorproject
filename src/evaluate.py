@@ -60,7 +60,7 @@ def strata(ctx: pd.DataFrame, temp_edges: list[float] | None = None) -> dict[str
     out: dict[str, pd.Series] = {"gt": gt_regime_label(ctx[IRRADIANCE])}
     if MODULE_TEMP in ctx.columns:          # temperature strata only when the dataset has module temperature
         if temp_edges is None:
-            temp_edges = list(np.quantile(ctx[MODULE_TEMP], [0.25, 0.5, 0.75]))
+            temp_edges = list(np.nanquantile(ctx[MODULE_TEMP], [0.25, 0.5, 0.75]))   # a null is not an edge
         tb = [-np.inf] + temp_edges + [np.inf]
         tlabels = [f"Q{i + 1}" for i in range(4)]
         temp = pd.cut(ctx[MODULE_TEMP], bins=tb, labels=tlabels).astype(str)

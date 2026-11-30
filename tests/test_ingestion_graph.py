@@ -66,16 +66,27 @@ def test_no_llm_anywhere_in_ingestion():
 
 # --------------------------------------------------------------------------- the ambiguous fixture
 @pytest.mark.skipif(not AMBIGUOUS.exists(), reason="fixture not present")
-def test_ambiguous_fixture_is_refused_only_for_the_fahrenheit_column():
+def test_ambiguous_fixture_processes_with_the_fahrenheit_day_repaired():
+    """The Fahrenheit day used to refuse the file. The repair ladder converts it because the data confirms the
+    conversion: the converted values land on the same hours of the days either side. Every other defect keeps its
+    own outcome."""
+    from src.cleaning import repair as R
     raw = pd.read_excel(AMBIGUOUS, sheet_name="data")
     st = G.run(raw, AMBIGUOUS.name)
     r = st["result"]
-    assert r["status"] == "refused"
-    assert r["refusal"]["rule"] == "Mixed units in one column"
-    assert "Ambient_Temp_C" in r["refusal"]["detail"] and "°F" in r["refusal"]["detail"]
-    assert r["refusal"]["count"] == 24                              # ANSWER_KEY count_in_file
+    assert r["status"] == "ok" and r["refusal"] is None
+    rep = next(x for x in r["repairs"] if x["defect"] == R.TEMP_UNITS and x["column"] == "Ambient_Temp_C")
+    assert rep["outcome"] == "repaired" and rep["rows"] == 24       # ANSWER_KEY count_in_file
+    assert rep["days"] == ["2012-03-12"] and rep["repair"].startswith("°F → °C")
+    assert rep["after"] <= rep["threshold"] < rep["before"]
+    assert "2012-03-11" in rep["reference"] and "2012-03-13" in rep["reference"]
+    assert r["repair_summary"]["applied"] == 1
+    fixed = st["fixed"].set_index("Date_Time")["Ambient_Temp_C"]
+    day12 = fixed.loc["2012-03-12"]
+    assert len(day12) == 24 and day12.between(15, 35).all()         # °C now, like the days either side
     assert "too aggressive" not in str(r).lower()
     d = _defects(st)
+    assert d["Mixed units in one column"]["action"] == "repaired" and d["Mixed units in one column"]["count"] == 24
     num = d["Sentinel standing in for null (numeric: -999, -9999, 9999 ...)"]["detail"]
     assert "GHI_Wm2: 14" in num and "Module_Temp_C: 9" in num and "Ambient_Temp_C: 7" in num
     assert d["Sentinel standing in for null (text: NA, N/A, null, missing, empty ...)"]["count"] == 5

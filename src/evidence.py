@@ -154,3 +154,47 @@ def from_data(result: dict, idx: int) -> Evidence:
     return Evidence(evidence_id=f"Q{idx}", type=EvidenceType.DATA, content=result["statement"],
                     source_ref=f"data_query:{result['query']['op']} on {labels(site)['dataset']}", raw=result,
                     site_id=site)
+
+
+# --------------------------------------------------------------------------- repairs (src.cleaning.repair)
+REPAIR_FIELDS = ("id", "defect", "column", "outcome", "rows", "repair", "test", "unit", "before", "after", "threshold",
+                 "margin", "threshold_from", "reference", "days")
+
+
+def from_repair(record: dict, idx: int, site_id: Optional[str] = None) -> Evidence:
+    """A repair-ladder record (``decision_trace.json`` -> ``repairs``) as DATA evidence: the defect, the repair, the
+    test, the measured result before and after it, the threshold derived from the column and the margin. A number
+    that went through a repair traces back to it here."""
+    return Evidence(evidence_id=f"R{idx}", type=EvidenceType.DATA, content=record.get("detail") or record["defect"],
+                    source_ref=f"repair ladder: {record['id']} (decision_trace.json)",
+                    raw={k: record.get(k) for k in REPAIR_FIELDS}, site_id=site_id)
+
+
+def verify_repair(e: Evidence) -> bool:
+    """Re-check the recorded arithmetic: a repair stands only if its measured result is inside its threshold, and,
+    where a 'before' was measured, the values sat outside it before the repair. Quarantined and refused records
+    must NOT pass their own test (or have none)."""
+    r = e.raw
+    after, thr, before = r.get("after"), r.get("threshold"), r.get("before")
+    if r.get("outcome") == "repaired":
+        if r.get("unit") == "r":                     # a correlation: higher is the pass direction
+            return after is not None and thr is not None and after > thr
+        if thr is None:                              # a physics band (performance ratio): recorded in threshold_from
+            return after is not None
+        return after is not None and after <= thr and (before is None or before > thr)
+    if r.get("outcome") in ("quarantined", "refused"):
+        return after is None or thr is None or (after > thr if r.get("unit") != "r" else after <= thr)
+    return True
+
+
+def repair_evidence(site_id: str) -> list[Evidence]:
+    """Every repair-ladder outcome that changed or removed rows for a registered site, as DATA evidence."""
+    import json
+
+    from src.registry import site_dir
+    p = site_dir(site_id) / "decision_trace.json"
+    if not p.exists():
+        return []
+    recs = json.loads(p.read_text(encoding="utf-8")).get("repairs") or []
+    keep = [r for r in recs if r.get("outcome") in ("repaired", "quarantined", "refused", "reverted")]
+    return [from_repair(r, i + 1, site_id) for i, r in enumerate(keep)]

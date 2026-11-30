@@ -610,12 +610,18 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
         tag, maha_cols = f"{task}_h{horizon_minutes}{suffix}", ("gt_lag0", MODULE_TEMP, AMBIENT_TEMP, WIND_SPEED)
     else:
         raise ValueError(f"unknown task {task!r}")
+    # A row missing one of this feature set's inputs (a sentinel nulled, a gap longer than one step: never imputed)
+    # cannot be fitted by every model of the zoo; it leaves this feature set's training and test, counted.
+    incomplete = X.index[X.isna().any(axis=1)]
+    if len(incomplete):
+        log.info("[%s] %d rows missing an input of '%s' excluded", task, len(incomplete), feature_set)
+        X, y = X.drop(index=incomplete), y.drop(index=incomplete)
     dev, test = X.index.intersection(dev_idx), X.index.intersection(test_idx)
     assert_disjoint(dev, test)
     assert_no_lag_overlap(df, dev, test, MAX_LOOKBACK_MIN + horizon_minutes)
     X_dev, y_dev, X_test, y_test = X.loc[dev], y.loc[dev], X.loc[test], y.loc[test]
     ctx_dev, ctx_test = ctx.loc[dev], ctx.loc[test]
-    temp_edges = (list(np.quantile(ctx_dev[MODULE_TEMP], [0.25, 0.5, 0.75])) if MODULE_TEMP in ctx_dev
+    temp_edges = (list(np.nanquantile(ctx_dev[MODULE_TEMP], [0.25, 0.5, 0.75])) if MODULE_TEMP in ctx_dev
                   else None)
     cv_scheme = CFG.CV_SCHEME_BY_TASK[task]
     folds = cv_folds(task, ctx_dev)
@@ -699,6 +705,7 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
         "test_note": "test = held-out whole days (stratified by month), trainable (unflagged) rows only",
         "vs_baselines": vs_baselines, "baseline_diagnostics": baseline_diag, "censoring": censoring,
         "selection_pool": "fitted models only (baselines excluded)",
+        **({"rows_missing_an_input_excluded": int(len(incomplete))} if len(incomplete) else {}),
         "cv_scheme": cv_scheme, "folds": fold_info, "temp_quartile_edges": temp_edges, "search_space": search_space(task),
         "selected_model": best.name, "selection_rule": "lowest mean CV MAE",
         "best_on_test": min((r for r in runs if r.name not in BASELINE_MODELS), key=lambda r: r.result.mae).name,

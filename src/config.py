@@ -291,6 +291,11 @@ class Settings:
     MIXED_SHARE: float = 0.05                  # ...or this share of the column on a second unit scale
     SUNLIT_W: float = 200.0                    # "the sun is clearly up": exactly 0 °C here is a logger default
     MIXED_SCALE_MIN_ROWS: int = 6             # rows on a second unit scale before a column is called mixed (or MIXED_SHARE)
+    # Repair ladder (src/cleaning/repair.py). The pass THRESHOLD of every repair test is computed from the column being
+    # repaired (its unaffected rows scored by the same statistic); these three only say how that is done.
+    REPAIR_REFERENCE_QUANTILE: float = 0.95   # a repaired value passes inside this quantile of the column's own rows
+    REPAIR_NEIGHBOUR_DAYS: int = 3            # same-hour reference: nearest unaffected day either side, out to this far
+    REPAIR_STEP_WINDOW_DAYS: int = 14         # daylight-saving step: complete days either side of a candidate transition
     STC_FIT_TOP_QUANTILE: float = 0.75         # capacity rung 2: fit on irradiance above this quantile of sunlit rows
     STC_FIT_MIN_ROWS: int = 30                 # fewer rows -> the STC rung cannot run
     CAPACITY_HIGH_QUANTILE: float = 0.95       # capacity rung 3: this quantile of P/G x 1000

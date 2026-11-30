@@ -90,14 +90,20 @@ def detect_unit(canonical: str, series: pd.Series, name: str = "") -> UnitDetect
     v = v[np.isfinite(v)]
     if len(v) >= ROBUST_MIN_N:
         lo, hi = float(v.quantile(ROBUST_Q)), float(v.quantile(1 - ROBUST_Q))
+        # A MINORITY on a second scale (up to MIXED_SHARE of the column: a day in °F, a day of sign-flipped power) is
+        # the repair ladder's to test (src.cleaning.repair), never a reason to re-read or reject the whole column. The
+        # gates that a minority could trip (negative values, the °C ceiling) are read on that wider bulk.
+        from src.config import CFG
+        glo, ghi = float(v.quantile(CFG.MIXED_SHARE)), float(v.quantile(1 - CFG.MIXED_SHARE))
     else:
         lo, hi = st["min"], st["max"]
+        glo, ghi = lo, hi
     hint = name_hint(canonical, name)
     rng = f"observed min {st['min']:.4g}, max {st['max']:.4g}, mean {st['mean']:.4g}" + (
         f"; bulk {lo:.4g} to {hi:.4g}" if (lo, hi) != (st["min"], st["max"]) else "")
 
     if canonical == POWER:
-        if lo < -0.05 * max(abs(hi), 1e-9):
+        if glo < -0.05 * max(abs(ghi), 1e-9):
             return UnitDetection(None, False, f"power has substantial negative values ({rng})", st)
         if hint:
             return UnitDetection(hint, True, f"column name indicates {hint} ({rng})", st)
@@ -106,7 +112,7 @@ def detect_unit(canonical: str, series: pd.Series, name: str = "") -> UnitDetect
         return UnitDetection("W", True, f"values consistent with watts ({rng})", st)
 
     if canonical == IRRADIANCE:
-        if lo < -50:
+        if glo < -50:
             return UnitDetection(None, False, f"irradiance far below zero ({rng})", st)
         if hint:
             return UnitDetection(hint, True, f"column name indicates {hint} ({rng})", st)
@@ -127,16 +133,16 @@ def detect_unit(canonical: str, series: pd.Series, name: str = "") -> UnitDetect
             return UnitDetection(None, False, f"named as kelvin but values are not ({rng})", st)
         if hint == "°F":
             return UnitDetection("°F", True, f"column name indicates °F ({rng})", st)
-        if lo >= -40 and hi <= (100.0 if hint == "°C" else ceiling_c):
+        if glo >= -40 and ghi <= (100.0 if hint == "°C" else ceiling_c):
             why = "column name indicates °C" if hint == "°C" else "values consistent with °C"
             return UnitDetection("°C", True, f"{why} ({rng})", st)
-        if hint is None and lo >= -40 and ceiling_c < hi <= 220:
-            return UnitDetection("°F", False, f"max {hi:.4g} is implausible in °C for {canonical.replace('_', ' ')} "
+        if hint is None and glo >= -40 and ceiling_c < ghi <= 220:
+            return UnitDetection("°F", False, f"max {ghi:.4g} is implausible in °C for {canonical.replace('_', ' ')} "
                                               f"(ceiling {ceiling_c:g} °C) but plausible in °F ({rng})", st)
         return UnitDetection(None, False, f"outside −40–100 °C and not kelvin/°F-like ({rng})", st)
 
     if canonical == WIND_SPEED:
-        if lo < 0:
+        if glo < 0:
             return UnitDetection(None, False, f"negative wind speed ({rng})", st)
         if hint:
             return UnitDetection(hint, True, f"column name indicates {hint} ({rng})", st)

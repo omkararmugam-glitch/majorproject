@@ -1,0 +1,322 @@
+{
+ "status": "ok",
+ "refusal": null,
+ "repair_summary": {
+  "applied": 1,
+  "quarantined": 0,
+  "refused": 0,
+  "reverted": 0,
+  "by_outcome": {
+   "none found": 9,
+   "not testable": 2,
+   "repaired": 1
+  },
+  "rows_repaired": 24
+ },
+ "quarantined_rows": 12,
+ "rows": {
+  "in": 342,
+  "trainable": 145,
+  "flagged": {
+   "null_target": 8,
+   "night": 178,
+   "bound_violation:module_temp": 1,
+   "bound_violation:ambient_temp": 0,
+   "bound_violation:wind_speed": 0,
+   "bound_violation:power": 1,
+   "irradiance_below_lb:irradiance": 1,
+   "pr_above_max": 0,
+   "ratio_high": 0,
+   "ratio_low": 2,
+   "temp_inversion_midday": 0,
+   "stuck_sensor": 0,
+   "any_flag_total": 185
+  }
+ },
+ "repairs": [
+  {
+   "id": "daylight_saving_discontinuity",
+   "defect": "Daylight-saving discontinuity",
+   "column": "Date_Time",
+   "outcome": "not testable",
+   "rows": 0,
+   "repair": "",
+   "test": "",
+   "unit": "σ",
+   "before": null,
+   "after": null,
+   "threshold": null,
+   "threshold_from": "",
+   "reference": "",
+   "tried": [],
+   "days": [],
+   "detail": "1 complete days with sun; a step needs 14 either side",
+   "margin": null,
+   "evidence_type": "DATA"
+  },
+  {
+   "id": "clock_offset_or_wrong_timezone",
+   "defect": "Clock offset or wrong timezone",
+   "column": "Date_Time",
+   "outcome": "not testable",
+   "rows": 0,
+   "repair": "",
+   "test": "",
+   "unit": "σ",
+   "before": null,
+   "after": null,
+   "threshold": null,
+   "threshold_from": "",
+   "reference": "",
+   "tried": [],
+   "days": [],
+   "detail": "no stated coordinates: the location ladder fits a clock longitude from the same timing, so an offset is absorbed into it, not tested",
+   "margin": null,
+   "evidence_type": "DATA"
+  },
+  {
+   "id": "temperature_units:Ambient_Temp_C",
+   "defect": "Mixed temperature units",
+   "column": "Ambient_Temp_C",
+   "outcome": "repaired",
+   "rows": 24,
+   "repair": "°F → °C: (x − 32) × 5/9",
+   "test": "converted values against the same hours on the nearest unaffected days",
+   "unit": "σ",
+   "before": 54.312,
+   "after": 0.949,
+   "threshold": 2.104,
+   "threshold_from": "95% of the column's own rows from the same hours on their neighbouring days (297 rows)",
+   "reference": "same hours on 2012-03-11, 2012-03-13",
+   "tried": [
+    {
+     "candidate": "°F → °C: (x − 32) × 5/9",
+     "after": 0.949
+    },
+    {
+     "candidate": "K → °C: x − 273.15",
+     "after": 235.825
+    },
+    {
+     "candidate": "°C read as °F, undone: x × 9/5 + 32",
+     "after": 151.104
+    }
+   ],
+   "days": [
+    "2012-03-12"
+   ],
+   "detail": "Ambient_Temp_C — 24 values on 2012-03-12 were on a °F scale. Converted to °C. Repaired values fall within 0.9 σ of the same hours on 2012-03-11, 2012-03-13; before conversion they sat 54.3 σ away (pass ≤ 2.10 σ).",
+   "margin": 1.155,
+   "evidence_type": "DATA"
+  }
+ ],
+ "answer_key": [
+  {
+   "key_row": 0,
+   "outcome": "repaired (mapped)",
+   "found": 6,
+   "evidence": "mapping by physics score: timestamp=Date_Time, power=P_max_W, irradiance=GHI_Wm2, module_temp=Module_Temp_C, ambient_temp=Ambient_Temp_C, wind_speed=Wind_Speed_ms",
+   "defect": "Column names differ from the 2010 file",
+   "where": "Date_Time, GHI_Wm2, Module_Temp_C, P_max_W, ...",
+   "count_in_file": null
+  },
+  {
+   "key_row": 1,
+   "outcome": "repaired (to null)",
+   "found": 14,
+   "evidence": "numeric sentinel, nulled before any statistic",
+   "defect": "Numeric sentinel -999 read as a real number",
+   "where": "GHI_Wm2",
+   "count_in_file": "14"
+  },
+  {
+   "key_row": 2,
+   "outcome": "repaired (to null)",
+   "found": 9,
+   "evidence": "numeric sentinel, nulled before any statistic",
+   "defect": "Numeric sentinel 9999 read as a real number",
+   "where": "Module_Temp_C",
+   "count_in_file": "9"
+  },
+  {
+   "key_row": 3,
+   "outcome": "repaired (to null)",
+   "found": 7,
+   "evidence": "numeric sentinel, nulled before any statistic",
+   "defect": "Numeric sentinel -9999 read as a real number",
+   "where": "Ambient_Temp_C",
+   "count_in_file": "7"
+  },
+  {
+   "key_row": 4,
+   "outcome": "repaired (to null)",
+   "found": 5,
+   "evidence": "text sentinel 'missing', nulled",
+   "defect": "Text sentinel 'missing' (survives pandas default na_values)",
+   "where": "V_mp_V",
+   "count_in_file": "5"
+  },
+  {
+   "key_row": 5,
+   "outcome": "repaired (to null)",
+   "found": 3,
+   "evidence": "0 coerced to numbers, 3 nulled (P_max_W: 0 coerced, 3 nulled)",
+   "defect": "Non-coercible text in a numeric column",
+   "where": "P_max_W ('error')",
+   "count_in_file": "3"
+  },
+  {
+   "key_row": 6,
+   "outcome": "reported; gap-filled where one step, else left null",
+   "found": 22,
+   "evidence": "23 in the file, 1 of them on a trailing row quarantined for having no power: P_max_W: 8 (power is never imputed); GHI_Wm2: 13 (13 gap-filled, marked imputed); Module_Temp_C: 9 (7 gap-filled, marked imputed); Ambient_Temp_C: 6 (6 gap-filled, marked imputed); Wind_Speed_ms: 22 (22 gap-filled, marked imputed); method: linear in time between the two neighbouring valid hourly values",
+   "defect": "Scattered nulls, single column",
+   "where": "Wind_Speed_ms",
+   "count_in_file": "23"
+  },
+  {
+   "key_row": 7,
+   "outcome": "quarantined (null target); co-null group found for 3 of the 5 columns",
+   "found": 5,
+   "evidence": "co-null group ['I_mp_A', 'V_oc_V', 'I_sc_A'] on 5 rows: P_max_W and V_mp_V also carry nulls of their own (text 'error' / 'missing'), so their null pattern is not identical and they are not grouped; the 5 rows have no P_max_W and are flagged null_target (8 rows in all), never imputed",
+   "defect": "All five electrical columns null simultaneously",
+   "where": "P_max_W, V_mp_V, I_mp_A, V_oc_V, I_sc_A on 2012-03-07 10:00-14:00",
+   "count_in_file": "5"
+  },
+  {
+   "key_row": 8,
+   "outcome": "quarantined (truncated)",
+   "found": 9,
+   "evidence": "0 rows from the start and 9 from the end have no P_max_W: truncated to quarantine",
+   "defect": "Trailing nulls in the target",
+   "where": "P_max_W, final rows of the time series",
+   "count_in_file": "9"
+  },
+  {
+   "key_row": 9,
+   "outcome": "repaired (column dropped)",
+   "found": 342,
+   "evidence": "dropped, not imputed: Notes",
+   "defect": "Column entirely empty",
+   "where": "Notes",
+   "count_in_file": "342"
+  },
+  {
+   "key_row": 10,
+   "outcome": "quarantined",
+   "found": 1,
+   "evidence": "below the radiometer offset (-4 W/m²): flagged, out of training; not clamped (only -4..0 is clamped)",
+   "defect": "Negative irradiance",
+   "where": "GHI_Wm2 = -45.0",
+   "count_in_file": "1"
+  },
+  {
+   "key_row": 11,
+   "outcome": "quarantined",
+   "found": 1,
+   "evidence": "above extraterrestrial + allowance at its date",
+   "defect": "Irradiance above any plausible ceiling",
+   "where": "GHI_Wm2 = 1680.0",
+   "count_in_file": "1"
+  },
+  {
+   "key_row": 12,
+   "outcome": "quarantined",
+   "found": 1,
+   "evidence": "negative power: physics-bound flag, out of training; sign-flip repair: n/a (not under sun, so not a flip candidate)",
+   "defect": "Negative power",
+   "where": "P_max_W = -31.5",
+   "count_in_file": "1"
+  },
+  {
+   "key_row": 13,
+   "outcome": "quarantined",
+   "found": 1,
+   "evidence": "module temperature outside physics bounds: flagged, not clamped",
+   "defect": "Module temperature far out of range",
+   "where": "Module_Temp_C = 251.0",
+   "count_in_file": "1"
+  },
+  {
+   "key_row": 14,
+   "outcome": "repaired",
+   "found": 24,
+   "evidence": "Ambient_Temp_C — 24 values on 2012-03-12 were on a °F scale. Converted to °C. Repaired values fall within 0.9 σ of the same hours on 2012-03-11, 2012-03-13; before conversion they sat 54.3 σ away (pass ≤ 2.10 σ).",
+   "defect": "Mixed units in one column (Celsius and Fahrenheit)",
+   "where": "Ambient_Temp_C, 2012-03-12",
+   "count_in_file": "24"
+  },
+  {
+   "key_row": 15,
+   "outcome": "repaired (deduped)",
+   "found": 2,
+   "evidence": "deduped keeping the first; 2 agreed exactly, 1 disagreed",
+   "defect": "Duplicate timestamps, values agreeing",
+   "where": "two rows from 2012-03-02",
+   "count_in_file": "2"
+  },
+  {
+   "key_row": 16,
+   "outcome": "quarantined (deduped, disagreement reported)",
+   "found": 1,
+   "evidence": "the later row is kept in the quarantine with its reason",
+   "defect": "Duplicate timestamp, values DISAGREEING",
+   "where": "one row from 2012-03-02 with P_max_W = 999.0",
+   "count_in_file": "1"
+  },
+  {
+   "key_row": 17,
+   "outcome": "reported (not resampled)",
+   "found": 3,
+   "evidence": "dominant 60 min; distribution 60 min: 323, 15 min: 3, 45 min: 3; not resampled",
+   "defect": "Irregular sampling interval",
+   "where": "three rows at +15 min, rest hourly",
+   "count_in_file": "3"
+  },
+  {
+   "key_row": 18,
+   "outcome": "repaired (sorted)",
+   "found": 173,
+   "evidence": "sorted by timestamp",
+   "defect": "Timestamps unsorted",
+   "where": "whole file shuffled",
+   "count_in_file": "all rows"
+  },
+  {
+   "key_row": 19,
+   "outcome": "repaired (dropped from features)",
+   "found": 1,
+   "evidence": "constant, carries no information: Array_ID",
+   "defect": "Constant / zero-variance column",
+   "where": "Array_ID",
+   "count_in_file": "1"
+  },
+  {
+   "key_row": 20,
+   "outcome": "quarantined (excluded as leakage)",
+   "found": 1,
+   "evidence": "rule 1 (correlation), rule 5 (near-copy of the target)",
+   "defect": "Near-duplicate of the target",
+   "where": "P_max_dup_W = P_max_W x 1.0001",
+   "count_in_file": null
+  },
+  {
+   "key_row": 21,
+   "outcome": "quarantined (excluded from training and metrics)",
+   "found": 178,
+   "evidence": "night rows by the daylight ladder (178 rows; the key counts hours 00-05 and 19-23)",
+   "defect": "Night rows present",
+   "where": "hours 00-05 and 19-23, every day",
+   "count_in_file": "157"
+  }
+ ],
+ "unrepairable_case": {
+  "construction": "P_max_W divided by 1000 on odd days (W and kW on alternate days)",
+  "status": "refused",
+  "refusal": {
+   "rule": "Mixed units in one column",
+   "count": 67,
+   "detail": "column 'P_max_W' / 'GHI_Wm2': 67 sunlit rows on 8 days sit about 10^3.0 from the rest (6 days): the two scales are held by near-equal shares, so neither is a reference for the other and no conversion can be tested — each share is consistent with itself. Every candidate conversion was set aside for want of a reference. Fix: export one unit throughout and upload again"
+  }
+ }
+}

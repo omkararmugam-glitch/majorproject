@@ -105,7 +105,7 @@ def _detect(ds: dict) -> None:
     from src.ingestion.graph import run
     from src.schema import REQUIRED, apply_choice_units
     raw = ds["raw"]
-    state = run(ds["raw_original"], ds["name"])
+    state = run(ds["raw_original"], ds["name"], disabled_repairs=ds.get("disabled_repairs", ()))
     m = state["mapping"]
     for canon, col in ds.get("assign", {}).items():
         if col:
@@ -221,7 +221,8 @@ def tie_question(ds: dict) -> None:
                                 "why": "chosen by a person: the physics scores tied"}
             m.confirm_conversions()
             m.confirm()
-            ds["ingest"] = run(ds["raw_original"], ds["name"], confirmed_mapping=m)
+            ds["ingest"] = run(ds["raw_original"], ds["name"], confirmed_mapping=m,
+                               disabled_repairs=ds.get("disabled_repairs", ()))
             ds["mapping"] = m
             _set(ds, "confirm", True, mapping=m, auto=False)
             st.rerun()
@@ -299,7 +300,8 @@ def mapping_editor(ds: dict) -> None:
         override = status(ds, "confirm") == "ok"             # a debugging re-run, not the normal path
         m.choices["accepted"] = {"chosen": "reviewed and confirmed by the user", "candidates": []}
         m.confirm()
-        ds["ingest"] = run(ds["raw_original"], ds["name"], confirmed_mapping=m)
+        ds["ingest"] = run(ds["raw_original"], ds["name"], confirmed_mapping=m,
+                           disabled_repairs=ds.get("disabled_repairs", ()))
         _set(ds, "confirm", True, mapping=m)
         if override:
             ds["stop_before"] = "train"
@@ -729,7 +731,80 @@ def outcome(ds: dict) -> tuple[str, str, list[str]]:
     parts = [f"{fmt.count(rows)} rows" if rows else None, f"{fmt.count(days)} days" if days else None,
              f"model v{t.get('model_version')}", f"MAE {mae:.2f} W" if mae is not None else None,
              "domain derived" if _has_domain(reg["site_id"]) else None]
-    return "ok", f"{reg['site_id']} registered", [" · ".join(p for p in parts if p)]
+    return "ok", f"{reg['site_id']} registered", [" · ".join(p for p in parts if p)] + repair_line(ds)
+
+
+def repair_line(ds: dict) -> list[str]:
+    """'3 repairs applied · 12 rows quarantined': the repair ladder's count, under the result."""
+    r = (ds.get("ingest") or {}).get("result") or {}
+    if "repair_summary" not in r:
+        return []
+    s = r["repair_summary"]
+    n, q = s["applied"], r.get("quarantined_rows", 0)
+    parts = [f"{n} repair{'s' if n != 1 else ''} applied", f"{fmt.count(q)} row{'s' if q != 1 else ''} quarantined"]
+    if s.get("reverted"):
+        parts.append(f"{s['reverted']} reverted")
+    return [" · ".join(parts)]
+
+
+SHOWN = ("repaired", "quarantined", "refused", "reverted", "reported")
+
+
+def _snapshot(ds: dict) -> dict:
+    r = (ds.get("ingest") or {}).get("result") or {}
+    t = (ds.get("steps") or {}).get("train") or {}
+    m = ((t.get("summary") or {}).get("models") or {}).get("conditional_env") or {}
+    return {"trainable": (r.get("rows") or {}).get("trainable"), "quarantined": r.get("quarantined_rows"),
+            "status": r.get("status"), "mae": m.get("test_mae") if m else t.get("physics_test_mae_w"),
+            "outcomes": {x["id"]: x["outcome"] for x in r.get("repairs", []) if x["outcome"] in SHOWN}}
+
+
+def _toggle_repair(ds: dict, rid: str) -> None:
+    """Revert (or restore) one repair: the chain re-runs with it disabled, up to but not including Train (a debugging
+    re-run never registers a second site), and the page shows what changed."""
+    before = _snapshot(ds)
+    off = set(ds.get("disabled_repairs", ()))
+    off ^= {rid}
+    ds["disabled_repairs"] = sorted(off)
+    ds["repair_change"] = {"id": rid, "action": "reverted" if rid in off else "restored", "before": before}
+    ds["steps"] = {}
+    ds["stop_before"] = "train"
+
+
+def repairs_panel(ds: dict) -> None:
+    """One line per repair, each with its test, its measured result and margin, and a button to revert it."""
+    r = (ds.get("ingest") or {}).get("result") or {}
+    recs = [x for x in r.get("repairs", []) if x["outcome"] in SHOWN]
+    st.markdown("**Repairs**")
+    if not recs:
+        looked = len({x["defect"] for x in r.get("repairs", [])})
+        st.markdown(f"No repair applied: {looked} kinds of defect looked for, none found that needed one.")
+    for x in recs:
+        tone = {"repaired": "ok", "quarantined": "caution", "reverted": "caution", "refused": "refused",
+                "reported": "notice"}[x["outcome"]]
+        margin = (f" Margin {x['margin']:+.2f} {x['unit']}." if x.get("margin") is not None
+                  and x["outcome"] in ("repaired", "reverted") else "")
+        ui.notice(f"{x['detail']}{margin}", tone, tone if tone != "notice" else "info", x["outcome"].capitalize())
+        if x["outcome"] in ("repaired", "reverted"):
+            label = "Revert this repair" if x["outcome"] == "repaired" else "Restore this repair"
+            if st.button(label, key=f"repair_{x['id']}_{ds['key']}", type="tertiary"):
+                _toggle_repair(ds, x["id"])
+                st.rerun()
+    ch = ds.get("repair_change")
+    if ch and status(ds, "clean") is not None:
+        now = _snapshot(ds)
+        b = ch["before"]
+        rows = [{"": "status", "before": b["status"], "after": now["status"]},
+                {"": "trainable rows", "before": b["trainable"], "after": now["trainable"]},
+                {"": "rows quarantined", "before": b["quarantined"], "after": now["quarantined"]}]
+        for rid in sorted(set(b["outcomes"]) | set(now["outcomes"])):
+            if b["outcomes"].get(rid) != now["outcomes"].get(rid):
+                rows.append({"": rid, "before": b["outcomes"].get(rid, "none found"),
+                             "after": now["outcomes"].get(rid, "none found")})
+        st.markdown(f"**What changed** ({ch['action']}: `{esc(ch['id'])}`; the chain re-ran up to Train"
+                    + (f"; the registered model's MAE was {b['mae']:.2f} W — re-run Train below to measure it "
+                       "without this repair" if b.get("mae") is not None else "") + ")")
+        ui.data_table(pd.DataFrame(rows).astype(str))
 
 
 def _has_domain(sid: str) -> bool:
@@ -823,6 +898,8 @@ def render(ds: dict, prelude=None) -> None:
     with st.expander("How this was derived"):
         if prelude is not None:
             prelude()
+        if ds.get("ingest"):
+            repairs_panel(ds)
         derivation(ds)
     if registered:
         st.rerun()                             # the sidebar and every page now select the new site

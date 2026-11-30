@@ -89,7 +89,8 @@ WIND_M_S = (0.0, 113.3)
 KELVIN_OFFSET = 273.15
 
 # Unit scales a temperature column could be on, as the band of plausible AIR temperatures on each: used only to tell
-# two scales apart inside one column (a mixed column is refused, never converted).
+# two scales apart inside one column (a minority is converted only when the repair ladder's test against the data
+# passes: src.cleaning.repair; otherwise its rows are quarantined).
 TEMP_SCALE_BANDS = MappingProxyType({
     "°C": AIR_TEMP_C,
     "°F": (AIR_TEMP_C[0] * 9 / 5 + 32, AIR_TEMP_C[1] * 9 / 5 + 32),

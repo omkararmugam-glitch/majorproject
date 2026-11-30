@@ -140,8 +140,11 @@ def _clear_sky_agreement(g: pd.Series, t: pd.Series, lat: float, lon: float) -> 
     if ok.sum() < 3:
         return 0.0
     idx = pd.DatetimeIndex(tt[ok])
-    off = round(lon / 15.0)                                    # solar-time clock from the file's own longitude
-    utc = (idx - pd.Timedelta(hours=off)).tz_localize("UTC")
+    if idx.tz is not None:                                     # the file states its zone: the instants are absolute
+        utc = idx.tz_convert("UTC")
+    else:
+        off = round(lon / 15.0)                                # solar-time clock from the file's own longitude
+        utc = (idx - pd.Timedelta(hours=off)).tz_localize("UTC")
     up = pvlib.solarposition.get_solarposition(utc, lat, lon)["apparent_elevation"].to_numpy() > 0
     lit = g[ok].to_numpy() > abs(PH.IRRADIANCE_LB_PHYSICAL)
     return float((up == lit).mean())

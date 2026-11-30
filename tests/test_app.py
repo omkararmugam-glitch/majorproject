@@ -320,12 +320,29 @@ def test_data_shows_one_outcome_line_and_the_steps_only_inside_the_disclosure():
     assert not at.exception, [e.value for e in at.exception]
     html = _html(at)
     first = html[html.find('<div class="card'):]
-    assert first.startswith('<div class="card card-refused">') and "Refused at Clean" in first[:300]
-    assert "Mixed units in one column: 24" in first and "Ambient_Temp_C" in first
+    assert not first.startswith('<div class="card card-refused">'), first[:300]   # the °F day is repaired, not refused
     disclosure = next(e for e in at.expander if e.label == "How this was derived")
     inside = {b.label for b in disclosure.button}
     assert {b.label for b in at.button if b.label.startswith("Re-run")} <= inside      # re-runs only in there
     assert not [b for b in at.main.button if b.label.startswith("Re-run") and b.label not in inside]
+    assert "Revert this repair" in inside                                            # every repair revertible, inside
+    assert "Ambient_Temp_C — 24 values on 2012-03-12 were on a °F scale. Converted to °C." in html
+
+
+def test_reverting_a_repair_reruns_the_chain_and_shows_what_changed():
+    data = (ROOT / "tests" / "fixtures" / "SYNTHETIC_ambiguous_test.xlsx").read_bytes()
+    at = _open("data", site=None)
+    at.file_uploader[0].set_value(("SYNTHETIC_ambiguous_test.xlsx", data,
+                                   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).run()
+    next(b for b in at.button if b.label == "Revert this repair").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    ds = at.session_state["datasets"][NEW]
+    assert ds["disabled_repairs"] == ["temperature_units:Ambient_Temp_C"]
+    html = _shown(at)
+    assert "What changed" in html and "reverted" in html
+    # without the repair, 12 March is quarantined: 13 days remain, under the training minimum
+    assert "Refused at Clean" in html and "Too few rows to train" in html
+    assert any(b.label == "Restore this repair" for b in at.button)
 
 
 def _short():
