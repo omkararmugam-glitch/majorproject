@@ -359,7 +359,7 @@ curl -s -X POST http://127.0.0.1:8000/rag/reindex           # localhost only, or
 curl -s http://127.0.0.1:8000/rag/health
 ```
 
-The Streamlit app has a **Knowledge Copilot** page; `gridmind_rag.tool.make_tool()` wraps the service as a
+The Streamlit app (`powershell -ExecutionPolicy Bypass -File scripts/dev.ps1`, http://localhost:8501) has a **Knowledge Copilot** page and a **RAG Evaluation** page, which reads `results/rag/` and `data/eval_rag/` at load time and shows "Not measured" until a live run has written its results; `gridmind_rag.tool.make_tool()` wraps the service as a
 LangChain tool (`scripts/gridmind/tool_example.py`).
 
 | Path | What |

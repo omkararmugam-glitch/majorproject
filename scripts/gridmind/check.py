@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PATHS = ["gridmind_rag", "api/routes/rag.py", "api/rag_middleware.py", "app/app_pages/copilot.py",
+         "app/app_pages/rag_evaluation.py", "app/components/rag_results.py", "tests/test_rag_results.py",
          "scripts/gridmind", "tests/test_gridmind_ingest.py", "tests/test_gridmind_retrieval.py",
          "tests/test_gridmind_graph.py", "tests/test_gridmind_api.py", "tests/test_gridmind_eval.py",
          "tests/test_gridmind_safety.py"]

@@ -230,6 +230,6 @@ def test_knowledge_shows_the_ingestion_record(offline):
 
 def test_no_new_navigation_item_and_src_never_writes_the_store():
     main = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
-    # Knowledge Copilot (GridMind RAG, Part D) was added explicitly as a new navigation item
-    assert main.count("st.Page(") == 8
+    # Knowledge Copilot (GridMind RAG, Part D) and RAG Evaluation were added explicitly as navigation items
+    assert main.count("st.Page(") == 9
     assert not any("app.components" in p.read_text(encoding="utf-8") or "activity.db" in p.read_text(encoding="utf-8") for p in (ROOT / "src").rglob("*.py"))
