@@ -45,6 +45,17 @@ Sources: `results/rag/estimates/estimate_ablation.json`, `results/rag/estimates/
 
 The deterministic defences (injection scanner, delimiter neutralisation, output filter) are covered by `tests/test_gridmind_safety.py`. Whether a live model obeys injected instructions when the scanner misses them: **not yet measured** (run `python -m gridmind_rag.cli redteam` with an API key; output under `results/rag/live/redteam/`).
 
+## 5. Reference collection (real published PV reports)
+
+A separate collection with its own eval set (`data/eval_rag/reference_draft.jsonl`) and results folder (`results/rag/reference/`). Its numbers are never pooled with the procedures results above. Draft checks on unreviewed questions (`results/rag/reference/draft/`) are not results and are not reported.
+
+Index: 12 documents, 2028 page/paragraph chunks, embedder `BAAI/bge-small-en-v1.5` (source: `results/rag/reference/index_build.json`).
+Last full build (every chunk embedded): 118.7 s on the author's CPU; page text came from: cache.
+
+Retrieval on human-reviewed reference questions: **not yet measured** (no reference question has been reviewed yet; see `data/eval_rag/reference_review_report.md`).
+
+Old retrieval (`src/rag`, Ask page) vs new retrieval on the reference questions: **not yet measured** (needs reviewed questions; `python scripts/gridmind/compare_reference_retrieval.py`).
+
 ## Author's interpretation
 
 TO BE WRITTEN BY THE AUTHOR

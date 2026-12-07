@@ -7,7 +7,11 @@ and every safety-related answer carries `requires_human_approval = true`.
 
 All 30 knowledge documents and the 5 red-team documents are **synthetic** (`synthetic: true` in their front matter),
 written for this project. Equipment names (Solvaran HX-250, Ventaro V32, Cellvane CV-500, Tarnwick TK-12) and the
-regulator "GERC" are fictional. None of it is a real SOP or regulation.
+regulator "GERC" are fictional. None of it is a real SOP or regulation. This is the **procedures** collection.
+
+A second, optional **reference** collection holds 12 REAL published PV reports (IEA PVPS, NREL, Sandia, Fraunhofer
+ISE, IRENA, NISE) from `data/knowledge_base/` (`synthetic: false`, `doc_type: reference`). It is off unless
+`GRIDMIND_INCLUDE_REFERENCE_CORPUS` is set; see [Collections](#collections).
 
 ## Components
 
@@ -23,6 +27,7 @@ regulator "GERC" are fictional. None of it is a real SOP or regulation.
 | Confidence | `confidence.py` | Heuristic weighted score (retrieval 0.25, grading 0.25, support 0.35, coverage 0.15); **not calibrated**: see RAG_EVALUATION.md |
 | Safety | `safety.py`, `prompts.py` | Injection scanner on retrieved text, untrusted-data delimiters, unsafe-request rules, output filter |
 | Interfaces | `service.py`, `api/routes/rag.py`, `app/app_pages/copilot.py`, `tool.py`, `cli.py` | One facade used by the FastAPI routes, the Streamlit page, the LangChain tool, the CLI and the evaluation |
+| Collections | `collection.py`, `reference.py` | Rule router choosing `procedures` and/or `reference`; PDF loader for the reference reports (page and paragraph chunks, ids `T13-21 p.14#2`) |
 | Audit | `audit.py` | SQLAlchemy table `gridmind_rag_audit` (Postgres via `GRIDMIND_AUDIT_DB_URL`, SQLite fallback) |
 
 ## Graph
@@ -72,6 +77,50 @@ Every retrieval passes the injection scanner before grading: flagged chunks are 
 Ablation arms (`ARMS` in `graph.py`): `plain` (retrieve, generate, score); `router` (+ routing); `router_grading`
 (+ grading and corrective rewrite); `full` (+ verification and low-confidence abstention). The guard runs in every
 arm. The arms exist so that the evaluation can measure what each step adds per LLM call.
+
+## Collections
+
+| | `procedures` | `reference` |
+|---|---|---|
+| Content | 30 synthetic SOPs, manuals, compliance guide, standard, glossary | 12 real published PV reports (PDF) |
+| Metadata | front matter, `synthetic: true` | `sources.csv`: title, publisher, year, URL, topic family; `synthetic: false`, `doc_type: reference` |
+| Index | `data/index_rag/` (clause-aware chunks) | `data/index_rag_reference/` (page and paragraph chunks) |
+| In git | yes | no: PDFs, page text and index stay untracked; every citation carries the publisher's URL |
+| Enabled | always | only with `GRIDMIND_INCLUDE_REFERENCE_CORPUS=1` and a built index |
+| Eval set and results | `data/eval_rag/eval.jsonl`, `results/rag/retrieval`, `results/rag/live` | `data/eval_rag/reference_draft.jsonl`, `results/rag/reference/` |
+| Approved for control steps | SOP, manual, regulation, standard (current, not red-team) | never |
+
+**Loader** (`reference.py`). Text extraction is imported from the old pipeline (`src/rag/extract.py`: page-by-page
+pdfplumber with two-column handling and the scanned-PDF rejection; `src/rag/clean_text.py`: header/footer,
+table-of-contents and bibliography removal). Nothing in `src/` is modified. Page text is cached in
+`data/index_rag_reference/pages.parquet` by file hash and extractor version; on a miss, the old pipeline's cache
+(`data/processed/kb_pages.parquet`) is read (never written) before the PDF is extracted again. A chunk never crosses a
+page: a page's paragraphs (a heading joins the paragraph after it) are packed up to 400 tokens and a longer paragraph
+is split at sentence boundaries. Chunk ids name the page, so a citation reads `[T13-21 p.14#2]`.
+
+**Indexing** is incremental like the procedures index: an unchanged PDF (same SHA-256, same chunk settings) is
+skipped without re-extraction, chunks dropped by dedup are kept aside so they do not force a re-chunk, and vectors
+come from the embedding cache. `build-index --collection reference` prints progress with elapsed time and ETA per
+file and per embedding batch, and records counts and seconds in `results/rag/reference/index_build.json`.
+
+**Routing** (`collection.py`, rules, no LLM call). Reference only, when the question names a publisher or report or
+asks about published figures (degradation rates, LCOE, efficiencies, irradiance, soiling losses...) with no
+procedure cue; procedures only, for procedure cues (permit, SOP, alarm, interval, escalation...) or a non-solar
+asset; both, for a solar question with no cue or with both kinds of cue. When both are searched, each collection is
+retrieved with its own filters (the reference collection has one asset, solar, so no asset filter) and the hits are
+interleaved by rank. A question the main router calls out of scope is answered from the reference collection when it
+carries a reference cue. The trace records the chosen collections and the reason.
+
+**Safety.** The injection scanner runs on reference chunks exactly as on procedures. The output filter never treats
+a reference chunk as an approved procedure, whatever its metadata says, so a control instruction quoted from a
+report is still removed. The generator sees reference chunks tagged `kind="published reference report"`, and the
+Copilot labels their citations "Real published source" with publisher, year, page and URL.
+
+**Evaluation is per collection.** Procedure evaluation runs force the reference collection off; reference
+retrieval is evaluated with its own eval set (`eval-retrieval --collection reference`), and only on human-reviewed
+questions unless `--draft` is given. Draft output (`results/rag/reference/draft/`) is not a result: it is labelled
+DRAFT, git-ignored, and ignored by the docs and by `verify_claims`. `scripts/gridmind/compare_reference_retrieval.py` compares the old
+retrieval behind the Ask page with the new one on the same questions, scored at page level.
 
 ## Failure modes and what the system does
 

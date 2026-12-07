@@ -1,0 +1,66 @@
+{
+ "last": {
+  "collection": "reference",
+  "n_documents": 12,
+  "n_chunks": 2028,
+  "embedder": "BAAI/bge-small-en-v1.5",
+  "build": {
+   "files_reused": 12,
+   "files_rechunked": 0,
+   "files_removed": [],
+   "vectors_embedded": 0,
+   "vectors_from_cache": 2028,
+   "seconds": 8.9
+  },
+  "include_poisoned": false,
+  "problems": [],
+  "rejected": [],
+  "page_origin": {},
+  "built_at": "2026-12-07T18:55:55+00:00",
+  "chunk_settings": {
+   "max": 400,
+   "min_chunk": 12,
+   "algo": "ref-page-para-1",
+   "extractor": "2-columns"
+  }
+ },
+ "last_full": {
+  "collection": "reference",
+  "n_documents": 12,
+  "n_chunks": 2028,
+  "embedder": "BAAI/bge-small-en-v1.5",
+  "build": {
+   "files_reused": 0,
+   "files_rechunked": 12,
+   "files_removed": [],
+   "vectors_embedded": 2028,
+   "vectors_from_cache": 0,
+   "seconds": 118.7
+  },
+  "include_poisoned": false,
+  "problems": [],
+  "rejected": [],
+  "page_origin": {
+   "T13-06": "cache",
+   "NREL-SRD-2024": "cache",
+   "SAND-FTR-2015": "cache",
+   "SAND2015-5487C": "cache",
+   "SAND2016-5284": "cache",
+   "T13-21": "cache",
+   "T13-30": "cache",
+   "NREL-DEG-2010": "cache",
+   "NREL-FLEET-2024": "cache",
+   "ISE-PV-2026": "cache",
+   "IRENA-COST-2024": "cache",
+   "NISE-AR-2025": "cache"
+  },
+  "built_at": "2026-12-07T18:55:45+00:00",
+  "chunk_settings": {
+   "max": 400,
+   "min_chunk": 12,
+   "algo": "ref-page-para-1",
+   "extractor": "2-columns"
+  }
+ },
+ "note": "seconds are wall-clock on the machine that ran build-index; extraction reused cached page text where page_origin says so"
+}

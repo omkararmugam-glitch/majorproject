@@ -14,6 +14,8 @@ data/knowledge_base/*
 !data/eval_rag/
 # GridMind RAG results: real runs are tracked; mock (no-network) runs never are
 results/rag/mock/
+# DRAFT checks on unreviewed reference questions are not results
+results/rag/reference/draft/
 # artifacts: ignore everything except the Part A deliverables below
 # (model binaries, results JSON and logs stay untracked)
 artifacts/*

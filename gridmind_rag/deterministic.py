@@ -13,7 +13,7 @@ import re
 
 from gridmind_rag import safety
 from gridmind_rag.retrieval import infer_assets
-from gridmind_rag.text_utils import content_tokens, number_set, overlap, sentences
+from gridmind_rag.text_utils import content_tokens, doc_of, number_set, overlap, sentences
 
 _MULTI = re.compile(r"\b(compare|comparison|both|as well as|together with|and also|in addition|respectively)\b|"
                     r"\?\s*\S.*\?|(;|\band)\s*(what|how|which|who|when|where)\b", re.IGNORECASE)
@@ -62,7 +62,11 @@ def decompose(question: str, n: int) -> list[str]:
 
 def _clauses(text: str) -> list[str]:
     lines = [ln.strip() for ln in text.split("\n")[1:] if ln.strip()]       # drop the chunk header line
-    return [re.sub(r"^\d+\.\d+\s+", "", ln) for ln in lines if re.match(r"^\d+\.\d+\s", ln)]
+    numbered = [re.sub(r"^\d+\.\d+\s+", "", ln) for ln in lines if re.match(r"^\d+\.\d+\s", ln)]
+    if numbered:
+        return numbered
+    # reference pages have no numbered clauses: quote whole sentences of the paragraph text instead
+    return [s for s in sentences(" ".join(lines)) if len(content_tokens(s)) >= 4]
 
 
 def generate(question: str, chunks: list[dict], max_sentences: int = 3) -> dict:
@@ -85,7 +89,7 @@ def generate(question: str, chunks: list[dict], max_sentences: int = 3) -> dict:
         for part in sentences(text):
             sents.append(f"{part.rstrip('.')} [{cid}].")
     cites = list(dict.fromkeys(p[1] for p in picked))
-    docs = ", ".join(dict.fromkeys(c.split("#")[0] for c in cites))
+    docs = ", ".join(dict.fromkeys(doc_of(c) for c in cites))
     return {"answer": " ".join(sents),
             "reasoning": f"Extractive: the clauses of {docs} with the most words in common with the question.",
             "citations": cites,

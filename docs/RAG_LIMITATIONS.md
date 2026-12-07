@@ -15,6 +15,20 @@ What this module does not do, what was not measured, and where its results could
 * **The corpus is small** (76 chunks). Retrieval near the ceiling at hit@5 says little about a corpus of thousands of
   documents, where filters and reranking matter more.
 
+* **The reference collection is real but small and unevaluated.** Its 12 reports are real publications, but the
+  reference eval set (`data/eval_rag/reference_draft.jsonl`, 40 questions) is a DRAFT written by the assistant from
+  passages it had read: no question is human-reviewed, so no reference retrieval number is reported. Questions
+  written while reading a passage reuse its words, which favours BM25 over dense retrieval.
+* **Reference text quality depends on PDF extraction.** Tables, figure labels and two-column pages are flattened
+  into running text (some pages interleave columns or carry stray chart labels); equations lose their layout. A
+  chunk can therefore read oddly, and a number from a table can lose its row or column label.
+* **Reference documents describe practice; they are not this operator's procedures.** The output filter never
+  treats them as approved, but an answer that combines a report's figure with a synthetic procedure can still read
+  as if the two came from the same authority. Citations are labelled by collection to make this visible.
+* **The collection router is a keyword rule.** It can send a question to the wrong collection (for example a
+  question with no cue about a non-solar asset never reaches the solar-only reference reports, which is intended;
+  a reference question phrased with procedure words searches both).
+
 ## Measurement
 
 * **No live LLM run exists yet.** Answer correctness, groundedness, abstention, the ablation and calibration are

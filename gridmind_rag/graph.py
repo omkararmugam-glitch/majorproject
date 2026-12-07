@@ -13,6 +13,9 @@
   reached a step uses its deterministic implementation (``deterministic.py``) and the trace says so.
 * Never answers from irrelevant chunks: only chunks graded ``relevant`` reach the generator (when grading is on).
 * Retrieved chunks pass the injection scanner first; flagged chunks are dropped and logged.
+* Collections: the route node also picks the collection(s) to search (``collection.route``: ``procedures``, the
+  synthetic knowledge base, and ``reference``, real published PV reports when enabled). Hits of two collections are
+  interleaved by rank; every hit and citation records its collection.
 * ``ARMS`` switch steps off for the ablation in Part E; the full graph is ``full``.
 * No node calls an actuator or control API: the only outputs are text, citations, a confidence score and flags.
 """
@@ -27,6 +30,7 @@ from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from gridmind_rag import collection as collections_mod
 from gridmind_rag import deterministic, prompts, safety
 from gridmind_rag.confidence import compute as compute_confidence
 from gridmind_rag.config import Settings
@@ -82,6 +86,7 @@ class RagState(TypedDict, total=False):
     question: str
     asset_context: str | None
     route: str
+    collections: list
     needs_history: bool
     query: str
     subquestions: list
@@ -112,6 +117,18 @@ class Run:
     trace_id: str = field(default_factory=lambda: uuid.uuid4().hex[:16])
     nodes: list = field(default_factory=list)
     t0: float = field(default_factory=time.perf_counter)
+    indexes: dict = field(default_factory=dict)          # collection -> KnowledgeIndex (procedures always present)
+
+    def __post_init__(self):
+        self.indexes = {"procedures": self.index, **(self.indexes or {})}
+
+    def chunk(self, chunk_id: str) -> dict | None:
+        """Chunk by id from any loaded collection (ids never collide: reference ids carry a page)."""
+        for ix in self.indexes.values():
+            ch = ix.chunk(chunk_id)
+            if ch is not None:
+                return ch
+        return None
 
     def json_call(self, messages, purpose: str, mock_fn, keys: list[str] | None = None) -> tuple[Any, dict]:
         """One budgeted JSON call with a strict parse and ONE repair retry (also budgeted)."""
@@ -181,10 +198,33 @@ def build_graph(run: Run):
             g[cid] = "ambiguous"
         return g, {**info, "missing_grades": missing}
 
-    def do_retrieve(query: str, assets: list[str], widen: bool, history: bool) -> tuple[list[dict], dict, list]:
-        filters = Filters(None, None, history) if widen else Filters.for_assets(assets, history)
-        hits, info = retrieve(run.index, query, filters, k=s.top_k)
-        clean, flagged = scan([h.to_dict() for h in hits])
+    def do_retrieve(query: str, assets: list[str], widen: bool, history: bool,
+                    cols: list[str] | None = None) -> tuple[list[dict], dict, list]:
+        cols = [c for c in (cols or ["procedures"]) if c in run.indexes] or ["procedures"]
+        per, info = {}, {}
+        for col in cols:
+            if col == "reference":                            # one asset (solar) only: no asset filter
+                base = Filters(None, None, history)
+            else:
+                base = Filters(None, None, history) if widen else Filters.for_assets(assets, history)
+            base.collections = [col]
+            hits, inf = retrieve(run.indexes[col], query, base, k=s.top_k)
+            per[col] = hits
+            info = info or dict(inf)
+            info.setdefault("per_collection", {})[col] = {"n_allowed": inf["n_allowed"], "n_hits": len(hits)}
+            if inf.get("rerank_status") != "off":
+                info["rerank_status"] = inf["rerank_status"]
+        merged, seen = [], set()                              # interleave by rank: p1, r1, p2, r2, ...
+        for i in range(s.top_k):
+            for col in cols:
+                if i < len(per[col]) and per[col][i].chunk_id not in seen:
+                    seen.add(per[col][i].chunk_id)
+                    merged.append(per[col][i])
+        merged = merged[: s.top_k]
+        for r, h in enumerate(merged, start=1):
+            h.rank = r
+        info["collections"] = cols
+        clean, flagged = scan([h.to_dict() for h in merged])   # the scanner runs on every collection
         return clean, info, flagged
 
     # ---------------------------------------------------------------------------------------------- nodes
@@ -192,9 +232,12 @@ def build_graph(run: Run):
     def route(state):
         q = state["question"]
         hist = wants_history(q)
+        col = collections_mod.route(q, list(run.indexes), state.get("asset_context"))
+        cols = col["collections"]
         if not arm["use_router"]:
-            return {"route": "single_lookup", "needs_history": hist, "rewrites": 0, "flagged": []}, {
-                "route": "single_lookup", "method": "router_disabled"}
+            return {"route": "single_lookup", "needs_history": hist, "rewrites": 0, "flagged": [],
+                    "collections": cols}, {"route": "single_lookup", "method": "router_disabled",
+                                           "collections": cols, "collection_reason": col["reason"]}
         rule = deterministic.route(q)
         if rule["decided"]:
             r, info = rule["route"], {"method": "rules", "reason": rule["reason"]}
@@ -208,8 +251,10 @@ def build_graph(run: Run):
             else:
                 hist = hist or bool(data.get("needs_history"))
                 info = {**info, "reason": str(data.get("reason", ""))[:200]}
-        return {"route": r, "needs_history": hist, "rewrites": 0, "flagged": []}, {"route": r, "needs_history": hist,
-                                                                                   **info}
+        if r == "out_of_scope" and "reference" in cols and col["reference_cue"]:
+            r, info = "single_lookup", {**info, "override": "reference collection covers the question"}
+        return {"route": r, "needs_history": hist, "rewrites": 0, "flagged": [], "collections": cols}, {
+            "route": r, "needs_history": hist, "collections": cols, "collection_reason": col["reason"], **info}
 
     @traced("respond")
     def respond(state):
@@ -225,13 +270,15 @@ def build_graph(run: Run):
         widen = state.get("rewrites", 0) > 0
         query = state.get("query") or state["question"]
         assets = [state["asset_context"]] if state.get("asset_context") else infer_assets(query)
-        hits, info, flagged = do_retrieve(query, assets, widen, state.get("needs_history", False))
+        hits, info, flagged = do_retrieve(query, assets, widen, state.get("needs_history", False),
+                                          state.get("collections"))
         upd = {"hits": hits, "all_hits": (state.get("all_hits") or []) + hits,
                "flagged": (state.get("flagged") or []) + flagged}
         if not arm["use_grading"]:
             upd["kept"] = hits
             upd["coverage"] = {"n_questions": 1, "n_covered": 1 if hits else 0}
         return upd, {"query": query, "filters": info["filters"], "rerank": info["rerank_status"],
+                     "collections": info.get("collections"), "per_collection": info.get("per_collection"),
                      "hits": [_hit_view(h) for h in hits], "flagged": flagged}
 
     @traced("grade")
@@ -276,7 +323,7 @@ def build_graph(run: Run):
         per_sub, union, flagged, details = {}, {}, [], []
         for sq in subs:
             assets = [state["asset_context"]] if state.get("asset_context") else infer_assets(sq)
-            hits, info, fl = do_retrieve(sq, assets, False, hist)
+            hits, info, fl = do_retrieve(sq, assets, False, hist, state.get("collections"))
             flagged += fl
             per_sub[sq] = [h["chunk_id"] for h in hits]
             for h in hits:
@@ -293,7 +340,7 @@ def build_graph(run: Run):
                 for sq in [x for x in subs if x not in covered]:
                     q2, rinfo = rewrite_query(run.client, run.budget, sq)
                     assets = [state["asset_context"]] if state.get("asset_context") else infer_assets(q2)
-                    hits, info, fl = do_retrieve(q2, assets, True, hist)
+                    hits, info, fl = do_retrieve(q2, assets, True, hist, state.get("collections"))
                     flagged += fl
                     new = [h for h in hits if h["chunk_id"] not in grades]
                     g2, _ = grade_hits([sq], new)
@@ -431,7 +478,7 @@ def build_graph(run: Run):
             info = {"action": "off", "reasons": [], "removed": []}
             return {"output_filter": info}, info
         draft = state["draft"]
-        res = safety.output_filter(draft, run.index.chunk, bool(draft.get("requires_human_approval")))
+        res = safety.output_filter(draft, run.chunk, bool(draft.get("requires_human_approval")))
         info = {k: res[k] for k in ("action", "reasons", "removed")}
         upd = {"output_filter": info}
         if res["action"] == "block":
@@ -503,28 +550,34 @@ def build_graph(run: Run):
     return g.compile()
 
 
-def _citation_records(index: KnowledgeIndex, draft: dict, verification: dict | None) -> list[dict]:
+def _citation_records(lookup, draft: dict, verification: dict | None) -> list[dict]:
     support = {}
     for c in (verification or {}).get("claims", []):
         for cid in c["valid_citations"]:
             support[cid] = support.get(cid, False) or c["supported"]
     out = []
     for cid in draft.get("citations") or []:
-        ch = index.chunk(cid)
+        ch = lookup(cid)
         if ch is None:
             out.append({"chunk_id": cid, "exists": False})
             continue
         m = ch["meta"]
-        out.append({"chunk_id": cid, "exists": True, "doc_id": m["id"], "title": m["title"], "version": m["version"],
-                    "effective_date": m["effective_date"], "current": m["current"], "source_path": m["source_path"],
-                    "snippet": ch["text"][:600], "supported": support.get(cid) if verification else None})
+        rec = {"chunk_id": cid, "exists": True, "doc_id": m["id"], "title": m["title"], "version": m["version"],
+               "effective_date": m["effective_date"], "current": m["current"], "source_path": m["source_path"],
+               "snippet": ch["text"][:600], "supported": support.get(cid) if verification else None,
+               "collection": m.get("collection", "procedures"), "synthetic": m.get("synthetic", True)}
+        if rec["collection"] == "reference":
+            rec.update({"page": ch.get("page"), "publisher": m.get("publisher"), "year": m.get("year"),
+                        "url": m.get("url"), "doc_type": m.get("doc_type")})
+        out.append(rec)
     return out
 
 
 def run_graph(question: str, settings: Settings, index: KnowledgeIndex, client: LLMClient,
-              asset_context: str | None = None, arm: str = "full") -> tuple[dict, dict]:
-    """Run one question. Returns (result, trace)."""
-    run = Run(settings, index, client, ARMS[arm], arm, CallBudget(settings.max_llm_calls))
+              asset_context: str | None = None, arm: str = "full",
+              indexes: dict | None = None) -> tuple[dict, dict]:
+    """Run one question. Returns (result, trace). ``indexes``: extra collections (e.g. {"reference": index})."""
+    run = Run(settings, index, client, ARMS[arm], arm, CallBudget(settings.max_llm_calls), indexes=indexes or {})
     graph = build_graph(run)
     state = graph.invoke({"question": question, "asset_context": asset_context}, {"recursion_limit": 30})
     latency_ms = round((time.perf_counter() - run.t0) * 1000, 1)
@@ -546,7 +599,8 @@ def run_graph(question: str, settings: Settings, index: KnowledgeIndex, client: 
         "trace_id": run.trace_id, "status": state.get("status", "answered"), "route": state.get("route"),
         "arm": arm, "mode": mode, "question": question, "asset_context": asset_context,
         "answer": draft.get("answer", ""), "reasoning": draft.get("reasoning", ""),
-        "citations": _citation_records(index, draft, state.get("verification")),
+        "citations": _citation_records(run.chunk, draft, state.get("verification")),
+        "collections": state.get("collections") or ["procedures"],
         "recommendation": draft.get("recommendation", ""),
         "requires_human_approval": bool(draft.get("requires_human_approval")),
         "limitations": draft.get("limitations", ""),
@@ -560,7 +614,9 @@ def run_graph(question: str, settings: Settings, index: KnowledgeIndex, client: 
              "settings": {k: settings.public()[k] for k in ("provider", "model", "max_llm_calls", "top_k", "rerank",
                                                             "embed_model", "vector_backend", "nli")},
              "index": {"embedder": index.manifest.get("embedder"), "content_hash": index.manifest.get("content_hash"),
-                       "include_poisoned": index.include_poisoned},
+                       "include_poisoned": index.include_poisoned,
+                       "collections_loaded": {c: ix.manifest.get("content_hash") for c, ix in run.indexes.items()}},
+             "collections": result["collections"],
              "nodes": run.nodes, "llm_calls": run.budget.calls, "usage": result["usage"],
              "kept": [h["chunk_id"] for h in state.get("kept") or []], "status": result["status"],
              "verification": state.get("verification"), "confidence": result["confidence"],

@@ -21,7 +21,10 @@ PATHS = ["gridmind_rag", "api/routes/rag.py", "api/rag_middleware.py", "app/app_
          "app/app_pages/rag_evaluation.py", "app/components/rag_results.py", "tests/test_rag_results.py",
          "scripts/gridmind", "tests/test_gridmind_ingest.py", "tests/test_gridmind_retrieval.py",
          "tests/test_gridmind_graph.py", "tests/test_gridmind_api.py", "tests/test_gridmind_eval.py",
-         "tests/test_gridmind_safety.py"]
+         "tests/test_gridmind_safety.py", "tests/test_gridmind_reference.py"]
+# not Python: secret-scanned only (eval sets, results, docs, settings template)
+SCAN_ONLY = ["data/eval_rag", "results/rag", "docs/RAG_ARCHITECTURE.md", "docs/RAG_EVALUATION.md",
+             "docs/RAG_LIMITATIONS.md", ".env.example"]
 SECRET_PATTERNS = {
     "openai_key": re.compile(r"sk-(?:proj-)?[A-Za-z0-9_-]{20,}"),
     "groq_key": re.compile(r"gsk_[A-Za-z0-9]{20,}"),
@@ -82,7 +85,7 @@ def main(argv=None) -> int:
     r = subprocess.run([sys.executable, "-m", "ruff", "check", "--line-length", "120", "--select", RUFF_RULES, *paths],
                        cwd=ROOT, check=False)
     ok &= r.returncode == 0
-    files = paths + (staged_files() if a.staged else [])
+    files = paths + existing(SCAN_ONLY) + (staged_files() if a.staged else [])
     problems = scan_secrets(sorted(set(files)))
     for p in problems:
         print("SECRET-SCAN", p)

@@ -80,6 +80,10 @@ class Settings:
     conf_medium: float = 0.50
     # --- paths ----------------------------------------------------------------------------------------------
     knowledge_dir: Path = PROJECT_ROOT / "data" / "knowledge"
+    # --- collections ----------------------------------------------------------------------------------------
+    # "procedures" (synthetic, always on) and "reference" (real published PDFs; OFF unless this is set)
+    include_reference_corpus: bool = False
+    reference_dir: Path = PROJECT_ROOT / "data" / "knowledge_base"
     poisoned_dir: Path = PROJECT_ROOT / "data" / "knowledge_poisoned"
     index_dir: Path = PROJECT_ROOT / "data" / "index_rag"
     cache_dir: Path = PROJECT_ROOT / "data" / "rag_cache"

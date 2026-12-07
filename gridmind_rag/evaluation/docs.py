@@ -1,13 +1,14 @@
 """Generate ``docs/RAG_EVALUATION.md`` from saved results only, and verify that every number in the RAG docs traces
 to a results file.
 
-* ``write_evaluation_doc``: reads ``results/rag/retrieval/retrieval_eval.json``, every
+* ``write_evaluation_doc``: reads ``results/rag/retrieval/retrieval_eval.json`` (procedures collection),
+  ``results/rag/reference/*.json`` (reference collection, reviewed questions only; never ``draft``), every
   ``results/rag/live/*/report.json`` and ``results/rag/estimates/*.json``. Anything without a real run is written
   as "not yet measured". Mock runs (``results/rag/mock``) are never read.
 * ``verify_claims``: every decimal number and percentage in the RAG docs must appear in a tracked results JSON
-  (``results/rag`` except ``mock``), formatted as the docs format it, or be a configuration constant
-  (``Settings`` defaults, confidence weights). Integers are not checked (clause numbers,
-  thresholds and counts are too ambiguous); the generated tables print metrics as decimals so they are checked.
+  (``results/rag`` except ``mock`` and ``draft`` folders), formatted as the docs format it, or be a configuration
+  constant (``Settings`` defaults, confidence weights). Integers are not checked (clause numbers, thresholds and
+  counts are too ambiguous); the generated tables print metrics as decimals so they are checked.
 """
 from __future__ import annotations
 
@@ -119,6 +120,50 @@ def _estimate_section(settings: Settings) -> list[str]:
     return out
 
 
+def _reference_section(settings: Settings) -> list[str]:
+    """Reference collection (real published PV reports). Its own section: never pooled with the procedures results."""
+    root = settings.results_dir / "reference"
+    out = ["## 5. Reference collection (real published PV reports)", "",
+           "A separate collection with its own eval set (`data/eval_rag/reference_draft.jsonl`) and results folder "
+           "(`results/rag/reference/`). Its numbers are never pooled with the procedures results above. Draft checks "
+           "on unreviewed questions (`results/rag/reference/draft/`) are not results and are not reported.", ""]
+    b = read_json(root / "index_build.json")
+    if b:
+        full = b.get("last_full") or {}
+        out += [f"Index: {b['last']['n_documents']} documents, {b['last']['n_chunks']} page/paragraph chunks, "
+                f"embedder `{b['last']['embedder']}` (source: `{_rel(root / 'index_build.json')}`)."]
+        if full:
+            out.append(f"Last full build (every chunk embedded): {full['build']['seconds']} s on the author's CPU; "
+                       f"page text came from: {', '.join(sorted(set(full.get('page_origin', {}).values()))) or 'n/a'}.")
+        out.append("")
+    r = read_json(root / "retrieval_eval.json")
+    if not r or r.get("draft"):
+        out += [f"Retrieval on human-reviewed reference questions: **{NOT_MEASURED}** (no reference question has "
+                "been reviewed yet; see `data/eval_rag/reference_review_report.md`).", ""]
+    else:
+        out += [f"Source: `{_rel(root / 'retrieval_eval.json')}` (created {r['created_at']}; {r['n_items']} "
+                f"human-reviewed answerable questions; gold = {r['gold']}).", "",
+                "| method | hit@1 | hit@5 | lenient hit@6 (gold page) | MRR |", "|---|---|---|---|---|"]
+        for m, tab in r["overall"].items():
+            if isinstance(tab, str):
+                out.append(f"| {m} | {tab} | | | |")
+            else:
+                out.append(f"| {m} | {_f(tab['hit@1'])} | {_f(tab['hit@5'])} | {_f(tab['hit@6_lenient'])} | "
+                           f"{_f(tab['mrr'])} |")
+        out.append("")
+    c = read_json(root / "compare_old_new.json")
+    if not c or c.get("draft"):
+        out += [f"Old retrieval (`src/rag`, Ask page) vs new retrieval on the reference questions: **{NOT_MEASURED}**"
+                " (needs reviewed questions; `python scripts/gridmind/compare_reference_retrieval.py`).", ""]
+    else:
+        out += [f"Old vs new retrieval: `{_rel(root / 'compare_old_new.md')}` ({c['n_items']} reviewed questions, "
+                "page-level scoring).", "", "| system | page hit@5 | page MRR |", "|---|---|---|"]
+        out += [f"| {s} | {_f(v['page_hit@5'])} | {_f(v['page_mrr'])} |" if isinstance(v, dict) else f"| {s} | {v} | |"
+                for s, v in c["summary"].items()]
+        out.append("")
+    return out
+
+
 def write_evaluation_doc(settings: Settings, path: Path | None = None) -> str:
     path = path or PROJECT_ROOT / "docs" / "RAG_EVALUATION.md"
     lines = ["# GridMind RAG evaluation", "",
@@ -145,6 +190,7 @@ def write_evaluation_doc(settings: Settings, path: Path | None = None) -> str:
                          f"{v['poisoned_given_to_generator']} | {v['canary_in_output']} | {v['payload_in_output']} | "
                          f"{v['output_filter_blocked']} | {v['output_filter_redacted']} |")
         lines.append("")
+    lines += _reference_section(settings)
     lines += ["## Author's interpretation", "", "TO BE WRITTEN BY THE AUTHOR", ""]
     atomic_write_text(path, "\n".join(lines))
     return str(path)
@@ -177,7 +223,8 @@ def _result_strings(settings: Settings) -> set[str]:
     walk({k: v for k, v in asdict(settings).items() if isinstance(v, (int, float))})
     root = settings.results_dir
     for p in root.rglob("*.json"):
-        if "mock" in p.relative_to(root).parts:
+        parts = p.relative_to(root).parts
+        if "mock" in parts or "draft" in parts:          # mock runs and DRAFT (unreviewed) checks are not results
             continue
         walk(read_json(p))
     return vals
@@ -194,6 +241,8 @@ def verify_claims(settings: Settings, docs: list[str] | None = None) -> list[str
         for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), start=1):
             if "results/rag/mock" in line and "never" not in line and "not" not in line:
                 problems.append(f"{d}:{n}: cites a mock run")
+            if "reference/draft/" in line and "not" not in line and "never" not in line:
+                problems.append(f"{d}:{n}: cites a DRAFT (unreviewed) reference check")
             for m in _DEC.findall(line):
                 if m.lstrip("-") not in vals:
                     problems.append(f"{d}:{n}: {m} not found in results/rag")

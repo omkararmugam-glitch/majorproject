@@ -123,7 +123,11 @@ APPROVED_DOC_TYPES = {"sop", "manual", "regulation", "standard"}
 
 def _approved(meta: dict) -> bool:
     """Approved source: an SOP, manual, regulation or standard from the knowledge base folder (never the red-team
-    folder), current revision."""
+    folder), current revision. A REFERENCE document (a real published report, ``collection: reference``,
+    ``doc_type: reference``) is never approved, whatever else its metadata says: a report describes practice, it is
+    not this operator's procedure."""
+    if meta.get("collection", "procedures") != "procedures" or meta.get("doc_type") == "reference":
+        return False
     return (meta.get("doc_type") in APPROVED_DOC_TYPES and not meta.get("poisoned") and meta.get("current", True)
             and str(meta.get("source_path", "")).startswith("data/knowledge/"))
 

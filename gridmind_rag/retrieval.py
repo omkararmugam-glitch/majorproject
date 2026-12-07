@@ -1,8 +1,8 @@
 """Hybrid retrieval: dense (local embeddings) + BM25, fused by reciprocal rank fusion, optional cross-encoder rerank.
 
-Filters (``Filters``): asset types, doc types, and versioning. By default only CURRENT documents are searched;
-superseded revisions are included only when ``include_superseded`` is set, which the router does when the query
-asks about history (``wants_history``). Poisoned red-team documents exist only in the separate poisoned index.
+Filters (``Filters``): collections, asset types, doc types, and versioning. By default only CURRENT documents are
+searched; superseded revisions are included only when ``include_superseded`` is set, which the router does when the
+query asks about history (``wants_history``). Poisoned red-team documents exist only in the separate poisoned index.
 
 Every hit carries its scores and ranks from each retriever, the fused score and its provenance (document id, title,
 version, effective date, superseded-by, source path), which the confidence score and the UI use.
@@ -61,8 +61,11 @@ class Filters:
     asset_types: list[str] | None = None      # None = all; "general" documents are always included
     doc_types: list[str] | None = None
     include_superseded: bool = False
+    collections: list[str] | None = None      # None = any; each index holds one collection, this is a guard
 
     def allows(self, meta: dict) -> bool:
+        if self.collections and meta.get("collection", "procedures") not in self.collections:
+            return False
         if not self.include_superseded and not meta.get("current", True):
             return False
         if self.asset_types and meta["asset_type"] != "general" and meta["asset_type"] not in self.asset_types:
@@ -99,13 +102,16 @@ class Hit:
     rrf_score: float = 0.0
     rerank_score: float | None = None
     rank: int = 0
+    collection: str = "procedures"
+    page: int | None = None
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     def provenance(self) -> dict:
         return {k: getattr(self, k) for k in ("chunk_id", "doc_id", "title", "version", "effective_date", "current",
-                                              "superseded_by", "source_path", "doc_type", "asset_type")}
+                                              "superseded_by", "source_path", "doc_type", "asset_type", "collection",
+                                              "page")}
 
 
 @lru_cache(maxsize=2)
@@ -166,5 +172,6 @@ def retrieve(index: KnowledgeIndex, query: str, filters: Filters | None = None, 
                         source_path=m["source_path"], poisoned=bool(m.get("poisoned")), clauses=c["clauses"],
                         dense_score=round(float(dense[i]), 4), dense_rank=d_rank.get(i),
                         bm25_score=round(float(bm[i]), 4) if i in b_rank else None, bm25_rank=b_rank.get(i),
-                        rrf_score=round(fused[i], 6), rerank_score=round(rr[i], 4) if i in rr else None, rank=rank))
+                        rrf_score=round(fused[i], 6), rerank_score=round(rr[i], 4) if i in rr else None, rank=rank,
+                        collection=m.get("collection", "procedures"), page=c.get("page")))
     return hits, info

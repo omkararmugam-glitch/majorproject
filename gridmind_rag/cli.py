@@ -18,15 +18,42 @@ def _settings(args):
         over["mock"] = True
     if getattr(args, "embedder", None):
         over["embedder"] = args.embedder
+    if getattr(args, "include_reference", False):
+        over["include_reference_corpus"] = True
     return load_settings(**over)
 
 
 def cmd_build_index(args) -> int:
-    from gridmind_rag.index import build_index
-    m = build_index(_settings(args), include_poisoned=args.include_poisoned, force=args.force)
-    print(json.dumps({k: m[k] for k in ("n_documents", "n_chunks", "embedder", "build", "include_poisoned")},
-                     indent=1))
+    from gridmind_rag.index import Progress, build_index
+    if args.collection == "reference" and args.include_poisoned:
+        print("--include-poisoned applies to the procedures collection only", file=sys.stderr)
+        return 2
+    prog = Progress(lambda line: print(line, file=sys.stderr, flush=True))
+    m = build_index(_settings(args), include_poisoned=args.include_poisoned, force=args.force,
+                    collection=args.collection, progress=prog)
+    keys = ("collection", "n_documents", "n_chunks", "embedder", "build", "include_poisoned", "problems", "rejected",
+            "page_origin")
+    out = {k: m[k] for k in keys if k in m}
+    print(json.dumps(out, indent=1))
+    if args.collection == "reference":
+        record_build(_settings(args), {**out, "built_at": m["built_at"], "chunk_settings": m["chunk_settings"]})
     return 0
+
+
+def record_build(settings, stats: dict) -> None:
+    """Keep the reference build statistics (counts and seconds; no paths, no text) as a tracked result, so the
+    docs can quote the indexing time. ``last_full`` is the last build that embedded every chunk."""
+    from gridmind_rag.io_utils import atomic_write_json, read_json
+    if stats["embedder"].startswith("hash"):
+        return                                                # test/mock embedder: not a representative build
+    path = settings.results_dir / "reference" / "index_build.json"
+    rec = read_json(path) or {}
+    rec["last"] = stats
+    if stats["build"]["vectors_embedded"] == stats["n_chunks"] and stats["n_chunks"]:
+        rec["last_full"] = stats
+    rec["note"] = "seconds are wall-clock on the machine that ran build-index; extraction reused cached page text " \
+                  "where page_origin says so"
+    atomic_write_json(path, rec)
 
 
 def cmd_ask(args) -> int:
@@ -46,7 +73,11 @@ def cmd_ask(args) -> int:
     if r["recommendation"]:
         print("\nRecommendation: " + r["recommendation"])
     for c in r["citations"]:
-        print(f"  [{c['chunk_id']}] {c.get('title', '')} v{c.get('version', '')} ({c.get('effective_date', '')})")
+        if c.get("collection") == "reference":
+            print(f"  [{c['chunk_id']}] REAL PUBLISHED SOURCE: {c.get('title', '')} ({c.get('publisher', '')}, "
+                  f"{c.get('year', '')}) page {c.get('page')} {c.get('url', '')}")
+        else:
+            print(f"  [{c['chunk_id']}] {c.get('title', '')} v{c.get('version', '')} ({c.get('effective_date', '')})")
     if r["limitations"]:
         print("\nLimitations: " + r["limitations"])
     return 0
@@ -56,8 +87,13 @@ def _print(obj) -> None:
     print(json.dumps(obj, indent=1, ensure_ascii=False))
 
 
+def _eval_module(args):
+    from gridmind_rag.evaluation import dataset, reference_set
+    return reference_set if getattr(args, "collection", "procedures") == "reference" else dataset
+
+
 def cmd_eval_build(args) -> int:
-    from gridmind_rag.evaluation import dataset
+    dataset = _eval_module(args)
     s = _settings(args)
     _print(dataset.build(s))
     path, flagged = dataset.review_report(s)
@@ -66,7 +102,7 @@ def cmd_eval_build(args) -> int:
 
 
 def cmd_eval_review(args) -> int:
-    from gridmind_rag.evaluation import dataset
+    dataset = _eval_module(args)
     path, flagged = dataset.review_report(_settings(args))
     print(f"review report: {path}")
     for i in flagged:
@@ -77,8 +113,13 @@ def cmd_eval_review(args) -> int:
 
 def cmd_eval_retrieval(args) -> int:
     from gridmind_rag.evaluation import runner
-    r = runner.retrieval_eval(_settings(args))
-    print(f"[{r['mode'].upper()}] embedder={r['embedder']} items={r['n_items']} -> {r['path']}")
+    try:
+        r = runner.retrieval_eval(_settings(args), collection=args.collection, draft=args.draft)
+    except (ValueError, FileNotFoundError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    label = r["mode"].upper() + (" DRAFT, UNREVIEWED QUESTIONS" if r.get("draft") else "")
+    print(f"[{label}] collection={r['collection']} embedder={r['embedder']} items={r['n_items']} -> {r['path']}")
     for m, t in r["overall"].items():
         if isinstance(t, str):
             print(f"  {m:14s} {t}")
@@ -162,6 +203,8 @@ def build_parser() -> argparse.ArgumentParser:
     b = sub.add_parser("build-index", help="build or incrementally update the knowledge index")
     b.add_argument("--include-poisoned", action="store_true", help="also index data/knowledge_poisoned (red team)")
     b.add_argument("--force", action="store_true", help="ignore the previous build and the embedding cache")
+    b.add_argument("--collection", default="procedures", choices=["procedures", "reference"],
+                   help="procedures: synthetic knowledge base; reference: real PDFs in data/knowledge_base")
     b.add_argument("--embedder", choices=["auto", "sentence-transformers", "hash"])
     b.add_argument("--mock", action="store_true")
     b.set_defaults(fn=cmd_build_index)
@@ -172,6 +215,8 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--trace", action="store_true", help="include the full trace in --json output")
     a.add_argument("--json", action="store_true", help="print the structured result as JSON")
     a.add_argument("--include-poisoned", action="store_true", help="use the red-team index")
+    a.add_argument("--include-reference", action="store_true",
+                   help="also search the reference collection (same as GRIDMIND_INCLUDE_REFERENCE_CORPUS=1)")
     a.add_argument("--mock", action="store_true")
     a.set_defaults(fn=cmd_ask)
 
@@ -211,6 +256,11 @@ def build_parser() -> argparse.ArgumentParser:
     e.set_defaults(fn=cmd_redteam)
     for name in ("eval-build", "eval-review", "eval-retrieval", "eval-estimate", "redteam"):
         sub.choices[name].add_argument("--mock", action="store_true")
+    for name in ("eval-build", "eval-review", "eval-retrieval"):
+        sub.choices[name].add_argument("--collection", default="procedures", choices=["procedures", "reference"],
+                                       help="which collection's eval set (results are never pooled)")
+    sub.choices["eval-retrieval"].add_argument(
+        "--draft", action="store_true", help="reference only: include unreviewed questions (labelled DRAFT)")
     return p
 
 

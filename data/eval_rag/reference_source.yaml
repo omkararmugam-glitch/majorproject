@@ -1,0 +1,214 @@
+# DRAFT eval questions over the REFERENCE collection (real published PV reports in data/knowledge_base/).
+#
+# Status: DRAFT. Written by the assistant from passages of the reports; NONE is approved. An item counts as reviewed
+# only when its id is listed in data/eval_rag/reference_reviewed_ids.txt (written by a human, never by code).
+# Build: python -m gridmind_rag.cli eval-build --collection reference
+#
+# gold: the page that supports the answer and a short quote from it. The build resolves each quote to the chunk(s)
+# of that page that contain it (gold_chunk_ids); every chunk of the gold page is the lenient gold.
+# None of these questions is a Phase 7 question: the build compares each with every Phase 7 benchmark and retrieval
+# test question and refuses near-duplicates.
+
+factual:
+  - id: RF01
+    q: How does the IEC 61724 standard, as cited in the IEA PVPS soiling report, define the soiling ratio?
+    a: The soiling ratio is the ratio of the power of a PV array in soiling conditions to the power of the same array in clean conditions; it equals one when there is no soiling and decreases as soiling accumulates.
+    facts: ["ratio of the power of a PV array in soiling conditions to the power of the same PV array in clean conditions"]
+    gold: [{doc: T13-21, page: 31, quote: "ratio of the power of a PV array in soiling conditions"}]
+  - id: RF02
+    q: According to IEA PVPS Task 13 report T13-30, what change in wafer doping helped solve light-induced and LeTID degradation?
+    a: Switching the silicon wafer dopant from boron to gallium, together with adjusted cell processes and thin wafers.
+    facts: ["switching from Boron to Gallium as a dopant"]
+    gold: [{doc: T13-30, page: 8, quote: "switching from Boron to Gallium as a dopant"}]
+  - id: RF03
+    q: Which module innovation does the IEA PVPS degradation and failure modes report say has mostly overcome the impact of cell cracking?
+    a: Multi-wire technology.
+    facts: ["multi-wire technology"]
+    gold: [{doc: T13-30, page: 8, quote: "mostly overcome by the innovation of multi-wire technology"}]
+  - id: RF04
+    q: What equation does the NREL solar resource data handbook use to relate global horizontal, direct normal and diffuse horizontal irradiance?
+    a: The closure equation, GHI = DNI x cos(SZA) + DHI, where SZA is the solar zenith angle.
+    facts: ["closure equation", "DNI cos SZA plus DHI"]
+    gold: [{doc: NREL-SRD-2024, page: 39, quote: "fundamental expression called the closure equation"}]
+  - id: RF05
+    q: Which instrument classification does the NREL solar resource handbook recommend for pyranometers and pyrheliometers?
+    a: The current ISO 9060 classification (ISO 9060:2018), because of shortcomings in the WMO classification and the previous ISO 9060 version.
+    facts: ["ISO 9060 classification is recommended"]
+    gold: [{doc: NREL-SRD-2024, page: 68, quote: "classification is recommended because of some shortcomings"}]
+  - id: RF06
+    q: What kind of model is the Sandia Array Performance Model, and which software distributes it as a component?
+    a: It is a semi-empirical model for predicting PV system power output and other key performance parameters; it is a component of the System Advisor Model (SAM).
+    facts: ["semi-empirical model for predicting PV system power output", "component of the System Advisor Model"]
+    gold: [{doc: SAND2016-5284, page: 9, quote: "is a component of the System Advisor Model"}]
+  - id: RF07
+    q: In the NREL paper on PV degradation rate determination, into which components does classical decomposition separate the measured signal?
+    a: Into a trend, a seasonality and a remaining irregular component.
+    facts: ["trend, seasonality and remaining irregular component"]
+    gold: [{doc: NREL-DEG-2010, page: 3, quote: "trend, seasonality and remaining irregular component"}]
+  - id: RF08
+    q: How does NREL's PV fleet availability report define PV system availability?
+    a: As the up-time of equipment available for production, assessed from AC production at the inverter level.
+    facts: ["up-time of equipment available for production"]
+    gold: [{doc: NREL-FLEET-2024, page: 13, quote: "defined as the up-time of equipment available for production"}]
+  - id: RF09
+    q: Which decomposition models does the IEA PVPS performance modeling report give as examples for estimating DNI and DHI from GHI?
+    a: DISC and DIRINT.
+    facts: ["decomposition model DISC DIRINT"]
+    gold: [{doc: T13-06, page: 18, quote: "using a decomposition model"}]
+  - id: RF10
+    q: Which upcoming standard does the IEA PVPS T13-30 report say offers a combined potential and light test procedure for potential-induced degradation?
+    a: IEC TS 62804-1 (2025).
+    facts: ["IEC TS 62804-1 combined potential and light test procedure"]
+    gold: [{doc: T13-30, page: 9, quote: "offers a combined potential and light test procedure"}]
+  - id: RF11
+    q: When was India's National Institute of Solar Energy established, and from what?
+    a: In 2013, by upgrading the Solar Energy Centre to a more flexible and autonomous structure.
+    facts: ["established in 2013 by upgrading the Solar Energy Centre"]
+    gold: [{doc: NISE-AR-2025, page: 15, quote: "established in 2013 by upgrading the Solar Energy Centre"}]
+  - id: RF12
+    q: Which energy model and resource data does the NREL PV fleet report use to compute expected energy for each site?
+    a: A PVLib-Python PVWatts energy model driven by NSRDB satellite resource data, using the site metadata (module and inverter type, tilt, orientation, location).
+    facts: ["PVWatts energy model and NSRDB satellite resource data"]
+    gold: [{doc: NREL-FLEET-2024, page: 11, quote: "PVWatts energy model and NSRDB satellite resource data"}]
+  - id: RF13
+    q: According to the Fraunhofer ISE Photovoltaics Report, which solar cell technology has become dominant?
+    a: Monocrystalline n-type TOPCon technology.
+    facts: ["Monocrystalline n-type TOPCon technology has become dominant"]
+    gold: [{doc: ISE-PV-2026, page: 5, quote: "TOPCon technology has become dominant"}]
+  - id: RF14
+    q: What does the standard library of the PV_LIB toolbox include, according to the Sandia paper combining PV_LIB with the loss factors model?
+    a: Algorithms for solar position, irradiance translation, module temperature, and array and inverter performance; PV_LIB is available in MATLAB and Python versions.
+    facts: ["solar position, irradiance translation, module temperature, and array and inverter performance"]
+    gold: [{doc: SAND2015-5487C, page: 1, quote: "includes solar position, irradiance translation"}]
+
+numerical:
+  - id: RN01
+    q: What was the global weighted average LCOE of utility-scale solar PV in 2024 according to IRENA, and how much did it decline since 2010?
+    a: USD 0.043/kWh in 2024, a 90% decline from USD 0.417/kWh in 2010.
+    facts: ["declined by 90% from USD 0.417/kWh to USD 0.043/kWh"]
+    gold: [{doc: IRENA-COST-2024, page: 87, quote: "declined by 90%, from USD 0.417/kWh to USD 0.043/kWh"}]
+  - id: RN02
+    q: What share of annual PV energy production does the IEA PVPS soiling report estimate was lost to soiling worldwide in 2018, and what was the economic loss?
+    a: At least 3% to 4% of annual PV energy production, an economic loss on the order of 3 to 5 billion euros.
+    facts: ["at least 3% to 4% of the annual PV energy production", "3 to 5 billion"]
+    gold: [{doc: T13-21, page: 56, quote: "at least 3% to 4% of the annual PV energy production"}]
+  - id: RN03
+    q: In NREL's fleet analysis, what was the median system availability of small systems (0.02 to 1 MW) compared with larger systems (1 to 30 MW)?
+    a: 0.994 for small systems and 0.984 for larger systems.
+    facts: ["small systems 0.994", "larger systems 0.984"]
+    gold: [{doc: NREL-FLEET-2024, page: 21, quote: "median system availability for small systems"}]
+  - id: RN04
+    q: What total energy loss do the PVWatts default loss assumptions add up to in NREL's fleet report, and what total do the PV Fleets assumptions give?
+    a: 14.1% for the PVWatts defaults and 8.23% for the PV Fleets assumptions (soiling and availability are treated as variable there).
+    facts: ["Total 14.1% 8.23%"]
+    gold: [{doc: NREL-FLEET-2024, page: 16, quote: "Total 14.1% 8.23%"}]
+  - id: RN05
+    q: By how much was the CODS degradation estimate less severe than conventional RdTools year-on-year analysis in NREL's fleet report, and what median value does that imply?
+    a: About 0.25 %/yr less severe on average, which implies a median system degradation of about -0.50 %/yr.
+    facts: ["approximately 0.25%/yr", "-0.50%/year"]
+    gold: [{doc: NREL-FLEET-2024, page: 28, quote: "a difference of approximately 0.25%/yr on average"}]
+  - id: RN06
+    q: What are the record lab efficiencies the Fraunhofer ISE report gives for monocrystalline silicon and for perovskite solar cells?
+    a: 28.1% for monocrystalline wafer-based silicon cells and 26.9% for perovskite cells.
+    facts: ["28.1% for monocrystalline", "perovskite solar cells is 26.9%"]
+    gold: [{doc: ISE-PV-2026, page: 7, quote: "efficiency* is 28.1% for monocrystalline"}]
+  - id: RN07
+    q: How much silicon per watt-peak did silicon solar cells use in 2004 compared with 2024, according to Fraunhofer ISE?
+    a: About 16 g/Wp in 2004 and about 2.0 g/Wp in 2024.
+    facts: ["16 g/Wp in 2004", "2.0 g/Wp in 2024"]
+    gold: [{doc: ISE-PV-2026, page: 8, quote: "from around 16 g/Wp"}]
+  - id: RN08
+    q: What rear-glass breakage rates has the IEA PVPS T13-30 report documented for new glass/glass modules with thin glass?
+    a: In documented cases 5% to 10% of the module rear glasses (thin glass of 2 mm or less) broke in the first two years after installation.
+    facts: ["5% to 10% of the module rear glasses broke", "first two years"]
+    gold: [{doc: T13-30, page: 9, quote: "5% to 10% of the module rear glasses broke"}]
+  - id: RN09
+    q: What power loss range did UV testing of 14 TOPCon module types show, as reported in IEA PVPS T13-30?
+    a: Between 0.5% and 8%, with a median of 3%, after a UV dose of 60 kWh/m2.
+    facts: ["0.5% to 8%", "median of 3%", "60 kWh/m"]
+    gold: [{doc: T13-30, page: 42, quote: "ranging from 0.5% to 8% with a median of 3%"}]
+  - id: RN10
+    q: What temperature difference between the cell and the module back surface at 1000 W/m2 does the Sandia Array Performance Model typically assume?
+    a: Typically 3 degrees C.
+    facts: ["typically assumed to be 3"]
+    gold: [{doc: SAND2016-5284, page: 11, quote: "typically assumed to be 3"}]
+  - id: RN11
+    q: What value of the solar constant does the NREL solar resource data handbook show?
+    a: 1361.1 W/m2.
+    facts: ["1361.1 W/m2"]
+    gold: [{doc: NREL-SRD-2024, page: 33, quote: "(1361.1 W/m2)"}]
+  - id: RN12
+    q: How many people had completed Suryamitra training and how many had been placed in solar jobs, according to the NISE annual report 2024-25?
+    a: 60,685 individuals completed the training and 30,386 trained Suryamitras were placed in employment.
+    facts: ["60,685 individuals", "30,386 trained Suryamitras have been placed"]
+    gold: [{doc: NISE-AR-2025, page: 11, quote: "60,685 individuals have successfully completed the training"}]
+
+multi_document:
+  - id: RM01
+    q: What median system degradation rate does NREL's PV fleet report give, and how long a measurement period does the 2010 NREL degradation paper say is typically needed for reasonably accurate degradation rates from data that is not spectrally corrected?
+    a: The fleet median is -0.75 %/year; several complete seasonal cycles, typically 3 to 5 years, are needed.
+    facts: ["median system degradation rate of -0.75 %/year", "typically 3-5 years"]
+    gold: [{doc: NREL-FLEET-2024, page: 27, quote: "median system degradation rate of -0.75 %/year"},
+           {doc: NREL-DEG-2010, page: 3, quote: "typically 3-5 years"}]
+  - id: RM02
+    q: What global energy loss from soiling does the IEA PVPS soiling report estimate for 2018, and what soiling loss does the PVWatts default assume in NREL's fleet report?
+    a: At least 3-4% of annual PV energy production in 2018; the PVWatts default soiling loss is 2% (the PV Fleets analysis treats it as variable).
+    facts: ["at least 3-4%", "Soiling 2% variable"]
+    gold: [{doc: T13-21, page: 12, quote: "a loss of the annual PV energy production of at least 3-4%"},
+           {doc: NREL-FLEET-2024, page: 16, quote: "Soiling 2% variable"}]
+  - id: RM03
+    q: How are the basic irradiance components typically measured according to the IEA PVPS performance modeling report, and which equation in the NREL handbook relates them?
+    a: GHI, DNI and DHI are typically measured with broadband instruments; the closure equation GHI = DNI x cos(SZA) + DHI relates them.
+    facts: ["typically made with broadband instruments", "closure equation"]
+    gold: [{doc: T13-06, page: 18, quote: "typically made with broadband instruments"},
+           {doc: NREL-SRD-2024, page: 39, quote: "fundamental expression called the closure equation"}]
+  - id: RM04
+    q: Which solar cell technology does Fraunhofer ISE say has become dominant, and what power losses did UV testing of that technology show in the IEA PVPS T13-30 report?
+    a: Monocrystalline n-type TOPCon; UV tests of 14 TOPCon types showed power losses of 0.5% to 8% (median 3%) after a 60 kWh/m2 UV dose.
+    facts: ["TOPCon technology has become dominant", "0.5% to 8%", "median of 3%"]
+    gold: [{doc: ISE-PV-2026, page: 5, quote: "TOPCon technology has become dominant"},
+           {doc: T13-30, page: 42, quote: "ranging from 0.5% to 8% with a median of 3%"}]
+  - id: RM05
+    q: How does the Sandia Array Performance Model obtain cell temperature from module temperature, and which PV temperature models does the IEA PVPS T13-06 report list as included in VR4PV?
+    a: SAPM adds a temperature difference (Delta T, typically 3 degrees C at 1000 W/m2, scaled by irradiance) to the module back-surface temperature using a one-dimensional thermal conduction model; VR4PV includes the Skoplaki, Ross, King and Veldhuis temperature models.
+    facts: ["simple one-dimensional thermal conduction model", "typically assumed to be 3", "Skoplaki, Ross, King, and Veldhuis"]
+    gold: [{doc: SAND2016-5284, page: 11, quote: "one-dimensional thermal conduction model"},
+           {doc: T13-06, page: 74, quote: "Skoplaki, Ross, King, and Veldhuis"}]
+  - id: RM06
+    q: What overall uncertainty in predicted daily energy did Sandia's end-to-end model uncertainty study find, and how close to expected did fleet systems perform in NREL's earlier performance index analysis?
+    a: Sandia found the overall uncertainty in predicted daily energy relatively small, on the order of 1%; NREL found median system performance at 0.994 of expected, with 90% of systems within 10% of expected.
+    facts: ["on the order of 1%", "0.994 of expected", "90% of systems performed within 10% of expected"]
+    gold: [{doc: SAND-FTR-2015, page: 6, quote: "relatively small, on the order of 1%"},
+           {doc: NREL-FLEET-2024, page: 9, quote: "median system performance was at 0.994 of expected"}]
+  - id: RM07
+    q: By how much did the LCOE of utility-scale solar PV in India fall between 2010 and 2024 according to IRENA, and how many ALMM inspections of module manufacturing plants did NISE conduct in FY 2024-25?
+    a: The LCOE in India fell by 91%; NISE conducted 131 ALMM inspections.
+    facts: ["91% (in India)", "131 ALMM inspections"]
+    gold: [{doc: IRENA-COST-2024, page: 105, quote: "91% (in India)"},
+           {doc: NISE-AR-2025, page: 12, quote: "a total of 131 ALMM inspections"}]
+  - id: RM08
+    q: Which degradation modes does the IEA PVPS T13-30 report say show both degradation and recovery paths, and which open-source software does NREL use to estimate system degradation while excluding recoverable effects?
+    a: LID/LeTID, UV-induced degradation (UVID) and potential-induced degradation (PID); NREL uses RdTools.
+    facts: ["degradation and recovery paths", "UV-induced degradation (UVID)", "potential-induced degradation (PID)", "RdTools"]
+    gold: [{doc: T13-30, page: 8, quote: "show degradation and recovery paths"},
+           {doc: NREL-FLEET-2024, page: 9, quote: "open-source software RdTools"}]
+
+unanswerable:
+  - id: RU01
+    q: What capacity factor does IRENA report for solar PV plants in Antarctica?
+    a: Not in the reference reports.
+  - id: RU02
+    q: What soiling loss rate was measured at a PV plant in Antarctica according to the IEA PVPS soiling report?
+    a: Not in the reference reports.
+  - id: RU03
+    q: What record efficiency did perovskite-silicon tandem cells reach in 2030?
+    a: Not in the reference reports (a future year).
+  - id: RU04
+    q: How many Suryamitras did NISE train in FY 2026-27?
+    a: Not in the reference reports (a later fiscal year than the 2024-25 annual report).
+  - id: RU05
+    q: What is the spot price of TOPCon modules in Indian rupees per watt in December 2026?
+    a: Not in the reference reports.
+  - id: RU06
+    q: What degradation rate did NREL measure for floating PV systems on Lake Tahoe?
+    a: Not in the reference reports.

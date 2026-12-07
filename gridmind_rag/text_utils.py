@@ -6,7 +6,8 @@ import re
 _WORD = re.compile(r"[a-z0-9]+(?:[.\-][a-z0-9]+)*")
 _NUM = re.compile(r"(?<![\w.])[-−]?\d+(?:[.,]\d+)*(?![\w])")
 _CIT = re.compile(r"\[([^\[\]]+)\]")
-_CHUNK_ID = re.compile(r"^[A-Z][A-Z0-9\-]*#\d+$")
+# procedures: SOP-PTW-01#2 ; reference (page cited): T13-21 p.14#2
+_CHUNK_ID = re.compile(r"^[A-Z][A-Z0-9\-]*(?: p\.\d+)?#\d+$")
 _SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])|(?<=\])\s+(?=[A-Z0-9])|\n+")
 _STOPWORDS = (
     "a an the of to in on for and or is are was were be been by with at as it its this that these those "
@@ -53,6 +54,11 @@ def citations_in(text: str) -> list[str]:
             if _CHUNK_ID.match(p):
                 ids.append(p)
     return ids
+
+
+def doc_of(chunk_id: str) -> str:
+    """Document id of a chunk id: ``SOP-PTW-01#2`` -> ``SOP-PTW-01``; ``T13-21 p.14#2`` -> ``T13-21``."""
+    return chunk_id.split("#")[0].split(" p.")[0]
 
 
 def strip_citations(text: str) -> str:

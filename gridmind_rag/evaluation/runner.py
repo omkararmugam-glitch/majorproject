@@ -27,7 +27,7 @@ from gridmind_rag.index import bm25_tokens, load_index
 from gridmind_rag.io_utils import append_jsonl, atomic_write_json, atomic_write_text, read_json, read_jsonl, sha256_text
 from gridmind_rag.llm import CallBudget, LLMClient
 from gridmind_rag.retrieval import Filters, infer_assets, retrieve, wants_history
-from gridmind_rag.text_utils import citations_in, number_set
+from gridmind_rag.text_utils import citations_in, doc_of, number_set
 from gridmind_rag.verify import verify_answer
 
 log = logging.getLogger("gridmind_rag.eval")
@@ -57,9 +57,17 @@ def _eval_hash(items: list[dict]) -> str:
 
 
 # ===================================================================================== retrieval-only evaluation
-def retrieval_eval(settings: Settings, ks=(1, 3, 5, 10), methods=("dense", "bm25", "hybrid", "hybrid_rerank")) -> dict:
+def retrieval_eval(settings: Settings, ks=(1, 3, 5, 10), methods=("dense", "bm25", "hybrid", "hybrid_rerank"),
+                   collection: str = "procedures", draft: bool = False) -> dict:
     """Ranks every chunk allowed by the graph's first-pass filters (asset family + history detection) and scores
-    against the gold chunk ids. No LLM. The embedder in the index decides the folder (hash embedder = mock)."""
+    against the gold chunk ids. No LLM. The embedder in the index decides the folder (hash embedder = mock).
+
+    ONE collection per result: ``procedures`` (eval.jsonl over the synthetic index; results/rag/retrieval) or
+    ``reference`` (reference_draft.jsonl over the reference index; results/rag/reference). For ``reference`` only
+    human-reviewed questions are used unless ``draft`` is set; a draft run is written to results/rag/reference/draft
+    and labelled DRAFT (unreviewed gold labels: a pipeline check, not a result)."""
+    if collection == "reference":
+        return _retrieval_eval_reference(settings, ks, methods, draft)
     items = [i for i in dataset.load_items(settings) if i["expected"] == "answer"]
     index = load_index(settings)
     emb = index.manifest.get("embedder", "?")
@@ -105,7 +113,8 @@ def retrieval_eval(settings: Settings, ks=(1, 3, 5, 10), methods=("dense", "bm25
             out[m] = t
         return out
 
-    res = {"kind": "retrieval_eval", "created_at": _now(), "mode": "mock" if mock else "live", "embedder": emb,
+    res = {"kind": "retrieval_eval", "collection": "procedures", "created_at": _now(),
+           "mode": "mock" if mock else "live", "embedder": emb,
            "index_content_hash": index.manifest.get("content_hash"), "n_chunks": len(index.chunks),
            "eval_hash": _eval_hash(items), "n_items": len(items),
            "n_reviewed_items": sum(i["reviewed"] for i in items),
@@ -118,6 +127,89 @@ def retrieval_eval(settings: Settings, ks=(1, 3, 5, 10), methods=("dense", "bm25
            "by_category": {c: table([r for r in per_item if r["category"] == c])
                            for c in sorted({r["category"] for r in per_item})}}
     out = (settings.results_dir / "mock" if mock else settings.results_dir) / "retrieval"
+    atomic_write_json(out / "retrieval_eval.json", res)
+    atomic_write_text(out / "retrieval_items.jsonl",
+                      "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in per_item))
+    res["path"] = str(out / "retrieval_eval.json")
+    return res
+
+
+def _rank_methods(index, q: str, filt, methods, kmax: int, rerank_status: set) -> dict:
+    ids = [c["chunk_id"] for c in index.chunks]
+    allowed = np.array([filt.allows(c["meta"]) for c in index.chunks], dtype=bool)
+    row = {}
+    if "dense" in methods:
+        d = np.where(allowed, index.store.scores(index.embedder.query(q)), -np.inf)
+        row["dense"] = [ids[i] for i in np.argsort(-d, kind="stable") if allowed[i]][:kmax]
+    if "bm25" in methods:
+        b = np.asarray(index.bm25.get_scores(bm25_tokens(q)), float)
+        row["bm25"] = [ids[i] for i in np.argsort(-np.where(allowed, b, -np.inf), kind="stable")
+                       if allowed[i] and b[i] > 0][:kmax]
+    if "hybrid" in methods:
+        hits, _ = retrieve(index, q, filt, k=kmax, rerank=False)
+        row["hybrid"] = [h.chunk_id for h in hits]
+    if "hybrid_rerank" in methods:
+        hits, info = retrieve(index, q, filt, k=kmax, rerank=True)
+        rerank_status.add(info["rerank_status"])
+        row["hybrid_rerank"] = [h.chunk_id for h in hits] if info["rerank_status"] == "ok" else None
+    return row
+
+
+def _retrieval_table(rows: list[dict], methods, ks, rerank_status: set) -> dict:
+    out = {}
+    for m in methods:
+        rs = [r for r in rows if r.get(m) is not None]
+        if not rs:
+            out[m] = "not measured (" + ", ".join(sorted(rerank_status)) + ")"
+            continue
+        t = {"n": len(rs)}
+        for k in ks:
+            t[f"hit@{k}"] = metrics.bootstrap([metrics.hit_at(r[m], set(r["gold"]), k) for r in rs])
+            t[f"recall@{k}"] = metrics.bootstrap([metrics.recall_at(r[m], set(r["gold"]), k) for r in rs])
+        t["mrr"] = metrics.bootstrap([metrics.reciprocal_rank(r[m], set(r["gold"])) for r in rs])
+        t["hit@6_lenient"] = metrics.bootstrap([metrics.hit_at(r[m], set(r["gold_lenient"]), 6) for r in rs])
+        out[m] = t
+    return out
+
+
+def _retrieval_eval_reference(settings: Settings, ks, methods, draft: bool) -> dict:
+    from gridmind_rag.evaluation import reference_set
+    every = reference_set.load_items(settings)
+    items = [i for i in every if i["expected"] == "answer" and (draft or i["reviewed"])]
+    if not items:
+        raise ValueError(f"no human-reviewed reference questions ({len(every)} drafts): review "
+                         "data/eval_rag/reference_review_report.md, list approved ids in "
+                         "data/eval_rag/reference_reviewed_ids.txt, rerun eval-build --collection reference; or pass "
+                         "--draft for a labelled pipeline check on unreviewed questions")
+    index = load_index(settings, collection="reference", build_if_missing=False)
+    emb = index.manifest.get("embedder", "?")
+    mock = emb.startswith("hash")
+    kmax = max(ks)
+    filt = Filters(None, None, False, collections=["reference"])     # the graph's reference pass: no asset filter
+    per_item, rerank_status = [], set()
+    for it in items:
+        row = {"id": it["id"], "category": it["category"], "reviewed": it["reviewed"], "gold": it["gold_chunk_ids"],
+               "gold_lenient": sorted(set(it["gold_chunk_ids"]) | set(it["gold_chunk_ids_overlap"]))}
+        row.update(_rank_methods(index, it["question"], filt, methods, kmax, rerank_status))
+        per_item.append(row)
+    n_rev = sum(i["reviewed"] for i in items)
+    res = {"kind": "retrieval_eval", "collection": "reference", "created_at": _now(),
+           "mode": "mock" if mock else "live", "embedder": emb,
+           "question_status": "DRAFT: includes unreviewed questions; a pipeline check, not a result" if draft
+           else "human-reviewed questions only",
+           "draft": draft, "index_content_hash": index.manifest.get("content_hash"), "n_chunks": len(index.chunks),
+           "n_documents": index.manifest.get("n_documents"), "eval_hash": _eval_hash(items), "n_items": len(items),
+           "n_reviewed_items": n_rev, "n_draft_items_total": len(every),
+           "settings": {k: settings.public()[k] for k in ("embed_model", "rerank_model", "rrf_k", "candidate_k",
+                                                          "vector_backend")},
+           "gold": "strict = chunks of the gold page that contain the gold quote; lenient = any chunk of a gold page",
+           "filters": "reference collection only (one asset: solar), current documents",
+           "overall": _retrieval_table(per_item, methods, ks, rerank_status),
+           "by_category": {c: _retrieval_table([r for r in per_item if r["category"] == c], methods, ks,
+                                               rerank_status) for c in sorted({r["category"] for r in per_item})}}
+    out = (settings.results_dir / "mock" if mock else settings.results_dir) / "reference"
+    if draft:
+        out = out / "draft"
     atomic_write_json(out / "retrieval_eval.json", res)
     atomic_write_text(out / "retrieval_items.jsonl",
                       "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in per_item))
@@ -185,7 +277,7 @@ def score_item(it: dict, result: dict, trace: dict, index, client: LLMClient, se
         row["support_rate"] = round(rep["support_rate"], 4)
         cites = citations_in(result["answer"])
         row["citation_validity"] = round(sum(1 for c in cites if c in provided) / len(cites), 4) if cites else 0.0
-        docs = {c.split("#")[0] for c in cites}
+        docs = {doc_of(c) for c in cites}
         row["gold_doc_cited"] = (1.0 if docs & set(it["gold_doc_ids"]) else 0.0) if it["gold_doc_ids"] else None
         row["n_claims"] = rep["n_claims"]
     # correctness
@@ -233,7 +325,7 @@ def run(settings: Settings, profile: str = "lean", arms: list[str] | None = None
     model = "mock" if settings.mock else settings.model.replace("/", "_").replace(":", "_")
     run_id = run_id or f"{profile}_{model}_{_eval_hash(items)}"
     out = mode_dir(settings) / run_id
-    svc = RagService(settings)
+    svc = RagService(settings.with_(include_reference_corpus=False))   # one collection per result: procedures
     index = svc.index
     meta_path = out / "run.json"
     meta = read_json(meta_path) or {"run_id": run_id, "created_at": _now()}
@@ -412,7 +504,7 @@ def estimate(settings: Settings, profile: str, arms: list[str] | None = None, sa
     from gridmind_rag.service import RagService
     items = select_items(settings, profile, None, seed)
     arms = arms or PROFILES[profile][1]
-    msettings = settings.with_(mock=True)
+    msettings = settings.with_(mock=True, include_reference_corpus=False)
     sample = dataset.stratified_sample(items, sample_per_cat, seed)
     svc = RagService(msettings)
     per_arm = {}

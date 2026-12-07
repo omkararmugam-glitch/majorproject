@@ -359,6 +359,23 @@ curl -s -X POST http://127.0.0.1:8000/rag/reindex           # localhost only, or
 curl -s http://127.0.0.1:8000/rag/health
 ```
 
+**Reference collection (real published PV reports, off by default).** The 12 real reports in `data/knowledge_base/`
+(IEA PVPS, NREL, Sandia, Fraunhofer ISE, IRENA, NISE; listed in `sources.csv`, PDFs not tracked) can be searched as a
+second collection, kept separate from the synthetic one: citations name the page (`[T13-21 p.14#2]`) and are labelled
+as real published sources, and a report never counts as an approved procedure.
+
+```bash
+python -m gridmind_rag.cli build-index --collection reference      # incremental; progress and ETA per file/batch
+python -m gridmind_rag.cli ask "What soiling losses does IEA PVPS report?" --include-reference --mock
+python -m gridmind_rag.cli eval-build --collection reference       # DRAFT eval set + automatic support review
+python -m gridmind_rag.cli eval-retrieval --collection reference   # reviewed questions only -> results/rag/reference/
+python scripts/gridmind/compare_reference_retrieval.py             # old (Ask page) vs new retrieval, side by side
+```
+
+Set `GRIDMIND_INCLUDE_REFERENCE_CORPUS=1` to let the Copilot use it. Its 40 draft eval questions
+(`data/eval_rag/reference_draft.jsonl`) await review: list approved ids in `data/eval_rag/reference_reviewed_ids.txt`
+and rebuild; until then reference retrieval is not yet measured (`--draft` runs a labelled pipeline check only).
+
 The Streamlit app (`powershell -ExecutionPolicy Bypass -File scripts/dev.ps1`, http://localhost:8501) has a **Knowledge Copilot** page and a **RAG Evaluation** page, which reads `results/rag/` and `data/eval_rag/` at load time and shows "Not measured" until a live run has written its results; `gridmind_rag.tool.make_tool()` wraps the service as a
 LangChain tool (`scripts/gridmind/tool_example.py`).
 
@@ -368,7 +385,9 @@ LangChain tool (`scripts/gridmind/tool_example.py`).
 | `gridmind_rag/` | ingestion, chunking, index, hybrid retrieval, LLM client, LangGraph graph, verification, safety, service |
 | `gridmind_rag/evaluation/` | eval set build and review, retrieval eval, ablation runs, metrics, calibration, red team, docs |
 | `data/eval_rag/` | 120-item synthetic eval set, its source YAML and the review report (items await author review) |
-| `results/rag/` | real results (tracked); `results/rag/mock/` is git-ignored |
+| `data/knowledge_base/` | real published PV reports (reference collection; PDFs untracked, `sources.csv` tracked) |
+| `gridmind_rag/reference.py`, `gridmind_rag/collection.py` | reference PDF loader (page/paragraph chunks), collection router |
+| `results/rag/` | real results (tracked), one folder per collection (`reference/` for the real reports); `results/rag/mock/` and `results/rag/reference/draft/` are git-ignored |
 | `api/routes/rag.py`, `api/rag_middleware.py`, `app/app_pages/copilot.py` | API routes, request ids/CORS/rate limit, UI page |
 | `docs/RAG_ARCHITECTURE.md`, `docs/RAG_EVALUATION.md`, `docs/RAG_LIMITATIONS.md` | design, generated results, limits |
 

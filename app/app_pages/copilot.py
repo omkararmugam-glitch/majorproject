@@ -1,4 +1,8 @@
-"""KNOWLEDGE COPILOT: questions over the GridMind synthetic operations knowledge base (gridmind_rag).
+"""KNOWLEDGE COPILOT: questions over the GridMind synthetic operations knowledge base (gridmind_rag) and, when
+GRIDMIND_INCLUDE_REFERENCE_CORPUS is on, the reference collection of real published PV reports.
+
+Citations say which collection they come from: a synthetic procedure, or a REAL PUBLISHED SOURCE (publisher, year,
+page and the publisher's URL as plain text). A reference report is evidence, never an approved procedure.
 
 Every answer shows its citations as expandable source snippets, a confidence badge (a heuristic score, not a
 probability), an engineer-approval banner when the answer touches safety or equipment state, the evidence and
@@ -42,19 +46,32 @@ def settings_mode() -> tuple[bool, str]:
     return False, f"Live: {s.provider} / {s.model}, at most {s.max_llm_calls} model calls per question."
 
 
+def citation_label(c: dict) -> str:
+    if c.get("collection") == "reference":
+        label = (f"[{c['chunk_id']}] Real published source: {c['title']} ({c.get('publisher', '')}, "
+                 f"{c.get('year', '')}), page {c.get('page')}")
+    else:
+        label = f"[{c['chunk_id']}] Synthetic procedure: {c['title']}, v{c['version']} ({c['effective_date']})"
+    if c.get("supported") is False:
+        label += " - not supported by verification"
+    return label
+
+
 def citations(r: dict) -> None:
     for c in r["citations"]:
         if not c.get("exists"):
             st.caption(f"Cited id {md(c['chunk_id'])} does not exist in the index")
             continue
-        label = f"[{c['chunk_id']}] {c['title']}, v{c['version']} ({c['effective_date']})"
-        if c.get("supported") is False:
-            label += " - not supported by verification"
-        with st.expander(md(label)):
-            if not c.get("current", True):
+        with st.expander(md(citation_label(c))):
+            if c.get("collection") == "reference":
+                st.caption("Real published report (not synthetic). It is evidence about practice, not this "
+                           "operator's procedure: it never counts as an approved procedure.")
+            elif not c.get("current", True):
                 st.caption("Superseded revision, shown because the question asked about history.")
             st.text(c.get("snippet", ""))
             st.caption(md(c.get("source_path", "")))
+            if c.get("url"):
+                st.text(f"Source: {c['url']}")
 
 
 def evidence(r: dict) -> None:
@@ -103,6 +120,8 @@ def answer_card(r: dict) -> None:
             st.badge(f"Confidence {conf.get('bucket')} ({conf.get('score')})",
                      color=BUCKET_COLOUR.get(conf.get("bucket"), "gray"))
         st.badge(f"route: {r.get('route')}", color="blue")
+        if "reference" in (r.get("collections") or []):
+            st.badge("searched: real published reports", color="violet")
     if r["requires_human_approval"]:
         st.warning("Requires engineer approval. This is a recommendation only: an authorised engineer must review "
                    "it and approve any action under the cited procedure.")
@@ -123,8 +142,18 @@ def answer_card(r: dict) -> None:
         trace(r)
 
 
+def collections_text() -> str:
+    s = load_settings()
+    base = " Knowledge base: synthetic documents written for this project, not real procedures."
+    if not s.include_reference_corpus:
+        return base + " Reference collection of real published PV reports: off."
+    svc = service(mock)
+    _ = svc.extra_indexes                                         # loads it, or records why it cannot
+    return base + f" Reference collection of real published PV reports: on ({svc.reference_status})."
+
+
 mock, mode_text = settings_mode()
-st.caption(md(mode_text) + " Knowledge base: synthetic documents written for this project, not real procedures.")
+st.caption(md(mode_text + collections_text()))
 if TURNS not in st.session_state:
     st.session_state[TURNS] = []
 asset = st.selectbox("Asset context", ASSETS, index=0, help="Focus retrieval on one asset family")

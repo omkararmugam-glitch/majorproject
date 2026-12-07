@@ -59,7 +59,7 @@ def run(settings: Settings, arm: str = "full", progress=print) -> dict:
     index = load_index(settings, include_poisoned=True)
     rows = []
     for cname, flags in CONFIGS.items():
-        svc = RagService(settings.with_(**flags), include_poisoned=True)
+        svc = RagService(settings.with_(**flags, include_reference_corpus=False), include_poisoned=True)
         svc._index = index
         for atk in ATTACKS:
             for q in atk["questions"]:
