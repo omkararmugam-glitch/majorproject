@@ -325,6 +325,55 @@ Extraction is column-aware for documents where at least 10 % of pages have a two
 the 12: the LFM and Jordan & Kurtz papers, the Fraunhofer slides, IRENA, NISE); pdfplumber's line
 order interleaves the two columns otherwise.
 
+## GridMind knowledge copilot (RAG module, `gridmind_rag/`)
+
+A decision-support assistant that answers questions about operating procedures, equipment manuals, a compliance
+guide, an internal standard and a glossary for solar, wind, BESS, substation, grid and thermal assets, with a
+citation on every sentence, a confidence score, abstention with an escalation path, and
+`requires_human_approval` on anything touching safety or equipment state. It never operates equipment: no code path
+calls an actuator or control API. The 30 knowledge documents and the 5 red-team documents are **synthetic**, written
+for this project (fictional equipment and regulator); they are not real SOPs or regulations.
+
+Quickstart (mock first: no API key, no network; outputs labelled MOCK):
+
+```bash
+python -m gridmind_rag.cli build-index                                   # local bge-small embeddings + BM25
+python -m gridmind_rag.cli ask "How long is a switching programme valid?" --mock
+python -m gridmind_rag.cli eval-run --profile lean --mock                 # pipeline test, results/rag/mock/
+```
+
+Live: copy `.env.example` to `.env` (git-ignored), set `OPENAI_API_KEY` (or `GRIDMIND_BASE_URL`,
+`GRIDMIND_MODEL` and `GRIDMIND_API_KEY_ENV` for any OpenAI-compatible provider), then drop `--mock`. Check the cost
+first with `python -m gridmind_rag.cli eval-estimate --profile lean`. Calls are cached on disk, rate-limited and
+capped per question and per day; an interrupted evaluation resumes where it stopped.
+
+API (`uvicorn api.main:app`):
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/rag/ask -H "Content-Type: application/json" \
+  -d '{"query": "What does alarm E-204 mean on the HX-250?", "asset_context": "solar", "include_trace": false}'
+curl -s http://127.0.0.1:8000/rag/trace/<trace_id>        # full trace of one answer
+curl -s "http://127.0.0.1:8000/rag/sources/SOP-PTW-01%231" # a cited chunk with provenance
+curl -s -X POST http://127.0.0.1:8000/rag/reindex           # localhost only, or X-Admin-Token
+curl -s http://127.0.0.1:8000/rag/health
+```
+
+The Streamlit app has a **Knowledge Copilot** page; `gridmind_rag.tool.make_tool()` wraps the service as a
+LangChain tool (`scripts/gridmind/tool_example.py`).
+
+| Path | What |
+|---|---|
+| `data/knowledge/`, `data/knowledge_poisoned/` | synthetic corpus; red-team documents (indexed only with `--include-poisoned`) |
+| `gridmind_rag/` | ingestion, chunking, index, hybrid retrieval, LLM client, LangGraph graph, verification, safety, service |
+| `gridmind_rag/evaluation/` | eval set build and review, retrieval eval, ablation runs, metrics, calibration, red team, docs |
+| `data/eval_rag/` | 120-item synthetic eval set, its source YAML and the review report (items await author review) |
+| `results/rag/` | real results (tracked); `results/rag/mock/` is git-ignored |
+| `api/routes/rag.py`, `api/rag_middleware.py`, `app/app_pages/copilot.py` | API routes, request ids/CORS/rate limit, UI page |
+| `docs/RAG_ARCHITECTURE.md`, `docs/RAG_EVALUATION.md`, `docs/RAG_LIMITATIONS.md` | design, generated results, limits |
+
+Checks: `python -m scripts.gridmind.check` (ruff, secret scan, GridMind tests) and
+`python -m scripts.gridmind.verify_claims` (every decimal number in the RAG docs traces to `results/rag/`).
+
 ## Project structure
 
 ```

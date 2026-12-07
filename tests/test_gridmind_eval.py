@@ -159,3 +159,16 @@ def test_estimate_reports_calls_and_days(settings):
     assert e["n_items"] == 36 and e["worst_case_calls"] == 36 * 2 * (settings.max_llm_calls + runner.JUDGE_MAX_CALLS)
     assert 0 < e["expected_calls"] <= e["worst_case_calls"] and e["days_worst_case"] >= 1
     assert np.isfinite(e["minutes_at_rpm_expected"])
+
+
+def test_verify_claims_flags_numbers_that_no_result_contains(settings, tmp_path, monkeypatch):
+    from gridmind_rag.evaluation import docs
+    from gridmind_rag.io_utils import atomic_write_json
+    atomic_write_json(settings.results_dir / "x" / "r.json", {"hit": {"value": 0.8512}})
+    atomic_write_json(settings.results_dir / "mock" / "m.json", {"v": 0.4321})
+    monkeypatch.setattr(docs, "PROJECT_ROOT", tmp_path)
+    (tmp_path / "d.md").write_text("hit@1 0.851, weights 0.35, invented 0.777, mock 0.432, 12% done",
+                                   encoding="utf-8")
+    probs = docs.verify_claims(settings, ["d.md"])
+    assert any("0.777" in p for p in probs) and any("0.432" in p for p in probs) and any("12%" in p for p in probs)
+    assert not any("0.851 " in p or "0.35 " in p for p in probs)

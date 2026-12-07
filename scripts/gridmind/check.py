@@ -1,4 +1,5 @@
-"""Pre-commit checks for the GridMind RAG module: ruff, a secret scan and pytest.
+"""Pre-commit checks for the GridMind RAG module: ruff, a secret scan, verify-claims (every decimal number in the
+RAG docs traces to results/rag) and pytest.
 
     python -m scripts.gridmind.check               # ruff + secret scan + GridMind tests
     python -m scripts.gridmind.check --full        # ... + the whole test suite
@@ -86,6 +87,8 @@ def main(argv=None) -> int:
         print("SECRET-SCAN", p)
     print(f"secret scan: {len(problems)} finding(s) in {len(set(files))} path(s)")
     ok &= not problems
+    r = subprocess.run([sys.executable, "-m", "scripts.gridmind.verify_claims"], cwd=ROOT, check=False)
+    ok &= r.returncode == 0
     if not a.no_tests:
         tests = ["tests"] if a.full else [p for p in paths if p.startswith("tests/")]
         r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-W", "ignore", *tests],

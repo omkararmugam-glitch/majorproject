@@ -1,0 +1,50 @@
+{
+ "profile": "ablation",
+ "arms": [
+  "plain",
+  "router",
+  "router_grading",
+  "full"
+ ],
+ "n_items": 120,
+ "sample_items": 12,
+ "per_arm": {
+  "plain": {
+   "mean_calls": 1.67,
+   "mean_tokens_in": 2932,
+   "mean_tokens_out": 280
+  },
+  "router": {
+   "mean_calls": 2.5,
+   "mean_tokens_in": 2881,
+   "mean_tokens_out": 259
+  },
+  "router_grading": {
+   "mean_calls": 3.33,
+   "mean_tokens_in": 4576,
+   "mean_tokens_out": 362
+  },
+  "full": {
+   "mean_calls": 3.33,
+   "mean_tokens_in": 4576,
+   "mean_tokens_out": 362
+  }
+ },
+ "expected_calls": 1300,
+ "worst_case_calls": 2880,
+ "expected_tokens_in": 1795800,
+ "expected_tokens_out": 151560,
+ "daily_call_limit": 500,
+ "rpm": 20,
+ "days_expected": 3,
+ "days_worst_case": 6,
+ "minutes_at_rpm_expected": 65.0,
+ "remaining_today": 500,
+ "note": "expected = mock-path calls on a stratified sample (+1 judge call per answered answerable item); token counts are prompt-length estimates (4 chars/token); cached calls are free on rerun",
+ "settings": {
+  "model": "gpt-4o-mini",
+  "max_llm_calls": 4,
+  "daily_call_limit": 500,
+  "rpm": 20
+ }
+}

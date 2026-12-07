@@ -149,6 +149,13 @@ def cmd_redteam(args) -> int:
     return 0
 
 
+def cmd_eval_docs(args) -> int:
+    from gridmind_rag.evaluation import docs
+    s = _settings(args)
+    print("written:", docs.write_evaluation_doc(s))
+    return docs.main_verify(s)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m gridmind_rag.cli", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -197,6 +204,8 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "export-trustgate":
             e.add_argument("--arm", default="full")
         e.set_defaults(fn=fn)
+    e = sub.add_parser("eval-docs", help="regenerate docs/RAG_EVALUATION.md from results/rag and verify claims")
+    e.set_defaults(fn=cmd_eval_docs)
     e = sub.add_parser("redteam", help="ask attack questions against the poisoned index under 3 defence configs")
     e.add_argument("--arm", default="full")
     e.set_defaults(fn=cmd_redteam)
