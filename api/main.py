@@ -23,7 +23,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException  # noqa
 
 from app.components import demo_guard  # noqa: E402
 from api import deps  # noqa: E402
-from api.routes import ask, predict, sites, system  # noqa: E402
+from api import rag_middleware  # noqa: E402
+from api.routes import ask, predict, rag, sites, system  # noqa: E402
 
 demo_guard.install()           # this process cannot write to artifacts/evaluation/ (the evaluated run)
 log = logging.getLogger("api")
@@ -51,10 +52,13 @@ app = FastAPI(
     openapi_tags=[{"name": "prediction", "description": "Part A models; OOD is a 200 with reasons"},
                   {"name": "agent", "description": "The full agent graph, returned whole"},
                   {"name": "sites", "description": "Site registry"},
-                  {"name": "system", "description": "Health, budget, limitations"}])
+                  {"name": "system", "description": "Health, budget, limitations"},
+                  {"name": "rag", "description": "GridMind knowledge copilot (synthetic corpus): cited answers, "
+                                                 "confidence, abstention; decision support only"}])
 
-for r in (predict.router, ask.router, sites.router, system.router):
+for r in (predict.router, ask.router, sites.router, system.router, rag.router):
     app.include_router(r)
+rag_middleware.install(app, rag.load_settings().cors_origins)
 
 
 @app.get("/", tags=["system"], summary="What this service is")

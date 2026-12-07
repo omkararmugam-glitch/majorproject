@@ -59,15 +59,22 @@ class RagService:
         return q, asset_context
 
     def ask(self, question: str, asset_context: str | None = None, arm: str = "full", include_trace: bool = False,
-            save_trace: bool = True) -> dict:
+            save_trace: bool = True, audit: bool = False, request_id: str | None = None) -> dict:
+        """``audit=True`` writes the question, answer, citations, confidence and trace id to the audit log
+        (the API and the Copilot page do; evaluation runs do not)."""
         q, ctx = self.validate(question, asset_context, arm)
         result, trace = run_graph(q, self.settings, self.index, self.client, ctx, arm)
+        if request_id:
+            result["request_id"] = trace["request_id"] = request_id
         if save_trace:
             try:
                 atomic_write_json(self.settings.trace_dir / f"{trace['trace_id']}.json", trace)
             except OSError as exc:                       # a trace that cannot be saved must not lose the answer
                 log.warning("trace not saved: %s", type(exc).__name__)
                 result["trace_saved"] = False
+        if audit:
+            from gridmind_rag import audit as audit_log
+            result["audit_logged"] = audit_log.record(self.settings, result, request_id)
         if include_trace:
             result["trace"] = trace
         return result

@@ -34,6 +34,7 @@ PAGES = [
     st.Page("app_pages/data.py", title="Data"),
     st.Page("app_pages/models.py", title="Models"),
     st.Page("app_pages/knowledge.py", title="Knowledge base"),
+    st.Page("app_pages/copilot.py", title="Knowledge Copilot"),
     st.Page("app_pages/evaluation.py", title="Evaluation"),
     st.Page("app_pages/states.py", title="State previews", url_path="states", visibility="hidden"),
 ]

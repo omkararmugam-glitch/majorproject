@@ -85,7 +85,7 @@ def test_six_flat_pages_ask_lands_and_there_is_no_trace_page():
     src = (APP / "main.py").read_text(encoding="utf-8")
     assert "PAGES = [" in src and '"Workspace"' not in src and '"Assurance"' not in src
     visible = [p.stem for p in (APP / "app_pages").glob("*.py") if p.stem != "states"]
-    assert sorted(visible) == sorted(["ask", "sites", "data", "models", "knowledge", "evaluation"])
+    assert sorted(visible) == sorted(["ask", "sites", "data", "models", "knowledge", "evaluation", "copilot"])
     assert not (APP / "pages").exists()                      # the pages/ convention is gone
     assert not any("trace" in p.stem for p in (APP / "app_pages").glob("*.py"))
     at = _app().run()
