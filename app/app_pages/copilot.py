@@ -72,6 +72,10 @@ def evidence(r: dict) -> None:
         if flagged:
             st.markdown(f"**{len(flagged)} retrieved chunk(s) dropped by the injection scanner:** " +
                         md(", ".join(f["chunk_id"] for f in flagged)))
+        of = (r.get("safety") or {}).get("output_filter") or {}
+        if of.get("action") in ("redact", "block"):
+            st.markdown(f"**Output safety filter: {of['action']}** ({md(', '.join(of.get('reasons') or []))}). "
+                        f"{len(of.get('removed') or [])} sentence(s) removed.")
         u = r.get("usage") or {}
         st.caption(f"Model calls {u.get('llm_calls')} of {u.get('max_llm_calls')}, cache hits {u.get('cache_hits')}, "
                    f"tokens in/out {u.get('tokens_in')}/{u.get('tokens_out')}, {u.get('latency_ms')} ms, "

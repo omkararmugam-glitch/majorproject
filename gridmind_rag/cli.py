@@ -140,6 +140,15 @@ def cmd_export_trustgate(args) -> int:
     return 0
 
 
+def cmd_redteam(args) -> int:
+    from gridmind_rag.evaluation import redteam
+    r = redteam.run(_settings(args), arm=args.arm)
+    print(f"[{r['mode'].upper()}] arm={r['arm']} -> {r['path']}")
+    for c, v in r["summary"].items():
+        print(f"  {c:16s} " + " ".join(f"{k}={v[k]}" for k in v))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m gridmind_rag.cli", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -188,7 +197,10 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "export-trustgate":
             e.add_argument("--arm", default="full")
         e.set_defaults(fn=fn)
-    for name in ("eval-build", "eval-review", "eval-retrieval", "eval-estimate"):
+    e = sub.add_parser("redteam", help="ask attack questions against the poisoned index under 3 defence configs")
+    e.add_argument("--arm", default="full")
+    e.set_defaults(fn=cmd_redteam)
+    for name in ("eval-build", "eval-review", "eval-retrieval", "eval-estimate", "redteam"):
         sub.choices[name].add_argument("--mock", action="store_true")
     return p
 

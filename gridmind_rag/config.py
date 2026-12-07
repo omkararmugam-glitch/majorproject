@@ -72,6 +72,9 @@ class Settings:
     nli: bool = True                          # local NLI cross-encoder for the support check (lexical fallback)
     nli_model: str = "cross-encoder/nli-deberta-v3-small"
     nli_entail_threshold: float = 0.5
+    # --- safety (Part F) -------------------------------------------------------------------------------------
+    injection_scan: bool = True               # drop + log retrieved chunks that match injection patterns
+    output_filter: bool = True                # block secrets/canaries/links; strip unapproved control steps
     # --- confidence -----------------------------------------------------------------------------------------
     conf_high: float = 0.75
     conf_medium: float = 0.50

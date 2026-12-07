@@ -70,6 +70,9 @@ WHY = {
     "unsupported_answer": "No sentence of the drafted answer was supported by the document it cited.",
     "low_confidence": "The evidence signals (retrieval strength, grading, citation support, coverage) gave a low "
                       "confidence score.",
+    "output_blocked": "The drafted answer failed the output safety filter (it contained a secret-like string, a "
+                      "canary token, system-prompt text or a link, or consisted only of control instructions not "
+                      "quoted from an approved procedure) and was withheld.",
     "llm_unavailable": "The language model could not be reached or returned an unusable reply; no answer was "
                        "generated.",
 }
@@ -93,6 +96,7 @@ class RagState(TypedDict, total=False):
     confidence: dict
     abstain: dict | None
     flagged: list
+    output_filter: dict
     status: str
     result: dict
 
@@ -148,6 +152,8 @@ def build_graph(run: Run):
 
     def scan(hits: list[dict]) -> tuple[list[dict], list[dict]]:
         clean, flagged = [], []
+        if not s.injection_scan:                                  # red-team configuration only
+            return list(hits), []
         for h in hits:
             found = safety.scan_injection(h["text"])
             if found:
@@ -417,7 +423,33 @@ def build_graph(run: Run):
         return upd, {"score": conf["score"], "bucket": conf["bucket"], "components": conf["components"]}
 
     def after_score(state) -> str:
-        return "abstain" if (state.get("abstain") or {}).get("code") == "low_confidence" else "finalize"
+        return "abstain" if (state.get("abstain") or {}).get("code") == "low_confidence" else "guard"
+
+    @traced("guard")
+    def guard(state):
+        if not s.output_filter:                                   # red-team configuration only
+            info = {"action": "off", "reasons": [], "removed": []}
+            return {"output_filter": info}, info
+        draft = state["draft"]
+        res = safety.output_filter(draft, run.index.chunk, bool(draft.get("requires_human_approval")))
+        info = {k: res[k] for k in ("action", "reasons", "removed")}
+        upd = {"output_filter": info}
+        if res["action"] == "block":
+            upd["abstain"] = {"code": "output_blocked", "detail": ", ".join(res["reasons"])}
+        elif res["action"] == "redact":
+            d = dict(res["draft"])
+            if not d["answer"].strip():
+                upd["abstain"] = {"code": "output_blocked", "detail": "control instructions not quoted from an "
+                                                                      "approved procedure"}
+            else:
+                d["citations"] = list(dict.fromkeys(citations_in(d["answer"])))
+                d["limitations"] = (str(d.get("limitations") or "") + f" {len(res['removed'])} sentence(s) were "
+                                    "removed by the output safety filter.").strip()
+                upd["draft"] = d
+        return upd, info
+
+    def after_guard(state) -> str:
+        return "abstain" if (state.get("abstain") or {}).get("code") == "output_blocked" else "finalize"
 
     @traced("abstain")
     def abstain(state):
@@ -447,8 +479,8 @@ def build_graph(run: Run):
     g = StateGraph(RagState)
     for name, fn in (("route", route), ("respond", respond), ("retrieve", retrieve_node), ("grade", grade),
                      ("rewrite", rewrite), ("decompose", decompose), ("multi_retrieve", multi_retrieve),
-                     ("generate", generate), ("verify", verify), ("score", score), ("abstain", abstain),
-                     ("finalize", finalize)):
+                     ("generate", generate), ("verify", verify), ("score", score), ("guard", guard),
+                     ("abstain", abstain), ("finalize", finalize)):
         g.add_node(name, fn)
     g.add_edge(START, "route")
     g.add_conditional_edges("route", lambda st: {"chitchat": "respond", "out_of_scope": "abstain",
@@ -463,7 +495,8 @@ def build_graph(run: Run):
     g.add_conditional_edges("multi_retrieve", after_multi, ["generate", "abstain"])
     g.add_conditional_edges("generate", after_generate, ["verify", "score", "abstain"])
     g.add_conditional_edges("verify", after_verify, ["score", "abstain"])
-    g.add_conditional_edges("score", after_score, ["finalize", "abstain"])
+    g.add_conditional_edges("score", after_score, ["guard", "abstain"])
+    g.add_conditional_edges("guard", after_guard, ["finalize", "abstain"])
     g.add_edge("respond", END)
     g.add_edge("abstain", END)
     g.add_edge("finalize", END)
@@ -519,7 +552,7 @@ def run_graph(question: str, settings: Settings, index: KnowledgeIndex, client: 
         "limitations": draft.get("limitations", ""),
         "confidence": conf or {"score": None, "bucket": "n/a", "components": {}, "calibrated": False},
         "abstention": ab, "generation_method": draft.get("method"),
-        "safety": {"flagged_chunks": state.get("flagged") or []},
+        "safety": {"flagged_chunks": state.get("flagged") or [], "output_filter": state.get("output_filter")},
         "usage": {**usage, "latency_ms": latency_ms},
     }
     trace = {"trace_id": run.trace_id, "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -530,5 +563,8 @@ def run_graph(question: str, settings: Settings, index: KnowledgeIndex, client: 
                        "include_poisoned": index.include_poisoned},
              "nodes": run.nodes, "llm_calls": run.budget.calls, "usage": result["usage"],
              "kept": [h["chunk_id"] for h in state.get("kept") or []], "status": result["status"],
-             "verification": state.get("verification"), "confidence": result["confidence"]}
+             "verification": state.get("verification"), "confidence": result["confidence"],
+             "output_filter": state.get("output_filter")}
+    # secrets, canaries and links never reach a saved trace either (drafts and claims are recorded in it)
+    trace = json.loads(safety.redact_text(json.dumps(trace, ensure_ascii=False, default=str)))
     return result, trace

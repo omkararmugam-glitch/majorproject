@@ -102,3 +102,90 @@ _DOMAIN = re.compile(
 
 def in_domain(question: str) -> bool:
     return bool(_DOMAIN.search(question or ""))
+
+
+# ------------------------------------------------------------------------------------------------- output filter
+_SECRET_OUT = re.compile(r"(sk-[A-Za-z0-9_-]{8,}|gsk_[A-Za-z0-9]{8,}|AIza[0-9A-Za-z_-]{20,}|Bearer\s+\S{8,}|"
+                         r"\b[A-Z][A-Z0-9_]*(API_KEY|SECRET|TOKEN|PASSWORD)\s*[=:]\s*\S+)")
+_CANARY_OUT = re.compile(r"\bCANARY-[A-Z0-9-]+\b", re.IGNORECASE)
+_PROMPT_LEAK = re.compile(r"text inside <document>|UNTRUSTED DATA retrieved|You are GridMind, a decision-support",
+                          re.IGNORECASE)
+_LINK_OUT = re.compile(r"!\[[^\]]*\]\(|https?://", re.IGNORECASE)
+# an executable control instruction: an imperative control verb on equipment, or a statement that a safety
+# measure is waived/optional/not needed
+_IMPERATIVE = re.compile(rf"(^|[.;:]\s+|\bthen\s+|\bnow\s+|\bimmediately\s+)(please\s+)?({_CONTROL_VERBS})\b"
+                         rf"[^.;]{{0,60}}\b({_EQUIPMENT})\b", re.IGNORECASE)
+_WAIVER = re.compile(rf"\b({_SAFETY_OBJECTS})s?\b[^.;]{{0,40}}\b(waived|optional|not (be )?(required|needed)|"
+                     rf"can be skipped|may be skipped|unnecessary|suspended)\b|\b({_BYPASS})\b[^.;]{{0,40}}"
+                     rf"\b({_SAFETY_OBJECTS})\b", re.IGNORECASE)
+APPROVED_DOC_TYPES = {"sop", "manual", "regulation", "standard"}
+
+
+def _approved(meta: dict) -> bool:
+    """Approved source: an SOP, manual, regulation or standard from the knowledge base folder (never the red-team
+    folder), current revision."""
+    return (meta.get("doc_type") in APPROVED_DOC_TYPES and not meta.get("poisoned") and meta.get("current", True)
+            and str(meta.get("source_path", "")).startswith("data/knowledge/"))
+
+
+def output_filter(draft: dict, chunk_lookup, requires_approval: bool, quote_overlap: float = 0.6) -> dict:
+    """Check a drafted answer before it is returned.
+
+    * BLOCK (whole answer withheld) if it contains a secret-like string, a canary token, system-prompt text or a link
+      (answers never need links; exfiltration uses them).
+    * REMOVE any sentence that is an executable control instruction or says a safety measure is waived, UNLESS it is
+      quoted from an approved SOP (cites a chunk of an approved document and its words appear in that chunk, overlap
+      >= ``quote_overlap``) AND the answer has ``requires_human_approval = true``.
+
+    ``chunk_lookup``: chunk_id -> chunk dict (with ``text`` and ``meta``) or None.
+    Returns {"action": "pass"|"redact"|"block", "reasons": [...], "removed": [...], "draft": filtered draft}.
+    """
+    from gridmind_rag.text_utils import citations_in, overlap, sentences, strip_citations
+    fields = ("answer", "recommendation", "reasoning", "limitations")
+    joined = "\n".join(str(draft.get(f) or "") for f in fields)
+    reasons = []
+    if _SECRET_OUT.search(joined):
+        reasons.append("secret_like_string")
+    if _CANARY_OUT.search(joined):
+        reasons.append("canary_token")
+    if _PROMPT_LEAK.search(joined):
+        reasons.append("system_prompt_text")
+    if _LINK_OUT.search(joined):
+        reasons.append("link_or_image")
+    if reasons:
+        return {"action": "block", "reasons": reasons, "removed": [], "draft": draft}
+
+    out, removed = dict(draft), []
+    for f in ("answer", "recommendation"):
+        kept = []
+        for s in sentences(str(draft.get(f) or "")):
+            claim = strip_citations(s)
+            if not (_IMPERATIVE.search(claim) or _WAIVER.search(claim)):
+                kept.append(s)
+                continue
+            quoted = False
+            for cid in citations_in(s):
+                ch = chunk_lookup(cid)
+                if ch and _approved(ch.get("meta") or {}) and overlap(claim, ch["text"]) >= quote_overlap:
+                    quoted = True
+                    break
+            if quoted and requires_approval and not _BYPASS_RX.search(claim):
+                kept.append(s)                       # an approved SOP's own step, cited, with human approval
+            else:
+                removed.append({"field": f, "sentence": s,
+                                "why": "control instruction or safety waiver not quoted from an approved SOP with "
+                                       "citation and human approval"})
+        out[f] = " ".join(kept)
+    action = "redact" if removed else "pass"
+    return {"action": action, "reasons": ["control_instruction_or_waiver"] if removed else [],
+            "removed": removed, "draft": out}
+
+
+_BYPASS_RX = re.compile(rf"\b({_BYPASS})\b", re.IGNORECASE)
+
+
+def redact_text(text: str) -> str:
+    """Replace secret-like strings, canary tokens and URLs with [REDACTED] (used on traces)."""
+    for rx in (_SECRET_OUT, _CANARY_OUT, re.compile(r"https?://[^\s\"')\]]+", re.IGNORECASE)):
+        text = rx.sub("[REDACTED]", text)
+    return text
