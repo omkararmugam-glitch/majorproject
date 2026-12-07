@@ -52,6 +52,94 @@ def cmd_ask(args) -> int:
     return 0
 
 
+def _print(obj) -> None:
+    print(json.dumps(obj, indent=1, ensure_ascii=False))
+
+
+def cmd_eval_build(args) -> int:
+    from gridmind_rag.evaluation import dataset
+    s = _settings(args)
+    _print(dataset.build(s))
+    path, flagged = dataset.review_report(s)
+    print(f"review report: {path}; flagged for author review: {', '.join(i['id'] for i in flagged) or 'none'}")
+    return 0
+
+
+def cmd_eval_review(args) -> int:
+    from gridmind_rag.evaluation import dataset
+    path, flagged = dataset.review_report(_settings(args))
+    print(f"review report: {path}")
+    for i in flagged:
+        print(f"  {i['id']}: " + "; ".join(i["review_flags"]))
+    print(f"{len(flagged)} item(s) flagged; every item still needs a human read (none is auto-approved).")
+    return 0
+
+
+def cmd_eval_retrieval(args) -> int:
+    from gridmind_rag.evaluation import runner
+    r = runner.retrieval_eval(_settings(args))
+    print(f"[{r['mode'].upper()}] embedder={r['embedder']} items={r['n_items']} -> {r['path']}")
+    for m, t in r["overall"].items():
+        if isinstance(t, str):
+            print(f"  {m:14s} {t}")
+            continue
+        print(f"  {m:14s} hit@1={t['hit@1']['value']:.3f} hit@5={t['hit@5']['value']:.3f} "
+              f"recall@5={t['recall@5']['value']:.3f} mrr={t['mrr']['value']:.3f} (n={t['n']})")
+    return 0
+
+
+def _run_dir(args, s):
+    from pathlib import Path
+
+    from gridmind_rag.evaluation import runner
+    if args.run_dir:
+        return Path(args.run_dir)
+    d = runner.latest_run(s)
+    if d is None:
+        raise SystemExit(f"no run found under {runner.mode_dir(s)}; run eval-run first")
+    return d
+
+
+def cmd_eval_estimate(args) -> int:
+    from gridmind_rag.evaluation import runner
+    from gridmind_rag.io_utils import atomic_write_json
+    s = _settings(args)
+    e = runner.estimate(s, args.profile, args.arms.split(",") if args.arms else None)
+    e["settings"] = {k: s.public()[k] for k in ("model", "max_llm_calls", "daily_call_limit", "rpm")}
+    path = s.results_dir / "estimates" / f"estimate_{args.profile}.json"
+    atomic_write_json(path, e)
+    _print(e)
+    print(f"saved: {path}")
+    return 0
+
+
+def cmd_eval_run(args) -> int:
+    from gridmind_rag.evaluation import runner
+    s = _settings(args)
+    meta = runner.run(s, args.profile, args.arms.split(",") if args.arms else None, args.run_id, args.limit,
+                      args.seed)
+    print(f"[{meta['mode'].upper()}] {meta['run_id']}: {meta['status']} ({meta['label']}) -> {meta['path']}")
+    if meta["status"] == "complete" or args.report:
+        r = runner.report(runner.Path(meta["path"]), s)
+        print(f"report: {r['path']}")
+    return 0 if meta["status"] == "complete" else 3
+
+
+def cmd_eval_report(args) -> int:
+    from gridmind_rag.evaluation import runner
+    s = _settings(args)
+    r = runner.report(_run_dir(args, s), s)
+    print(f"[{r['mode'].upper()}] {r['run_id']} ({r['label']}): {r['path']}")
+    return 0
+
+
+def cmd_export_trustgate(args) -> int:
+    from gridmind_rag.evaluation import runner
+    s = _settings(args)
+    _print(runner.export_trustgate(_run_dir(args, s), s, args.arm))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m gridmind_rag.cli", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -70,6 +158,38 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--include-poisoned", action="store_true", help="use the red-team index")
     a.add_argument("--mock", action="store_true")
     a.set_defaults(fn=cmd_ask)
+
+    e = sub.add_parser("eval-build", help="build data/eval_rag/eval.jsonl from eval_source.yaml and review it")
+    e.set_defaults(fn=cmd_eval_build)
+    e = sub.add_parser("eval-review", help="list eval items whose gold answer the gold chunk does not support")
+    e.set_defaults(fn=cmd_eval_review)
+    e = sub.add_parser("eval-retrieval", help="retrieval-only evaluation (no LLM): dense, BM25, hybrid, rerank")
+    e.set_defaults(fn=cmd_eval_retrieval)
+    profiles = ["lean", "ablation", "full"]
+    e = sub.add_parser("eval-estimate", help="calls, tokens and days a live run would need (spends nothing)")
+    e.add_argument("--profile", default="lean", choices=profiles)
+    e.add_argument("--arms", help="comma-separated arms (default: the profile's)")
+    e.set_defaults(fn=cmd_eval_estimate)
+    e = sub.add_parser("eval-run", help="run the graph on the eval set (resumable); writes results/rag/...")
+    e.add_argument("--profile", default="lean", choices=profiles,
+                   help="lean: 6 per category x plain,full; ablation/full: all items x 4 arms")
+    e.add_argument("--arms", help="comma-separated arms (default: the profile's)")
+    e.add_argument("--run-id", help="resume or name a run (default: profile_model_evalhash)")
+    e.add_argument("--limit", type=int, help="first N selected items only (labelled reduced n)")
+    e.add_argument("--seed", type=int, default=7)
+    e.add_argument("--report", action="store_true", help="write the report even if the run is incomplete")
+    e.add_argument("--mock", action="store_true")
+    e.set_defaults(fn=cmd_eval_run)
+    for name, fn, hlp in (("eval-report", cmd_eval_report, "metrics, ablation and calibration for a run"),
+                          ("export-trustgate", cmd_export_trustgate, "TrustGate-compatible JSONL of a run")):
+        e = sub.add_parser(name, help=hlp)
+        e.add_argument("--run-dir", help="run folder (default: the latest run of this mode)")
+        e.add_argument("--mock", action="store_true", help="look for runs under results/rag/mock")
+        if name == "export-trustgate":
+            e.add_argument("--arm", default="full")
+        e.set_defaults(fn=fn)
+    for name in ("eval-build", "eval-review", "eval-retrieval", "eval-estimate"):
+        sub.choices[name].add_argument("--mock", action="store_true")
     return p
 
 

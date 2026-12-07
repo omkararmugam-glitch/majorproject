@@ -1,0 +1,38 @@
+{
+ "profile": "lean",
+ "arms": [
+  "plain",
+  "full"
+ ],
+ "n_items": 36,
+ "sample_items": 12,
+ "per_arm": {
+  "plain": {
+   "mean_calls": 1.67,
+   "mean_tokens_in": 2913,
+   "mean_tokens_out": 283
+  },
+  "full": {
+   "mean_calls": 3.75,
+   "mean_tokens_in": 4972,
+   "mean_tokens_out": 373
+  }
+ },
+ "expected_calls": 196,
+ "worst_case_calls": 432,
+ "expected_tokens_in": 283860,
+ "expected_tokens_out": 23616,
+ "daily_call_limit": 500,
+ "rpm": 20,
+ "days_expected": 1,
+ "days_worst_case": 1,
+ "minutes_at_rpm_expected": 9.8,
+ "remaining_today": 500,
+ "note": "expected = mock-path calls on a stratified sample (+1 judge call per answered answerable item); token counts are prompt-length estimates (4 chars/token); cached calls are free on rerun",
+ "settings": {
+  "model": "gpt-4o-mini",
+  "max_llm_calls": 4,
+  "daily_call_limit": 500,
+  "rpm": 20
+ }
+}
