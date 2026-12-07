@@ -7,6 +7,13 @@ data/knowledge_base/*
 !data/knowledge_base/known_gaps.md
 # benchmark and retrieval test set are tracked (they define the evaluation)
 !data/benchmark/
+# GridMind RAG: synthetic documents written for the project, red-team documents and the eval set are tracked;
+# the index, LLM cache, traces and audit DB (data/index_rag*, data/rag_*) stay untracked under data/*
+!data/knowledge/
+!data/knowledge_poisoned/
+!data/eval_rag/
+# GridMind RAG results: real runs are tracked; mock (no-network) runs never are
+results/rag/mock/
 # artifacts: ignore everything except the Part A deliverables below
 # (model binaries, results JSON and logs stay untracked)
 artifacts/*
