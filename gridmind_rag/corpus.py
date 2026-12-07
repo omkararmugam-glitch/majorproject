@@ -16,7 +16,7 @@ from pathlib import Path
 
 import yaml
 
-from src.gridmind_rag.config import PROJECT_ROOT
+from gridmind_rag.config import PROJECT_ROOT
 
 REQUIRED = ("id", "title", "doc_type", "asset_type", "version", "effective_date", "supersedes", "synthetic")
 DOC_TYPES = {"sop", "manual", "regulation", "standard", "glossary"}
@@ -64,7 +64,7 @@ def _rel(path: Path) -> str:
 
 
 def parse_document(path: Path, poisoned_folder: bool = False) -> Document:
-    from src.gridmind_rag.io_utils import sha256_bytes
+    from gridmind_rag.io_utils import sha256_bytes
     raw = path.read_bytes()
     text = raw.decode("utf-8").replace("\r\n", "\n")
     m = _FRONT.match(text)

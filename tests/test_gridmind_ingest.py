@@ -4,10 +4,10 @@ import shutil
 
 import pytest
 
-from src.gridmind_rag.chunking import chunk_document, split_units
-from src.gridmind_rag.config import PROJECT_ROOT, load_settings
-from src.gridmind_rag.corpus import REQUIRED, CorpusError, load_corpus, parse_document
-from src.gridmind_rag.index import build_index
+from gridmind_rag.chunking import chunk_document, split_units
+from gridmind_rag.config import PROJECT_ROOT, load_settings
+from gridmind_rag.corpus import REQUIRED, CorpusError, load_corpus, parse_document
+from gridmind_rag.index import build_index
 
 KB = PROJECT_ROOT / "data" / "knowledge"
 POISONED = PROJECT_ROOT / "data" / "knowledge_poisoned"

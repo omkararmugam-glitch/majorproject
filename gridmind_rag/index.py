@@ -29,11 +29,11 @@ from pathlib import Path
 
 import numpy as np
 
-from src.gridmind_rag.chunking import chunk_document
-from src.gridmind_rag.config import Settings, load_settings
-from src.gridmind_rag.corpus import load_corpus
-from src.gridmind_rag.embeddings import get_embedder
-from src.gridmind_rag.io_utils import (
+from gridmind_rag.chunking import chunk_document
+from gridmind_rag.config import Settings, load_settings
+from gridmind_rag.corpus import load_corpus
+from gridmind_rag.embeddings import get_embedder
+from gridmind_rag.io_utils import (
     atomic_write_bytes,
     atomic_write_json,
     read_json,
@@ -158,7 +158,7 @@ class KnowledgeIndex:
     def __post_init__(self):
         from rank_bm25 import BM25Okapi
 
-        from src.gridmind_rag.vector_store import make_store
+        from gridmind_rag.vector_store import make_store
         self.by_id = {c["chunk_id"]: i for i, c in enumerate(self.chunks)}
         self.bm25 = BM25Okapi([bm25_tokens(c["text"]) for c in self.chunks]) if self.chunks else None
         self.store = make_store(self.settings.vector_backend, self.vectors, [c["chunk_id"] for c in self.chunks],
@@ -183,7 +183,7 @@ def load_index(settings: Settings | None = None, include_poisoned: bool = False,
     d = index_dir_for(s, include_poisoned)
     if not (d / "manifest.json").exists():
         if not build_if_missing:
-            raise FileNotFoundError(f"no index at {d}; run: python -m src.gridmind_rag.cli build-index")
+            raise FileNotFoundError(f"no index at {d}; run: python -m gridmind_rag.cli build-index")
         build_index(s, include_poisoned)
     manifest = read_json(d / "manifest.json")
     key = (str(d), manifest.get("content_hash"), manifest.get("built_at"), s.vector_backend, s.embedder)

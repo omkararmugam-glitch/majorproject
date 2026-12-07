@@ -21,7 +21,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from src.gridmind_rag.index import KnowledgeIndex, bm25_tokens
+from gridmind_rag.index import KnowledgeIndex, bm25_tokens
 
 log = logging.getLogger("gridmind_rag.retrieval")
 

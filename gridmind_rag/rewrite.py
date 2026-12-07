@@ -9,9 +9,9 @@ from __future__ import annotations
 import json
 import re
 
-from src.gridmind_rag import prompts
-from src.gridmind_rag.llm import CallBudget, LLMClient
-from src.gridmind_rag.retrieval import infer_assets
+from gridmind_rag import prompts
+from gridmind_rag.llm import CallBudget, LLMClient
+from gridmind_rag.retrieval import infer_assets
 
 ABBREVIATIONS = {
     "soc": "state of charge", "bess": "battery energy storage system", "pv": "photovoltaic solar",

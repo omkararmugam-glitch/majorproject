@@ -4,12 +4,12 @@ import json
 
 import pytest
 
-from src.gridmind_rag import retrieval as R
-from src.gridmind_rag.config import load_settings
-from src.gridmind_rag.index import build_index, load_index
-from src.gridmind_rag.llm import CallBudget, LLMClient, parse_json, retry_after_seconds
-from src.gridmind_rag.retrieval import Filters, infer_assets, retrieve, wants_history
-from src.gridmind_rag.rewrite import deterministic_rewrite, rewrite_query
+from gridmind_rag import retrieval as R
+from gridmind_rag.config import load_settings
+from gridmind_rag.index import build_index, load_index
+from gridmind_rag.llm import CallBudget, LLMClient, parse_json, retry_after_seconds
+from gridmind_rag.retrieval import Filters, infer_assets, retrieve, wants_history
+from gridmind_rag.rewrite import deterministic_rewrite, rewrite_query
 
 FAKE_KEY = "sk-" + "test-not-a-real-key-" + "0" * 12          # built in parts: no key-shaped literal
 

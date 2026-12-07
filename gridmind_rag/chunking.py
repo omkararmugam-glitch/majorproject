@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from dataclasses import asdict, dataclass, field
 
-from src.gridmind_rag.corpus import Document
+from gridmind_rag.corpus import Document
 
 _TOKEN = re.compile(r"\w+|[^\w\s]")
 _CLAUSE = re.compile(r"^(\d+\.\d+)\s+")

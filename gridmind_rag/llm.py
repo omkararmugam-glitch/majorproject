@@ -25,8 +25,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from src.gridmind_rag.config import Settings
-from src.gridmind_rag.io_utils import atomic_write_json, read_json, sha256_text
+from gridmind_rag.config import Settings
+from gridmind_rag.io_utils import atomic_write_json, read_json, sha256_text
 
 log = logging.getLogger("gridmind_rag.llm")
 _SECRETISH = re.compile(r"(sk-[A-Za-z0-9_-]{8,}|gsk_[A-Za-z0-9]{8,}|AIza[0-9A-Za-z_-]{20,}|Bearer\s+\S+)")

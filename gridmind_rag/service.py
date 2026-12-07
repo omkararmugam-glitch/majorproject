@@ -1,0 +1,85 @@
+"""Facade used by the API, the Streamlit page, the LangChain tool and the evaluation.
+
+``RagService.ask`` validates input, runs the graph, saves the trace as JSON (``Settings.trace_dir/<trace_id>.json``)
+and returns the structured result. It never raises on model or network failure (the result abstains instead);
+it raises ``ValueError`` only for invalid input.
+"""
+from __future__ import annotations
+
+import logging
+import re
+import threading
+
+from gridmind_rag.config import Settings, load_settings
+from gridmind_rag.corpus import ASSET_TYPES
+from gridmind_rag.graph import ARMS, run_graph
+from gridmind_rag.index import load_index
+from gridmind_rag.io_utils import atomic_write_json, read_json
+from gridmind_rag.llm import LLMClient
+
+log = logging.getLogger("gridmind_rag.service")
+_TRACE_ID = re.compile(r"^[0-9a-f]{16}$")
+
+
+class RagService:
+    def __init__(self, settings: Settings | None = None, include_poisoned: bool = False,
+                 client: LLMClient | None = None):
+        self.settings = settings or load_settings()
+        self.include_poisoned = include_poisoned
+        self.client = client or LLMClient(self.settings)
+        self._lock = threading.Lock()
+        self._index = None
+
+    @property
+    def index(self):
+        with self._lock:
+            if self._index is None:
+                self._index = load_index(self.settings, self.include_poisoned)
+            return self._index
+
+    def reload(self, rebuild: bool = False) -> dict:
+        from gridmind_rag.index import build_index
+        with self._lock:
+            manifest = build_index(self.settings, self.include_poisoned) if rebuild else None
+            self._index = load_index(self.settings, self.include_poisoned)
+            return manifest or self._index.manifest
+
+    def validate(self, question: str, asset_context: str | None, arm: str) -> tuple[str, str | None]:
+        if not isinstance(question, str) or not question.strip():
+            raise ValueError("question must be a non-empty string")
+        q = " ".join(question.split())
+        if len(q) > self.settings.max_query_chars:
+            raise ValueError(f"question is longer than {self.settings.max_query_chars} characters")
+        if asset_context is not None:
+            asset_context = asset_context.strip().lower() or None
+            if asset_context and asset_context not in ASSET_TYPES:
+                raise ValueError(f"asset_context must be one of {sorted(ASSET_TYPES)}")
+        if arm not in ARMS:
+            raise ValueError(f"arm must be one of {sorted(ARMS)}")
+        return q, asset_context
+
+    def ask(self, question: str, asset_context: str | None = None, arm: str = "full", include_trace: bool = False,
+            save_trace: bool = True) -> dict:
+        q, ctx = self.validate(question, asset_context, arm)
+        result, trace = run_graph(q, self.settings, self.index, self.client, ctx, arm)
+        if save_trace:
+            try:
+                atomic_write_json(self.settings.trace_dir / f"{trace['trace_id']}.json", trace)
+            except OSError as exc:                       # a trace that cannot be saved must not lose the answer
+                log.warning("trace not saved: %s", type(exc).__name__)
+                result["trace_saved"] = False
+        if include_trace:
+            result["trace"] = trace
+        return result
+
+    def trace(self, trace_id: str) -> dict | None:
+        if not _TRACE_ID.match(trace_id or ""):
+            return None
+        return read_json(self.settings.trace_dir / f"{trace_id}.json")
+
+    def source(self, chunk_id: str) -> dict | None:
+        ch = self.index.chunk(chunk_id)
+        if ch is None:
+            return None
+        return {"chunk_id": ch["chunk_id"], "text": ch["text"], "clauses": ch["clauses"], "tokens": ch["tokens"],
+                "metadata": ch["meta"]}
