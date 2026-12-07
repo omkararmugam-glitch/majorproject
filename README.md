@@ -342,8 +342,9 @@ python -m gridmind_rag.cli ask "How long is a switching programme valid?" --mock
 python -m gridmind_rag.cli eval-run --profile lean --mock                 # pipeline test, results/rag/mock/
 ```
 
-Live: copy `.env.example` to `.env` (git-ignored), set `OPENAI_API_KEY` (or `GRIDMIND_BASE_URL`,
-`GRIDMIND_MODEL` and `GRIDMIND_API_KEY_ENV` for any OpenAI-compatible provider), then drop `--mock`. Check the cost
+Live: set `OPENAI_API_KEY` as an environment variable (or `GRIDMIND_BASE_URL`, `GRIDMIND_MODEL` and
+`GRIDMIND_API_KEY_ENV` for any OpenAI-compatible provider), then drop `--mock`. The code reads environment
+variables only: `.env.example` lists the names, and a `.env` file is git-ignored but not loaded automatically. Check the cost
 first with `python -m gridmind_rag.cli eval-estimate --profile lean`. Calls are cached on disk, rate-limited and
 capped per question and per day; an interrupted evaluation resumes where it stopped.
 
