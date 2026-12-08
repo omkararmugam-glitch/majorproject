@@ -65,6 +65,7 @@ class AgentState(TypedDict, total=False):
     routing: dict                                          # Routing.to_dict()
     evidence: Annotated[list, operator.add]                # Evidence objects (parallel branches merge)
     tool_errors: Annotated[list, operator.add]
+    tool_internal: Annotated[list, operator.add]           # tool failures that are ERRORS (src.errors), not refusals
     trace: Annotated[list, operator.add]                   # [{"node", "latency_s", ...}]
     premise: Optional[dict]
     gates: dict
@@ -129,9 +130,13 @@ def prediction_node(state: AgentState) -> dict:
         if iv is not None:
             ev.raw["_interval"] = iv
     except Exception as exc:
-        return {"tool_errors": [f"prediction: {type(exc).__name__}: {exc}"], "_trace": {"error": str(exc)[:200]}}
-    return {"evidence": [ev], "_trace": {"tool": r["tool_call"]["tool"], "attribution": attr is not None,
-                                         "in_domain": res.in_domain}}
+        return _tool_failure("prediction", exc)
+    from src.evidence import quality_evidence             # the quality record travels with the model's numbers
+    q = quality_evidence(res.model_name)
+    return {"evidence": [ev] + ([q] if q else []), "_trace": {"tool": r["tool_call"]["tool"],
+                                                              "attribution": attr is not None,
+                                                              "in_domain": res.in_domain,
+                                                              "quality_record": q is not None}}
 
 
 @_timed("data_query")
@@ -144,8 +149,20 @@ def data_query_node(state: AgentState) -> dict:
     try:
         ev = from_data(run(r["data_query"], state.get("ctx")), 1)
     except Exception as exc:
-        return {"tool_errors": [f"data_query: {type(exc).__name__}: {exc}"], "_trace": {"error": str(exc)[:200]}}
+        return _tool_failure("data_query", exc)
     return {"evidence": [ev], "_trace": {"op": r["data_query"].get("op")}}
+
+
+def _tool_failure(tool: str, exc: Exception) -> dict:
+    """A tool that raised. A domain refusal (a ValueError: no site, no geometry, a target refused) leaves the evidence
+    missing and the retrieval gate abstains, naming it. Anything else (a missing file, a path that exists, a permission,
+    a defect) is an ERROR (src.errors): it is recorded apart and the answer becomes a TOOL_ERROR, never an abstention."""
+    from src.errors import is_internal
+    msg = f"{tool}: {type(exc).__name__}: {exc}"
+    out = {"tool_errors": [msg], "_trace": {"error": str(exc)[:200]}}
+    if is_internal(exc):
+        out["tool_internal"] = [msg]
+    return out
 
 
 @_timed("rag")
@@ -181,6 +198,10 @@ def precheck_node(state: AgentState) -> dict:
     if state["routing"].get("error"):
         return {"pre_abstention": {"code": "LLM_UNAVAILABLE", "reason": f"router failed: {state['routing']['error']}"},
                 "_trace": {"error": "router"}}
+    if state.get("tool_internal"):                         # an ERROR, decided before any abstention gate can count it
+        from src.errors import TOOL_ERROR
+        return {"pre_abstention": {"code": TOOL_ERROR, "reason": "a tool failed (an error, not an abstention): "
+                                   + "; ".join(state["tool_internal"])}, "_trace": {"error": "tool"}}
     if pol.scope_check:
         ok, terms = AB.in_scope(q)
         gates["scope"] = {"in_scope": ok, "terms": terms}
@@ -341,8 +362,9 @@ def abstain_node(state: AgentState) -> dict:
     ans, ev = _answer(state), state.get("evidence", [])
     pre = state.get("pre_abstention")
     kw: dict = {}
-    if pre and pre.get("code") == "LLM_UNAVAILABLE":
-        ans.status, ans.abstain_code, ans.abstain_reason = "error", "LLM_UNAVAILABLE", pre["reason"]
+    from src.errors import ERROR_CODES
+    if pre and pre.get("code") in ERROR_CODES:
+        ans.status, ans.abstain_code, ans.abstain_reason = "error", pre["code"], pre["reason"]
     elif pre:
         ans.status, ans.abstain_code, ans.abstain_reason, ans.abstention = "abstained", pre["code"], pre["explanation"], pre
         if pre["code"] == AB.A6:
@@ -419,5 +441,6 @@ def run(question: str, policy: Policy = Policy(), retrieval: str = "hybrid_reran
                        "ctx": ctx}, {"recursion_limit": 25})
     return {"answer": s["answer"], "routing": s["routing"], "trace": s.get("trace", []),
             "site_id": getattr(ctx, "site_id", None),
-            "tool_errors": s.get("tool_errors", []), "retries": s.get("retries", 0),
+            "tool_errors": s.get("tool_errors", []), "tool_internal": s.get("tool_internal", []),
+            "retries": s.get("retries", 0),
             "total_s": round(time.perf_counter() - t, 3)}
