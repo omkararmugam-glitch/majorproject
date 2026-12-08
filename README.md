@@ -71,6 +71,11 @@ reconstructs power (r ≥ 0.999 *and* median error ≤ 2 %, so a merely proporti
 such as Isc × Voc, off by the fill factor, is not flagged); (3) the same for a pair's sum;
 (4) an identical missing-value pattern to power.
 
+Irradiance is never a candidate (`src.leakage.NEVER_LEAKAGE`): it is the physical driver, and a clean plant's power
+tracks it at r ≥ 0.99. Flagging it once excluded the only input of irradiance-only files, so zero features reached
+sklearn ("at least one array or dtype is required"). A fit now never sees zero rows or features:
+`src.models.EmptyTrainingSet` names the stage that emptied the frame first.
+
 On the 2010 file it flags exactly the four electrical columns, measured in the same I–V
 sweep as `Pmax`:
 
@@ -413,8 +418,30 @@ tracked markdown by the CLI.
 
 ## Dashboard (Streamlit)
 
+**The only way to run it** (one address, always the same):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/dev.ps1     # Windows PowerShell
+```
+
 ```bash
-python -m streamlit run app/main.py      # or: streamlit run app/main.py
+bash scripts/dev.sh                                          # bash / Git Bash
+```
+
+Either script stops whatever holds port 8501 (a stale Streamlit from an earlier run), starts Streamlit once and prints
+one line: `http://localhost:8501`. The port comes from `.streamlit/config.toml`; never pass `--server.port` and never
+start a second instance. If 8501 cannot be freed the script names the process holding it and exits instead of moving
+to 8502. With `runOnSave`, saving any file under `app/` or `src/` reloads the open tab: no restart, no new link.
+
+Physics comparators (clear-sky detection, a single-diode model fitted from the record's own I–V columns, an
+incidence-angle modifier; never a feature of any trained model): `python scripts/physics_extended.py SITE_ID` writes
+`artifacts/sites/<site_id>/physics/physics_models.md`. Why no fourth model family: `docs/related_work.md`.
+
+Before a demo, render every page under every state headlessly (no uncaught exception, nothing caught by the failure
+net):
+
+```bash
+python -m pytest tests/test_smoke_matrix.py tests/test_static_sweeps.py -q
 ```
 
 A presentation layer over `src/`: it imports the pipeline's functions and re-implements none of
@@ -427,6 +454,10 @@ ASK          app/app_pages/ask.py          one conversation; the router decides 
                                            in a drawer on that answer (Escape closes it). There is no trace page.
 WORKSPACE    app/app_pages/sites.py        registry, validity domain, add a site (train / physics / estimate with no
                                            data), day-ahead and day profile for a site
+FORECAST     app/app_pages/forecast.py     the row-level schedule: replay (predicted, 90 % conformal interval, actual,
+                                           residual, status inside / outside / no prediction / no interval) or live
+                                           (forecast weather, tier per row, no outcome and no expected error); a
+                                           hypothetical what-if that is never archived; click a row for its provenance
              app/app_pages/data.py         upload, detect-and-correct summary, three-tier gate, cleaning report, EDA
              app/app_pages/models.py       per site: models in use, comparison, baselines, stratified metrics,
                                            interval coverage, what-if and short-horizon replay
