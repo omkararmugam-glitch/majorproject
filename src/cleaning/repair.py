@@ -89,6 +89,8 @@ class Repair:
         for k in ("before", "after", "threshold"):
             if d[k] is not None:
                 d[k] = round(float(d[k]), 3)
+        if d["after"] is not None and d["threshold"] is not None:   # the margin of the numbers SHOWN, so they add up
+            d["margin"] = round(d["threshold"] - d["after"], 3)
         return d
 
 
@@ -403,7 +405,7 @@ def daily_midpoint(t: pd.Series, g: pd.Series) -> pd.Series:
     w = pd.to_numeric(g, errors="coerce").fillna(0)
     sun = w >= CFG.NIGHT_IRRADIANCE_W
     if not sun.any():
-        return pd.Series(dtype=float)
+        return pd.Series(dtype=float, index=pd.DatetimeIndex([]))
     ang = 2 * np.pi * (tt - tt.dt.normalize()).dt.total_seconds() / 86400.0
     wc = w.clip(lower=0)
     noon = float(np.degrees(np.arctan2((wc * np.sin(ang)).sum(), (wc * np.cos(ang)).sum())) / 15 % 24)
@@ -459,14 +461,19 @@ def daylight_saving(df: pd.DataFrame, t: pd.Series, g: pd.Series, led: Ledger, t
     clock. The shifted span's days must sit inside the unaffected days' own distribution of it, where before the shift
     they sat outside."""
     w = CFG.REPAIR_STEP_WINDOW_DAYS
-    c = solar_noon_detrended(daily_centroid(t, g)) if len(t) else pd.Series(dtype=float)
+    # the sunrise/sunset midpoint, not the irradiance centroid: a cloudier half of the day moves the centroid by up to
+    # an hour, which buried a real one-hour step in the reference days' spread (the suite's 61-day file)
+    c = solar_noon_detrended(daily_midpoint(t, g)) if len(t) else pd.Series(dtype=float)
     none = pd.Series(False, index=t.index)
     if len(c) < 2 * w + 1:
-        led.add(Repair(_slug(DST), DST, tcol, "not testable", detail=f"{len(c)} complete days with sun; a step "
-                       f"needs {w} either side"))
+        led.add(Repair(_slug(DST), DST, tcol, "not testable", detail=f"cannot be tested: a one-hour step needs {w} "
+                       f"complete days with sun on EACH side ({2 * w + 1} in all, CONFIG REPAIR_STEP_WINDOW_DAYS); the "
+                       f"file has {len(c)}. A daylight-saving change in this record would go undetected: not checked, "
+                       "not passed"))
         return t, none
     sig = robust_sigma(np.diff(c.to_numpy())) / np.sqrt(2)
     se = 1.2533 * sig * np.sqrt(2.0 / w)                 # standard error of a difference of two w-day medians
+    se = float(np.hypot(se, CFG.CLOCK_SYSTEMATIC_H))     # plus the clock tests' systematic floor (CONFIG)
     z = _z_two_sided()
     steps = _steps(c, w)
     breaks = []
@@ -477,8 +484,9 @@ def daylight_saving(df: pd.DataFrame, t: pd.Series, g: pd.Series, led: Ledger, t
         lo, hi = b - pd.Timedelta(days=w), b + pd.Timedelta(days=w)
         cand = cand[(cand.index < lo) | (cand.index > hi)]
     if not breaks:
-        led.none(DST, tcol, f"solar noon on the clock has no one-hour step ({len(c)} complete days, day-to-day "
-                            f"spread {60 * sig:.1f} min)")
+        led.none(DST, tcol, f"solar noon on the clock has no one-hour step between complete days {w + 1} and "
+                            f"{len(c) - w} of {len(c)} (day-to-day spread {60 * sig:.1f} min); a step in the first or "
+                            f"last {w} complete days cannot be tested (it needs {w} days on each side)")
         return t, none
     breaks.sort()
     state = 1 if breaks[0][1] < 0 else 0

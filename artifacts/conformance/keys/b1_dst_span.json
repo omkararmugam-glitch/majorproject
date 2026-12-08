@@ -2,7 +2,7 @@
   "name": "b1_dst_span",
   "source": "synthetic:B1",
   "split": "dev",
-  "defect": "clock: a one-hour daylight-saving step on 15 days",
+  "defect": "clock: a one-hour daylight-saving step on 15 days of a 31-day file (too short to test: a step needs 14 complete days on each side)",
   "format": "csv",
   "expect": {
     "outcome": "accept",
@@ -28,10 +28,11 @@
       "capacity_w": 2912.0
     },
     "repairs": {
-      "Daylight-saving discontinuity": "repaired"
+      "Daylight-saving discontinuity": "not testable"
     },
     "refusal": null
   },
   "note": "",
-  "file": "data/external/synthetic/b1_dst_span.csv"
+  "file": "data/external/synthetic/b1_dst_span.csv",
+  "key_correction": "Corrected 2026-12-08 at the user's request (fix d): the expectation changed from 'repaired' to 'not testable'. The file has 31 days (25 complete days with sun); a one-hour step needs 14 complete days on EACH side, so the correct behaviour is to say it cannot be tested. The repair itself is tested on the new 61-day file b1_dst_long."
 }

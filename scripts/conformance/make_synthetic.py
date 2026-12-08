@@ -80,6 +80,10 @@ def write(name: str, frame_or_bytes, k: dict, ext: str = "csv", **kw) -> None:
     elif ext == "parquet":
         frame_or_bytes.to_parquet(p, index=False)
     k["file"] = p.relative_to(ROOT).as_posix()
+    old = KEYS / f"{name}.json"                   # a correction recorded on a tracked key is kept, never dropped
+    if old.exists():
+        prev = json.loads(old.read_text(encoding="utf-8"))
+        k.update({f: v for f, v in prev.items() if f.startswith("key_correction")})
     (OUT / f"{name}.json").write_text(json.dumps(k, indent=2, default=str), encoding="utf-8")
 
 
@@ -135,8 +139,23 @@ def main() -> int:
     t = pd.to_datetime(d["measured_on"])
     span = (t >= days[8]) & (t < days[23])
     d.loc[span, "measured_on"] = (t[span] + pd.Timedelta(hours=1)).dt.strftime("%Y-%m-%d %H:%M:%S")
-    write("b1_dst_span", d, key("b1_dst_span", "B1", "clock: a one-hour daylight-saving step on 15 days", "accept",
+    # 31 days cannot hold 14 complete days on each side of both steps: the right answer is "not testable", said so
+    write("b1_dst_span", d, key("b1_dst_span", "B1", "clock: a one-hour daylight-saving step on 15 days of a 31-day "
+                                "file (too short to test: a step needs 14 complete days on each side)", "accept",
                                 tier="T2", mapping=B1_MAP, meta={**t2, "coordinates_in_file": True},
+                                repairs={"Daylight-saving discontinuity": "not testable"}))
+    # the LONG file: all 61 days of the base (May-June 2012), one hour ahead from day 21 to day 41 (21 days), so each
+    # step has at least 20 days on either side
+    d = pd.read_csv(SRC / "system_2.csv", usecols=B1_COLS)
+    d.insert(1, "latitude", B1_META["latitude"])
+    d.insert(2, "longitude", B1_META["longitude"])
+    t = pd.to_datetime(d["measured_on"])
+    d0 = t.dt.normalize().min()
+    span = (t >= d0 + pd.Timedelta(days=20)) & (t < d0 + pd.Timedelta(days=41))
+    d.loc[span, "measured_on"] = (t[span] + pd.Timedelta(hours=1)).dt.strftime("%Y-%m-%d %H:%M:%S")
+    write("b1_dst_long", d, key("b1_dst_long", "B1", "clock: a one-hour daylight-saving step on days 21-41 of a "
+                                "61-day file (each step has >= 20 days on either side)", "accept", tier="T2",
+                                mapping=B1_MAP, meta={**t2, "coordinates_in_file": True},
                                 repairs={"Daylight-saving discontinuity": "repaired"}))
     d = B1.copy()
     d.insert(1, "latitude", B1_META["latitude"])

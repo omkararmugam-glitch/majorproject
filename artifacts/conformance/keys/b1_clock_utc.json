@@ -1,40 +1,40 @@
 {
- "name": "b1_clock_utc",
- "source": "synthetic:B1",
- "split": "dev",
- "defect": "clock: the whole record logged in UTC (naive), site at UTC-7",
- "format": "csv",
- "expect": {
-  "outcome": "accept",
-  "tier": "T2",
-  "mapping": {
-   "timestamp": [
-    "measured_on"
-   ],
-   "power": [
-    "dc_power__346"
-   ],
-   "irradiance": [
-    "poa_irradiance__345"
-   ],
-   "module_temp": [
-    "module_temp_1__349"
-   ]
+  "name": "b1_clock_utc",
+  "source": "synthetic:B1",
+  "split": "dev",
+  "defect": "clock: the whole record logged in UTC (naive), site at UTC-7",
+  "format": "csv",
+  "expect": {
+    "outcome": "accept",
+    "tier": "T2",
+    "mapping": {
+      "timestamp": [
+        "measured_on"
+      ],
+      "power": [
+        "dc_power__346"
+      ],
+      "irradiance": [
+        "poa_irradiance__345"
+      ],
+      "module_temp": [
+        "module_temp_1__349"
+      ]
+    },
+    "metadata": {
+      "resolution_min": 1,
+      "timezone_aware": false,
+      "coordinates_in_file": true,
+      "capacity_w": 2912.0,
+      "utc_offset_h": 0
+    },
+    "repairs": {
+      "Clock offset or wrong timezone": "none found"
+    },
+    "refusal": null
   },
-  "metadata": {
-   "resolution_min": 1,
-   "timezone_aware": false,
-   "coordinates_in_file": true,
-   "capacity_w": 2912.0,
-   "utc_offset_h": 0
-  },
-  "repairs": {
-   "Clock offset or wrong timezone": "none found"
-  },
-  "refusal": null
- },
- "note": "",
- "file": "data/external/synthetic/b1_clock_utc.csv",
- "key_correction": "utc_offset_h corrected from -7 to 0 after the second suite run: the key had recorded the shift applied to the timestamps (+7 h to UTC), not the clock's UTC offset; a UTC clock's offset is 0. Scoring stays exact.",
- "key_correction_2": "Second correction (2026-12-08, after the third run): the repair expectation changed from 'repaired' to 'none found'. A naive UTC clock is not a clock error: its UTC offset is 0 (checked by utc_offset_h) and nothing should be shifted. The earlier 'repaired' was met only because the irradiance-weighted centroid was biased ~15 min by afternoon clouds and a -0.25 h offset was 'repaired' in."
+  "note": "",
+  "file": "data/external/synthetic/b1_clock_utc.csv",
+  "key_correction": "utc_offset_h corrected from -7 to 0 after the second suite run: the key had recorded the shift applied to the timestamps (+7 h to UTC), not the clock's UTC offset; a UTC clock's offset is 0. Scoring stays exact.",
+  "key_correction_2": "Second correction (2026-12-08, after the third run): the repair expectation changed from 'repaired' to 'none found'. A naive UTC clock is not a clock error: its UTC offset is 0 (checked by utc_offset_h) and nothing should be shifted. The earlier 'repaired' was met only because the irradiance-weighted centroid was biased ~15 min by afternoon clouds and a -0.25 h offset was 'repaired' in."
 }

@@ -11,8 +11,9 @@ from collections import defaultdict
 from pathlib import Path
 
 NM = "not measured"
-KINDS = ("outcome", "mapping", "metadata", "repair", "tier", "end_to_end")
+KINDS = ("outcome", "mapping", "metadata", "repair", "untestable", "tier", "end_to_end")
 KIND_LABEL = {"outcome": "Accepted (not refused, no error)", "mapping": "Column mapping", "metadata": "Metadata inference", "repair": "Repair success",
+              "untestable": "Repair declared untestable when the file is too short (correctly)",
               "tier": "Tier correct", "end_to_end": "End to end (upload -> site -> forecast, right tier)"}
 
 

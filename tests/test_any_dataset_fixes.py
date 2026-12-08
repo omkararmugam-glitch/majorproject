@@ -15,8 +15,10 @@ def _sunny(start: str, days: int, lon: float, clock_offset_h: float, step_min: i
     sunrise and sunset around true solar noon; ``afternoon_cloud`` dims the afternoon by that fraction."""
     rng = np.random.default_rng(seed)
     t = pd.date_range(start, periods=days * 24 * 60 // step_min, freq=f"{step_min}min")
+    import pvlib
     utc_h = ((t - t.normalize()).total_seconds() / 3600.0 - clock_offset_h) % 24
-    solar_h = (utc_h + lon / 15.0) % 24                       # local solar time
+    eot_h = np.asarray(pvlib.solarposition.equation_of_time_spencer71(t.dayofyear.to_numpy()), float) / 60.0
+    solar_h = (utc_h + lon / 15.0 + eot_h) % 24               # local (apparent) solar time
     g = np.clip(1000 * np.sin(np.pi * (solar_h - 6) / 12), 0, None)
     g = np.where(solar_h > 12, g * (1 - afternoon_cloud * rng.uniform(0.5, 1.0, len(t))), g)
     df = pd.DataFrame({CFG.TIME_COL: t, IRRADIANCE: g, POWER: 3.0 * g, "is_trainable": True})
@@ -167,3 +169,43 @@ def test_c_intake_converts_the_decimal_comma_temperature_to_numbers():
     out, _ = intake_raw(raw)
     v = pd.to_numeric(out["ambient_temp_1_f__890"], errors="coerce")
     assert v.notna().all() and 30 < v.mean() < 90
+
+
+# ---------------------------------------------------------------- (d) daylight saving: explicit test requirement
+def _dst(days: int, ahead: tuple | None):
+    """Local-clock plant (Colorado, UTC-7); the clock runs one hour ahead on days ``ahead[0]`` to ``ahead[1] - 1``."""
+    df = _sunny("2012-05-01", days, lon=-105.1, clock_offset_h=-7.0, step_min=5, afternoon_cloud=0.3)
+    t = df[CFG.TIME_COL].copy()
+    if ahead:
+        d0 = t.dt.normalize().min()
+        span = (t >= d0 + pd.Timedelta(days=ahead[0])) & (t < d0 + pd.Timedelta(days=ahead[1]))
+        t = t.where(~span, t + pd.Timedelta(hours=1))
+    return df, t
+
+
+def _dst_record(df, t):
+    from src.cleaning import repair as R
+    led = R.Ledger(())
+    out, _ = R.daylight_saving(df, t, df[IRRADIANCE], led, "time")
+    rec = next(r for r in led.records if r.defect == R.DST)
+    return rec, out
+
+
+def test_d_a_short_record_says_it_cannot_be_tested_and_how_many_days_it_needs():
+    rec, _ = _dst_record(*_dst(25, (8, 20)))
+    w = CFG.REPAIR_STEP_WINDOW_DAYS
+    assert rec.outcome == "not testable"
+    assert f"needs {w} complete days with sun on EACH side" in rec.detail and "the file has 25" in rec.detail
+
+
+def test_d_a_long_record_has_its_step_repaired():
+    df, t = _dst(61, (20, 41))
+    rec, out = _dst_record(df, t)
+    assert rec.outcome == "repaired"
+    sun = df[IRRADIANCE] > 0              # (a real change happens at night at ~2 am; the generator shifts whole days)
+    assert (out[sun] == df.loc[sun, CFG.TIME_COL]).all()             # every sunlit shifted row put back by exactly 1 h
+
+
+def test_d_no_step_names_the_untested_edges():
+    rec, _ = _dst_record(*_dst(61, None))
+    assert rec.outcome == "none found" and "cannot be tested" in rec.detail and "first or last" in rec.detail

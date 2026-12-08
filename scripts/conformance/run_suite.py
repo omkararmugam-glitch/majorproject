@@ -173,7 +173,9 @@ def score_file(k: dict, rec: dict) -> dict:
     reps = {r["defect"]: r["outcome"] for r in rec.get("repairs") or [] if r.get("outcome") not in ("none found",)}
     for defect, want in (exp.get("repairs") or {}).items():
         got = reps.get(defect, "none found")
-        rows.append(("repair", defect, want, got, got == want))
+        # a defect the file is too short to test: the right answer is to SAY so ("not testable"), counted apart from
+        # repair success so a declared-untestable case never inflates it
+        rows.append(("untestable" if want == "not testable" else "repair", defect, want, got, got == want))
     e2e = bool(rec.get("site_id")) and rec.get("tier") == want_site and bool(rec.get("forecast_ok"))
     rows.append(("end_to_end", "upload -> site -> forecast", f"site, {want_site}, forecasts",
                  f"site={rec.get('site_id')}, tier={rec.get('tier')}, forecasts={rec.get('forecast_ok')}", e2e))
