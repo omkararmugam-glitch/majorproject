@@ -57,6 +57,16 @@ SYSTEMS = {
     1423: ("2016-04-01", "2016-05-31", "held_out_seen", "RTC-NV-Baseline, Las Vegas NV"),
     1239: ("2013-05-01", "2013-07-31", "dev", "Univ. of Maine - Presque Isle ME"),
     4:    ("2012-05-01", "2012-07-31", "held_out_seen", "NREL x-Si -1, Golden CO"),
+    # the FRESH held-out set (2026-12-09): chosen from systems.csv (names and places only) and the S3 directory listing
+    # of published months, for spread of climate, size, mount and season; never opened before the code freeze
+    # recorded in artifacts/conformance/freeze.json. 1219 replaces the retired 1239 (both in the cool north-east).
+    4902: ("2016-06-01", "2016-07-31", "held_out", "NIST_Ground_1, Gaithersburg MD"),
+    1418: ("2017-09-01", "2017-10-31", "held_out", "Clark County-NV - Desert Breeze, Las Vegas NV"),
+    1416: ("2016-03-01", "2016-04-30", "held_out", "GSA Sanford Federal Building, Austin TX"),
+    1229: ("2002-01-01", "2002-02-28", "held_out", "FSEC - Zero Energy House - Lakeland FL"),
+    1256: ("2013-03-01", "2013-04-30", "held_out", "Residential - NOLA -13 - District A South, New Orleans LA"),
+    1219: ("2013-10-01", "2013-11-30", "held_out", "Mercury Solar Systems - Array 10, NY"),
+    1431: ("2012-07-01", "2012-08-31", "held_out", "NREL Windsite PV 1-axis, CO"),
 }
 METADATA_URL = "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/systems.csv"
 # a second span of a DEVELOPMENT system, for the multi-year case (written as system_<id>_<year>.csv)
