@@ -392,6 +392,47 @@ def daily_centroid(t: pd.Series, g: pd.Series) -> pd.Series:
     return c
 
 
+def daily_midpoint(t: pd.Series, g: pd.Series) -> pd.Series:
+    """Per COMPLETE day: the midpoint (hours, on the clock) of the first and last sunlit rows, solar noon as the clock
+    records it. Unlike the irradiance-weighted centroid, it does not move when one half of the day is cloudier (in
+    Colorado in May the afternoon storms pulled the centroid 10 to 20 min early): it reads only when the sun clears
+    the night threshold. The day runs between the clock's own solar midnights (from the circular centroid), so a
+    clock in UTC, whose sunlit hours cross its midnight, is not split; completeness as :func:`daily_centroid`."""
+    from src.config import CFG
+    tt = pd.to_datetime(t)
+    w = pd.to_numeric(g, errors="coerce").fillna(0)
+    sun = w >= CFG.NIGHT_IRRADIANCE_W
+    if not sun.any():
+        return pd.Series(dtype=float)
+    ang = 2 * np.pi * (tt - tt.dt.normalize()).dt.total_seconds() / 86400.0
+    wc = w.clip(lower=0)
+    noon = float(np.degrees(np.arctan2((wc * np.sin(ang)).sum(), (wc * np.cos(ang)).sum())) / 15 % 24)
+    m = (noon + 12.0) % 24.0                               # solar midnight on this clock (hours)
+    u = tt - pd.Timedelta(hours=m)
+    day = u.dt.normalize()
+    hh = (u - day).dt.total_seconds() / 3600.0
+    n = sun.groupby(day).sum()
+    full = n >= 0.9 * n.groupby(n.index.to_period("M")).transform("max")
+    # the crossing of the threshold is INTERPOLATED between the last dark and the first sunlit row (and the last sunlit
+    # and the next dark one): at an hourly step the rows alone would quantise each crossing to the hour
+    thr = CFG.NIGHT_IRRADIANCE_W
+    order = np.argsort(tt.to_numpy(), kind="stable")
+    hv, wv, sv, dv = hh.to_numpy()[order], w.to_numpy(float)[order], sun.to_numpy()[order], day.to_numpy()[order]
+    up = np.flatnonzero(sv[1:] & ~sv[:-1] & (dv[1:] == dv[:-1])) + 1        # first sunlit row after a dark one
+    dn = np.flatnonzero(sv[:-1] & ~sv[1:] & (dv[1:] == dv[:-1]))            # last sunlit row before a dark one
+
+    def cross(i0, i1):
+        f = np.clip((thr - wv[i0]) / np.where(wv[i1] != wv[i0], wv[i1] - wv[i0], np.nan), 0, 1)
+        return hv[i0] + f * (hv[i1] - hv[i0])
+    first = pd.Series(cross(up - 1, up), index=dv[up]).groupby(level=0).min()
+    last = pd.Series(cross(dn, dn + 1), index=dv[dn]).groupby(level=0).max()
+    mid = ((first + last) / 2.0 + m).dropna()
+    mid = mid[(n.reindex(mid.index) >= 3) & full.reindex(mid.index).fillna(False)]
+    # dated by the CLOCK's calendar day of its solar noon (the equation of time reads the date)
+    mid.index = (mid.index + pd.to_timedelta(mid.to_numpy() % 24.0 + 0.0, unit="h")).normalize()
+    return mid
+
+
 def solar_noon_detrended(c: pd.Series) -> pd.Series:
     """The clock's solar noon plus the equation of time: constant under one clock (longitude and zone fix it), so
     whatever moves it is the clock."""
@@ -495,15 +536,16 @@ def clock_offset(raw: pd.DataFrame, t: pd.Series, g: pd.Series, tz_aware: bool, 
                        "fits a clock longitude from the same timing, so an offset is absorbed into it, not tested"))
         return t, None
     import pvlib
-    c = daily_centroid(t, g)
+    c = daily_midpoint(t, g)                 # the sunrise/sunset midpoint: unmoved by a cloudier half of the day
     if len(c) < 2 * MIN_ROWS:
         led.add(Repair(_slug(CLOCK), CLOCK, tcol, "not testable", detail=f"{len(c)} days with sun"))
         return t, None
     eot = pvlib.solarposition.equation_of_time_spencer71(c.index.dayofyear.to_numpy())
     noon_utc = 12.0 - lon / 15.0 - np.asarray(eot) / 60.0
-    resid = c.to_numpy() - noon_utc
+    resid = (c.to_numpy() - noon_utc + 12.0) % 24.0 - 12.0         # (-12, 12]: a clock far from UTC wraps
     off = float(np.median(resid))
     se = 1.2533 * robust_sigma(resid) / np.sqrt(len(resid))
+    se = float(np.hypot(se, CFG.CLOCK_SYSTEMATIC_H))      # plus the systematic floor (config): never minutes-precise
     z = _z_two_sided()
     if abs(off) <= z * se:
         led.none(CLOCK, tcol, f"solar noon on the clock is {60 * off:+.1f} min from the computed UTC noon at "

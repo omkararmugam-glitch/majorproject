@@ -144,8 +144,10 @@ def main() -> int:
     d["measured_on"] = (pd.to_datetime(d["measured_on"]) + pd.Timedelta(hours=7)).dt.strftime("%Y-%m-%d %H:%M:%S")
     write("b1_clock_utc", d, key("b1_clock_utc", "B1", "clock: the whole record logged in UTC (naive), site at UTC-7",
                                  "accept", tier="T2", mapping=B1_MAP,
-                                 meta={**t2, "coordinates_in_file": True, "utc_offset_h": -7},
-                                 repairs={"Clock offset or wrong timezone": "repaired"}))
+                                 # a UTC clock is not wrong: its offset is 0, nothing is shifted, and the split's days
+                                 # run from local solar midnight (src/splits.solar_day_shift)
+                                 meta={**t2, "coordinates_in_file": True, "utc_offset_h": 0},
+                                 repairs={"Clock offset or wrong timezone": "none found"}))
     # ---- structure
     d = B1.copy()
     t = pd.to_datetime(d["measured_on"])

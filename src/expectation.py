@@ -76,14 +76,13 @@ def replay(site_id: str, force: bool = False) -> pd.DataFrame:
     version: a second call reads the parquet, and a retrain gives a new file, never an edit of the old one)."""
     from src.ingestion.ladders import dominant_minutes
     from src.site_data import load_site_clean
-    from src.splits import holdout_days
+    from src.splits import day_of, holdout_day_set
     version = model_version(site_id)
     p = _path(site_id, version)
     if p.exists() and not force:
         return pd.read_parquet(p)
     rec = load_site_clean(site_id)
-    _, test_idx = holdout_days(rec)                          # the model's own whole-day hold-out
-    test_days = set(rec.loc[test_idx, CFG.TIME_COL].dt.normalize())
+    shift, test_days = holdout_day_set(rec)                  # the model's own whole-day (local solar day) hold-out
     rows = rec.loc[rec["is_trainable"] & rec[POWER].notna()].copy()
     exp, half, name, _ = _expect(site_id, rows)
     step_min = dominant_minutes(rec[CFG.TIME_COL]) or 60.0
@@ -95,7 +94,7 @@ def replay(site_id: str, force: bool = False) -> pd.DataFrame:
         "wind_speed": rows[WIND_SPEED].to_numpy(float) if WIND_SPEED in rows else np.nan,
         "expected_w": exp, "actual_w": rows[POWER].to_numpy(float),
         "low_w": exp - half if half is not None else np.nan, "high_w": exp + half if half is not None else np.nan,
-        "holdout": rows[CFG.TIME_COL].dt.normalize().isin(test_days).to_numpy()})
+        "holdout": day_of(rows[CFG.TIME_COL], shift).isin(test_days).to_numpy()})
     out["step_h"] = step_min / 60.0
     out["model_name"], out["model_version"] = name, version
     p.parent.mkdir(parents=True, exist_ok=True)

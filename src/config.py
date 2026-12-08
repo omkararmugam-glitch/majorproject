@@ -139,6 +139,14 @@ class Settings:
 
     # ---- splits ------------------------------------------------------------
     HOLDOUT_DAY_FRAC: float = 0.15       # whole days per month held out as final test
+    # a split's day starts at LOCAL SOLAR midnight, read from the record's own sun. Within this many hours of the clock's
+    # midnight the sun is down (outside polar summer), so the calendar day already splits at night and is kept as is;
+    # beyond it (a clock in UTC far from Greenwich) the day boundary moves by whole hours to solar midnight
+    SOLAR_DAY_SHIFT_MIN_H: float = 3.0
+    # the clock test's floor on its standard error (hours): solar noon read from a measured record carries minutes of
+    # SYSTEMATIC error the day-to-day spread cannot show (the equation-of-time model, the night threshold on a tilted or
+    # turned plane, the label of an averaged row), and a clock is only ever identified to the quarter hour anyway
+    CLOCK_SYSTEMATIC_H: float = 5.0 / 60.0
     CV_MIN_TRAIN_MONTHS: int = 2         # expanding window: first fold trains on months 1..2
     # CV scheme PER TASK (explicit, not implicit):
     #  * conditional — "what is Pmax at these conditions?" is INTERPOLATION inside the operating

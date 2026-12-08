@@ -31,11 +31,12 @@ from src.schema import POWER
 BASELINES = ("persistence_step", "persistence_day", "climatology_hour")
 
 
-def baseline_predictions(rec: pd.DataFrame, holdout_days: set) -> pd.DataFrame:
+def baseline_predictions(rec: pd.DataFrame, holdout_days: set, shift_h: int = 0) -> pd.DataFrame:
     """The three baselines for every row of ``rec`` (canonical names: timestamp, power, is_trainable).
 
     Persistence reads the MEASURED record at the earlier time (a missing earlier value gives no prediction, never a
-    filled one). Climatology is fitted on the rows of days NOT in ``holdout_days`` only."""
+    filled one). Climatology is fitted on the rows of days NOT in ``holdout_days`` only (days as
+    ``splits.day_of(t, shift_h)``: the split's local solar days)."""
     t = pd.to_datetime(rec[CFG.TIME_COL])
     p = pd.to_numeric(rec[POWER], errors="coerce")
     ok = rec["is_trainable"].to_numpy(bool) if "is_trainable" in rec else p.notna().to_numpy()
@@ -45,8 +46,8 @@ def baseline_predictions(rec: pd.DataFrame, holdout_days: set) -> pd.DataFrame:
     step = pd.Timedelta(minutes=float(dominant_minutes(t) or 60.0))
     prev_step = meas.reindex(t - step).to_numpy(float)
     prev_day = meas.reindex(t - pd.Timedelta(days=1)).to_numpy(float)
-    day = t.dt.normalize()
-    dev = ~day.isin(holdout_days).to_numpy() & ok
+    from src.splits import day_of
+    dev = ~day_of(t, shift_h).isin(holdout_days).to_numpy() & ok
     hour = t.dt.hour.to_numpy()
     clim = pd.Series(p.to_numpy(float)[dev]).groupby(hour[dev]).mean()
     return pd.DataFrame({"local": t.to_numpy(), "persistence_step": prev_step, "persistence_day": prev_day,
@@ -79,8 +80,10 @@ def compare(site_id: str, rep: Optional[pd.DataFrame] = None) -> dict:
     rec = load_site_clean(site_id)
     hold = rep.loc[rep["holdout"]].copy()
     hold["local"] = pd.to_datetime(hold["local"])
-    hdays = set(hold["local"].dt.normalize())
-    base = baseline_predictions(rec, hdays)
+    from src.splits import day_of, solar_day_shift
+    shift = solar_day_shift(rec)                             # the replay's hold-out days are local solar days
+    hdays = set(day_of(hold["local"], shift))
+    base = baseline_predictions(rec, hdays, shift)
     hold = hold.merge(base, on="local", how="left")
     model_name = str(rep["model_name"].iloc[0]) if len(rep) else None
     has_model = model_name not in (None, "pvwatts_physics")
@@ -152,17 +155,16 @@ def _rule_text() -> str:
 
 def power_only_baselines(clean: pd.DataFrame) -> dict:
     """A T0 site: the baselines on its own whole-day hold-out (no model, no PVWatts: there is no irradiance)."""
-    from src.splits import holdout_days
+    from src.splits import day_of, holdout_day_set
     tr = clean.loc[clean["is_trainable"]]
     if tr.empty:
         return {"comparators": {}, "n_rows": 0, "n_days": 0, "failed": ["no trainable row"]}
-    _, test_idx = holdout_days(tr)
-    hdays = set(pd.to_datetime(tr.loc[test_idx, CFG.TIME_COL]).dt.normalize())
-    base = baseline_predictions(clean, hdays)
+    shift, hdays = holdout_day_set(tr)
+    base = baseline_predictions(clean, hdays, shift)
     t = pd.to_datetime(clean[CFG.TIME_COL])
     frame = base.assign(actual_w=pd.to_numeric(clean[POWER], errors="coerce").to_numpy(float),
                         ok=clean["is_trainable"].to_numpy(bool))
-    frame = frame.loc[frame["ok"] & t.dt.normalize().isin(hdays).to_numpy()]
+    frame = frame.loc[frame["ok"] & day_of(t, shift).isin(hdays).to_numpy()]
     paired = frame.dropna(subset=["actual_w", *BASELINES])
     out = {"comparators": {}, "n_rows": int(len(paired)), "n_days": int(paired["local"].dt.normalize().nunique()),
            "rule": "T0: baselines only (no irradiance, so no performance model and no PVWatts)", "passes": False,
