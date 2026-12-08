@@ -137,3 +137,33 @@ def test_b_power_only_capacity_on_hourly_means_is_a_lower_bound_with_a_range():
     hr = _plant_minutes().set_index(TIMESTAMP).resample("60min").mean().reset_index()
     prop = capacity_proposal(hr, hr[POWER] > 0)
     assert "LOWER bound" in prop["method"] and prop["ci"] and not prop["confirmed"]
+
+
+# ---------------------------------------------------------------- (c) decimal comma + °F
+def _f_strings(n=400, seed=3):
+    rng = np.random.default_rng(seed)
+    return pd.Series([f"{v:.1f}".replace(".", ",") for v in 60 + 15 * np.sin(np.arange(n) / 30) + rng.normal(0, 1, n)])
+
+
+def test_c_a_decimal_comma_temperature_is_not_mistaken_for_a_time_column():
+    from src.cleaning.intake import _looks_like_time
+    assert pd.to_datetime(pd.Series(["49,9"]), errors="coerce", format="mixed").notna().all()   # the trap: year 2049
+    assert not _looks_like_time(_f_strings())
+
+
+def test_c_the_mapping_check_reads_decimal_commas_and_the_fahrenheit_unit():
+    from src.schema import AMBIENT_TEMP, numeric_view, plausibility
+    r = plausibility(AMBIENT_TEMP, _f_strings(), "ambient_temp_1_f__890")
+    assert r["ok"] and r["unit"] == "°F"
+    thousands = pd.Series(["1,234", "2,345", "3,456"] * 50)            # every group three digits: never read
+    assert numeric_view(thousands) is thousands
+
+
+def test_c_intake_converts_the_decimal_comma_temperature_to_numbers():
+    from src.cleaning.intake import intake_raw
+    f = _f_strings()
+    raw = pd.DataFrame({"measured_on": pd.date_range("2004-04-01", periods=len(f), freq="15min").astype(str),
+                        "ambient_temp_1_f__890": f})
+    out, _ = intake_raw(raw)
+    v = pd.to_numeric(out["ambient_temp_1_f__890"], errors="coerce")
+    assert v.notna().all() and 30 < v.mean() < 90

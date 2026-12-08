@@ -101,7 +101,10 @@ def _looks_like_time(s: pd.Series) -> bool:
     vals = s.dropna().astype(str).head(200)
     if vals.empty:
         return False
-    num = pd.to_numeric(vals, errors="coerce").notna().mean()
+    from src.cleaning.repair import DEC, EU
+    v = vals.str.strip()
+    # a decimal-comma number is a NUMBER: dateutil reads '49,9' as the year 2049, which made a °F column a time column
+    num = (pd.to_numeric(v, errors="coerce").notna() | v.str.match(DEC) | v.str.match(EU)).mean()
     when = pd.to_datetime(vals, errors="coerce", format="mixed").notna().mean()
     return when >= NUMERIC_SHARE and num < 0.5
 

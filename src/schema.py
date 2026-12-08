@@ -304,6 +304,26 @@ def _timestamp_check(s: pd.Series) -> tuple[bool, dict]:
     return ok_frac >= 0.95, ev
 
 
+_DECIMAL_COMMA = re.compile(r"^[-+]?\d+,\d+([eE][-+]?\d+)?$")
+
+
+def numeric_view(series: pd.Series) -> pd.Series:
+    """The column as numbers FOR THE MAPPING'S PLAUSIBILITY CHECK ONLY: a text column written with decimal commas
+    ('49,9') is read with a point when most of its non-empty values have that form, unless every one of them has
+    exactly three digits after the comma (then each could be a thousands group). The intake's decimal-comma repair converts the data itself, with its own test and ledger entry; this only
+    keeps such a column from being rejected as 'not numeric' before that repair runs."""
+    if pd.api.types.is_numeric_dtype(series) or not len(series):
+        return series
+    txt = series.astype("string").str.strip()
+    nonempty = txt[txt.notna() & (txt != "")]
+    if not len(nonempty) or pd.to_numeric(nonempty, errors="coerce").notna().mean() > 0.95:
+        return series
+    dec = nonempty.str.match(_DECIMAL_COMMA)
+    if dec.mean() < 0.5 or nonempty[dec].str.split(",").str[1].str.len().eq(3).all():
+        return series                       # every value '1,234'-shaped could be a thousands group: not read
+    return pd.to_numeric(txt.str.replace(",", ".", regex=False), errors="coerce")
+
+
 def plausibility(canonical: str, series: pd.Series, name: str) -> dict:
     """Is this column's content plausible for ``canonical``, in canonical or a convertible unit?
 
@@ -314,6 +334,7 @@ def plausibility(canonical: str, series: pd.Series, name: str) -> dict:
         ok, ev = _timestamp_check(series)
         return {"ok": ok, "unit": "datetime" if ok else None, "stats": ev,
                 "reason": "parseable timestamps" if ok else f"only {ev['parseable_frac']:.0%} parse as dates"}
+    series = numeric_view(series)
     if not (pd.api.types.is_numeric_dtype(series) or pd.to_numeric(series, errors="coerce").notna().mean() > 0.95):
         return {"ok": False, "unit": None, "stats": {}, "reason": "not numeric"}
     from src.units import detect_unit
