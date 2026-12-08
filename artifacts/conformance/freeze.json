@@ -1,0 +1,14 @@
+{
+  "commit": "8417c3590212fe3a657843424444ddbc392f4dc1",
+  "recorded_at": "2026-12-08T19:23:09+00:00",
+  "held_out_systems": {
+    "4902": "NIST_Ground_1, Gaithersburg MD",
+    "1418": "Clark County-NV - Desert Breeze, Las Vegas NV",
+    "1416": "GSA Sanford Federal Building, Austin TX",
+    "1229": "FSEC - Zero Energy House - Lakeland FL",
+    "1256": "Residential - NOLA -13 - District A South, New Orleans LA",
+    "1219": "Mercury Solar Systems - Array 10, NY",
+    "1431": "NREL Windsite PV 1-axis, CO"
+  },
+  "rule": "the held-out systems were chosen from published names, places and the listing of published months only; their files are downloaded and their answer keys written from their headers and published system records AFTER this commit; no file under src/, app/ or api/ changes before their results are reported (scripts/conformance/freeze.py --verify)"
+}
