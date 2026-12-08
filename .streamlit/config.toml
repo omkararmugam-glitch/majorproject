@@ -1,14 +1,26 @@
 [theme]
-# THE theme switch: one value. Options: app/themes/emerald.toml (default), daylight.toml, graphite.toml.
-# The files are generated from the token dictionary in app/theme.py (python -m app.theme).
-base = "app/themes/emerald.toml"
+# THE theme switch: one value. Options: app/themes/daylight.toml (default, light: projects and prints),
+# emerald.toml (dark), graphite.toml (dark). Generated from the token dictionary in app/theme.py (python -m app.theme).
+base = "app/themes/daylight.toml"
 
 [server]
-# the file watcher imports every lazy transformers submodule and floods the log with tracebacks
-fileWatcherType = "none"
+# ONE address, always the same: http://localhost:8501. Start it only with scripts/dev.ps1 or scripts/dev.sh, which free
+# 8501 first and refuse (naming the holder) rather than drifting to 8502. Never pass --server.port.
+port = 8501
+# saving a file reloads the one open tab: no restart, no new link
+runOnSave = true
+headless = true
+# the watcher's "Examining the path of transformers..." warnings are filtered in app/main.py (they are noise, not errors)
+fileWatcherType = "auto"
 
 [browser]
 gatherUsageStats = false
 
+[logger]
+# the run script prints the one address; Streamlit's own Local/Network URL banner would print a second
+hideWelcomeMessage = true
+
 [client]
 toolbarMode = "minimal"
+# a traceback is never shown in the interface: app/main.py catches every page failure and says what happened
+showErrorDetails = "none"

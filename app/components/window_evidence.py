@@ -43,7 +43,7 @@ def window_residual(site_id: str, mode: str, start, end) -> list[dict]:
         return []
     w = df[(df["target_time_utc"] >= _utc(start)) & (df["target_time_utc"] < _utc(end))]
     out = []
-    for v in sorted(w["model_version"].fillna("unrecorded").astype(str).unique()):
+    for v in sorted(w["model_version"].fillna("unrecorded").astype(str).unique(), key=_vkey):
         q = {"op": "window_residual", "site_id": site_id, "mode": mode, "start": str(_utc(start)), "end": str(_utc(end)),
              "model_version": v}
         r = _residual(site_id, mode, start, end, v)
@@ -95,3 +95,10 @@ def evidence(site_id: str, mode: str, start, end) -> list:
 
 from src import data_query as _dq                                     # noqa: E402
 _dq.REEXECUTORS.update({op: reexecute for op in OPS})               # the same exact-value rule as any DATA claim
+
+
+def _vkey(v):
+    """Model versions in numeric order (1.0.9 before 1.0.10); an unparseable label sorts last, by name."""
+    from src.ingestion.train import version_key
+    k = version_key(v)
+    return (0, k, "") if k else (1, (), str(v))

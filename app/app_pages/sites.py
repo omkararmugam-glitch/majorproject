@@ -1,7 +1,7 @@
-"""SITES: read-only. The registry, each site's state, and for the selected site the record its dataset produced and
-its PV power forecast: the target control and the forecast with its interval band, forecast skill against the
-clear-sky-index persistence reference (CP), and the archive of every forecast issued. PV performance models
-(conditions in, power out) are on Models, never here.
+"""SITES: one button, then it runs. The selected site explains itself in sentences (app.components.site_story); the
+one control is ``Start analysis``, which replays the measured record forward while the dashboard fills in
+(app.components.analysis). A site analysed before opens on its results. Everything else (the archive, check states,
+ladder rungs, repairs, fitted parameters, provenance, and the forecast tools) sits behind disclosures.
 
 There is no way to add a site here. A site is what a dataset describes: uploading a file on Data runs the ingestion
 graph, which registers the site from what it derived. Nothing is typed in, so every number stays traceable."""
@@ -120,7 +120,8 @@ def forecast_log(sid: str) -> None:
             try:
                 table = pd.read_csv(up)
             except Exception as exc:  # noqa: BLE001
-                ui.notice(f"The file could not be read as CSV: {exc}", "refused", "refused", "Nothing attached")
+                ui.error_state("The file could not be read as CSV", f"{type(exc).__name__}: {exc}",
+                               "check that it is a .csv table and attach it again; nothing was attached.")
                 return
             got = activity.attach_actuals(table, sid, f"csv: {up.name}")
             if got["error"]:
@@ -143,66 +144,111 @@ def replay(sid: str) -> None:
     tools.short_horizon({"clean": load_site_clean(sid)})      # this site's own record, its own forecasters
 
 
-def findings(sid: str) -> None:
-    """Findings first: the notable windows of the replayed record, each opening its evidence and claim ledger. A site
-    registered before the chain continued past registration gets them here, once, by the same rule (replay, windows,
-    summaries; live LLM only with a key, quota and cached-only off); afterwards they are read from the cache."""
-    from app.components import agent as A
-    from app.components import findings as F
-    from src.registry import has_model, site_dir
-    if not (has_model("conditional_env", sid) or (site_dir(sid) / "pvwatts_physics.json").exists()):
-        ui.empty_state(f"No performance model for {sid}", "Findings replay the site's own model over its record.",
-                       "upload the plant's data on Data.")
+MODEL_METRICS = {"performance_model_test_mae_w"}   # stored with the fitted parameters, but it is a model's error
+
+
+def fitted_table(sid: str) -> None:
+    import json
+    from src.registry import site_dir
+    fp = site_dir(sid) / "fitted_parameters.json"
+    if not fp.exists():
+        st.markdown("No fitted-parameter store for this site.")
         return
-    f = F.cached(sid)
-    q = A.quota()
-    llm = bool(q.get("key")) and bool(q.get("enough")) and not A.cached_only_on()
-    missing = f is None or any(s is None for s in f["summaries"])
-    unwritten = f is not None and any(s is not None and s.get("answer") is None for s in f["summaries"])
-    if missing or (unwritten and llm):                   # computed once; a written summary is added when it can be
-        slot = st.empty()
-        say = lambda step, info: slot.markdown(ui.live_line(  # noqa: E731
-            f"Summarising — {info['window']} ({info['i']} of {info['n']})" if step == "summaries"
-            else {"replay": "Replaying the full record", "aggregates": "Computing aggregates",
-                  "windows": "Finding the windows that need explaining"}[step]))
-        try:
-            F.run(sid, live=llm, progress=say)
-        except Exception as exc:  # noqa: BLE001  (named, never hidden)
-            slot.empty()
-            ui.notice(f"{type(exc).__name__}: {exc}", "refused", "refused", "The findings could not be computed")
-            return
-        slot.empty()
-        f = F.cached(sid)
-    F.landing(sid, f)
+    params = json.loads(fp.read_text(encoding="utf-8")).get("parameters", {})
+    params = {k: v for k, v in params.items() if k not in MODEL_METRICS}   # a metric of a model, shown on Models
+    show = lambda v: v if isinstance(v, (int, float, str)) or v is None else str(v)[:120]  # noqa: E731
+    ui.data_table(pd.DataFrame([{"parameter": k, "value": show((v or {}).get("value")),
+                                 "method": (v or {}).get("method", ""), "rows": (v or {}).get("n_rows")}
+                                for k, v in params.items()]), wide=["method"])
+
+
+def repairs_table(trace) -> None:
+    recs = [r for r in (trace or {}).get("repairs", []) if r.get("outcome") != "none found"]
+    if not trace:
+        st.markdown("This site was not ingested by the automatic graph, so no repair ladder ran on it.")
+    elif not recs:
+        st.markdown("No repair was needed: every defect the ladder looks for was looked for and none found.")
+    else:
+        ui.data_table(pd.DataFrame([{"defect": r["defect"], "column": r["column"], "outcome": r["outcome"],
+                                     "rows": r["rows"], "detail": r["detail"]} for r in recs]), wide=["detail"])
+
+
+def regions_note(sid: str) -> None:
+    from app.components import analysis
+    from src import expectation as E
+    reg = analysis.prepare(sid, str(E.model_version(sid)))["findings"].get("regions") or {}
+    if reg.get("available"):
+        for x in reg["regions"]:
+            what = ("no valid interval" if x["kind"] == "median below the requirement"
+                    else "no valid interval for some observed states")
+            ess = x["ess_median"] if x["kind"] == "median below the requirement" else x["ess_min"]
+            st.markdown(f"**{x['irradiance']} at {x['module_temp']}** — {what}: effective calibration sample "
+                        f"{ess:g}, needs {x['needs']:g} ({x['n']:,} measured states).")
+    elif reg.get("reason"):
+        st.markdown(f"Not defined for this site ({reg['reason']}).")
+
+
+def physics_in_force(sid: str) -> None:
+    """Which physics model the site's record supports (src.physics_extended), and why the other one is not used."""
+    import json
+    from src.registry import site_dir
+    p = site_dir(sid) / "physics" / "physics_models.json"
+    if not p.exists():
+        st.markdown(f"Physics model in force: PVWatts (the single-diode fit has not been run: "
+                    f"`python scripts/physics_extended.py {sid}`).")
+        return
+    sd = json.loads(p.read_text(encoding="utf-8"))["single_diode"]
+    if sd["in_force"] == "single_diode":
+        st.markdown(f"Physics model in force: **single-diode (De Soto)**, fitted from the record's own I–V columns "
+                    f"({', '.join(sd['iv_columns'].values())}) on {sd['fit_rows']:,} clear rows.")
+    else:
+        st.markdown(f"Physics model in force: **PVWatts** — {sd['reason']}.")
+
+
+def derivation(sid: str) -> None:
+    from app.components import analysis, self_description
+    with st.expander("how this analysis was derived"):
+        st.markdown("**The day archive** (what the dashboard is drawn from)")
+        analysis.archive_table(sid)
+        st.markdown("**Regions without a valid interval**")
+        regions_note(sid)
+        trace = self_description.load_trace(sid)
+        st.markdown("**Repairs applied at ingestion**")
+        repairs_table(trace)
+        st.markdown("**Fitted parameters**")
+        fitted_table(sid)
+        from app.components import failure, working
+        with failure.guard("Sites: figure (daylight window)", "The daylight-window figure could not be drawn",
+                           intact="Nothing was changed: the fitted parameters above are read from the site's files."):
+            working.daylight_window(sid)                 # beside the daylight window in the fitted parameters
+        st.markdown(f"**Site {sid}: the record its dataset produced**")
+        derived_record(sid)
+        physics_in_force(sid)
+        if trace:                                            # check states and ladder rungs, from its own trace
+            self_description.render(trace)
+        st.markdown("**How the analysis runs**")
+        st.code(analysis.__doc__.split("What runs, unchanged (src):")[1].strip(), language=None)
 
 
 def render() -> None:
     sid = P.selected_site()
     if K.has_selection():
-        from app.components import findings as F
-        from app.components import self_description
-        findings(sid)
-        st.subheader(f"Forecast: {sid}", anchor=False)
-        LS.target_control(sid)
-        with st.expander("Full archive"):
-            from src.registry import has_model
-            if has_model("conditional_env", sid):
-                st.markdown("**Expectation replay** (the performance model over the measured record)")
-                F.full_archive(sid)
-            st.markdown("**Forecast archive** (forecasts issued ahead of their target)")
-            LS.live_view(sid) if LS.is_live_site(sid) else LS.archive_view(sid)
-            forecast_log(sid)
-        with st.expander("How this was derived"):
-            st.markdown(f"**Site {sid}: the record its dataset produced**")
-            derived_record(sid)
-            trace = self_description.load_trace(sid)
-            if trace:                                        # how this site's dataset was ingested, from its own trace
-                self_description.render(trace)
-            st.markdown("**Forecast skill**")
-            skill(sid)
-            replay(sid)
-        with st.expander("All registered sites"):
-            registry()
+        from app.components import analysis, site_story
+        story = site_story.render(sid)
+        started = analysis.render(sid, story.has_interval, story.validated) if story.analysable else False
+        if started:
+            derivation(sid)
+        if started or not story.analysable:             # a site with no model to replay still has its forecasts
+            with st.expander("Forecast a target time"):
+                LS.target_control(sid)
+                st.markdown("**Forecast skill**")
+                skill(sid)
+                replay(sid)
+            with st.expander("Forecast archive"):
+                LS.live_view(sid) if LS.is_live_site(sid) else LS.archive_view(sid)
+                forecast_log(sid)
+            with st.expander("All registered sites"):
+                registry()
     else:
         st.subheader("Registered sites", anchor=False)
         registry()

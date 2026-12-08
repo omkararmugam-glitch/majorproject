@@ -55,9 +55,17 @@ def render() -> None:
                                        "reason": "|r| = 0.999 with power"}]}})
     chain_state("Stopped before 6. Train", {"detect": ok, "confirm": ok, "clean": ok, "check": ok, "explore": ok},
                 stop_before="train")
-    chain_state("6. Train failed", {"detect": ok, "confirm": ok, "clean": ok, "check": ok, "explore": ok,
-                                    "train": {"status": "failed", "error": "Too few days to train: 9 (minimum 14).",
-                                              "action": "upload a longer record of this plant."}})
+    chain_state("6. Train refused", {"detect": ok, "confirm": ok, "clean": ok, "check": ok, "explore": ok,
+                                     "train": {"status": "failed", "error": "Cannot train: after repair, no regime "
+                                               "retains enough clean rows to calibrate an interval (best regime: "
+                                               "300-600 W/m², 6 rows, needs 9). The physics chain is available and "
+                                               "needs no training.",
+                                               "action": "use the physics chain, or upload a longer record."}})
+    chain_state("6. Train: error (not a refusal)", {"detect": ok, "confirm": ok, "clean": ok, "check": ok,
+                                                    "explore": ok, "train": {
+        "status": "error", "error": "PermissionError: [WinError 5] Access is denied: 'artifacts/sites/plant_b'",
+        "action": "nothing was changed: the previous model version is still live. Re-run Train once the cause is "
+                  "fixed."}})
     chain_state("Registered", {s: ok for s in ("detect", "confirm", "clean", "check", "explore", "train")}
                 | {"register": {"status": "ok", "site_id": "plant_b"}})
 

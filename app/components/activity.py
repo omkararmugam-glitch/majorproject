@@ -251,8 +251,9 @@ def _num(x) -> Optional[float]:
 # --------------------------------------------------------------------------- queries
 def outcome_of(answer: dict) -> Optional[str]:
     """answered | partial | abstained, or None when the answer is a technical failure (never an abstention)."""
+    from src.errors import ERROR_CODES
     status, code = answer.get("status"), answer.get("abstain_code") or ""
-    if status == "error" or code == "LLM_UNAVAILABLE":
+    if status == "error" or code in ERROR_CODES:
         return None
     if status == "abstained":
         return "abstained"
@@ -300,7 +301,7 @@ def record_turn(turn: dict, *, site_id: str, model_version: str, corpus_version:
     """One Ask turn. A completed question -> ``queries``; a technical failure -> ``errors``; a question that was
     not sent (held out, not cached) -> nothing. Returns the query row id."""
     kind = turn.get("kind")
-    if kind in ("llm_error", "failure"):
+    if kind in ("llm_error", "tool_error", "failure"):
         record_error(turn.get("question", ""), kind, turn.get("error", ""), site_id=site_id)
         return None
     if kind != "ok" or not turn.get("out"):
@@ -309,7 +310,9 @@ def record_turn(turn: dict, *, site_id: str, model_version: str, corpus_version:
     a, routing = out["answer"], out.get("routing") or {}
     outcome = outcome_of(a)
     if outcome is None:
-        record_error(turn.get("question", ""), "llm_error", a.get("abstain_reason") or "", site_id=site_id)
+        from src.errors import TOOL_ERROR
+        record_error(turn.get("question", ""), "tool_error" if a.get("abstain_code") == TOOL_ERROR else "llm_error",
+                     a.get("abstain_reason") or "", site_id=site_id)
         return None
     calls = turn.get("calls") or []
     n_claims, n_verified = _claims(a)

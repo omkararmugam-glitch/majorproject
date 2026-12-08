@@ -11,7 +11,8 @@ same resolver the agent's forecast tool uses) and returns one result dict. What 
   caveat attached.
 
 Refusals come back as data, never as exceptions: beyond the source horizon, a granularity the site cannot support,
-and A8 when the target window fails cleaning.
+and A8 when the target window fails cleaning. A weather service that cannot be reached is NOT a refusal: it comes
+back under ``error`` (a different surface, never counted with refusals).
 """
 from __future__ import annotations
 
@@ -122,7 +123,7 @@ def _forecast_weather(site_id: str, meta: dict, tg, now, fault) -> dict:
                 if prof.attrs.get("a8"):
                     return {**base, "a8": prof.attrs["a8"]}
                 if prof.empty:
-                    return {**base, "refused": {"kind": "weather_unavailable", "reason": prof.attrs.get("error", "")}}
+                    return {**base, "error": {"kind": "weather_unavailable", "reason": prof.attrs.get("error", "")}}
                 total += prof.attrs["energy"]["wh"] or 0.0
                 hours += prof.attrs["energy"]["hours_counted"]
             return {**base, "value": total, "unit": "Wh", "hours": hours, "caveat": AG.caveat(site_id), "days": len(days)}
@@ -130,7 +131,7 @@ def _forecast_weather(site_id: str, meta: dict, tg, now, fault) -> dict:
         if prof.attrs.get("a8"):
             return {**base, "a8": prof.attrs["a8"]}
         if prof.empty:
-            return {**base, "refused": {"kind": "weather_unavailable", "reason": prof.attrs.get("error", "no forecast")}}
+            return {**base, "error": {"kind": "weather_unavailable", "reason": prof.attrs.get("error", "no forecast")}}
         e = prof.attrs["energy"]
         return {**base, "value": e["wh"], "unit": "Wh", "hours": e["hours_counted"], "caveat": AG.caveat(site_id),
                 "model": prof.attrs.get("model_name"), "energy_excludes": e["excludes"],

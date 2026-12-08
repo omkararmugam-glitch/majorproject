@@ -11,7 +11,7 @@ from streamlit.testing.v1 import AppTest
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "app"
 MAIN = str(APP / "main.py")
-PAGES = ("ask", "sites", "data", "models", "knowledge", "evaluation", "rag_evaluation", "states")
+PAGES = ("ask", "sites", "forecast", "data", "models", "knowledge", "evaluation", "rag_evaluation", "states")
 
 
 @pytest.fixture(autouse=True)
@@ -85,7 +85,7 @@ def test_six_flat_pages_ask_lands_and_there_is_no_trace_page():
     src = (APP / "main.py").read_text(encoding="utf-8")
     assert "PAGES = [" in src and '"Workspace"' not in src and '"Assurance"' not in src
     visible = [p.stem for p in (APP / "app_pages").glob("*.py") if p.stem != "states"]
-    assert sorted(visible) == sorted(["ask", "sites", "data", "models", "knowledge", "evaluation", "copilot", "rag_evaluation"])
+    assert sorted(visible) == sorted(["ask", "sites", "forecast", "data", "models", "knowledge", "evaluation", "copilot", "rag_evaluation"])
     assert not (APP / "pages").exists()                      # the pages/ convention is gone
     assert not any("trace" in p.stem for p in (APP / "app_pages").glob("*.py"))
     at = _app().run()
@@ -118,7 +118,11 @@ def test_one_token_dictionary_three_themes_one_switch(tmp_path, monkeypatch):
     from app import theme as T
     keys = {"surface", "border", "text", "text_muted", "accent", "prov_doc", "prov_data", "prov_model", "prov_tool",
             "state_ok", "state_caution", "state_refused"}
-    assert set(T.THEMES) == {"emerald", "daylight", "graphite"} and T.active_theme() == "emerald"
+    assert set(T.THEMES) == {"emerald", "daylight", "graphite"} and T.active_theme() == "daylight"   # light default
+    d = T.THEMES["daylight"]
+    assert (d["ground"], d["surface"], d["border"], d["text"], d["text_muted"], d["accent"]) ==         ("#F7F9FA", "#FFFFFF", "#E3E9EC", "#0E1A1F", "#5E7079", "#047857")
+    assert (d["prov_doc"], d["prov_data"], d["prov_model"], d["prov_tool"]) == ("#1D6FB8", "#117A68", "#B45309", "#6D4AAE")
+    assert (d["state_ok"], d["state_caution"], d["state_refused"]) == ("#047857", "#B45309", "#5B6B73")
     for name, t in T.THEMES.items():
         assert keys <= set(t), name
         assert (T.THEME_DIR / f"{name}.toml").read_text(encoding="utf-8") == T.theme_toml(name), "regenerate themes"
@@ -340,8 +344,8 @@ def test_reverting_a_repair_reruns_the_chain_and_shows_what_changed():
     assert ds["disabled_repairs"] == ["temperature_units:Ambient_Temp_C"]
     html = _shown(at)
     assert "What changed" in html and "reverted" in html
-    # without the repair, 12 March is quarantined: 13 days remain, under the training minimum
-    assert "Refused at Clean" in html and "Too few rows to train" in html
+    # without the repair, 12 March is quarantined: 13 days remain, and no fixed minimum refuses them any more
+    assert "Refused at Clean" not in html
     assert any(b.label == "Restore this repair" for b in at.button)
 
 
@@ -363,7 +367,6 @@ def test_broken_upload_with_sentinels_is_cleaned_and_every_count_shown():
 
 
 def test_broken_upload_with_duplicate_and_unsorted_timestamps_is_fixed_and_reported():
-    import pandas as pd
     base = _short()
     df = pd.concat([base, base.iloc[100:110]]).sample(frac=1.0, random_state=0)
     at = _upload(df)

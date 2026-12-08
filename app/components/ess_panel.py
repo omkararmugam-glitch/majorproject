@@ -42,9 +42,10 @@ def render(site_id: str) -> None:
                         scale=alt.Scale(type="log", range=[_mix(token("surface"), token("accent"), 0.25), token("accent")])))
     contour = base.transform_filter("datum.contour").mark_rect(fill=None, stroke=token("text"), strokeWidth=2)
     empty = base.transform_filter("datum.n == 0").mark_rect(fill=None, stroke=token("text_muted"), strokeDash=[4, 3])
-    st.altair_chart((filled + contour + empty).properties(height=260), width="stretch")
-    st.markdown(f"ESS required for a {1 - m['alpha']:.0%} interval: **{m['ess_required']:.0f}**. "
-                f"Outlined: cells with some calibration states below it. Dashed: reachable, never measured.")
+    from app.components.working import _style
+    title = (f"Effective calibration sample · (1−α)/α = {m['ess_required']:.0f} for a {1 - m['alpha']:.0%} interval · "
+             "outlined: some states below it (A7) · dashed: reachable, never measured")
+    st.altair_chart(_style((filled + contour + empty).properties(height=260), title), width="stretch")
     if m["data_needs"]:
         st.markdown("**Measurements most likely to extend this model's valid range:**")
         for i, d in enumerate(m["data_needs"][:8], 1):

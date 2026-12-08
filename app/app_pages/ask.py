@@ -96,6 +96,14 @@ def ask_live(turn: dict) -> None:
 
 def failure(turn: dict) -> None:
     """A technical failure, by its actual cause; never shown as the system's answer."""
+    if turn["kind"] in ("failure", "tool_error"):           # not the API: the answering pipeline or a tool failed
+        from app.components import failure as F
+        step = "a tool the question needed" if turn["kind"] == "tool_error" else "the answering pipeline"
+        F.show("This question could not be answered", f"Ask: {step}", turn.get("error") or "unknown error",
+               "Nothing was recorded as an answer or an abstention: it is in the error log only. The history, the "
+               "registered sites and their models are unchanged.", "ask again; if it fails the same way, the error "
+               "above names the cause.")
+        return
     kind = A.failure_kind(turn["error"])
     if kind == "quota":
         q = turn.get("quota") or A.quota()

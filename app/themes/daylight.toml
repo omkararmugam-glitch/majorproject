@@ -2,13 +2,13 @@
 [theme]
 base = "light"
 primaryColor = "#047857"
-backgroundColor = "#F5F7F6"
+backgroundColor = "#F7F9FA"
 secondaryBackgroundColor = "#FFFFFF"
-textColor = "#0E1A17"
-borderColor = "#D6DEDB"
+textColor = "#0E1A1F"
+borderColor = "#E3E9EC"
 linkColor = "#047857"
 codeBackgroundColor = "#FFFFFF"
-dataframeBorderColor = "#D6DEDB"
+dataframeBorderColor = "#E3E9EC"
 dataframeHeaderBackgroundColor = "#FFFFFF"
 showWidgetBorder = true
 showSidebarBorder = true
@@ -19,11 +19,11 @@ headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500
 codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap"
 codeFontSize = "0.86rem"
 linkUnderline = false
-chartCategoricalColors = ["#047857", "#2563A8", "#A85F0B", "#6A4FB3", "#0F7D6A", "#5D6670"]
-blueColor = "#2563A8"
-greenColor = "#0F7D6A"
-orangeColor = "#A85F0B"
-violetColor = "#6A4FB3"
-grayColor = "#5D6670"
-yellowColor = "#9A5B12"
+chartCategoricalColors = ["#047857", "#1D6FB8", "#B45309", "#6D4AAE", "#117A68", "#5B6B73"]
+blueColor = "#1D6FB8"
+greenColor = "#117A68"
+orangeColor = "#B45309"
+violetColor = "#6D4AAE"
+grayColor = "#5B6B73"
+yellowColor = "#B45309"
 redColor = "#B3261E"

@@ -37,7 +37,8 @@ def source():
         return None
     except Exception as exc:  # noqa: BLE001
         ui.error_state("The file could not be read", f"{type(exc).__name__}: {exc}",
-                       "check that it is a .csv or .xlsx table, and upload it again.")
+                       "check that it is a .csv or .xlsx table, and upload it again. Nothing was ingested: every "
+                       "registered site and its models are unchanged.")
         return None
     st.session_state[auto_key] = auto
     sheets = [s.sheet for s in auto.tried]

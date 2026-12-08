@@ -147,7 +147,9 @@ def ask(question: str, live: bool, site_id=None) -> dict:
         if any(c["error"] == CACHE_MISS for c in calls):
             turn["kind"] = "not_cached"
         elif out["answer"]["status"] == "error":
-            turn.update(kind="llm_error", error=out["answer"]["abstain_reason"])
+            from src.errors import TOOL_ERROR
+            turn.update(kind="tool_error" if out["answer"].get("abstain_code") == TOOL_ERROR else "llm_error",
+                        error=out["answer"]["abstain_reason"])
     except Exception as exc:
         turn.update(kind="failure", error=f"{type(exc).__name__}: {exc}")
     return turn
@@ -189,8 +191,10 @@ def status_flags(q: dict) -> list[str]:
     if q["left"] < LOW_QUOTA * q["limit"]:
         out.append(f"Calls reset at {resets_at(q['day'])}")
     last = turns()[-1] if turns() else None
-    if last and last["kind"] in ("failure", "llm_error"):
+    if last and last["kind"] == "llm_error":
         out.append("API error on the last question")
+    elif last and last["kind"] in ("failure", "tool_error"):
+        out.append("The last question failed (an error, not an abstention)")
     return out
 
 

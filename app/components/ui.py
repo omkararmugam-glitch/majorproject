@@ -126,7 +126,7 @@ def notice(text: str, tone: str = "notice", glyph: str = "info", title: str = ""
 
 def outcome(title: str, lines: Iterable[str] = (), tone: str = "ok", glyph: Optional[str] = None) -> None:
     """The one outcome line of a run: what happened, then one or two short lines of what it produced."""
-    g = glyph or {"ok": "ok", "refused": "refused", "caution": "caution"}.get(tone, "info")
+    g = glyph or {"ok": "ok", "refused": "refused", "caution": "caution", "error": "error"}.get(tone, "info")
     st.html(f'<div class="card card-{tone}"><h4>{icon(g)}{e(title)}</h4>'
             + "".join(f'<p class="meta">{e(x)}</p>' for x in lines if x) + "</div>")
 

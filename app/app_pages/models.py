@@ -113,6 +113,29 @@ def validity(sid: str) -> None:
                       formats={"MAE (W)": "mae"})
 
 
+def physics(sid: str) -> None:
+    """The physics comparators (src.physics_extended): trained, single-diode and PVWatts on the same hold-out rows."""
+    import json
+    from src.registry import site_dir
+    p = site_dir(sid) / "physics" / "physics_models.json"
+    if not p.exists():
+        ui.empty_state("Not computed", f"No physics comparison for {sid} yet.",
+                       f"run python scripts/physics_extended.py {sid}.")
+        return
+    o = json.loads(p.read_text(encoding="utf-8"))
+    sd = o["single_diode"]
+    st.markdown(f"**Physics model in force: {'single-diode (De Soto)' if sd['in_force'] == 'single_diode' else 'PVWatts'}**"
+                + (f" — {sd['reason']}" if sd.get("reason") else ""))
+    ui.data_table(pd.DataFrame([{"model": r["model"], "MAE (W)": r["mae"], "RMSE (W)": r["rmse"],
+                                 "nRMSE (%)": r["nrmse_pct"], "rows": r["n"]} for r in o["comparison"]]),
+                  formats={"MAE (W)": "mae", "RMSE (W)": "mae", "nRMSE (%)": lambda v: f"{v:.1f}", "rows": "count"},
+                  wide=["model"])
+    for w in sd.get("warnings") or []:
+        st.markdown(f"- {w}")
+    st.markdown(f"Same rows for every model: {o['comparison_rows']:,} ({o['comparison_rows_definition']}). Full "
+                f"report: `artifacts/sites/{sid}/physics/physics_models.md`.")
+
+
 LOG_ROWS = 200
 
 
@@ -135,6 +158,14 @@ def render() -> None:
         ess_panel.render(sid)
         ui.provenance_footer(site=sid, model=artifacts.model_version(sid))
         return
+    from app.components import failure, working
+    for fig, what in ((working.predicted_vs_actual, "predicted against actual"),
+                      (working.residuals_by_hour, "residuals by hour")):
+        with failure.guard(f"Models: figure ({what})", f"The {what} figure could not be drawn",
+                           intact="Nothing was changed: the metrics above are read from the site's own files."):
+            fig(sid)                                     # beside the test error and interval coverage just shown
+    from app.components import quality
+    quality.render(quality.record_for(sid, "conditional_env_time"), "conditional_env_time", key=f"models_{sid}")
     from app.components import self_description
     from src.ingestion.caveats import for_site as caveats_for_site
     trace = self_description.load_trace(sid)
@@ -145,6 +176,8 @@ def render() -> None:
         st.markdown(f"- {c.figure}: {c.text}")
     st.subheader("Performance model: reports", anchor=False)
     reports(sid)
+    st.subheader("Performance model: against physics", anchor=False)
+    physics(sid)
     st.subheader("Performance model: validity domain", anchor=False)
     validity(sid)
     st.subheader("Performance model: where it needs data", anchor=False)

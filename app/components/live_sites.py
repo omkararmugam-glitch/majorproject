@@ -13,7 +13,6 @@ import streamlit as st
 from app.components import aggregates as AG
 from app.components import activity, fmt, ui
 from app.theme import token
-from src.config import CFG
 
 STATE_LABEL = {"VALIDATED": "VALIDATED", "ACCUMULATING": "ACCUMULATING", "UNVALIDATED": "UNVALIDATED"}
 
@@ -65,7 +64,9 @@ def live_view(site_id: str) -> None:
         try:
             out = run(SystemClock(), site_id, "live", horizons=(30, 60))
         except WeatherUnavailable as exc:
-            ui.error_state("Forecast weather unavailable", str(exc)[:200], "try again later.", glyph="offline")
+            ui.error_state("Forecast weather unavailable", f"{type(exc).__name__}: {str(exc)[:200]}",
+                           "try again later. Nothing was forecast or logged; the site and its archive are unchanged.",
+                           glyph="offline")
             return
         for s in out["skip_examples"]:
             if "horizon_min" in s:
@@ -220,7 +221,9 @@ def target_control(site_id: str, key: str = "target") -> None:
             st.session_state[f"{key}_res_{site_id}"] = forecast_target(site_id, request, g,
                                                                        alpha=0.10 if level == "90 %" else 0.05)
         except WeatherUnavailable as exc:
-            ui.error_state("Forecast weather unavailable", str(exc)[:200], "try again later.", glyph="offline")
+            ui.error_state("Forecast weather unavailable", f"{type(exc).__name__}: {str(exc)[:200]}",
+                           "try again later. Nothing was forecast or logged; the site and its archive are unchanged.",
+                           glyph="offline")
             return
     res = st.session_state.get(f"{key}_res_{site_id}")
     if res:
@@ -252,6 +255,10 @@ def forecast_chart(res: dict) -> None:
 def target_result(res: dict) -> None:
     if res.get("echo"):
         st.html(f'<div class="meta">Resolved: <span class="num">{ui.e(res["echo"])}</span></div>')
+    if res.get("error"):                                   # the weather service failed: an error, not a refusal
+        ui.error_state("Forecast weather could not be retrieved", res["error"]["reason"],
+                       "nothing was forecast; try again, the source may be reachable later.")
+        return
     if res.get("refused"):
         r = res["refused"]
         ui.notice(r["reason"], "refused", "refused", {"beyond_horizon": "Beyond the source horizon",

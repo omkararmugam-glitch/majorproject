@@ -58,6 +58,16 @@ def _set(ds: dict, step: str, ok: bool, **out) -> None:
     steps[step] = {"status": "ok" if ok else "failed", **out}
 
 
+def _error(ds: dict, step: str, exc: BaseException, action: str) -> None:
+    """A technical failure, NOT a refusal: a file-system state (exists, missing directory, permission), a defect in a
+    step, anything but "the data cannot be used". Its own status and its own surface (the error style); it is never
+    counted with refusals."""
+    steps = ds.setdefault("steps", {})
+    for later in STEPS[STEPS.index(step) + 1:]:
+        steps.pop(later, None)
+    steps[step] = {"status": "error", "error": f"{type(exc).__name__}: {exc}", "action": action}
+
+
 def _ready(ds: dict, step: str) -> bool:
     i = STEPS.index(step)
     return i == 0 or status(ds, STEPS[i - 1]) == "ok"
@@ -92,7 +102,9 @@ def current_state(ds: Optional[dict]) -> tuple[str, str, str]:
                 f = out["fired"][0]
                 return ("Leakage check failed", f"Test '{f['test']}' fired on column {f['column']}: {f['reason']}",
                         "in 2. Confirm, stop keeping that column as an ordinary input.")
-            return (f"{i + 1}. {LABEL[step]} failed", out.get("error", ""), out.get("action", "see the step."))
+            return (f"{i + 1}. {LABEL[step]} refused", out.get("error", ""), out.get("action", "see the step."))
+        if out["status"] == "error":
+            return (f"{i + 1}. {LABEL[step]}: error (not a refusal)", out["error"], out["action"])
     sid = s["register"]["site_id"]
     return ("Registered", f"{sid} is registered from this dataset and selected. Every field records whether it was "
             "read, fitted or inferred.", "open Models (performance model) or Sites (forecast).")
@@ -154,6 +166,24 @@ def detect_output(ds: dict) -> None:
             + ". The chain waits on 2. Confirm.")
     from app.components import self_description
     self_description.render(ds["ingest"]["result"])
+    _figures(ds, ("capacity", "temperature_coefficient"))      # beside the capacity and gamma rungs just listed
+
+
+def _figures(ds: dict, which: tuple) -> None:
+    """Show the working (app.components.working) for the numbers this step derived; never stops the step."""
+    from app.components import failure, working
+    from src.clean import derived_domain_from_report
+    state = ds.get("ingest")
+    if not state:
+        return
+    for name in which:
+        with failure.guard(f"Data: figure ({name})", f"The {name.replace('_', ' ')} figure could not be drawn",
+                           intact="Nothing was changed: the step's result and its numbers above are unaffected."):
+            if name == "validity_domain":
+                rep = ds.get("report") or state.get("report")
+                working.validity_domain(state, derived_domain_from_report(rep) if rep is not None else None)
+            else:
+                getattr(working, name)(state)
 
 
 # --------------------------------------------------------------------------- 2. confirm
@@ -321,8 +351,12 @@ def _clean(ds: dict) -> None:
              action="correct that in the file and upload it again.")
         return
     if r["status"] != "ok":
-        _set(ds, "clean", False, rule=r["status"], rows="; ".join(f["symptom"] for f in r["findings"]), failures=[],
-             action="the checks did not run on this file: correct the mapping in 2. Confirm.")
+        # not a refusal: the graph's own ASSESS step says the CHECKS failed ("the checks are not running"), which is
+        # the system's condition, not the file's. An ERROR (src.errors): never counted with refusals.
+        why = "; ".join(f"{f['symptom']}: {f['diagnosis']}" for f in r["findings"]) or r["status"]
+        _error(ds, "clean", RuntimeError(f"{r['status']} ({why})"),
+               "nothing was registered or trained; earlier steps are intact. If the file is genuinely clean, the "
+               "near-zero-flag guard (CFG.NEAR_ZERO_RATE) is what stopped it.")
         return
     raw = state["fixed"]
     ds.update(canonical=state["canonical"], clean=state["clean"], report=state["report"],
@@ -347,6 +381,7 @@ def clean_output(ds: dict) -> None:
             ui.data_table(pd.DataFrame(s["failures"]), wide=["problem"])
         return
     render_cleaning_report(ds["report"])
+    _figures(ds, ("cleaning", "defect_timeline", "validity_domain"))
 
 
 # --------------------------------------------------------------------------- 4. check
@@ -358,13 +393,20 @@ def _check(ds: dict) -> None:
     fired = [{"test": ", ".join(v["rule_names"]), "column": col, "reason": "kept as an ordinary input although "
               "the test flags it: " + (v.get("reason") or "")} for col, v in flagged.items()
              if col in m.leakage_overrides]
+    from src.schema import OPTIONAL
     clean = ds["clean"]
     feats = [c for c in CFG.FEATURE_POOL if c in clean.columns and c not in m.excluded_canonical]
-    for col, v in detect_leakage(clean[feats + [POWER]], POWER, columns=feats).items():
-        fired.append({"test": ", ".join(RULE_TEXT[r] for r in v["rules"]), "column": m.columns.get(col, col),
-                      "reason": "; ".join(v["reasons"])})
     excluded = [{"column": col, "test": ", ".join(v["rule_names"])} for col, v in flagged.items()
                 if col not in m.leakage_overrides]
+    for col, v in detect_leakage(clean[feats + [POWER]], POWER, columns=feats).items():
+        src = m.columns.get(col, col)
+        if col in OPTIONAL and src not in m.leakage_overrides:
+            # an optional input that leaks is DROPPED and training goes on without it (recorded as leakage, so the
+            # quality record lists it under columns_dropped); it never stops the chain
+            m.leakage[src] = v
+            excluded.append({"column": src, "test": ", ".join(v["rule_names"])})
+            continue
+        fired.append({"test": ", ".join(RULE_TEXT[r] for r in v["rules"]), "column": src, "reason": v["reason"]})
     _set(ds, "check", not fired, fired=fired, excluded=excluded, tested=feats)
 
 
@@ -471,11 +513,6 @@ def _train(ds: dict, live: Optional[Live] = None) -> None:
     never typed; capacity, location, tilt and the temperature coefficient come from the ladders (1. Detect)."""
     from src.ingestion.identity import derive_identity
     from src.ingestion.train import Refused, train_and_register
-    from src.site_training import history_days, volume_assessment
-    vol = volume_assessment(history_days(ds["clean"]))
-    if vol["refusal"]:
-        _set(ds, "train", False, error=vol["refusal"], action="upload a longer record of this plant.")
-        return
     from src.ingestion.identity import dataset_identity
     did = dataset_identity(ds.get("file_sha256") or P.data_key(ds["raw_original"]),
                            (ds.get("table_choice") or {}).get("sheet"), ds["mapping_confirmed"])
@@ -491,9 +528,13 @@ def _train(ds: dict, live: Optional[Live] = None) -> None:
     try:
         out = train_and_register(ds["ingest"], sid, name=ident["name"], identity=ident, update=update,
                                  why="re-ingested on Data" if update else "first ingestion")
-    except (Refused, ValueError, FileExistsError) as exc:
+    except Refused as exc:                                  # the data cannot be used
         _set(ds, "train", False, error=str(exc), action="see the reason above; earlier steps are intact.",
              seconds=time.monotonic() - start)
+        return
+    except Exception as exc:  # noqa: BLE001  (an ERROR: the previous version stays live, nothing half-written)
+        _error(ds, "train", exc, "nothing was changed: the previous model version is still live. Re-run Train once "
+                                 "the cause is fixed.")
         return
     finally:
         src_log.removeHandler(handler)
@@ -519,10 +560,13 @@ def _write_comparison(sid: str) -> None:
 
 
 def train_volume(ds: dict) -> None:
-    from src.site_training import history_days, volume_assessment
-    vol = volume_assessment(history_days(ds["clean"]))
-    ui.tiles([ui.metric_tile("Usable history", f"{fmt.count(vol['n_days'])} days",
-                             f"minimum {vol['min_days']}", tone="refused" if vol["refusal"] else ""),
+    from src.site_training import volume_assessment
+    vol = volume_assessment(ds["clean"])
+    best = (f"best regime {vol['best_regime']} W/m²: {fmt.count(vol['best_n'])} rows, needs {vol['needs']}"
+            if vol["best_regime"] else f"needs {vol['needs']} in one irradiance regime")
+    ui.tiles([ui.metric_tile("Usable history", f"{fmt.count(vol['n_days'])} days", "no fixed minimum"),
+              ui.metric_tile("Calibration rows", fmt.count(vol["best_n"]), best,
+                             tone="refused" if vol["refusal"] else ""),
               ui.metric_tile("Rows", fmt.count(len(ds["clean"]))),
               ui.metric_tile("Expected wait", f"about {max(1, round(estimate_seconds(len(ds['clean'])) / 60))} min",
                              "estimated from the row count")])
@@ -538,6 +582,14 @@ def train_output(ds: dict) -> None:
                 f"Model rung: {s.get('model_rung', '')}. Model version {s.get('model_version', '')}"
                 + (" (this dataset was already registered: the site was UPDATED, the earlier version archived)"
                    if s.get("updated") else "") + f". Site id {ident.get('source', '')}: {ident.get('method', '')}.")
+    from app.components import quality
+    from src.registry import site_metadata as _meta
+    if not summ and _meta(sid).get("cannot_train"):          # the training signal is gone: the physics chain stands
+        quality.cannot_train(sid, _meta(sid)["cannot_train"], key=f"data_{sid}")
+    else:
+        q = (summ.get("models") or {})
+        main = "conditional_env_time" if "conditional_env_time" in q else next(iter(q), None)
+        quality.render((q.get(main) or {}).get("quality"), main or "", key=f"data_{sid}")
     for f in s.get("findings", []):
         ui.notice(f"{f['symptom']}: {f['diagnosis']}.", "caution", "caution", "Trained model loses to the physics chain")
     cmp_md = K.site_file("model_comparison.md", sid)
@@ -638,10 +690,8 @@ def _advance(ds: dict, i: int, step: str, live: Live) -> bool:
         live.say(f"{ANNOUNCE[step]} — {fmt.count(len(ds['raw']))} rows")
     try:
         RUNNERS[step](ds)
-    except Exception as exc:  # noqa: BLE001  (a step that raises halts the chain, named, with its reason)
-        _set(ds, step, False, error=f"{type(exc).__name__}: {exc}", rule=f"{LABEL[step]} raised",
-             rows=f"{type(exc).__name__}: {exc}", action="this is a defect in the step, not in the file; "
-             "earlier steps are intact.", fired=[{"test": "step raised", "column": "", "reason": str(exc)}])
+    except Exception as exc:  # noqa: BLE001  (a step that raises halts the chain: an ERROR, never a refusal)
+        _error(ds, step, exc, "this is a defect in the step, not in the file; earlier steps are intact.")
     return True
 
 
@@ -676,6 +726,8 @@ def _head(ds: dict, i: int, step: str) -> None:
         tone, chip = "ok", "done"
     elif outcome_ == "failed":
         tone, chip = "refused", "failed"
+    elif outcome_ == "error":
+        tone, chip = "error", "error"
     elif waiting:
         tone, chip = "caution", "waiting for a person: two columns tie"
     elif _ready(ds, step):
@@ -713,6 +765,8 @@ def outcome(ds: dict) -> tuple[str, str, list[str]]:
                     "A debugging re-run runs the chain up to, not including, Train, so it never registers a second "
                     "site. Re-run Train inside 'How this was derived' to continue, or upload the file again."]
             return "notice", f"Running: {LABEL[step]}", []
+        if out["status"] == "error":
+            return "error", f"Error at {LABEL[step]} (not a refusal)", [out["error"], _cap(out["action"])]
         if out["status"] == "failed":
             if step == "clean":
                 at = REFUSED_AT.get(out.get("rule"), "Clean")
@@ -827,7 +881,11 @@ def derivation(ds: dict) -> None:
             if step == "train" and status(ds, step) != "ok" and _ready(ds, step):
                 train_volume(ds)
                 if status(ds, step) == "failed":
-                    ui.notice(ds["steps"]["train"]["error"], "refused", "refused", "6. Train failed")
+                    ui.notice(ds["steps"]["train"]["error"], "refused", "refused", "6. Train refused")
+            if status(ds, step) == "error":
+                ui.error_state(f"{LABEL[step]}: error", ds["steps"][step]["error"], ds["steps"][step]["action"])
+                _rerun_button(ds, step)
+                continue
             if status(ds, step) is not None:
                 OUTPUT[step](ds)
             _rerun_button(ds, step)
@@ -870,7 +928,8 @@ def result(ds: dict) -> None:
     from app.components import findings as F
     sid = ds["steps"]["register"]["site_id"]
     if ds.get("findings_error"):
-        ui.notice(ds["findings_error"], "refused", "refused", "The findings could not be computed")
+        ui.error_state("The findings could not be computed", ds["findings_error"],
+                       "the site is registered and unaffected; open it on Sites, or re-run Train to compute again.")
         return
     f = F.cached(sid)
     if f is None:

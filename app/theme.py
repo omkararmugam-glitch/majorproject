@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 THEME_DIR = Path(__file__).resolve().parent / "themes"
 CONFIG = ROOT / ".streamlit" / "config.toml"
-DEFAULT = "emerald"
+DEFAULT = "daylight"
 
 FONT_UI = "Inter"
 FONT_MONO = "JetBrains Mono"
@@ -31,22 +31,29 @@ FONT_MONO_URL = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@40
 SPACE = {"1": 4, "2": 8, "3": 12, "4": 16, "5": 24, "6": 32}
 RADIUS = 8
 
+# ``series_model`` / ``series_data``: the two chart series (expected = MODEL, measured = DATA), stepped from the
+# provenance hues until they pass the dataviz validator (lightness band, chroma floor, CVD and normal-vision
+# separation, contrast) on that theme's own surface. A provenance TEXT colour reads grey as a 2px line, so the chart
+# series are their own tokens.
 THEMES: dict[str, dict[str, str]] = {
-    # the default, as specified
+    # the dark scheme (one config value away: [theme] base in .streamlit/config.toml)
     "emerald": {
         "kind": "dark",
         "ground": "#080C11", "surface": "#0F1821", "border": "#1B2C33",
         "text": "#EAF2F0", "text_muted": "#7E93A1", "accent": "#34D399",
         "prov_doc": "#5EA9E8", "prov_data": "#45C4AA", "prov_model": "#F0A03C", "prov_tool": "#A98FE0",
         "state_ok": "#34D399", "state_caution": "#E0A05A", "state_refused": "#7D8794", "state_error": "#E5736B",
+        "series_model": "#C97A22", "series_data": "#2FAE94",
     },
-    # placeholder: a light variant (provenance and states darkened to keep their contrast on a light ground)
+    # the DEFAULT: light, because it projects and prints. Every text and state hue clears 4.5:1 on white and on the
+    # canvas (the lowest: prov_model 4.76:1 on canvas)
     "daylight": {
         "kind": "light",
-        "ground": "#F5F7F6", "surface": "#FFFFFF", "border": "#D6DEDB",
-        "text": "#0E1A17", "text_muted": "#566A72", "accent": "#047857",
-        "prov_doc": "#2563A8", "prov_data": "#0F7D6A", "prov_model": "#A85F0B", "prov_tool": "#6A4FB3",
-        "state_ok": "#047857", "state_caution": "#9A5B12", "state_refused": "#5D6670", "state_error": "#B3261E",
+        "ground": "#F7F9FA", "surface": "#FFFFFF", "border": "#E3E9EC",
+        "text": "#0E1A1F", "text_muted": "#5E7079", "accent": "#047857",
+        "prov_doc": "#1D6FB8", "prov_data": "#117A68", "prov_model": "#B45309", "prov_tool": "#6D4AAE",
+        "state_ok": "#047857", "state_caution": "#B45309", "state_refused": "#5B6B73", "state_error": "#B3261E",
+        "series_model": "#B45309", "series_data": "#00826A",
     },
     # placeholder: a neutral dark variant with an indigo accent
     "graphite": {
@@ -55,6 +62,7 @@ THEMES: dict[str, dict[str, str]] = {
         "text": "#ECEDEF", "text_muted": "#8B9199", "accent": "#7C8CFF",
         "prov_doc": "#5EA9E8", "prov_data": "#45C4AA", "prov_model": "#F0A03C", "prov_tool": "#A98FE0",
         "state_ok": "#34D399", "state_caution": "#E0A05A", "state_refused": "#7D8794", "state_error": "#E5736B",
+        "series_model": "#C97A22", "series_data": "#2FAE94",
     },
 }
 
@@ -75,14 +83,39 @@ def active_theme() -> str:
     return m.group(1) if m and m.group(1) in THEMES else DEFAULT
 
 
-@lru_cache(maxsize=None)
+class MissingToken(KeyError):
+    """A theme token was used that the active theme does not define. Names the token and the theme."""
+
+    def __init__(self, key: str, theme: str):
+        self.key, self.theme = key, theme
+        super().__init__(key)
+
+    def __str__(self) -> str:
+        defined = ", ".join(sorted(k for k in THEMES.get(self.theme, {}) if k != "kind"))
+        return (f"theme token {self.key!r} is not defined in the active theme {self.theme!r} "
+                f"(app/theme.py THEMES[{self.theme!r}] defines: {defined})")
+
+
 def tokens(name: str | None = None) -> dict[str, str]:
-    return THEMES[name or active_theme()]
+    return _tokens(name or active_theme())          # resolve the name first: the cache never pins "whatever was active"
 
 
-def token(key: str) -> str:
-    """One colour by semantic name, for the few places that cannot use CSS (chart encodings, graphviz)."""
-    return tokens()[key]
+@lru_cache(maxsize=None)
+def _tokens(name: str) -> dict[str, str]:
+    if name not in THEMES:
+        raise KeyError(f"no theme named {name!r}: app/theme.py defines {', '.join(THEMES)}")
+    return THEMES[name]
+
+
+def token(key: str, theme: str | None = None) -> str:
+    """One colour by semantic name, for the few places that cannot use CSS (chart encodings, graphviz).
+
+    A token the theme lacks raises ``MissingToken`` naming the token and the theme, never a bare ``KeyError``."""
+    name = theme or active_theme()
+    t = tokens(name)
+    if key not in t:
+        raise MissingToken(key, name)
+    return t[key]
 
 
 # --------------------------------------------------------------------------- Streamlit theme files
@@ -204,6 +237,20 @@ STYLES = """
 [class*="st-key-card_caution"] { border-left: 4px solid var(--state-caution) !important; }
 [class*="st-key-card_error"] { border-left: 4px solid var(--state-error) !important; }
 [class*="st-key-card_notice"] { border-style: dashed !important; }
+/* the site page: the site explains itself, one button, then the dashboard */
+.story { font-size: 1.02rem; line-height: 1.6; max-width: 78ch; margin: 0 0 var(--space-2) 0; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+[class*="st-key-start_row"] { padding: var(--space-5) 0; }
+[class*="st-key-kpi_strip"] .ui-row { flex-wrap: nowrap; gap: var(--space-3); }
+[class*="st-key-kpi_strip"] .tile { flex: 1 1 0; min-width: 0; border: none; background: transparent;
+  border-right: 1px solid var(--border); border-radius: 0; }
+[class*="st-key-kpi_strip"] .tile:last-child { border-right: none; }
+[class*="st-key-daystrip"] { overflow-x: auto; flex-wrap: nowrap !important; padding-bottom: var(--space-2); }
+[class*="st-key-daycard"] { flex: 0 0 auto; }
+[class*="st-key-daycard_below"] { border-left: 4px solid var(--state-caution) !important; }
+.daycard { font-size: 0.85rem; line-height: 1.5; }
+.daycard .d { font-weight: 600; } .daycard .c { color: var(--text-muted); }
+.daycard .r { color: var(--text-muted); } .daycard .flag { color: var(--state-caution); font-weight: 600; }
 """
 
 

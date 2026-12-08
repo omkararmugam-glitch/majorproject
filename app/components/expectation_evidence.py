@@ -79,7 +79,7 @@ def items(site_id: str, start, end, granularity: str) -> list[dict]:
     last = e - pd.Timedelta(days=1)
     span = f"on {s:%Y-%m-%d}" if last.normalize() == s.normalize() else f"from {s:%Y-%m-%d} to {last:%Y-%m-%d}"
     out = []
-    for v in sorted(inwin["model_version"].astype(str).unique()):
+    for v in sorted(inwin["model_version"].astype(str).unique(), key=_vkey):
         name = str(inwin.loc[inwin["model_version"].astype(str) == v, "model_name"].iloc[0])
         base = {"site_id": site_id, "start": str(s), "end": str(e), "model_version": v}
         r = _residual(site_id, s, e, v)
@@ -140,3 +140,10 @@ def evidence(site_id: str, start, end, granularity: str) -> list:
 
 from src import data_query as _dq                                     # noqa: E402
 _dq.REEXECUTORS.update({op: reexecute for op in OPS})               # the same exact-value rule as any DATA claim
+
+
+def _vkey(v):
+    """Model versions in numeric order (1.0.9 before 1.0.10); an unparseable label sorts last, by name."""
+    from src.ingestion.train import version_key
+    k = version_key(v)
+    return (0, k, "") if k else (1, (), str(v))

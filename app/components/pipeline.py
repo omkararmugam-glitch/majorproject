@@ -14,7 +14,6 @@ import threading
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -101,6 +100,10 @@ def site_selector() -> None:
     """Sidebar selector over the registry. Every surface reads the selected site's artifacts."""
     sites = visible_sites()
     sel = st.session_state.get(SITE_KEY)
+    linked = st.query_params.get("site")                 # a link names its site (…/sites?site=hit_2010), once
+    if linked in sites and sel is None and not st.session_state.get("_site_link_used"):
+        sel = st.session_state[SITE_KEY] = linked
+        st.session_state["_site_link_used"] = True
     if sel not in sites:
         sel = st.session_state[SITE_KEY] = None
     # SITE_KEY is plain state (not widget-bound) so Register can switch it programmatically;
