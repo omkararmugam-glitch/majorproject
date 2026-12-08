@@ -23,7 +23,8 @@ def registry() -> None:
     for sid in P.visible_sites():
         m = site_metadata(sid)
         prov = m.get("field_provenance") or {}
-        rows.append({"site": sid, "state": site_state(sid), "name": m.get("name"), "latitude (°)": m.get("latitude"),
+        rows.append({"site": sid, "tier": m.get("tier") or "not classified", "state": site_state(sid),
+                     "name": m.get("name"), "latitude (°)": m.get("latitude"),
                      "longitude (°)": m.get("longitude"), "tilt (°)": m.get("tilt"), "azimuth (°)": m.get("azimuth"),
                      "capacity (W)": m.get("rated_capacity_w"),
                      "capacity from": (prov.get("rated_capacity_w") or {}).get("source")
@@ -233,7 +234,8 @@ def derivation(sid: str) -> None:
 def render() -> None:
     sid = P.selected_site()
     if K.has_selection():
-        from app.components import analysis, site_story
+        from app.components import analysis, any_dataset, site_story
+        any_dataset.site_badge(sid)                     # tier, own state and its held-out evidence, permitted horizons
         story = site_story.render(sid)
         started = analysis.render(sid, story.has_interval, story.validated) if story.analysable else False
         if started:

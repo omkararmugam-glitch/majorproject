@@ -21,8 +21,9 @@ def _choose(data: bytes, name: str, sheet):
 
 def source():
     """Read the upload; returns a callable that draws the sheet choice (and its override) inside the disclosure."""
-    from src.ingestion.sheets import NoSheetMaps
-    up = st.file_uploader("Upload .xlsx or .csv", type=["xlsx", "csv"])
+    from src.ingestion.sheets import NoSheetMaps, UnreadableFile
+    up = st.file_uploader("Upload a plant dataset (.csv, .xlsx or .parquet)",
+                          type=["csv", "txt", "tsv", "xlsx", "xlsm", "parquet"])
     if up is None:
         return None
     data = up.getvalue()
@@ -30,6 +31,10 @@ def source():
     sheet_key = K.skey(f"sheet_{up.file_id}")
     try:
         auto = st.session_state.get(auto_key) or _choose(data, up.name, None)
+    except UnreadableFile as exc:
+        ui.outcome("Refused: the file could not be read", [str(exc), "Nothing was ingested: every registered site and "
+                                                           "its models are unchanged."], tone="refused")
+        return None
     except NoSheetMaps as exc:
         ui.outcome("Refused at Detect", [f"No sheet in this file maps to the schema. {exc}",
                                          "Upload a file whose table has columns such as a timestamp, power and "
@@ -58,7 +63,9 @@ def source():
         st.markdown(f"**{where}** chosen: {choice.why}. Tried: "
                     + ", ".join(f"'{s.sheet}' score {s.score}" for s in auto.tried if s.sheet is not None)
                     if choice.chosen.sheet is not None else f"**{where}**: {choice.why}.")
-        if up.name.lower().endswith(".xlsx"):
+        if choice.notes:
+            st.markdown("**Reading steps applied:** " + "; ".join(choice.notes).replace("$", "\\$"))
+        if up.name.lower().endswith((".xlsx", ".xlsm")):
             st.selectbox("Sheet (override)", sheets, index=sheets.index(choice.chosen.sheet), key=sheet_key)
     return sheet_detail
 

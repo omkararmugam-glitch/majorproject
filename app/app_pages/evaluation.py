@@ -92,6 +92,59 @@ def provenance() -> None:
     ui.data_table(pd.DataFrame(rows, columns=["", "value"]))
 
 
+def conformance() -> None:
+    """The any-dataset conformance suite (scripts/conformance), collapsed: read from the files the suite wrote, never
+    recomputed or typed here. Absent files say "not measured" and how to produce them."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2] / "artifacts" / "conformance"
+    with st.expander("Conformance: does ingestion work on any dataset?", expanded=False):
+        summ_file = root / "summary.json"
+        if not summ_file.exists():
+            st.markdown("Not measured: the suite has not been run here. Run `python scripts/conformance/fetch_public.py`, "
+                        "`make_synthetic.py`, then `run_suite.py`.")
+            return
+        import json
+        summ = json.loads(summ_file.read_text(encoding="utf-8"))
+        st.caption(f"Run {summ.get('generated_at')}, {summ.get('n_files')} files: public PVDAQ systems (CC-BY 4.0) and "
+                   "synthetic files with injected defects, each scored against its own answer key. Development and "
+                   "held-out files are never pooled.")
+        kinds = ("mapping", "metadata", "repair", "tier", "end_to_end")
+        for split, title in (("dev", "Development files"), ("held_out", "Held-out files")):
+            s = (summ.get("splits") or {}).get(split) or {}
+            st.markdown(f"**{title}** ({s.get('n_files', 0)} files)")
+            if not s.get("n_files"):
+                st.markdown("Not measured: no file in this split.")
+                continue
+            rows = [{"expected tier": k, "files": v["files"], **{kd: v[kd]["text"] for kd in kinds}}
+                    for k, v in s["by_tier"].items()]
+            ui.data_table(pd.DataFrame(rows))
+            r = s["refusals"]
+            ui.data_table(pd.DataFrame([(lbl, r[key]["text"]) for key, lbl in (
+                ("correct_refusal", "Correct refusal"), ("false_acceptance", "False acceptance"),
+                ("false_refusal", "False refusal"), ("errors", "Errors"))], columns=["measure", "value (n)"]))
+            rows = [{"defect": k, "files": v["files"], **{kd: v[kd]["text"] for kd in kinds}}
+                    for k, v in s["by_defect"].items()]
+            if rows:
+                st.markdown("By defect")
+                ui.data_table(pd.DataFrame(rows))
+            fc = s.get("forecast") or []
+            if fc:
+                def mae(x, c):
+                    d = x.get(c)
+                    return "not measured" if not d or d.get("mae_w") is None else f"{d['mae_w']:.3g}"
+                st.markdown("Forecast error on each site's own held-out days (MAE, W)")
+                ui.data_table(pd.DataFrame([{"file": x["file"], "tier": x["tier"], "state": x["state"],
+                                             "held-out days": x["n_days"], "rows": x["n_rows"],
+                                             "model": mae(x, "expected_w"), "PVWatts": mae(x, "pvwatts"),
+                                             "persistence (step)": mae(x, "persistence_step"),
+                                             "persistence (day)": mae(x, "persistence_day"),
+                                             "climatology": mae(x, "climatology_hour")} for x in fc]))
+        md = root / "RESULTS.md"
+        if md.exists():
+            st.download_button("Full results (RESULTS.md)", md.read_bytes(), file_name="conformance_RESULTS.md",
+                               mime="text/markdown", key="conformance_results_md")
+
+
 def render() -> None:
     results()
     limitations()
@@ -99,6 +152,7 @@ def render() -> None:
     st.subheader("System health", anchor=False)
     from app.components import health
     health.render()
+    conformance()
 
 
 render()

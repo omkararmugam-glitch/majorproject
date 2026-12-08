@@ -526,8 +526,12 @@ def _train(ds: dict, live: Optional[Live] = None) -> None:
     src_log = logging.getLogger("src")
     src_log.addHandler(handler)
     try:
-        out = train_and_register(ds["ingest"], sid, name=ident["name"], identity=ident, update=update,
-                                 why="re-ingested on Data" if update else "first ingestion")
+        if ds["ingest"].get("power_only"):            # T0: no model can be trained; baselines are measured at Register
+            from src.ingestion.power_only import register as register_t0
+            out = register_t0(ds["ingest"], sid, name=ident["name"], identity=ident, update=update)
+        else:
+            out = train_and_register(ds["ingest"], sid, name=ident["name"], identity=ident, update=update,
+                                     why="re-ingested on Data" if update else "first ingestion")
     except Refused as exc:                                  # the data cannot be used
         _set(ds, "train", False, error=str(exc), action="see the reason above; earlier steps are intact.",
              seconds=time.monotonic() - start)
@@ -612,20 +616,14 @@ def train_output(ds: dict) -> None:
 
 # --------------------------------------------------------------------------- 7. register
 def _register(ds: dict) -> None:
-    from datetime import datetime, timezone
-
-    from src.registry import register_site, site_metadata
-    from src.site_state import transition
+    from src.ingestion.pipeline import classify_site, finish_registration
     sid = ds["steps"]["train"]["site_id"]
-    meta = site_metadata(sid)
-    meta.update(registration="registered", registered_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
-    register_site(sid, meta)
-    state = transition(sid, measured_power_attached=True)    # its own crossover is not measured here: ACCUMULATING
-    meta = site_metadata(sid)
-    meta.setdefault("field_provenance", {})["site_state"] = {
-        "value": state, "source": "inferred", "method": "site state machine (src.site_state): measured power is "
-        "attached; the model's crossover against its physics chain is not yet measured on this site"}
-    register_site(sid, meta)
+    # registered, then measured against its own baselines and PVWatts on its own held-out days: the state moves to
+    # VALIDATED only on that evidence and the CONFIG minimum-evidence rule (src.ingestion.validation)
+    ev = finish_registration(sid)
+    state = ev["state"]
+    trained = None if ds["ingest"].get("power_only") else bool(ds["steps"]["train"].get("summary"))
+    classify_site(sid, ds["ingest"], trained=trained)
     files = sorted(p.name for p in K.site_dir(sid).iterdir())
     _set(ds, "register", True, site_id=sid, state=state, files=files)
     old = ds.get("site_id")
@@ -925,6 +923,10 @@ def result(ds: dict) -> None:
         return
     if status(ds, "register") != "ok":
         return
+    if (ds.get("ingest") or {}).get("power_only"):
+        ui.notice("Tier T0 (power only): no performance model, so there is no replay of expected power and no window "
+                  "to explain. The site's baselines on its own held-out days are on Sites.", "notice", "info")
+        return
     from app.components import findings as F
     sid = ds["steps"]["register"]["site_id"]
     if ds.get("findings_error"):
@@ -948,17 +950,22 @@ def render(ds: dict, prelude=None) -> None:
     for i, step in enumerate(STEPS):
         ran = _advance(ds, i, step, live)
         registered |= ran and step == "register" and status(ds, step) == "ok"
-    if status(ds, "register") == "ok" and not ds.get("findings_ran"):
+    t0 = bool((ds.get("ingest") or {}).get("power_only"))     # T0: no model, so no replay and no windows to explain
+    if status(ds, "register") == "ok" and not ds.get("findings_ran") and not t0:
         _findings(ds, live)
     tone, title, lines = outcome(ds)
     with top.container():
         ui.outcome(title, lines, tone=tone)
     result(ds)
+    from app.components import any_dataset
+    if ds.get("ingest"):
+        any_dataset.upload_panel(ds)          # tier, quality, "Why this tier / why refused", the questions
     with st.expander("How this was derived"):
         if prelude is not None:
             prelude()
         if ds.get("ingest"):
             repairs_panel(ds)
+            any_dataset.inside_fold(ds)       # mapping confidence, metadata, downloads
         derivation(ds)
     if registered:
         st.rerun()                             # the sidebar and every page now select the new site
