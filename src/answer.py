@@ -103,7 +103,12 @@ def gather_evidence(question: str, tool_call: Optional[dict] = None, data_query:
             continue
         try:
             if kind == "tool":
-                ev.append(from_prediction(run_tool(spec, ctx), 1, spec))
+                res = run_tool(spec, ctx)
+                ev.append(from_prediction(res, 1, spec))
+                from src.evidence import quality_evidence
+                q = quality_evidence(res.model_name)
+                if q is not None:
+                    ev.append(q)
             else:
                 from src.data_query import run
                 ev.append(from_data(run(spec, ctx), 1))

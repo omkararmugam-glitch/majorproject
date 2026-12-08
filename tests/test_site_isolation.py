@@ -147,7 +147,6 @@ def test_performance_model_and_forecast_never_share_a_page():
     the performance model's test MAE beside a forecast is read as the forecast's accuracy."""
     import json
 
-    from src.config import CFG
     from src.registry import site_dir
     perf = json.loads((site_dir("hit_2010") / "conditional_env_time.json").read_text(encoding="utf-8"))
     perf_mae = f"{perf['test_metrics']['mae']:.2f}"
@@ -162,4 +161,6 @@ def test_performance_model_and_forecast_never_share_a_page():
     assert "Forecast skill against the best simple baseline" in sites
     assert "Performance model:" not in sites
     if fc:
-        assert f"{fc['test_metrics']['mae']:.2f}" not in models
+        mae = f"{fc['test_metrics']['mae']:.2f}"
+        # a whole number, not a substring of another (28.67 in a chart's data is not the forecast MAE 8.67)
+        assert not re.search(rf"(?<![\d.]){re.escape(mae)}(?!\d)", models), f"forecast MAE {mae} on Models"

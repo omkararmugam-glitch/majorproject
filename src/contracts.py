@@ -25,6 +25,7 @@ class OODReason(str, Enum):
     MULTIVARIATE      = "multivariate_outlier"
     PHYSICALLY_INCONSISTENT = "physically_inconsistent"  # input cannot occur physically
     SITE_EXTRAPOLATION = "site_not_validated"  # day-ahead at a location/geometry other than the inferred site
+    REGIME_EXCLUDED   = "regime_mostly_excluded"  # an irradiance regime whose rows were mostly excluded by cleaning
 
 
 class WeatherSource(str, Enum):
@@ -42,7 +43,7 @@ SOFT_OOD_REASONS: frozenset = frozenset({
 })
 # HARD: the input is outside the validity domain or cannot occur; reject.
 HARD_OOD_REASONS: frozenset = frozenset({
-    OODReason.GT_BELOW_DOMAIN, OODReason.PHYSICALLY_INCONSISTENT,
+    OODReason.GT_BELOW_DOMAIN, OODReason.PHYSICALLY_INCONSISTENT, OODReason.REGIME_EXCLUDED,
 })
 
 

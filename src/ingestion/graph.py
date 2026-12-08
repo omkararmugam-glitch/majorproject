@@ -173,7 +173,8 @@ def inspect_node(state: IngestState) -> dict:
                   + (f" ({why})" if why else "") + ". Fix: include the measured power (W or kW) column")
         return {**out, "refusal": r1.refusal, "_step": {"refused": r1.refusal["rule"]}}
     if IRRADIANCE not in m.columns:
-        r1.refuse("No power or energy column", 0, "no irradiance column: the performance model needs one")
+        r1.refuse("No power or energy column", 0, "no column is recognisable as IRRADIANCE: the performance model needs "
+                  "one. The physics chain needs irradiance too. Fix: include a plane-of-array or GHI column (W/m²)")
         return {**out, "refusal": r1.refusal, "_step": {"refused": "no irradiance"}}
     if not m.confirmed:
         m.confirm()
@@ -203,7 +204,7 @@ def plan_node(state: IngestState) -> dict:
     if _refused(state):
         return {"_step": {"skipped": "refused"}}
     from src.cleaning.intake import volume_checks
-    can, m, raw = state["canonical"], state["mapping"], state["raw"]
+    can, raw = state["canonical"], state["raw"]
     stated = state["kinds"][IRRADIANCE]
     tz_off = state["intake"].clock_offset_hours           # a naive clock's UTC offset, confirmed by the repair ladder
     ghi_col = next((c for c, k in state["kinds"].items() if k == "ghi" and c != IRRADIANCE), None)
@@ -412,6 +413,8 @@ def report_node(state: IngestState) -> dict:
         "disabled_repairs": list(state.get("disabled_repairs") or []),
         "quarantined_rows": int(len(state["intake"].quarantine_frame())) if state.get("intake") else 0,
         "imputed": state["intake"].imputed if state.get("intake") else {},
+        "imputed_rows": len(state["intake"].imputed_times) if state.get("intake") else 0,
+        "columns_dropped": state["intake"].columns_dropped if state.get("intake") else [],
         "co_null_groups": state["intake"].co_null if state.get("intake") else [],
         "rows": {"in": int(len(state["raw"])), "trainable": int(rep.rows_trainable) if rep else 0,
                  "flagged": dict(rep.flagged_counts) if rep else {}},

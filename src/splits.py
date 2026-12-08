@@ -84,6 +84,7 @@ def day_blocked_kfold(df: pd.DataFrame, k: int = CFG.CV_KFOLD_SPLITS, seed: int 
     rng = np.random.default_rng(seed)
     day = df[CFG.TIME_COL].dt.normalize()
     days = pd.Series(day.unique())
+    k = min(k, len(days))             # fewer days than folds: one day per fold (leave-one-day-out), none empty
     fold_of: dict[pd.Timestamp, int] = {}
     offset = 0
     for _, month_days in days.groupby(days.dt.month):

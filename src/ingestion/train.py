@@ -14,6 +14,7 @@ its column mapping and quarantine. No value from any other site is read.
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager
 from typing import Optional
 
 import numpy as np
@@ -60,6 +61,24 @@ def fitted_store(state: IngestState, site_id: str) -> FittedStore:
     return store
 
 
+def quality_base(state: IngestState, excluded_extra: tuple = ()) -> dict:
+    """What happened to the record before any model saw it (src.quality.base_record): rows in, quarantined by reason,
+    imputed, repairs applied by type, and every column dropped with its reason."""
+    from src.quality import base_record
+    intake, raw_intake = state.get("intake"), state.get("intake_raw")
+    q = [x.quarantine_frame() for x in (raw_intake, intake) if x is not None and hasattr(x, "quarantine_frame")]
+    q = [f for f in q if len(f)]
+    dropped = [d for x in (raw_intake, intake) for d in (getattr(x, "columns_dropped", None) or [])]
+    m = state["mapping"]
+    for c in m.excluded_canonical:
+        dropped.append({"column": c, "source": m.columns.get(c), "reason": "excluded as leakage"})
+    for c in excluded_extra:
+        dropped.append({"column": c, "source": m.columns.get(c), "reason": "thermal term dropped (ASSESS rejected the "
+                                                                          "temperature coefficient)"})
+    return base_record(state["result"], state["clean"], pd.concat(q, ignore_index=True) if q else None, dropped,
+                       getattr(intake, "imputed_times", []) or [])
+
+
 def physics_chain(df: pd.DataFrame, capacity_w: float, gamma: Optional[float]) -> np.ndarray:
     """PVWatts DC from this dataset's own fitted capacity and temperature coefficient (cell temperature measured, or
     Faiman from ambient when only ambient exists; no thermal term when neither)."""
@@ -72,14 +91,66 @@ def physics_chain(df: pd.DataFrame, capacity_w: float, gamma: Optional[float]) -
     return capacity_w * g / PH.G_STC_W_M2 * (1 + gamma * (t - PH.T_STC_C))
 
 
-# what one model version of an ingested site consists of: archived whole before a re-ingestion replaces it
+# what one model version of an ingested site consists of: snapshotted whole into versions/<version>/ when it is trained
 VERSIONED = ("*.joblib", "conditional_*.json", "forecast_*.json", "pvwatts_physics.json", "fitted_parameters.json",
              "decision_trace.json", "model_comparison.md", "cleaning_report.json", "column_mapping.json",
-             "clean_dataset.parquet", "results/*.json")
+             "clean_dataset.parquet", "training_summary.json", "results/*.json")
 CARRIED = ("version_history", "registration", "registered_at", "state", "state_evidence", "dataset_identity")
+FAILED_MARKER = "ALLOCATION_FAILED.json"
+
+
+def version_key(v) -> Optional[tuple]:
+    """'1.0.3' -> (1, 0, 3, 0); the legacy '1.0.0+r2' -> (1, 0, 0, 2), between 1.0.0 and 1.0.1. None if unparseable."""
+    import re
+    m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:\+r(\d+))?", str(v or "").strip())
+    return None if m is None else tuple(int(x or 0) for x in m.groups())
+
+
+def versions_present(site_id: str) -> list[str]:
+    """Every version directory under ``versions/``, oldest first (a failed allocation keeps its number)."""
+    from src.registry import site_dir
+    d = site_dir(site_id) / "versions"
+    vs = [p.name for p in d.iterdir() if p.is_dir() and version_key(p.name)] if d.is_dir() else []
+    return sorted(vs, key=version_key)
+
+
+def _next_version(v: str) -> str:
+    """The next patch version: 1.0.0 -> 1.0.1; the legacy 1.0.0+r1 -> 1.0.1."""
+    k = version_key(v)
+    if k is None:
+        raise ValueError(f"not a model version: {v!r}")
+    return f"{k[0]}.{k[1]}.{k[2] + 1}"
+
+
+def allocate_version(site_id: str) -> str:
+    """Claim the next free model version of ``site_id`` and return it.
+
+    The ``versions/`` directory is scanned and the version after the highest present is taken (the live version and
+    every version the site record names count too, so a number is never reused). The directory is CLAIMED by an
+    exclusive create; if it exists the next number is tried. No path is constructed on the hope that it is free, and no
+    existing version is touched. A site with nothing yet starts at ``CFG.MODEL_VERSION``."""
+    from src.registry import site_dir
+    d = site_dir(site_id)
+    seen = list(versions_present(site_id))
+    if any((d / f).exists() for f in ("conditional_env_time.json", "conditional_env.json", "pvwatts_physics.json")):
+        seen.append(current_version(site_id))
+    if (d / "site.json").exists():
+        meta = json.loads((d / "site.json").read_text(encoding="utf-8"))
+        seen += [meta.get("model_version"), meta.get("current_version")]
+        seen += [h.get("version") for h in meta.get("version_history") or []]
+    keyed = [v for v in seen if version_key(v)]
+    v = _next_version(max(keyed, key=version_key)) if keyed else CFG.MODEL_VERSION
+    (d / "versions").mkdir(parents=True, exist_ok=True)
+    while True:
+        try:
+            (d / "versions" / v).mkdir()
+            return v
+        except FileExistsError:
+            v = _next_version(v)
 
 
 def current_version(site_id: str) -> str:
+    """The version the LIVE models carry (read from their own sidecars)."""
     from src.registry import site_dir
     for f in ("conditional_env_time.json", "conditional_env.json", "pvwatts_physics.json"):
         p = site_dir(site_id) / f
@@ -90,20 +161,28 @@ def current_version(site_id: str) -> str:
     return CFG.MODEL_VERSION
 
 
-def archive_version(site_id: str, version: str) -> dict:
-    """Copy every artifact of the current model version into ``versions/<version>/`` and prove each copy
-    byte-identical (SHA-256). The archive is never written again: a version that is already archived is refused."""
+def _live_files(d) -> list:
+    return sorted({p for pat in VERSIONED for p in d.glob(pat) if p.is_file()})
+
+
+def archive_version(site_id: str, version: str, into_claimed: bool = False) -> dict:
+    """Copy every live artifact into ``versions/<version>/`` and prove each copy byte-identical (SHA-256).
+
+    An archive is never written again: with ``into_claimed`` the directory must be one ``allocate_version`` just claimed
+    (empty); otherwise it must not exist. Either way an existing version's files are never overwritten."""
     import hashlib
     import shutil
 
     from src.registry import site_dir
     d = site_dir(site_id)
     dest = d / "versions" / version
-    if dest.exists():
+    if into_claimed:
+        if not dest.is_dir() or any(dest.iterdir()):
+            raise FileExistsError(f"{dest} is not an empty claimed version directory: it is never rewritten")
+    elif dest.exists():
         raise FileExistsError(f"{dest} exists: an archived version is never rewritten")
-    files = sorted({p for pat in VERSIONED for p in d.glob(pat) if p.is_file()})
     out = {}
-    for p in files:
+    for p in _live_files(d):
         rel = p.relative_to(d)
         q = dest / rel
         q.parent.mkdir(parents=True, exist_ok=True)
@@ -115,6 +194,69 @@ def archive_version(site_id: str, version: str) -> dict:
     return out
 
 
+def _has_live_model(d) -> bool:
+    return any((d / f).exists() for f in ("conditional_env_time.json", "conditional_env.json", "pvwatts_physics.json"))
+
+
+@contextmanager
+def version_slot(site_id: str):
+    """Allocate the next model version, let the caller train it, then snapshot it into ``versions/<version>/``.
+
+    Yields ``{"version", "previous", "previous_archived"}``. Before allocating, a live version that was never
+    snapshotted (a site trained before every version was kept) is archived under its own number; one that is already
+    under ``versions/`` is left exactly as it is.
+
+    If training raises, nothing half-written is left live: a site this call created is removed; an existing site gets its
+    previous version's files back from ``versions/<previous>/`` and its site record as it was, and the claimed directory
+    keeps a failure record (its number is never reused). The exception propagates: it is an ERROR, not a refusal."""
+    import shutil
+    from datetime import datetime, timezone
+
+    from src.registry import register_site, site_dir, site_metadata
+    d = site_dir(site_id)
+    existed = d.exists()
+    meta_file = d / "site.json"
+    meta_before = meta_file.read_text(encoding="utf-8") if meta_file.exists() else None
+    previous = current_version(site_id) if _has_live_model(d) else None
+    prev_archived = {}
+    if previous and not (d / "versions" / previous).exists():
+        prev_archived = archive_version(site_id, previous)
+    version = allocate_version(site_id)
+    slot = {"version": version, "previous": previous, "previous_archived": prev_archived}
+    try:
+        yield slot
+        slot["files"] = archive_version(site_id, version, into_claimed=True)
+        meta = site_metadata(site_id)
+        meta.update(current_version=version, model_version=version)
+        register_site(site_id, meta)
+    except BaseException as exc:
+        if not existed:
+            shutil.rmtree(d, ignore_errors=True)
+            raise
+        for p in _live_files(d):
+            p.unlink()
+        src = d / "versions" / previous if previous else None
+        if src is not None and src.is_dir():
+            for p in src.rglob("*"):
+                if p.is_file() and p.name != FAILED_MARKER:
+                    q = d / p.relative_to(src)
+                    q.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(p, q)
+        if meta_before is not None:
+            meta_file.write_text(meta_before, encoding="utf-8")
+        claimed = d / "versions" / version
+        claimed.mkdir(parents=True, exist_ok=True)
+        # a BaseException that is not an Exception is an interruption (the page was stopped or rerun mid-training,
+        # Ctrl+C), not a failure of training itself: say so rather than recording a bare "StopException: "
+        what = (f"{type(exc).__name__}: {exc}" if isinstance(exc, Exception) else
+                f"interrupted ({type(exc).__name__}): the run was stopped before training finished")
+        (claimed / FAILED_MARKER).write_text(json.dumps({
+            "version": version, "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "error": what, "restored_live_from": f"versions/{previous}/" if previous else None,
+            "note": "an error, not a refusal: this number is not reused"}, indent=2), encoding="utf-8")
+        raise
+
+
 def train_and_register(state: IngestState, site_id: str, name: Optional[str] = None,
                        horizons: tuple[int, ...] = (), identity: Optional[dict] = None, update: bool = False,
                        why: str = "first ingestion") -> dict:
@@ -124,22 +266,23 @@ def train_and_register(state: IngestState, site_id: str, name: Optional[str] = N
     field carries read / fitted / inferred / absent with its method and confidence (``field_provenance``).
 
     ``update``: the dataset identity matches this registered site (same file, table and confirmed mapping), so it is
-    UPDATED, never duplicated: the current version's artifacts are archived byte-identical under ``versions/``, the
-    models are trained under the next model version, the earlier fitted parameters are appended to the store's
-    ``history``, and the version history records what changed with the parameters before and after. Archive rows are
-    not touched: they keep the version that produced them."""
-    from src.ingestion.identity import field_provenance
-    from src.registry import register_site, site_dir
-    from src.site_data import CLEAN_FILE, MAPPING_FILE
-    from src.site_training import InsufficientHistory, train_site_models
-    from src.splits import holdout_days
+    UPDATED, never duplicated: the next free version is allocated by scanning ``versions/`` (``allocate_version``),
+    the models are trained under it and snapshotted byte-identical into ``versions/<version>/``; existing versions are
+    never touched. The earlier fitted parameters are appended to the store's ``history``, the version history records
+    what changed with the parameters before and after, and ``current_version`` points at the newest. Archive rows are
+    not touched: they keep the version that produced them.
+
+    Raises ``Refused`` only when the dataset itself cannot be used. A file-system state (the site exists, a version
+    exists, a directory is missing, a permission is denied) or any other failure propagates as an ERROR, and a failed
+    run leaves the previous version live (``version_slot``)."""
+    from src.registry import site_dir
     r = state["result"]
     if r["status"] == "refused":
         raise Refused(f"{r['refusal']['rule']} ({r['refusal']['count']}): {r['refusal']['detail']}")
-    if r["status"] != "ok":
-        raise Refused(f"ingestion did not complete: {r['status']}")
+    if r["status"] != "ok":                 # e.g. "failed: checks not running": the checks failed, not the data
+        raise RuntimeError(f"ingestion did not complete: {r['status']} (an error, not a refusal)")
     d = site_dir(site_id)
-    old_meta, old_store, archived, version, old_version = {}, None, {}, CFG.MODEL_VERSION, None
+    old_meta, old_store = {}, None
     if d.exists() and not update:
         raise FileExistsError(f"{d} exists: a site is never overwritten")
     if update:
@@ -149,9 +292,23 @@ def train_and_register(state: IngestState, site_id: str, name: Optional[str] = N
             raise ValueError(f"{site_id!r} carries the frozen evaluation; it is never retrained in place")
         old_meta = site_metadata(site_id)
         old_store = load_fitted(site_id) if (d / "fitted_parameters.json").exists() else None
-        old_version = current_version(site_id)
-        version = _next_version(old_version)
-        archived = archive_version(site_id, old_version)
+    with version_slot(site_id) as slot:
+        out = _train_and_register(state, site_id, name, horizons, identity, update, why, slot, old_meta, old_store)
+    out["archived"] = slot.get("files", {})
+    return out
+
+
+def _train_and_register(state: IngestState, site_id: str, name, horizons, identity, update: bool, why: str,
+                        slot: dict, old_meta: dict, old_store) -> dict:
+    from src.ingestion.identity import field_provenance
+    from src.registry import register_site, site_dir
+    from src.site_data import CLEAN_FILE, MAPPING_FILE
+    from src.models import EmptyTrainingSet
+    from src.site_training import InsufficientHistory, train_site_models
+    from src.splits import holdout_days
+    r = state["result"]
+    d = site_dir(site_id)
+    version, old_version = slot["version"], slot["previous"]
     lad = state["ladders"]
     cap, gam = lad["capacity"].value, lad["temperature coefficient"].value
     thermal = r["thermal_term"] is not None
@@ -189,15 +346,17 @@ def train_and_register(state: IngestState, site_id: str, name: Optional[str] = N
     mapping.save(d / MAPPING_FILE)
     rungs = {"model": None}
     excluded_extra = () if thermal else tuple(c for c in (MODULE_TEMP, AMBIENT_TEMP) if c in clean_df)
+    quality = quality_base(state, excluded_extra)
     summary, model_error = None, None
     try:
         summary = train_site_models(None, site_id, meta, horizons=horizons or None,
                                     prepared={"mapping": mapping, "clean": clean_df, "report": state["report"],
-                                              "limits": state["limits"]}, excluded_extra=excluded_extra,
-                                    model_version=version)
+                                              "limits": state["limits"], "quality": quality},
+                                    excluded_extra=excluded_extra, model_version=version)
         rungs["model"] = ("full feature set" if thermal and not excluded_extra else "irradiance only (thermal "
                           "term dropped)" if excluded_extra else "full feature set (no temperature inputs in file)")
-    except (InsufficientHistory, ValueError) as exc:
+    except (InsufficientHistory, EmptyTrainingSet) as exc:   # the training signal is gone (0 rows / 0 features
+        # after a named stage): a refusal, and the ladder falls to the physics chain. Anything else is an ERROR
         model_error = f"{type(exc).__name__}: {exc}"
         rungs["model"] = "PVWatts physics chain (no training)"
     # physics chain on the same whole-day hold-out
@@ -219,8 +378,12 @@ def train_and_register(state: IngestState, site_id: str, name: Optional[str] = N
                              "diagnosis": "features or mapping wrong, or too little history",
                              "action": "reported plainly; not hidden, not retried"})
     else:
+        from src.quality import training_signal
+        sig = training_signal(clean_df)
         pv = {"model_name": "pvwatts_physics", "rated_capacity_w": cap, "temp_coefficient": gam if thermal else None,
-              "test_metrics": {"mae": phys}, "site_id": site_id, "reason": model_error, "model_version": version}
+              "test_metrics": {"mae": phys}, "site_id": site_id, "reason": model_error, "model_version": version,
+              "cannot_train": {"reason": sig["refusal"] or model_error, "training_signal": sig},
+              "quality": {k: v for k, v in quality.items() if not k.startswith("_")}}
         (d / "pvwatts_physics.json").write_text(json.dumps(pv, indent=2), encoding="utf-8")
     trace = dict(r)
     trace["ladders"] = trace["ladders"] + [{"ladder": "model", "rung": rungs["model"], "level":
@@ -233,6 +396,10 @@ def train_and_register(state: IngestState, site_id: str, name: Optional[str] = N
     store.save(d)
     meta.update(degradations=r["degradations"] + ([f"model: {rungs['model']}"] if not rungs["model"].startswith("full")
                                                   else []))
+    meta["quality"] = ({k: v["quality"] for k, v in summary["models"].items() if v.get("quality")} if summary
+                       else {"pvwatts_physics": pv["quality"]})
+    if not summary:
+        meta["cannot_train"] = pv["cannot_train"]["reason"]
     prov = field_provenance(state, identity, rungs["model"])
     for k, p in (old_meta.get("field_provenance") or {}).items():
         if p.get("source") == "edited" or k == "site_state":
@@ -248,16 +415,16 @@ def train_and_register(state: IngestState, site_id: str, name: Optional[str] = N
         record_version(site_id, what="re-ingested and retrained: same dataset identity, new model version",
                        version=version, why=why, before=before,
                        after={"model_version": version, **{k: store.maybe(k) for k in keys},
-                              "archived": f"versions/{before['model_version']}/ ({len(archived)} files, "
-                                          "SHA-256 identical)",
+                              "stored_in": f"versions/{version}/",
+                              "previous_in": f"versions/{old_version}/ (untouched)" if old_version else None,
                               "note": "each version's test error is on its own whole-day hold-out; the two are not "
                                       "a like-for-like measurement of a change in performance"})
     else:
         record_version(site_id, what="site registered from its dataset", version=version, why=why, before=None,
-                       after={k: store.maybe(k) for k in ("rated_capacity_w", "temp_coefficient", "validity_domain")})
+                       after={**{k: store.maybe(k) for k in ("rated_capacity_w", "temp_coefficient",
+                                                              "validity_domain")}, "stored_in": f"versions/{version}/"})
     return {"site_id": site_id, "model_rung": rungs["model"], "summary": summary, "physics_test_mae_w": phys,
-            "findings": findings, "trace": trace, "model_version": version, "updated": update,
-            "archived": archived}
+            "findings": findings, "trace": trace, "model_version": version, "updated": update}
 
 
 
@@ -274,18 +441,13 @@ def ingest_file(raw: pd.DataFrame, name: str, site_id: str, register: bool = Tru
     return out
 
 
-def _next_version(v: str) -> str:
-    """1.0.0 -> 1.0.0+r1 -> 1.0.0+r2: a retrain is a new version of the same model line."""
-    base, _, r = str(v).partition("+r")
-    return f"{base}+r{int(r) + 1 if r.isdigit() else 1}"
-
-
 def retrain_site(site_id: str, why: str, feature_sets: tuple[str, ...] = ("env", "env_time"),
                  rows=None) -> dict:
     """Retrain a site's performance models on its own cleaned record (or ``rows`` of it) under a NEW model version.
 
-    The models on disk are replaced by the new version; every row already archived keeps the version that produced
-    it (the archive is append-only and versioned). The version history records the change with the fitted test
+    The next free version is allocated from ``versions/`` and snapshotted there (``version_slot``); existing versions
+    are never touched, and a failed retrain leaves the previous version live. Every row already archived keeps the
+    version that produced it. The version history records the change with the fitted test
     errors before and after. The frozen evaluation's site is refused."""
     import json
     from src.fitted import load
@@ -297,25 +459,25 @@ def retrain_site(site_id: str, why: str, feature_sets: tuple[str, ...] = ("env",
     d = site_dir(site_id)
     side = d / "conditional_env_time.json"
     old = json.loads(side.read_text(encoding="utf-8"))
-    old_version = str(old.get("model_version"))
-    new_version = _next_version(old_version)
     clean = load_site_clean(site_id) if rows is None else rows
     lim = dict(load(site_id).get("cleaning_limits"))
     lim["power_bounds"] = tuple(lim["power_bounds"])
-    before = {"model_version": old_version, "test_mae_w": (old.get("test_metrics") or {}).get("mae"),
-              "training_days": old.get("training_days")}
     out = {}
-    for fs in feature_sets:
-        s = train_and_compare(clean, "conditional", fs, site_id=site_id, limits=lim, model_version=new_version)
-        sel = next(r for r in s["runs"] if r["name"] == s["selected_model"])
-        out[f"conditional_{fs}"] = {"selected": s["selected_model"], "test_mae": sel["result"].mae}
-    new = json.loads(side.read_text(encoding="utf-8"))
-    after = {"model_version": new_version, "test_mae_w": (new.get("test_metrics") or {}).get("mae"),
-             "training_days": new.get("training_days")}
-    after["note"] = ("each version's test error is on its own whole-day hold-out: the two figures are not a "
-                     "like-for-like comparison and do not measure a change in performance")
-    record_version(site_id, what="performance models retrained", version=new_version, why=why, before=before,
-                   after=after)
+    with version_slot(site_id) as slot:
+        old_version, new_version = slot["previous"], slot["version"]
+        before = {"model_version": old_version, "test_mae_w": (old.get("test_metrics") or {}).get("mae"),
+                  "training_days": old.get("training_days")}
+        for fs in feature_sets:
+            s = train_and_compare(clean, "conditional", fs, site_id=site_id, limits=lim, model_version=new_version)
+            sel = next(r for r in s["runs"] if r["name"] == s["selected_model"])
+            out[f"conditional_{fs}"] = {"selected": s["selected_model"], "test_mae": sel["result"].mae}
+        new = json.loads(side.read_text(encoding="utf-8"))
+        after = {"model_version": new_version, "test_mae_w": (new.get("test_metrics") or {}).get("mae"),
+                 "training_days": new.get("training_days"), "stored_in": f"versions/{new_version}/"}
+        after["note"] = ("each version's test error is on its own whole-day hold-out: the two figures are not a "
+                         "like-for-like comparison and do not measure a change in performance")
+        record_version(site_id, what="performance models retrained", version=new_version, why=why, before=before,
+                       after=after)
     from src.predict import _model
     _model.cache_clear()
     return {"site_id": site_id, "from": old_version, "to": new_version, "models": out, "before": before,

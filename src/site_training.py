@@ -27,7 +27,9 @@ DEFAULT_FEATURE_SETS = ("env", "env_time")    # the conditional models predict_c
 
 
 class InsufficientHistory(ValueError):
-    """Raised when a dataset has fewer than ``CFG.MIN_TRAIN_DAYS`` days of trainable data."""
+    """Raised when the training signal is gone: no irradiance regime retains (1 - alpha) / alpha clean calibration
+    rows, or too few days survive to measure an error (``src.quality.training_signal``). The physics chain needs no
+    training and remains available."""
 
 
 def history_days(clean_df: pd.DataFrame) -> int:
@@ -36,20 +38,15 @@ def history_days(clean_df: pd.DataFrame) -> int:
     return int(t.dt.normalize().nunique())
 
 
-def volume_assessment(n_days: int) -> dict:
-    """Guard verdict for ``n_days`` of history (CONFIG minimum and warning thresholds only).
+def volume_assessment(clean_df: pd.DataFrame) -> dict:
+    """Guard verdict for a cleaned record: ``src.quality.training_signal`` (the minimum is derived from alpha, never a
+    fixed row or day count), plus the CONFIG warning below ``WARN_TRAIN_DAYS``.
 
     No other dataset's learning curve is quoted: an expected error or crossover measured on one site is FITTED to it
     and says nothing about this one."""
-    out = {"n_days": n_days, "min_days": CFG.MIN_TRAIN_DAYS, "warn_days": CFG.WARN_TRAIN_DAYS,
-           "learning_curve": None, "allowed": n_days >= CFG.MIN_TRAIN_DAYS, "warning": None, "refusal": None}
-    if not out["allowed"]:
-        out["refusal"] = (f"Only {n_days} days of usable history; at least {CFG.MIN_TRAIN_DAYS} are required (CONFIG). "
-                          "Below that the whole-day hold-out and the day-blocked cross-validation cannot be built, so "
-                          "the model's error could not be measured. The physics chain needs no training.")
-    elif n_days < CFG.WARN_TRAIN_DAYS:
-        out["warning"] = (f"Only {n_days} days of history (under {CFG.WARN_TRAIN_DAYS}, CONFIG): the hold-out is small, "
-                          "so this site's measured error is itself uncertain; compare with its physics chain.")
+    from src.quality import training_signal
+    out = training_signal(clean_df)
+    out.update(warn_days=CFG.WARN_TRAIN_DAYS, learning_curve=None)
     return out
 
 
@@ -80,7 +77,6 @@ def train_site_models(df: pd.DataFrame, site_id: str, site_metadata: dict,
     import re
 
     from src import validate as V
-    from src.clean import clean, cleaning_limits
     from src.ingest import parse_raw, prepare
     from src.models import train_and_compare
     from src.registry import register_site, site_dir
@@ -113,7 +109,7 @@ def train_site_models(df: pd.DataFrame, site_id: str, site_metadata: dict,
                          "there are no default cleaning limits")
     from src.cleaning.provenance import Provenance, tag
     clean_df = tag(clean_df, Provenance.MEASURED)          # the plant's own export: on-site instruments
-    verdict = volume_assessment(history_days(clean_df))
+    verdict = volume_assessment(clean_df)
     if not verdict["allowed"]:
         raise InsufficientHistory(verdict["refusal"])
     if verdict["warning"]:
@@ -135,12 +131,14 @@ def train_site_models(df: pd.DataFrame, site_id: str, site_metadata: dict,
     excluded = tuple(mapping.excluded_canonical) + tuple(excluded_extra)
 
     models = {}
+    quality = (prepared or {}).get("quality")
     for fs in feature_sets:
         s = train_and_compare(clean_df, "conditional", fs, site_id=site_id, excluded=excluded, limits=limits,
-                              model_version=model_version)
+                              model_version=model_version, quality=quality)
         sel = next(r for r in s["runs"] if r["name"] == s["selected_model"])
         models[f"conditional_{fs}"] = {"selected": s["selected_model"], "cv_mae": sel["cv_mae"],
-                                       "test_mae": sel["result"].mae, "n_test_days": s["n_test_days"]}
+                                       "test_mae": sel["result"].mae, "n_test_days": s["n_test_days"],
+                                       **({"quality": s["quality"]} if s.get("quality") else {})}
     for h in horizons or ():
         s = train_and_compare(clean_df, "forecast", horizon_minutes=h, site_id=site_id, model_version=model_version,
                               excluded=excluded,

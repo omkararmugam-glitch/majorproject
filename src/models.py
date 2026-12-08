@@ -346,8 +346,37 @@ class ModelRun:
         return float(np.std(self.cv_fold_mae))
 
 
+class EmptyTrainingSet(ValueError):
+    """Zero rows or zero features would reach an estimator. Raised BEFORE sklearn sees them, naming the real condition
+    ("0 rows after cleaning, last stage to remove rows was X", "0 features after dropping Y"), never sklearn's
+    "at least one array or dtype is required". A data condition (a ValueError): the model ladder falls to the physics
+    chain with this reason."""
+
+
+def require_rows(tag: str, stages: list[tuple[str, int]]) -> None:
+    """``stages``: [(stage name, rows remaining after it)], in order. Raise at the first stage that leaves 0 rows."""
+    prev_name, prev_n = None, None
+    for name, n in stages:
+        if n == 0:
+            came = (f" (from {prev_n:,} rows after {prev_name})" if prev_name is not None else "")
+            raise EmptyTrainingSet(f"{tag}: 0 rows after {name}{came}; the last stage to remove rows was {name}. "
+                                   "Row counts by stage: " + ", ".join(f"{s} {k:,}" for s, k in stages))
+        prev_name, prev_n = name, n
+
+
+def require_features(tag: str, names: list[str], dropped: dict[str, list[str]]) -> None:
+    """``dropped``: {why: [columns]}. Raise when no feature is left, naming what was dropped and why."""
+    if names:
+        return
+    why = "; ".join(f"{k}: {', '.join(v)}" for k, v in dropped.items() if v) or "nothing was dropped explicitly"
+    raise EmptyTrainingSet(f"{tag}: 0 features after dropping {why}")
+
+
 def _fit(est: Any, X: pd.DataFrame, y: pd.Series) -> Any:
     assert_no_leakage(X.columns)          # training-path guard (raises, not assert)
+    if X.shape[0] == 0 or X.shape[1] == 0 or len(y) == 0:          # last line of defence: never let sklearn raise
+        raise EmptyTrainingSet(f"an estimator would be fitted on {X.shape[0]} rows x {X.shape[1]} features "
+                               f"(columns: {list(X.columns)})")
     return est.fit(X, y)
 
 
@@ -448,20 +477,53 @@ def conformal_quantiles(y: np.ndarray, pred: np.ndarray, gt: np.ndarray,
     return out
 
 
+def conformal_by_regime(y: np.ndarray, pred: np.ndarray, gt: np.ndarray,
+                        alpha: float = CFG.CONFORMAL_ALPHA) -> tuple[dict, dict]:
+    """``conformal_quantiles`` without its silent cap: a regime whose calibration count n is below (1 - alpha) / alpha
+    has no finite ceil((n+1)(1-alpha))-th score, so its half-width is ``None`` (no valid interval: A7) instead of the
+    largest residual. Returns (half-widths, calibration rows per regime). For an unweighted split interval the
+    effective sample of a regime IS its count, so the count is what the A7 rule reads."""
+    m = ~np.isnan(pred)
+    res = np.abs(np.asarray(pred)[m] - np.asarray(y)[m])
+    lab = gt_regime_label(np.asarray(gt)[m]).to_numpy()
+
+    def q(r: np.ndarray) -> float | None:
+        n = len(r)
+        k = int(np.ceil((n + 1) * (1 - alpha)))
+        return float(np.quantile(r, k / n)) if 0 < k <= n else None      # conformal_quantiles' own level
+
+    halves, counts = {"global": q(res)}, {"global": int(len(res))}
+    for r in np.unique(lab):
+        halves[r], counts[r] = q(res[lab == r]), int((lab == r).sum())
+    return halves, counts
+
+
 def interval_coverage(y: np.ndarray, pred: np.ndarray, gt: np.ndarray, qs: dict[str, float]) -> dict:
-    """Empirical coverage and mean width of the regime-wise conformal interval."""
-    half = np.array([qs.get(r, qs["global"]) for r in gt_regime_label(gt)])
-    inside = np.abs(np.asarray(y) - np.asarray(pred)) <= half
-    return {"coverage": float(inside.mean()), "mean_width": float(2 * half.mean()),
-            "target": 1 - CFG.CONFORMAL_ALPHA}
+    """Empirical coverage and mean width of the regime-wise conformal interval, over the rows that HAVE a valid
+    interval (a regime without one is counted, not scored as covered)."""
+    half = np.array([qs.get(r, qs["global"]) for r in gt_regime_label(gt)], dtype=object)
+    ok = np.array([h is not None for h in half], bool)
+    h = half[ok].astype(float)
+    inside = np.abs(np.asarray(y)[ok] - np.asarray(pred)[ok]) <= h
+    out = {"coverage": float(inside.mean()) if ok.any() else None,
+           "mean_width": float(2 * h.mean()) if ok.any() else None, "target": 1 - CFG.CONFORMAL_ALPHA}
+    if not ok.all():
+        out["rows_without_valid_interval"] = int((~ok).sum())
+    return out
 
 
-def mahalanobis_reference(X: pd.DataFrame, cols: tuple[str, ...] = CFG.FEATURE_POOL) -> dict:
-    """Mean / inverse covariance of the base environmental features present + distance threshold."""
+def mahalanobis_reference(X: pd.DataFrame, cols: tuple[str, ...] = CFG.FEATURE_POOL) -> dict | None:
+    """Mean / inverse covariance of the base environmental features present + distance threshold.
+
+    A reduced input set is normal (an irradiance-only dataset): with ONE feature the covariance is a 1 x 1 matrix
+    (``np.cov`` returns a 0-d scalar, so it is kept 2-D) and the distance is |x - mean| / sd. With NO environmental
+    feature there is nothing multivariate to check: None (``src.predict`` skips the check)."""
     cols = tuple(c for c in cols if c in X.columns)
+    if not cols or not len(X):
+        return None
     A = X[list(cols)].to_numpy(float)
     mu = A.mean(axis=0)
-    inv = np.linalg.pinv(np.cov(A, rowvar=False))
+    inv = np.linalg.pinv(np.atleast_2d(np.cov(A, rowvar=False)))
     d = np.sqrt(np.einsum("ij,jk,ik->i", A - mu, inv, A - mu))
     return {"features": list(cols), "mean": mu.tolist(), "cov_inv": inv.tolist(),
             "threshold": float(np.quantile(d, CFG.MAHALANOBIS_QUANTILE)),
@@ -565,8 +627,15 @@ def _importance(run: ModelRun, X_test: pd.DataFrame, y_test: pd.Series) -> dict:
 
 def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: str = "env_time",
                       horizon_minutes: int = 0, site_id: str = None, excluded: tuple[str, ...] = (),
-                      limits: dict | None = None, model_version: str | None = None) -> dict:
+                      limits: dict | None = None, model_version: str | None = None,
+                      quality: dict | None = None) -> dict:
     """Train/compare the whole zoo on identical splits; persist the CV-selected best.
+
+    ``quality`` (``src.quality.base_record``, from the ingestion graph): what happened to the record before any model
+    saw it. Completed with this model's own rows, inputs, domain and calibration (``src.quality.model_record``) and
+    stored in the sidecar and the summary. An irradiance regime whose daylight rows were mostly excluded is outside the
+    validity domain (``domain_exclusions``). Calibration is per regime on clean rows only: a regime with fewer than
+    (1 - alpha) / alpha of them has no valid interval (``conformal_by_regime``).
 
     ``model_version`` stamps the saved sidecar (a retrain passes a new one; default CFG.MODEL_VERSION). Rows already
     archived under the previous version keep it: history is never rewritten.
@@ -610,13 +679,31 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
         tag, maha_cols = f"{task}_h{horizon_minutes}{suffix}", ("gt_lag0", MODULE_TEMP, AMBIENT_TEMP, WIND_SPEED)
     else:
         raise ValueError(f"unknown task {task!r}")
+    # Zero rows or zero features never reach sklearn: say which stage emptied it (src.models.EmptyTrainingSet)
+    where = f"{site_id or 'site'} {tag}"
+    all_nan = [c for c in X.columns if len(X) and X[c].isna().all()]
+    require_features(where, [c for c in names if c not in all_nan], {
+        "excluded as leakage": [c for c in excluded if c in CFG.FEATURE_POOL],
+        "absent from the file": [c for c in CFG.FEATURE_POOL if c not in df.columns],
+        "entirely missing after cleaning": all_nan})
+    stages = [("cleaning (rows in the cleaned record)", len(df))]
+    if "is_trainable" in df:
+        stages.append(("the quality flags (is_trainable)", int(df["is_trainable"].sum())))
+    stages.append(("building the design matrix", len(X)))
     # A row missing one of this feature set's inputs (a sentinel nulled, a gap longer than one step: never imputed)
     # cannot be fitted by every model of the zoo; it leaves this feature set's training and test, counted.
     incomplete = X.index[X.isna().any(axis=1)]
     if len(incomplete):
         log.info("[%s] %d rows missing an input of '%s' excluded", task, len(incomplete), feature_set)
+        worst = X.isna().sum().sort_values(ascending=False)
         X, y = X.drop(index=incomplete), y.drop(index=incomplete)
+        stages.append(("dropping rows missing an input (" + ", ".join(f"{c} {n:,}" for c, n in worst.items() if n)
+                       + ")", len(X)))
     dev, test = X.index.intersection(dev_idx), X.index.intersection(test_idx)
+    stages += [("the whole-day hold-out split (development rows)", len(dev)), ("the hold-out days (test rows)",
+                                                                              len(test))]
+    log.info("%s: %d rows x %d features; rows by stage %s", where, len(X), len(names), stages)
+    require_rows(where, stages)
     assert_disjoint(dev, test)
     assert_no_lag_overlap(df, dev, test, MAX_LOOKBACK_MIN + horizon_minutes)
     X_dev, y_dev, X_test, y_test = X.loc[dev], y.loc[dev], X.loc[test], y.loc[test]
@@ -638,7 +725,7 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
     runs = compare_models(X_dev, y_dev, X_test, y_test, folds, ctx_test, task, temp_edges, horizon_minutes)
     best = min((r for r in runs if r.name not in BASELINE_MODELS), key=lambda r: r.cv_mae)
     gt_dev = ctx_dev[IRRADIANCE].to_numpy()
-    qs = conformal_quantiles(y_dev.to_numpy(), best.oof_pred, gt_dev)
+    qs, n_cal = conformal_by_regime(y_dev.to_numpy(), best.oof_pred, gt_dev)
     cov = interval_coverage(y_test.to_numpy(), best.test_pred, ctx_test[IRRADIANCE].to_numpy(), qs)
     from src.registry import _sid
     _sid(site_id)                                    # a site must be named: there is no default
@@ -670,6 +757,19 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
                                                "training_days": int(ctx_dev[CFG.TIME_COL].dt.normalize().nunique())})
     if model_version:
         meta["model_version"] = model_version
+    from src import quality as Q
+    needs = Q.calibration_requirement(CFG.CONFORMAL_ALPHA)
+    meta["conformal"].update(calibration_rows_by_regime=n_cal, min_calibration_rows=needs,
+                             calibration_rows="trainable dev rows with every input of this model (clean rows only)")
+    record = None
+    if quality is not None:
+        exclusions = Q.domain_exclusions(df, meta["validity_domain"])
+        record = Q.model_record(quality, df=df, used=dev.union(test), held_out=test, missing_input=incomplete,
+                                inputs=[c for c in CFG.FEATURE_POOL if c in X.columns or c in names],
+                                excluded=excluded, domain=meta["validity_domain"], exclusions=exclusions,
+                                calibration=n_cal, needs=needs, test_mae=best.result.mae, feature_set=feature_set)
+        meta["domain_exclusions"] = exclusions
+        meta["quality"] = record
     save_model(best.estimator, meta, tag, site_id)
 
     vs_baselines, baseline_diag, censoring = None, None, None
@@ -709,11 +809,14 @@ def train_and_compare(df: pd.DataFrame, task: str = "conditional", feature_set: 
         "cv_scheme": cv_scheme, "folds": fold_info, "temp_quartile_edges": temp_edges, "search_space": search_space(task),
         "selected_model": best.name, "selection_rule": "lowest mean CV MAE",
         "best_on_test": min((r for r in runs if r.name not in BASELINE_MODELS), key=lambda r: r.result.mae).name,
-        "simple_model": _simple_model_statement(runs), "conformal": {"half_width_by_regime": qs, **cov},
+        "simple_model": _simple_model_statement(runs), "conformal": {"half_width_by_regime": qs, **cov, "calibration_rows_by_regime": n_cal,
+                      "min_calibration_rows": needs},
         "importance": imp,
         "runs": [{"name": r.name, "best_params": {k: str(v) for k, v in r.best_params.items()},
                   "cv_mae": r.cv_mae, "cv_std": r.cv_std, "result": r.result} for r in runs],
     }
     summary["site_id"] = site_id
+    if record is not None:
+        summary["quality"] = record
     save_json(summary, results_dir(site_id) / f"{tag}.json")
     return summary

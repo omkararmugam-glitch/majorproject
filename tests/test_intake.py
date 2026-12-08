@@ -95,10 +95,12 @@ def test_absent_timestamp_column_is_refused_naming_the_column(base, mapping):
     assert r2.refusal["rule"] == "No parseable timestamp column" and "'time'" in r2.refusal["detail"]
 
 
-def test_too_few_days_states_the_minimum_and_the_count(base, mapping):
+def test_a_short_record_is_not_refused_at_intake_training_decides_from_alpha(base, mapping):
     short = base[base["time"] < "2010-01-06"]
     _, rows, r2 = run(short, mapping)
-    assert r2.refusal["rule"] == "Too few rows to train" and "minimum is 14" in r2.refusal["detail"]
+    assert r2.refusal is None
+    row = next(d for d in r2.defects if d.defect == "Too few rows to train")
+    assert row.action == "none found" and "days with daylight data" in row.detail and "alpha" in row.detail
 
 
 def test_leading_trailing_nulls_truncated_and_scattered_gaps_filled(base, mapping):

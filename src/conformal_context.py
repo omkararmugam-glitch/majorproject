@@ -108,6 +108,10 @@ class ContextConformal:
 
     def fit(self, contexts: pd.DataFrame, scores: np.ndarray) -> "ContextConformal":
         A = contexts[list(CONTEXT_COLUMNS)].to_numpy(float)
+        if len(A) == 0 or len(np.asarray(scores)) == 0:   # never a NaN interval from an empty calibration set
+            from src.models import EmptyTrainingSet
+            raise EmptyTrainingSet(f"context conformal: 0 calibration rows ({len(A)} contexts, "
+                                   f"{len(np.asarray(scores))} scores) after the calibration filter")
         self.mean_, self.scale_ = A.mean(0), A.std(0)
         self.scale_[self.scale_ == 0] = 1.0
         self.Zc_, self.scores_ = (A - self.mean_) / self.scale_, np.asarray(scores, float)

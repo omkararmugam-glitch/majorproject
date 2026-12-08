@@ -10,6 +10,16 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 
+def pytest_terminal_summary(terminalreporter):
+    """The smoke matrix's totals (tests/test_smoke_matrix.py): combinations run, failed, and the distinct failures."""
+    mod = sys.modules.get("tests.test_smoke_matrix")
+    lines = mod.summary() if mod is not None else []
+    if lines:
+        terminalreporter.section("smoke matrix")
+        for line in lines:
+            terminalreporter.write_line(line)
+
+
 def skip_if_not_implemented(fn):
     """Skip (not fail) a test whose code under test is still a NotImplementedError stub."""
     @functools.wraps(fn)

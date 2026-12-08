@@ -184,11 +184,12 @@ def write_md(lc: dict) -> None:
               f"- With one week of history the model averages {short['mean']:.2f} W "
               f"(range {short['min']:.2f}–{short['max']:.2f} W across start seasons) against {phys:.2f} W for "
               "physics. Below the crossover, a new plant is better served by the physics model.",
-              f"- The spread across start points is the seasonal-coverage effect: a short block from one season "
+              "- The spread across start points is the seasonal-coverage effect: a short block from one season "
               "has never seen the temperatures of the others. It shrinks as the block covers more of the year.",
               "- Practical rule for commissioning: use the physics model from day one, and switch to a site model "
               "once the history passes the crossover. The training guard warns below "
-              f"{CFG.WARN_TRAIN_DAYS} days and refuses below {CFG.MIN_TRAIN_DAYS} days.",
+              f"{CFG.WARN_TRAIN_DAYS} days; it refuses only when no irradiance regime keeps (1 - alpha) / alpha clean "
+              "calibration rows (src.quality.training_signal).",
               "- Caveat: one site, one year, one module. The curve shows how fast this model learns this plant; "
               "other plants and climates will differ in level, not in the qualitative shape."]
     MD.write_text("\n".join(lines) + "\n", encoding="utf-8")

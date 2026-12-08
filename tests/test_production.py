@@ -80,7 +80,8 @@ def test_version_history_appends_and_the_frozen_site_is_never_retrained(tmp_path
     R.record_version("p", what="retrained", version="1.0.0+r1", why="test", before={"a": 1}, after={"a": 2})
     h = R.site_metadata("p")["version_history"]
     assert [x["version"] for x in h] == ["1.0.0", "1.0.0+r1"] and h[1]["before"] == {"a": 1}
-    assert _next_version("1.0.0") == "1.0.0+r1" and _next_version("1.0.0+r1") == "1.0.0+r2"
+    assert _next_version("1.0.0") == "1.0.1" and _next_version("1.0.9") == "1.0.10"
+    assert _next_version("1.0.0+r1") == "1.0.1"                # a legacy label sorts between 1.0.0 and 1.0.1
     with pytest.raises(ValueError, match="frozen evaluation"):
         retrain_site(CFG.FROZEN_EVALUATION_SITE_ID, "no")
 

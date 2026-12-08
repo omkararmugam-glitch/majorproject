@@ -156,6 +156,33 @@ def from_data(result: dict, idx: int) -> Evidence:
                     site_id=site)
 
 
+# --------------------------------------------------------------------------- the model's quality record (src.quality)
+def quality_evidence(model_name: str, idx: int = 1) -> Optional[Evidence]:
+    """The quality record stored with the model that made a prediction, as DATA evidence: what it was trained on, what
+    was excluded and why, the repairs, the absent features, the validity domain's coverage and the regimes without a
+    valid interval. None for a model trained before quality records existed (its sidecar has none)."""
+    from src.site_data import split_model_name
+    base, site = split_model_name(str(model_name))
+    if not site:
+        return None
+    try:
+        from src.predict import _model
+        rec = _model(base, site)[1].get("quality")
+    except Exception:  # noqa: BLE001
+        return None
+    if not rec:
+        return None
+    from src.quality import domain_line, headline
+    q = rec["rows_quarantined"]
+    why = "; ".join(f"{k}: {v:,}" for k, v in sorted(q["by_reason"].items(), key=lambda kv: -kv[1]))
+    text = (f"Model {_display(model_name)} was {headline(rec)}. Expected error {rec['expected_error']['mae_w']:.2f} W, "
+            f"measured on {rec['expected_error']['measured_on']}."
+            + (f" Excluded: {why}." if why else "") + (" " + (domain_line(rec) or "")))
+    return Evidence(evidence_id=f"S{idx}", type=EvidenceType.DATA, content=text.strip(),
+                    source_ref=f"quality record of {_display(model_name)} (model sidecar, rule {rec['rule_version']})",
+                    raw={k: v for k, v in rec.items()}, site_id=site)
+
+
 # --------------------------------------------------------------------------- repairs (src.cleaning.repair)
 REPAIR_FIELDS = ("id", "defect", "column", "outcome", "rows", "repair", "test", "unit", "before", "after", "threshold",
                  "margin", "threshold_from", "reference", "days")

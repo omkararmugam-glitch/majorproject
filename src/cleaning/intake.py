@@ -64,6 +64,8 @@ class IntakeResult:
     co_null: list = field(default_factory=list)       # [{"columns": [...], "rows": n}] discovered per file
     repairs: list = field(default_factory=list)       # the repair ladder's records (src.cleaning.repair): DATA evidence
     clock_offset_hours: Optional[float] = None        # a naive clock's UTC offset, when the repair ladder confirmed it
+    columns_dropped: list = field(default_factory=list)   # [{"column", "reason"}]: every column that left the frame
+    imputed_times: list = field(default_factory=list)     # timestamps of rows with at least one gap-filled input
 
     def quarantine(self, rows: pd.DataFrame, reason: str) -> None:
         """Rows that cannot stay in the frame are never deleted: they are kept with the reason they left."""
@@ -174,6 +176,7 @@ def intake_raw(raw: pd.DataFrame, disabled=()) -> tuple[pd.DataFrame, IntakeResu
             + (f" ({'; '.join(f'{k}: {v}' for k, v in per_col_text.items())})" if per_col_text else ""))
     empty_cols = [str(c) for c in df.columns if df[c].isna().all()]
     df = df.drop(columns=empty_cols)
+    res.columns_dropped += [{"column": c, "reason": "entirely empty"} for c in empty_cols]
     res.add("Null: whole column", len(empty_cols), "fixed",
             ("dropped, not imputed: " + ", ".join(empty_cols)) if empty_cols else "")
     blank_rows = df.isna().all(axis=1)
@@ -249,9 +252,14 @@ def second_temperature_scale(v: pd.Series, t: pd.Series, *, module: bool) -> Opt
     return None
 
 
-def volume_checks(res: IntakeResult, t: pd.Series, daylight: pd.Series, daylight_rung: str,
-                  n_min_days: int = CFG.MIN_TRAIN_DAYS) -> None:
-    """The two volume refusals, on the daylight mask the daylight ladder produced (never a fixed hour window)."""
+TRAINING_DECIDES = ("whether a model can be trained is decided after cleaning, from alpha: some irradiance regime must "
+                    "retain (1 - alpha) / alpha clean calibration rows (src.quality.training_signal); otherwise the "
+                    "physics chain, which needs no training")
+
+
+def volume_checks(res: IntakeResult, t: pd.Series, daylight: pd.Series, daylight_rung: str) -> None:
+    """The one volume refusal, on the daylight mask the daylight ladder produced (never a fixed hour window). There is
+    no fixed minimum row or day count: a short record goes on to cleaning, and training decides from alpha."""
     n_day = int(daylight.sum())
     if n_day == 0:
         res.refuse("No daylight rows", 0, f"no row is in daylight ({daylight_rung}): there is nothing to model. Fix: "
@@ -259,14 +267,11 @@ def volume_checks(res: IntakeResult, t: pd.Series, daylight: pd.Series, daylight
     else:
         res.add("No daylight rows", 0, "refused", f"{n_day} daylight rows ({daylight_rung})")
     days = int(pd.to_datetime(t[daylight.to_numpy()]).dt.normalize().nunique())
-    if res.refusal is None and days < n_min_days:
-        res.refuse("Too few rows to train", days, f"{days} days with daylight data; the minimum is {n_min_days} (CONFIG "
-                                                  "MIN_TRAIN_DAYS). Fix: upload a longer record")
-    elif res.refusal is None:
-        res.add("Too few rows to train", 0, "refused", f"{days} days with daylight data (minimum {n_min_days})")
+    if res.refusal is None:
+        res.add("Too few rows to train", 0, "refused", f"{days} days with daylight data; {TRAINING_DECIDES}")
 
 
-def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.MIN_TRAIN_DAYS,
+def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *,
                   defer_volume: bool = False, disabled=()) -> tuple[pd.DataFrame, IntakeResult]:
     """Every structural and physical check that needs to know which column is which. Returns the fixed raw frame.
 
@@ -397,12 +402,17 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
     # quarantined; the dataset is refused only when a REQUIRED field is unusable after every candidate failed.
     reasons, dropped = R.value_repairs(df, raw, t, can, m, led)
     res.dropped_features.extend(c for c in dropped if c not in res.dropped_features)
+    for c in dropped:                                  # an optional column no repair could make usable
+        rec = next((r for r in reversed(led.records) if r.column == m.columns.get(c)), None)
+        res.columns_dropped.append({"column": c, "source": m.columns.get(c), "reason": "unrepairable: "
+                                    + (rec.detail.split(" — ", 1)[-1] if rec and rec.detail else "repair ladder")})
     q = reasons.notna()
     for why, idx in reasons[q].groupby(reasons[q]).groups.items():
         res.quarantine(df.loc[idx], f"repair ladder — {why}")
     if q.any():
         df, t, can = df.loc[~q].reset_index(drop=True), t.loc[~q].reset_index(drop=True), can.loc[~q].reset_index(
             drop=True)
+    dropped_src = {m.columns.get(c) for c in dropped}
     units = [r for r in led.records if r.defect in (R.TEMP_UNITS, R.MIXED_SCALE, R.WHOLE_SCALE)
              and r.outcome in ("repaired", "quarantined", "refused", "reverted")]
     if led.refusal:
@@ -413,7 +423,8 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
         worst = next(o for o in ("quarantined", "reverted", "repaired") if any(r.outcome == o for r in units))
         res.add("Mixed units in one column", sum(r.rows for r in units),
                 {"reverted": "quarantined"}.get(worst, worst),
-                "; ".join(f"{r.column}: {r.rows} rows {r.outcome}" for r in units)
+                "; ".join(f"{r.column}: column dropped from the features" if r.column in dropped_src else
+                          f"{r.column}: {r.rows} rows {r.outcome}" for r in units)
                 + " (repair ladder: each conversion applied only on a passing test)")
     else:
         res.add("Mixed units in one column", 0, "refused")
@@ -460,10 +471,13 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
     for c in FEATURES:
         if c in can and c != IRRADIANCE and can[c].dropna().nunique() <= 1 and can[c].notna().any():
             res.dropped_features.append(c)
+            res.columns_dropped.append({"column": c, "source": m.columns.get(c),
+                                        "reason": "constant: carries no information"})
     used = set(m.columns.values())
     const_aux = [str(c) for c in df.columns if c not in used and df[c].notna().any() and df[c].nunique(dropna=True) <= 1]
     parts = ([f"dropped from features: {', '.join(res.dropped_features)}"] if res.dropped_features else []) + (
         [f"constant, carries no information: {', '.join(const_aux)}"] if const_aux else [])
+    res.columns_dropped += [{"column": c, "reason": "constant: carries no information"} for c in const_aux]
     res.add("Constant or zero-variance column", len(res.dropped_features) + len(const_aux), "fixed", "; ".join(parts))
 
     # ---- columns that go null together, discovered from THIS file (not a remembered list of electrical columns)
@@ -479,6 +493,7 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
     from src.cleaning.rules import load as load_rules
     gaps = load_rules()["gaps"]
     per, total = [], 0
+    filled_any = np.zeros(len(df), bool)
     for c, src in m.columns.items():
         if c == TIMESTAMP or src not in df.columns:
             continue
@@ -498,8 +513,10 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
             if filled:
                 df.loc[ok, src] = interp[ok]
                 res.imputed[c] = filled
+                filled_any |= ok
         per.append(f"{src}: {int(miss.sum())}" + (f" ({filled} gap-filled, marked imputed)" if filled else
                                                   (" (power is never imputed)" if c == POWER else "")))
+    res.imputed_times = [str(x) for x in pd.to_datetime(pd.Series(np.asarray(t))[filled_any])]
     res.add("Null: scattered", total, "fixed" if res.imputed else "reported",
             ("; ".join(per) + f"; method: {gaps['method']}") if per else "")
 
@@ -518,8 +535,6 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *, n_min_days: int = CFG.
         days = int(t[day.to_numpy()].dt.normalize().nunique())
     else:
         days = int(t.dt.normalize().nunique())
-    if res.refusal is None and days < n_min_days:
-        res.refuse("Too few rows to train", days, f"{days} days with daylight data; the minimum is {n_min_days}")
-    elif res.refusal is None:
-        res.add("Too few rows to train", 0, "refused", f"{days} days with daylight data (minimum {n_min_days})")
+    if res.refusal is None:
+        res.add("Too few rows to train", 0, "refused", f"{days} days with daylight data; {TRAINING_DECIDES}")
     return df.reset_index(drop=True), res

@@ -299,6 +299,13 @@ def detect_ood(x: pd.Series, base: dict[str, float], meta: dict) -> tuple[list[O
         reasons.append(OODReason.GT_BELOW_DOMAIN)
         notes.append(f"Irradiance {gt:g} W/m² is below the validity domain (irradiance ≥ {floor:g} W/m², the "
                      "lowest value in this site's training data); the model has never seen such conditions.")
+    excl = {x["regime"]: x for x in meta.get("domain_exclusions") or []}
+    if excl and np.isfinite(gt):
+        reg = str(gt_regime_label([gt]).iloc[0])
+        if reg in excl:
+            reasons.append(OODReason.REGIME_EXCLUDED)
+            notes.append(f"Irradiance {gt:g} W/m² is in the {reg} W/m² regime, outside this model's validity domain: "
+                         f"{excl[reg]['why']}, so too little clean data remains there to predict from.")
     phys = physical_inconsistencies(gt, base.get(MODULE_TEMP), base.get(AMBIENT_TEMP), base.get(WIND_SPEED),
                                     _irradiance_kind(meta))
     if phys:
@@ -330,6 +337,9 @@ def detect_ood(x: pd.Series, base: dict[str, float], meta: dict) -> tuple[list[O
     return reasons, notes
 
 
+A7_NOTE = "A7_NO_VALID_INTERVAL"
+
+
 def _nearest_validated_regime(gt: float, meta: dict) -> str:
     """The input's Gt regime if it was validated, else the validated regime nearest in Gt."""
     fine = gt_regime_label([gt]).iloc[0]
@@ -347,6 +357,12 @@ def _reliability(gt: float, pred: float, meta: dict) -> tuple[float, tuple, list
     halves = meta["conformal"]["half_width_by_regime"]
     half = halves.get(fine, halves["global"])
     lo, hi = power_bounds(meta)
+    if half is None:                                   # too few clean calibration rows in this regime: no interval
+        n = (meta["conformal"].get("calibration_rows_by_regime") or {}).get(fine, 0)
+        need = meta["conformal"].get("min_calibration_rows")
+        return float(mae), None, [f"{A7_NOTE}: Gt regime '{fine}' retains {n} clean calibration rows; a "
+                                  f"{100 * (1 - meta['conformal']['alpha']):.0f}% interval needs at least {need} "
+                                  "((1 - alpha) / alpha). CV MAE for the regime is shown; no interval is issued."]
     note = (f"{100 * (1 - meta['conformal']['alpha']):.0f}% split-conformal interval and CV MAE for Gt regime "
             f"'{fine}' (half-width {half:.2f} W).")
     return float(mae), (max(lo, pred - half), min(hi, pred + half)), [note]

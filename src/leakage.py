@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 
 from src.config import CFG
-from src.schema import POWER, TIMESTAMP, ColumnMapping
+from src.schema import IRRADIANCE, POWER, TIMESTAMP, ColumnMapping
 
 RULE_TEXT = {
     "corr": "rule 1 (correlation)",
@@ -39,11 +39,18 @@ RULE_TEXT = {
 }
 
 
+# The physical DRIVER of PV power is never a leak, however well it correlates: a clean plant's power tracks its
+# plane-of-array irradiance at r >= 0.99 (that is the physics the model exists to learn). Flagging it excluded the only
+# input of an irradiance-only file, so 0 features reached sklearn ("at least one array or dtype is required"), and a
+# file with temperatures trained a model with no irradiance at all.
+NEVER_LEAKAGE = (IRRADIANCE,)
+
+
 def _numeric_columns(df: pd.DataFrame, target: str, columns: Optional[Iterable[str]]) -> list[str]:
     cols = list(columns) if columns is not None else [c for c in df.columns if c not in (target, TIMESTAMP)]
     out = []
     for c in cols:
-        if c == target or c not in df.columns:
+        if c == target or c not in df.columns or c in NEVER_LEAKAGE:
             continue
         s = df[c]
         if pd.api.types.is_bool_dtype(s) or not pd.api.types.is_numeric_dtype(s):

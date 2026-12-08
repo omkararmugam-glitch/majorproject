@@ -59,14 +59,22 @@ def annotate(result: Any) -> Optional[dict]:
     """The ``_interval`` payload for one PredictionResult (JSON-safe; an infinite half-width is ``finite: False``)."""
     if result.predicted_pmax is None:
         return None
-    s = _state()
-    if s is None:
-        return None
     from src.conformal_context import context_frame, ess_threshold
     from src.evaluate import gt_regime_label
     pred, gt, ts = float(result.predicted_pmax), float(result.inputs.gt), result.inputs.timestamp
     level, thr = 1 - CFG.CONFORMAL_ALPHA, ess_threshold(CFG.CONFORMAL_ALPHA)
-    if str(result.model_name).split("@")[0] == PERFORMANCE_MODEL_V2 and ts is not None:
+    split_ess = _split_ess(result, gt)
+    if split_ess is not None and not result.prediction_interval:
+        # the model's own split interval does not exist in this regime: its effective sample (the regime's clean
+        # calibration count) is below (1 - alpha) / alpha, and the existing A7 rule reads exactly that
+        reg = str(gt_regime_label([gt]).iloc[0])
+        return {"point": pred, "half_width": None, "finite": False, "level": level, "scheme": "split",
+                "ess": float(split_ess), "ess_threshold": thr, "context_available": False,
+                "coverage_cell": _cell(None, "gt_regime", reg, "by_construction")}
+    s = _state()
+    if s is None and split_ess is None:
+        return None
+    if s is not None and str(result.model_name).split("@")[0] == PERFORMANCE_MODEL_V2 and ts is not None:
         import pandas as pd
 
         from src.registry import site_geometry
@@ -90,5 +98,25 @@ def annotate(result: Any) -> Optional[dict]:
     lo, hi = result.prediction_interval
     reg = str(gt_regime_label([gt]).iloc[0])
     return {"point": pred, "half_width": (hi - lo) / 2, "finite": True, "level": level, "scheme": "split",
-            "ess": None, "ess_threshold": thr, "context_available": False,
-            "coverage_cell": _cell(s["gt_regime"].get(reg), "gt_regime", reg, "by_construction")}
+            "ess": None if split_ess is None else float(split_ess), "ess_threshold": thr, "context_available": False,
+            "coverage_cell": _cell(s["gt_regime"].get(reg) if s is not None else None, "gt_regime", reg,
+                                   "by_construction")}
+
+
+def _split_ess(result: Any, gt: float) -> Optional[int]:
+    """The clean calibration count of the query's irradiance regime, for a model whose sidecar records it (models
+    trained on what survives cleaning, src.quality); None for older sidecars, which keep their earlier behaviour.
+    For an unweighted split-conformal interval the effective sample of a Mondrian stratum is its count."""
+    from src.evaluate import gt_regime_label
+    from src.site_data import split_model_name
+    base, site = split_model_name(str(result.model_name))
+    if not site:
+        return None
+    try:
+        from src.predict import _model
+        counts = _model(base, site)[1]["conformal"].get("calibration_rows_by_regime")
+    except Exception:  # noqa: BLE001  (a model without a sidecar on this path)
+        return None
+    if not counts:
+        return None
+    return int(counts.get(str(gt_regime_label([gt]).iloc[0]), 0))

@@ -43,6 +43,24 @@ def mape(y_true: np.ndarray, y_pred: np.ndarray, min_y: float = CFG.MAPE_MIN_PMA
     return float(np.mean(np.abs(y_pred[m] - y_true[m]) / y_true[m]) * 100) if m.any() else None
 
 
+def half_widths_text(c: dict) -> str:
+    """Per-regime half-widths; a regime without a valid interval says so, with its clean calibration count."""
+    n = c.get("calibration_rows_by_regime") or {}
+    return ", ".join(f"{k}: ±{v:.2f} W" if v is not None else
+                     f"{k}: no valid interval ({n.get(k, 0)} clean calibration rows, needs "
+                     f"{c.get('min_calibration_rows', '(1 - alpha) / alpha')})"
+                     for k, v in c["half_width_by_regime"].items())
+
+
+def coverage_text(c: dict, head: str) -> str:
+    if c.get("coverage") is None:
+        return f"{head}: not measurable (no regime has a valid interval)."
+    out = f"{head} {c['coverage']:.3f} (target {c['target']:.2f}), mean width {c['mean_width']:.2f} W."
+    if c.get("rows_without_valid_interval"):
+        out += f" {c['rows_without_valid_interval']} test rows fall in a regime without a valid interval (not scored)."
+    return out
+
+
 def gt_regime_label(gt: pd.Series | np.ndarray) -> pd.Series:
     """Label irradiance regime by ``CFG.GT_REGIME_EDGES`` (e.g. ``"100-300"``, ``"900+"``)."""
     edges = list(CFG.GT_REGIME_EDGES)
@@ -270,7 +288,7 @@ def conditional_section_md(summary: dict, top_n: int = 3, physics: dict | None =
                    f"{sm['threshold_pct']:.0f}%).")
     c = summary["conformal"]
     folds = ", ".join(f"{f.get('label', 'm%s' % f.get('val_month'))}(n={f['n_val']})" for f in summary["folds"])
-    widths = ", ".join(f"{k}: ±{v:.2f} W" for k, v in c["half_width_by_regime"].items())
+    widths = half_widths_text(c)
     scheme = summary.get("cv_scheme", "expanding_window")
     cv_line = (f"CV: day-blocked {len(summary['folds'])}-fold (whole days, stratified by month), folds {folds}.  "
                if scheme == "day_blocked_kfold" else
@@ -292,8 +310,7 @@ def conditional_section_md(summary: dict, top_n: int = 3, physics: dict | None =
         f"### Stratified test RMSE (W) — top {top_n}", "", stratified_table_md(top, "rmse"), "",
         f"### Prediction interval — `{summary['selected_model']}`",
         f"Split-conformal, α = {CFG.CONFORMAL_ALPHA}, half-widths from out-of-fold CV residuals per Gt "
-        f"regime: {widths}. Empirical test coverage {c['coverage']:.3f} (target {c['target']:.2f}), "
-        f"mean width {c['mean_width']:.2f} W.",
+        f"regime: {widths}. {coverage_text(c, 'Empirical test coverage')}",
     ]
     return "\n".join(lines)
 
@@ -452,7 +469,7 @@ def forecast_section_md(summary: dict, top_n: int = 3) -> str:
     top = [result_from_dict(r["result"]) for r in shown]
     folds = ", ".join(f"m{f['val_month']}(n={f['n_val']})" for f in summary["folds"])
     c = summary["conformal"]
-    widths = ", ".join(f"{k}: ±{v:.2f} W" for k, v in c["half_width_by_regime"].items())
+    widths = half_widths_text(c)
     return "\n".join([
         f"## Task B — forecast, horizon {h} min",
         f"Origins surviving the gap/day/flag validity mask: {summary['n_dev'] + summary['n_test']} of "
@@ -472,7 +489,7 @@ def forecast_section_md(summary: dict, top_n: int = 3) -> str:
         stratified_table_md(top, "mae"), "",
         f"### Prediction interval — `{summary['selected_model']}`",
         f"Split-conformal α = {CFG.CONFORMAL_ALPHA}, Mondrian by origin Gt regime: {widths}. "
-        f"Test coverage {c['coverage']:.3f} (target {c['target']:.2f}), mean width {c['mean_width']:.2f} W.",
+        + coverage_text(c, "Test coverage"),
     ])
 
 

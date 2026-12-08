@@ -56,7 +56,12 @@ def _expect(site_id: str, rows: pd.DataFrame) -> tuple[np.ndarray, Optional[np.n
         X = conditional_features(rows, meta["feature_set"], features=meta["features"],
                                  site=site_geometry_or_none(site_id))
         lo, hi = power_bounds(meta)
-        pred = np.clip(model.predict(X).astype(float), lo, hi)
+        # a row missing one of the model's inputs (never imputed) gets no expectation, exactly as training dropped it;
+        # predicting on it raised "Input X contains NaN" for any site with such a row
+        ok = X.notna().all(axis=1).to_numpy()
+        pred = np.full(len(X), np.nan)
+        if ok.any():
+            pred[ok] = np.clip(model.predict(X.loc[ok]).astype(float), lo, hi)
         halves = meta["conformal"]["half_width_by_regime"]
         half = np.array([halves.get(r, halves["global"]) for r in gt_regime_label(rows[IRRADIANCE])], float)
         return pred, half, MODEL, meta
@@ -176,10 +181,17 @@ def aggregate(site_id: str, granularity: str, alpha: float = CFG.CONFORMAL_ALPHA
     if granularity == "hour":
         rows = h.assign(residual_wh=h["predicted_w"] - h["actual_w"],
                         pct_vs_expected=100 * (h["actual_w"] / h["predicted_w"] - 1))
-        return {"rows": rows, "unit": "Wh", "granularity": "hour", "versions": sorted(h["model_version"].unique())}
+        return {"rows": rows, "unit": "Wh", "granularity": "hour", "versions": sorted(h["model_version"].unique(), key=_vkey)}
     parts, by = [], {}
-    for v in sorted(h["model_version"].unique()):
+    for v in sorted(h["model_version"].unique(), key=_vkey):
         rows, by[v] = _periods(h[h["model_version"] == v], granularity, alpha)
         parts.append(rows.assign(model_version=v))
     return {"rows": pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(), "unit": "Wh",
-            "granularity": granularity, "by_version": by, "alpha": alpha, "pooled": False, "versions": sorted(by)}
+            "granularity": granularity, "by_version": by, "alpha": alpha, "pooled": False, "versions": sorted(by, key=_vkey)}
+
+
+def _vkey(v):
+    """Model versions in numeric order (1.0.9 before 1.0.10); an unparseable label sorts last, by name."""
+    from src.ingestion.train import version_key
+    k = version_key(v)
+    return (0, k, "") if k else (1, (), str(v))

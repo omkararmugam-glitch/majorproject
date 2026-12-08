@@ -183,7 +183,6 @@ class Settings:
     # The site the frozen Phase 7 evaluation ran on. A historical fact about THAT evaluation (its traces and grading
     # sheet rest on this site's cleaned record), not a default: no code path falls back to it for another site.
     FROZEN_EVALUATION_SITE_ID: str = "hit_2010"
-    MIN_TRAIN_DAYS: int = 14                  # refuse to train a site model on fewer days with data
     WARN_TRAIN_DAYS: int = 90                 # below this, train but warn (see learning_curve.md)
 
     # ---- learning curve (Task 3) --------------------------------------------

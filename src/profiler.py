@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Optional, Union
 
 import numpy as np
 import pandas as pd
@@ -161,9 +161,7 @@ def profile_dataset(source: Union[str, Path, pd.DataFrame], sheet: Optional[str]
             reasons["prediction"].append(f"sampling is {dom:g} min, not {CFG.SAMPLING_MINUTES} min: the short-horizon "
                                          "forecasters (10/30/60 min lags) cannot be trained; conditional models can")
         trainable_days = prof.coverage["n_days"]
-        if trainable_days < CFG.MIN_TRAIN_DAYS:
-            reasons["training"].append(f"only {trainable_days} days of data (minimum {CFG.MIN_TRAIN_DAYS})")
-        elif trainable_days < CFG.WARN_TRAIN_DAYS:
+        if trainable_days < CFG.WARN_TRAIN_DAYS:   # no fixed minimum: training decides from alpha (src.quality)
             reasons.setdefault("warnings", []).append(f"{trainable_days} days of history (< {CFG.WARN_TRAIN_DAYS}): "
                                                       "accuracy measurably worse (see artifacts/learning_curve.md)")
     excluded_canon = [c for c in mapping.excluded_canonical]

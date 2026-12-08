@@ -66,24 +66,32 @@ def test_register_requires_a_name_but_never_borrows_a_location(tmp_registry):
     assert tmp_registry.site_metadata("q").get("latitude") is None
 
 
-def test_minimum_volume_guard_refuses_and_says_why(raw_df, tmp_registry):
+def test_no_fixed_minimum_refuses_a_short_record(raw_df, tmp_registry):
+    """One week used to be refused at Clean (14 days, CONFIG). The minimum is now derived from alpha at training: a
+    week of 10-minute data holds far more than (1 - alpha) / alpha clean rows per irradiance regime."""
     from src.ingestion.graph import run
-    from src.ingestion.train import Refused, train_and_register
-    from src.site_training import train_site_models
+    from src.site_training import train_site_models, volume_assessment
     st = run(raw_df[raw_df[bundled_time_col()] < "2010-01-08"], "one week")
-    assert st["result"]["refusal"]["rule"] == "Too few rows to train"
-    assert str(CFG.MIN_TRAIN_DAYS) in st["result"]["refusal"]["detail"]
-    with pytest.raises(Refused, match="Too few rows to train"):
-        train_and_register(st, "tiny_plant")
-    assert not tmp_registry.site_dir("tiny_plant").exists()              # nothing registered on refusal
+    assert st["result"]["status"] == "ok" and st["result"]["refusal"] is None
+    row = next(d for d in st["result"]["defects"] if d["defect"] == "Too few rows to train")
+    assert row["action"] == "none found" and "(1 - alpha) / alpha" in row["detail"]
+    v = volume_assessment(st["clean"])
+    assert v["allowed"] and v["needs"] == 9 and v["best_n"] >= 9
     with pytest.raises(ValueError):
         train_site_models(raw_df, CFG.FROZEN_EVALUATION_SITE_ID, {})     # the frozen evaluation's site is never retrained
 
 
+def _record(days: int):
+    import pandas as pd
+    t = pd.date_range("2020-06-01", periods=days, freq="D").repeat(4) + pd.to_timedelta([9, 11, 13, 15] * days, "h")
+    return pd.DataFrame({CFG.TIME_COL: t, "irradiance": 450.0, "power": 100.0, "is_trainable": True})
+
+
 def test_sub_three_month_warning_quotes_no_other_sites_curve():
     from src.site_training import volume_assessment
-    v = volume_assessment(30)
+    v = volume_assessment(_record(30))
     assert v["allowed"] and v["warning"] and str(CFG.WARN_TRAIN_DAYS) in v["warning"]
     assert v["learning_curve"] is None and "physics chain" in v["warning"]
-    assert volume_assessment(120)["warning"] is None
-    assert not volume_assessment(CFG.MIN_TRAIN_DAYS - 1)["allowed"]
+    assert volume_assessment(_record(120))["warning"] is None
+    short = volume_assessment(_record(1))                                # one day: no held-out day and no fold
+    assert not short["allowed"] and "physics chain" in short["refusal"]

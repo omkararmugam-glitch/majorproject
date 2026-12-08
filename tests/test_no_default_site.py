@@ -5,7 +5,6 @@ from __future__ import annotations
 import ast
 import dataclasses
 import shutil
-from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -93,8 +92,12 @@ def test_fitted_parameters_cannot_cross_datasets(tmp_sites):
 
 
 def test_volume_warning_quotes_no_other_sites_learning_curve():
+    import pandas as pd
+
+    from src.config import CFG
     from src.site_training import volume_assessment
-    v = volume_assessment(30)
+    t = pd.date_range("2020-06-01", periods=30, freq="D").repeat(4) + pd.to_timedelta([9, 11, 13, 15] * 30, "h")
+    v = volume_assessment(pd.DataFrame({CFG.TIME_COL: t, "irradiance": 450.0, "power": 100.0, "is_trainable": True}))
     assert v["warning"] and "2010" not in v["warning"] and v["learning_curve"] is None
 
 

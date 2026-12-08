@@ -774,7 +774,7 @@ def whole_column_scale(df, raw, t, can, m, led: Ledger) -> None:
         df[src] = _to_source(m, POWER, can[POWER]).to_numpy()
 
 
-def temperature_whole_column(df, can, m, led: Ledger) -> None:
+def temperature_whole_column(df, can, m, led: Ledger, dropped: Optional[list] = None) -> None:
     """A temperature column whose unit (°F or K) was read from its VALUE RANGE alone, tested by physics: module and
     ambient converge at night. Hypotheses: the unit as read, or °C (the conversion undone). The other temperature
     column is the anchor, when its own unit is not itself a value-range reading. A hypothesis passes when its median
@@ -812,7 +812,18 @@ def temperature_whole_column(df, can, m, led: Ledger) -> None:
             led.none(WHOLE_SCALE, src, f"{src} read as {conv['from_unit']} from values: confirmed, its night gap to "
                                        f"{m.columns[other]} is {read:.2f} of its own spread (≤ {z:.2f})")
             continue
-        out = led.outcome(rid, undone <= z, failed="reported")
+        out = led.outcome(rid, undone <= z, failed="quarantined" if dropped is not None else "reported")
+        if out == "quarantined":                       # neither reading fits physics: an unrepairable optional column
+            dropped.append(c)
+            led.add(Repair(rid, WHOLE_SCALE, src, out, 0,                  # no row leaves training: the column does
+                           f"read {src} as °C (undo the {conv['from_unit']} conversion inferred from values)",
+                           f"median night gap to {m.columns[other]} in units of its own spread (module and ambient "
+                           "converge at night)", "σ", read, undone, z, f"{Q:.0%} two-sided bound",
+                           f"{m.columns[other]} at night", tried, [],
+                           f"{src} — neither reading fits: as {conv['from_unit']} its night gap to {m.columns[other]} "
+                           f"is {read:.1f} σ, as °C {undone:.1f} σ (pass ≤ {z:.2f}). The column is dropped from the "
+                           "features (it is optional); the model trains without it."))
+            continue
         led.add(Repair(rid, WHOLE_SCALE, src, out, int(can[c].notna().sum()) if out == "repaired" else 0,
                        f"read {src} as °C (undo the {conv['from_unit']} conversion inferred from values)",
                        f"median night gap to {m.columns[other]} in units of its own spread (module and ambient "
@@ -838,9 +849,9 @@ def temperature_units(df, t, can, m, led: Ledger, quarantine: pd.Series, dropped
     cands = {"°F → °C: (x − 32) × 5/9": lambda x: (x - 32.0) * 5.0 / 9.0,
              "K → °C: x − 273.15": lambda x: x - PH.KELVIN_OFFSET,
              "°C read as °F, undone: x × 9/5 + 32": lambda x: x * 9.0 / 5.0 + 32.0}
-    temperature_whole_column(df, can, m, led)
+    temperature_whole_column(df, can, m, led, dropped)
     for c in TEMPERATURES:
-        if c not in can:
+        if c not in can or c in dropped:
             continue
         src = m.columns[c]
         hit = second_temperature_scale(can[c], t, module=(c == MODULE_TEMP))
@@ -852,7 +863,7 @@ def temperature_units(df, t, can, m, led: Ledger, quarantine: pd.Series, dropped
         days = hit["days"]
         rid = f"temperature_units:{src}"
         if _no_majority(n, int((~mask & can[c].notna()).sum())):
-            led.add(Repair(rid, TEMP_UNITS, src, "quarantined", int(can[c].notna().sum()), "none",
+            led.add(Repair(rid, TEMP_UNITS, src, "quarantined", 0, "none",
                            detail=f"{src} — {n} values on a second scale held by a near-equal share: neither is a "
                                   "reference for the other. The column is dropped from the features (it is optional)"))
             dropped.append(c)
@@ -959,7 +970,11 @@ def value_repairs(df: pd.DataFrame, raw: pd.DataFrame, t: pd.Series, can: pd.Dat
         for d in (CUMULATIVE, SIGN, MIXED_SCALE, WHOLE_SCALE):
             led.add(Repair(_slug(d), d, "", "not testable", detail="needs power and irradiance"))
     temperature_units(df, t, can, m, led, quarantine, dropped)
-    temperatures_swapped(df, t, can, m, led, quarantine)
+    if dropped:                                     # a dropped column is no reference for a swap test
+        led.add(Repair(_slug(SWAP), SWAP, "", "not testable",
+                       detail=f"{', '.join(dropped)} dropped from the features: no pair to test a swap on"))
+    else:
+        temperatures_swapped(df, t, can, m, led, quarantine)
     return quarantine, dropped
 
 
