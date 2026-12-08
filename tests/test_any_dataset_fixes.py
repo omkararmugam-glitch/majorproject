@@ -209,3 +209,52 @@ def test_d_a_long_record_has_its_step_repaired():
 def test_d_no_step_names_the_untested_edges():
     rec, _ = _dst_record(*_dst(61, None))
     assert rec.outcome == "none found" and "cannot be tested" in rec.detail and "first or last" in rec.detail
+
+
+# ---------------------------------------------------------------- (e) mixed W/kW days
+def _site_b():
+    from tests.fixtures.synthetic import SITE_B, generate
+    return generate(SITE_B)
+
+
+def _days_mask(x, i, j):
+    d = x["datetime"].dt.normalize()
+    return d.between(d.min() + pd.Timedelta(days=i), d.min() + pd.Timedelta(days=j))
+
+
+def _mixed_record(x):
+    from src.cleaning import repair as R
+    from src.ingestion import graph as G
+    st = G.run(x, "SYNTHETIC_case")
+    r = st["result"]
+    return st, next(rr for rr in r["repairs"] if rr["defect"] == R.MIXED_SCALE)
+
+
+def test_e_kw_days_on_cloudier_days_are_repaired_on_comparative_evidence():
+    """kW days that are ALSO much cloudier than their neighbours: power x 1000 cannot come fully inside the same-hour
+    band, but it moves power toward its neighbours while irradiance / 1000 moves irradiance away: repaired."""
+    x = _site_b()
+    s = _days_mask(x, 40, 44)
+    x.loc[s, ["poa_global", "p_ac"]] *= 0.35                    # a run of dull days ...
+    truth = x["p_ac"].copy()
+    x.loc[s, "p_ac"] /= 1000                                    # ... logged in kW
+    st, rec = _mixed_record(x)
+    assert rec["outcome"] == "repaired" and rec["column"] == "p_ac"
+    assert "moved TOWARD it" in rec["detail"] and "moved its column away" in rec["detail"]
+    fixed = st["fixed"].set_index("datetime")["p_ac"]
+    t = x.loc[s, "datetime"]
+    good = np.isclose(fixed.reindex(t).to_numpy(), truth[s].to_numpy(), rtol=1e-9)      # NaN: left the frame
+    assert good.mean() >= 0.8                  # 4 of the 5 days rescaled exactly
+    # the rest: a whole day too dim to screen, between the kW run and a W day: quarantined, never guessed
+    assert "scale cannot be told" in rec["detail"]
+    clean = st["clean"].set_index("timestamp")
+    kept = clean.index.intersection(pd.DatetimeIndex(t.to_numpy()[~good]))   # (quarantined rows may leave the frame)
+    assert not clean.loc[kept, "is_trainable"].any()
+
+
+def test_e_when_nothing_explains_the_rows_they_are_quarantined_with_the_reason():
+    x = _site_b()
+    s = _days_mask(x, 40, 44)
+    x.loc[s, "p_ac"] /= 300
+    _, rec = _mixed_record(x)
+    assert rec["outcome"] == "quarantined" and "brings the ratio back" in rec["detail"]

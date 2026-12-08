@@ -688,6 +688,20 @@ def _spread_to_runs(core: pd.Series, clean: pd.Series, t: pd.Series) -> pd.Serie
     return ((label == 1).reindex(core.index).fillna(False) | core).astype(bool)
 
 
+def _unknown_scale(core: pd.Series, clean: pd.Series, t: pd.Series) -> pd.Series:
+    """Rows whose scale cannot be told: every row of a calendar day with NO screened row (too dim all day) that lies
+    between a day of the second scale and a day of the first. Nearest-row labelling would hand such a day the scale of
+    whichever neighbour is closer in time, a guess; its rows are quarantined instead. Between two days of the same
+    scale the day takes that scale (nothing differs to guess about)."""
+    day = pd.to_datetime(t).dt.normalize()
+    days = pd.Index(sorted(day.unique()))
+    lab = pd.Series(np.nan, index=days)
+    lab[lab.index.isin(day[clean].unique())] = 0.0
+    lab[lab.index.isin(day[core].unique())] = 1.0          # a day holding any second-scale row belongs to that run
+    unknown_days = lab.index[lab.isna() & (lab.ffill() != lab.bfill()) & lab.ffill().notna() & lab.bfill().notna()]
+    return day.isin(unknown_days).fillna(False).astype(bool)
+
+
 def mixed_scale(df, t, can, m, led: Ledger, quarantine: pd.Series) -> None:
     """A subset of rows on a second scale (W/kW/MW, W/m²/kW/m²): the power/irradiance ratio of those rows sits two
     or more decades from the rest.
@@ -709,7 +723,8 @@ def mixed_scale(df, t, can, m, led: Ledger, quarantine: pd.Series) -> None:
         led.none(MIXED_SCALE, m.columns[POWER], "no rows two or more decades off the column's power/irradiance ratio")
         return
     clean = ok & ~core
-    span = _spread_to_runs(core, clean, t)
+    unknown = _unknown_scale(core, clean, t)
+    span = _spread_to_runs(core, clean, t) & ~unknown
     days = _days(t, core)
     off = float((lr[core] - med).median())
     day = pd.to_datetime(t).dt.normalize()
@@ -741,6 +756,26 @@ def mixed_scale(df, t, can, m, led: Ledger, quarantine: pd.Series) -> None:
             if ratio.passes("x") and cont.passes("x"):
                 if best is None or ratio.after["x"] < best["ratio"].after["x"]:
                     best = res
+    # COMPARATIVE evidence when no candidate brings its column fully inside the same-hour band (neighbouring days differ
+    # by their weather): the ratio alone cannot say which column moved, but continuity can. Exactly one candidate that
+    # restores the ratio moves its column TOWARD its neighbouring days, and every rival that also restores the ratio
+    # moves its own column AWAY: the data says which column changed scale, and that one is applied.
+    restoring = [r for r in results if r["ratio"] is not None and r["cont"] is not None and r["ratio"].passes("x")]
+    toward = [r for r in restoring if r["cont"].after["x"] < r["cont"].before]
+    away = [r for r in restoring if r["cont"].after["x"] > r["cont"].before]
+    comparative = False
+    if best is None and len(toward) == 1 and len(away) == len(restoring) - 1:
+        best, comparative = toward[0], True
+    if best is not None:
+        rivals = [r for r in restoring if r is not best]
+    elif not restoring:
+        why_not = "no candidate (power × 10^±3, ±6; irradiance × 10^±3) brings the ratio back"
+    elif len(toward) > 1:
+        why_not = ("both " + " and ".join(r["name"] for r in toward) + " restore the ratio and move their columns "
+                   "toward neighbouring days: which column changed scale cannot be told")
+    else:
+        why_not = ("the candidates that restore the ratio (" + ", ".join(r["name"] for r in restoring) + ") do not move "
+                   "their columns toward neighbouring days: the data does not confirm a scale change")
     tried = [{"candidate": r["name"], "ratio_after": round(r["ratio"].after["x"], 3) if r["ratio"] else None,
               "continuity_before": round(r["cont"].before, 3) if r["cont"] else None,
               "continuity_after": round(r["cont"].after["x"], 3) if r["cont"] else None} for r in results]
@@ -759,10 +794,14 @@ def mixed_scale(df, t, can, m, led: Ledger, quarantine: pd.Series) -> None:
         line += (f"Rescaled ({chosen['name']}). The power/irradiance ratio now sits {ratio.after['x']:.2f} σ from the "
                  f"other rows' (before: {ratio.before:.1f} σ; pass ≤ {ratio.threshold:.2f} σ); the {unit} column "
                  f"against the same hours on neighbouring days {cont.after['x']:.2f} σ (before {cont.before:.1f} σ; "
-                 f"pass ≤ {cont.threshold:.2f} σ).")
+                 f"pass ≤ {cont.threshold:.2f} σ)")
+        line += ("." if not comparative else
+                 ", outside that band (neighbouring days differ by their weather) but moved TOWARD it, while "
+                 + ("; ".join(f"{r['name']} moved its column away ({r['cont'].before:.1f} -> "
+                              f"{r['cont'].after['x']:.1f} σ)" for r in rivals) if rivals else "no other candidate "
+                    "restores the ratio") + ": the data says which column changed scale.")
     else:
-        line += ("No candidate (power × 10^±3, ±6; irradiance × 10^±3) restores both the ratio and the column's own "
-                 f"continuity (closest: {chosen['name'] if chosen else 'none'}, ratio "
+        line += (f"{why_not[0].upper()}{why_not[1:]} (closest: {chosen['name'] if chosen else 'none'}, ratio "
                  f"{ratio.after['x'] if ratio else float('nan'):.1f} σ, pass ≤ "
                  f"{ratio.threshold if ratio else float('nan'):.2f} σ): quarantined, not converted."
                  if out == "quarantined" else f"Reverted: {chosen['name']} not applied; the rows are quarantined.")
@@ -772,6 +811,11 @@ def mixed_scale(df, t, can, m, led: Ledger, quarantine: pd.Series) -> None:
                    ratio.after["x"] if ratio else None, ratio.threshold if ratio else None,
                    f"{Q:.0%} of the unaffected rows' own distance from their reference",
                    "the unaffected rows' ratio; the same hours on neighbouring days", tried, days, line))
+    if unknown.any():
+        line += (f" {int(unknown.sum())} rows on {_days_text(_days(t, unknown))} were too dim all day to screen and "
+                 "sit between a day on each scale: their scale cannot be told, so they are quarantined, not guessed.")
+        led.records[-1].detail = line
+        _quarantine(quarantine, unknown, f"{MIXED_SCALE}: scale unknown (too dim to screen, between the two scales)")
     if out == "repaired":
         new = can.loc[span, col] * chosen["k"]
         can.loc[span, col] = new
