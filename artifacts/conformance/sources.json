@@ -303,7 +303,7 @@
         "2016-04-01",
         "2016-05-31"
       ],
-      "split": "held_out",
+      "split": "held_out_seen",
       "label": "RTC-NV-Baseline, Las Vegas NV",
       "public_metadata": {
         "system_id": 1423,
@@ -322,7 +322,14 @@
       },
       "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
       "source": "https://data.openei.org/submissions/4568",
-      "downloaded_at": "2026-12-08T13:48:29+00:00"
+      "downloaded_at": "2026-12-08T13:48:29+00:00",
+      "split_history": [
+        {
+          "split": "held_out",
+          "until": "2026-12-09",
+          "why": "scored in runs 2 and 3 (results seen; no code was changed because of them): no longer untouched, reported apart from the fresh held-out set"
+        }
+      ]
     },
     "1239": {
       "file": "data/external/pvdaq/system_1239.csv",
@@ -338,7 +345,7 @@
         "2013-05-01",
         "2013-07-31"
       ],
-      "split": "held_out",
+      "split": "dev",
       "label": "Univ. of Maine - Presque Isle ME",
       "public_metadata": {
         "system_id": 1239,
@@ -357,7 +364,14 @@
       },
       "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
       "source": "https://data.openei.org/submissions/4568",
-      "downloaded_at": "2026-12-08T13:48:39+00:00"
+      "downloaded_at": "2026-12-08T13:48:39+00:00",
+      "split_history": [
+        {
+          "split": "held_out",
+          "until": "2026-12-09",
+          "why": "first contact in run 2: refused ('ac_power_metered_kw' read as energy because its name contains 'meter'); fix (f) was made because of that result, so the system can no longer be held out and is a DEVELOPMENT file from fix (f) on"
+        }
+      ]
     },
     "4": {
       "file": "data/external/pvdaq/system_4.csv",
@@ -401,7 +415,7 @@
         "2012-05-01",
         "2012-07-31"
       ],
-      "split": "held_out",
+      "split": "held_out_seen",
       "label": "NREL x-Si -1, Golden CO",
       "public_metadata": {
         "system_id": 4,
@@ -420,7 +434,14 @@
       },
       "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
       "source": "https://data.openei.org/submissions/4568",
-      "downloaded_at": "2026-12-08T13:49:00+00:00"
+      "downloaded_at": "2026-12-08T13:49:00+00:00",
+      "split_history": [
+        {
+          "split": "held_out",
+          "until": "2026-12-09",
+          "why": "scored in runs 2 and 3 (results seen; its key was corrected T0 -> T2, no code was changed because of it): no longer untouched, reported apart from the fresh held-out set"
+        }
+      ]
     },
     "2_2013": {
       "file": "data/external/pvdaq/system_2_2013.csv",

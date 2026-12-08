@@ -52,9 +52,11 @@ SYSTEMS = {
     2:    ("2012-05-01", "2012-06-30", "dev", "Residential 1a, Golden CO"),
     1230: ("2004-04-01", "2004-06-30", "dev", "FSEC - Zero Energy House - Livermore CA"),
     1207: ("2011-05-01", "2011-06-30", "dev", "Campbell Scientific HQ 2-axis tracker, Logan UT"),
-    1423: ("2016-04-01", "2016-05-31", "held_out", "RTC-NV-Baseline, Las Vegas NV"),
-    1239: ("2013-05-01", "2013-07-31", "held_out", "Univ. of Maine - Presque Isle ME"),
-    4:    ("2012-05-01", "2012-07-31", "held_out", "NREL x-Si -1, Golden CO"),
+    # the EARLIER held-out set: 1239 retired to development (its refusal was fixed: fix f); 1423 and 4 were scored in
+    # runs 2 and 3, so their results have been seen: reported apart ("held_out_seen"), never as untouched
+    1423: ("2016-04-01", "2016-05-31", "held_out_seen", "RTC-NV-Baseline, Las Vegas NV"),
+    1239: ("2013-05-01", "2013-07-31", "dev", "Univ. of Maine - Presque Isle ME"),
+    4:    ("2012-05-01", "2012-07-31", "held_out_seen", "NREL x-Si -1, Golden CO"),
 }
 METADATA_URL = "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/systems.csv"
 # a second span of a DEVELOPMENT system, for the multi-year case (written as system_<id>_<year>.csv)
@@ -133,6 +135,7 @@ def main(argv=None) -> int:
                 if sm:
                     mf.write_bytes(sm)
                     manifest[key]["system_metadata_file"] = mf.relative_to(ROOT).as_posix()
+            manifest[key]["split"] = split          # a split change (retired / seen) is recorded; split_history kept
             print(f"system {sid}: present, kept")
             continue
         t = time.perf_counter()

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
 from datetime import datetime, timezone
 from typing import Any, Optional, TypedDict
@@ -117,6 +118,17 @@ def _auto_mapping(df: pd.DataFrame, name: str) -> ColumnMapping:
 
 
 ENERGY_ALIASES = ("energy", "eac", "edc", "yield", "generation", "production", "meter", "export", "kwh", "wh")
+POWER_UNIT_TOKENS = ("w", "kw", "mw", "watt", "watts", "kilowatt", "kilowatts")
+
+
+def states_power(name) -> bool:
+    """The name says POWER, not energy: the word 'power', or a power unit (W, kW, MW) as a token, and no energy unit.
+    'ac_power_metered_kw' contains 'meter' but is a power reading in kW; it is never read as energy."""
+    from src.schema import base_name
+    toks = [x.lower() for x in re.split(r"[^0-9A-Za-z]+", base_name(name)) if x]
+    if any(x in ("wh", "kwh", "mwh") for x in toks):
+        return False
+    return "power" in toks or any(x in POWER_UNIT_TOKENS for x in toks)
 
 
 def power_from_energy(df: pd.DataFrame, tcol: str) -> tuple[Optional[pd.DataFrame], str]:
@@ -128,14 +140,16 @@ def power_from_energy(df: pd.DataFrame, tcol: str) -> tuple[Optional[pd.DataFram
     from src.schema import normalize_name
     t = pd.to_datetime(df[tcol], errors="coerce", format="mixed")
     order = np.argsort(t.to_numpy(), kind="stable")
+    unitless = None
     for c in df.columns:
         n = normalize_name(c)
-        if not any(a in n for a in ENERGY_ALIASES) or not pd.api.types.is_numeric_dtype(df[c]):
+        if not any(a in n for a in ENERGY_ALIASES) or not pd.api.types.is_numeric_dtype(df[c]) or states_power(c):
             continue
         scale = 1000.0 if "kwh" in n else 1.0 if n.endswith("wh") or "wh" in n.replace("kwh", "") else None
-        if scale is None:
-            return None, (f"'{c}' looks like an energy column but its unit (Wh or kWh) is not stated in its name, so "
-                          "it is not converted. Fix: name it e.g. energy_kwh")
+        if scale is None:                             # remembered; a later column may state its unit
+            unitless = unitless or (f"'{c}' looks like an energy column but its unit (Wh or kWh) is not stated in its "
+                                    "name, so it is not converted. Fix: name it e.g. energy_kwh")
+            continue
         e = pd.to_numeric(df[c], errors="coerce").iloc[order] * scale
         tt = t.iloc[order]
         cumulative = bool((e.diff().dropna() >= 0).mean() > 0.99 and e.max() > 10 * e.diff().dropna().max())
@@ -146,7 +160,7 @@ def power_from_energy(df: pd.DataFrame, tcol: str) -> tuple[Optional[pd.DataFram
         out.loc[p.index, "power_from_energy_W"] = p.to_numpy()
         return out, (f"power derived from {'cumulative meter' if cumulative else 'per-interval energy'} '{c}' "
                      f"({'kWh' if scale == 1000 else 'Wh'}) as mean power dE/dt over each interval")
-    return None, "no energy column either"
+    return None, unitless or "no energy column either"
 
 
 @_node("INSPECT")

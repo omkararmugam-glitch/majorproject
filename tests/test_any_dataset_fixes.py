@@ -258,3 +258,29 @@ def test_e_when_nothing_explains_the_rows_they_are_quarantined_with_the_reason()
     x.loc[s, "p_ac"] /= 300
     _, rec = _mixed_record(x)
     assert rec["outcome"] == "quarantined" and "brings the ratio back" in rec["detail"]
+
+
+# ---------------------------------------------------------------- (f) 'meter' in a power column's name
+def test_f_a_metered_power_column_is_power_not_energy():
+    from src.ingestion.graph import states_power
+    from src.schema import alias_match
+    assert alias_match("ac_power_metered_kw__3015") == POWER and states_power("ac_power_metered_kw__3015")
+    for energy in ("total_energy_kwh__3022", "meter_reading_kwh", "energy_meter"):
+        assert not states_power(energy)
+
+
+def test_f_the_energy_fallback_skips_a_power_named_meter_column_and_uses_a_stated_kwh_one():
+    from src.ingestion.graph import power_from_energy
+    t = pd.date_range("2013-05-01", periods=96, freq="15min")
+    e = np.cumsum(np.r_[0, np.full(95, 0.25)])                         # 1 kW for every 15 min: +0.25 kWh a step
+    df = pd.DataFrame({"measured_on": t, "meter_status_kw": 1.0, "total_energy_kwh": 100 + e})
+    out, note = power_from_energy(df, "measured_on")
+    assert out is not None and "total_energy_kwh" in note
+    assert np.allclose(out["power_from_energy_W"].dropna(), 1000.0)
+
+
+def test_f_an_energy_column_with_no_unit_is_still_refused_with_its_reason():
+    from src.ingestion.graph import power_from_energy
+    df = pd.DataFrame({"t": pd.date_range("2013-05-01", periods=10, freq="h"), "energy_meter": np.arange(10.0)})
+    out, note = power_from_energy(df, "t")
+    assert out is None and "unit (Wh or kWh) is not stated" in note

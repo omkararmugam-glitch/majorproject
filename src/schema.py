@@ -112,10 +112,21 @@ def bracket_unit(name: Any) -> Optional[str]:
     return m.group(1).strip() if m else None
 
 
+# words that qualify HOW a quantity was measured, never WHICH quantity: 'ac_power_metered_kw' is AC power in kW
+QUALIFIER_TOKENS = ("metered", "measured", "meas", "net")
+
+
+def _without_qualifiers(name: Any) -> str:
+    toks = [x for x in re.split(r"[^0-9A-Za-z]+", str(name)) if x]
+    kept = [x for x in toks if x.lower() not in QUALIFIER_TOKENS]
+    return "_".join(kept) if len(kept) < len(toks) else str(name)
+
+
 def alias_match(name: Any) -> Optional[str]:
     """Canonical slot whose alias equals the column name (exactly, or after removing a unit suffix, or after removing
-    a trailing measurement id / instrument index: ``base_name``)."""
-    for cand in dict.fromkeys((str(name), base_name(name))):
+    a trailing measurement id / instrument index: ``base_name``, or after dropping a qualifier word such as
+    'metered': ``QUALIFIER_TOKENS``)."""
+    for cand in dict.fromkeys((str(name), base_name(name), _without_qualifiers(base_name(name)))):
         n = normalize_name(cand)
         if n in _ALIAS_INDEX:
             return _ALIAS_INDEX[n]

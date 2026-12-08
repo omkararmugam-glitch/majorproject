@@ -17,6 +17,24 @@ KIND_LABEL = {"outcome": "Accepted (not refused, no error)", "mapping": "Column 
               "tier": "Tier correct", "end_to_end": "End to end (upload -> site -> forecast, right tier)"}
 
 
+ROOT_ART = Path(__file__).resolve().parents[2] / "artifacts" / "conformance"
+
+
+def freeze() -> dict:
+    """The code-freeze record of the fresh held-out set (artifacts/conformance/freeze.json), or {}."""
+    p = ROOT_ART / "freeze.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+
+def splits() -> tuple:
+    fz = freeze()
+    at = (f" until the code freeze at commit {fz['commit'][:7]}" if fz.get("commit") else "")
+    return (("dev", "Development files"),
+            ("held_out_seen", "Earlier held-out files, results seen (1423, 4: no code changed because of them; "
+                              "reported apart, neither development nor untouched)"),
+            ("held_out", f"Fresh held-out files (never opened{at})"))
+
+
 def _rate(ok: int, n: int, why: str = "no file in this group has a check of this kind") -> dict:
     return {"ok": ok, "n": n, "rate": (ok / n if n else None), "why": "" if n else why,
             "text": f"{ok}/{n} ({ok / n:.0%})" if n else f"{NM} (n = 0)"}
@@ -34,8 +52,9 @@ def _rows(f: dict) -> list:
 def summarise(body: dict) -> dict:
     """The tables, as plain dicts: by split x (tier | defect) x metric, plus refusals, errors and forecast error."""
     files = body["files"]
-    out: dict = {"generated_at": body.get("generated_at"), "n_files": len(files), "splits": {}}
-    for split in ("dev", "held_out"):
+    out: dict = {"generated_at": body.get("generated_at"), "n_files": len(files), "splits": {},
+                 "split_titles": [list(x) for x in splits()], "freeze": freeze()}
+    for split, _ in splits():
         fs = [f for f in files if f["key"]["split"] == split]
         s: dict = {"n_files": len(fs)}
         # --- per-check metrics, by expected tier and by defect
@@ -121,7 +140,7 @@ def markdown(summ: dict, capacity_rtol: float) -> str:
          "separately and never pooled.", "",
          f"Capacity counts as correct within ±{capacity_rtol:.0%} of the published nameplate (the published value is "
          "DC nameplate; the file may measure AC).", ""]
-    for split, title in (("dev", "Development files"), ("held_out", "Held-out files (never used during development)")):
+    for split, title in splits():
         s = summ["splits"].get(split) or {}
         L += [f"## {title}", "", f"Files: {s.get('n_files', 0)}.", ""]
         if not s.get("n_files"):
@@ -230,7 +249,7 @@ def docs_section(summ: dict) -> str:
           "calibration rows for an interval): the reason names the test that failed.", "",
           f"### Conformance suite results (run {summ['generated_at']}, {summ['n_files']} files)", "",
           "Full tables, every failing check and every refused file: `artifacts/conformance/RESULTS.md`.", ""]
-    for split, title in (("dev", "Development files"), ("held_out", "Held-out files")):
+    for split, title in splits():
         s = summ["splits"].get(split) or {}
         L += [f"**{title}** ({s.get('n_files', 0)} files)", ""]
         if not s.get("n_files"):
@@ -251,7 +270,7 @@ def docs_section(summ: dict) -> str:
           "| file type or defect | what happens | where |", "|---|---|---|"]
     L += [f"| {_esc(a)} | {_esc(b)} | `{c}` |" for a, b, c in STATIC_REFUSALS]
     seen = set()
-    for split in ("dev", "held_out"):
+    for split, _ in splits():
         s = summ["splits"].get(split) or {}
         for x in s.get("failing_checks", []):
             if x["kind"] == "outcome":
@@ -296,9 +315,11 @@ def first_contact_md(root: Path) -> str:
     if not p.exists():
         return ""
     d = json.loads(p.read_text(encoding="utf-8"))
-    L = [f"## Held-out files: first scored run ({d['source_run']})", "",
-         "The first run that scored the held-out systems, frozen before any later change. Changes made after it, each "
-         "driven by a DEVELOPMENT file:", ""] + [f"* {_esc(c)}" for c in d.get("changes_after", [])] + [
+    L = [f"## Earlier held-out set (1423, 1239, 4): first scored run ({d['source_run']})", "",
+         "The first run that scored the EARLIER held-out systems, frozen before any later change. pvdaq_1239 was then "
+         "retired to development (its refusal, a power column named 'metered', was fixed: fix f), and 1423 and 4, "
+         "whose results have been seen, are reported apart from the fresh held-out set. Changes made after this run, "
+         "each driven by a DEVELOPMENT file:", ""] + [f"* {_esc(c)}" for c in d.get("changes_after", [])] + [
          "", "| file | outcome | tier | checks passed | failing checks |", "|---|---|---|---|---|"]
     for f in d["files"]:
         fail = "; ".join(f"{x['kind']} {x['item']}: expected {str(x['expected'])[:60]}, got {str(x['got'])[:80]}"

@@ -109,7 +109,8 @@ def conformance() -> None:
                    "synthetic files with injected defects, each scored against its own answer key. Development and "
                    "held-out files are never pooled.")
         kinds = ("mapping", "metadata", "repair", "tier", "end_to_end")
-        for split, title in (("dev", "Development files"), ("held_out", "Held-out files")):
+        titles = summ.get("split_titles") or [["dev", "Development files"], ["held_out", "Held-out files"]]
+        for split, title in titles:
             s = (summ.get("splits") or {}).get(split) or {}
             st.markdown(f"**{title}** ({s.get('n_files', 0)} files)")
             if not s.get("n_files"):
