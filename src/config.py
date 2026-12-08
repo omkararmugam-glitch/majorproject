@@ -306,6 +306,11 @@ class Settings:
     STC_FIT_TOP_QUANTILE: float = 0.75         # capacity rung 2: fit on irradiance above this quantile of sunlit rows
     STC_FIT_MIN_ROWS: int = 30                 # fewer rows -> the STC rung cannot run
     CAPACITY_HIGH_QUANTILE: float = 0.95       # capacity rung 3: this quantile of P/G x 1000
+    # a fitted temperature coefficient (1/°C) outside this range is not physical for any commercial PV technology
+    # (crystalline ~-0.0035 to -0.005, heterojunction and thin film ~-0.002 to -0.0025): the STC extrapolation that
+    # produced it is rejected (module temperature rises with irradiance, so the two terms are collinear and a positive
+    # gamma drags the extrapolated capacity down), and the capacity is read as a ratio of sums with gamma ASSUMED
+    GAMMA_PHYSICAL_RANGE: tuple = (-0.0065, -0.0010)
     FIT_BOOTSTRAP: int = 200                   # day-block bootstrap resamples for every fitted CI
     FIT_CI: tuple[float, float] = (0.025, 0.975)
     ENVELOPE_LAT_GRID: tuple[float, float, float] = (-60.0, 65.0, 2.5)   # location rung 2 search (start, stop, step)

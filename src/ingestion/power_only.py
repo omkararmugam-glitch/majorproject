@@ -61,9 +61,25 @@ def capacity_proposal(can: pd.DataFrame, day: pd.Series) -> dict:
     p = p[p > 0]
     if p.empty:
         return {"value": None, "method": "no positive daylight power", "confirmed": False}
-    return {"value": float(p.quantile(CFG.CAPACITY_HIGH_QUANTILE)), "n_rows": int(len(p)), "confirmed": False,
-            "method": f"{CFG.CAPACITY_HIGH_QUANTILE:.0%} quantile of positive daylight power (AC or DC as measured); "
-                      "a proposal that needs confirmation: with no irradiance it cannot be checked"}
+    q = CFG.CAPACITY_HIGH_QUANTILE
+    t = pd.to_datetime(can[TIMESTAMP]).loc[p.index] if TIMESTAMP in can else None
+    ci = None
+    if t is not None:                              # whole days resampled: rows within a day are not independent
+        days = t.dt.normalize()
+        uniq = days.unique()
+        if len(uniq) >= 3:
+            rng = np.random.default_rng(CFG.RANDOM_SEED)
+            grp = p.groupby(days.to_numpy())
+            vals = {d: v.to_numpy(float) for d, v in grp}
+            bs = [float(np.quantile(np.concatenate([vals[d] for d in rng.choice(uniq, len(uniq))]), q))
+                  for _ in range(CFG.FIT_BOOTSTRAP)]
+            ci = [float(np.quantile(bs, CFG.FIT_CI[0])), float(np.quantile(bs, CFG.FIT_CI[1]))]
+    step = float(t.diff().dt.total_seconds().median() / 60.0) if t is not None and len(t) > 1 else None
+    averaged = (f"; the rows are {step:.0f}-min values, and averaging flattens peaks, so for a record of means this is "
+                "a LOWER bound on the peak" if step and step >= 30 else "")
+    return {"value": float(p.quantile(q)), "n_rows": int(len(p)), "confirmed": False, "ci": ci,
+            "method": f"{q:.0%} quantile of positive daylight power (AC or DC as measured){averaged}; a proposal that "
+                      "needs confirmation: with no irradiance it cannot be checked"}
 
 
 def clean(can: pd.DataFrame, day: pd.Series, minutes: Optional[float]) -> tuple[pd.DataFrame, CleaningReport, list]:

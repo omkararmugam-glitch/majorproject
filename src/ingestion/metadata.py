@@ -156,8 +156,11 @@ def infer(state: dict, choice_summary: Optional[dict] = None) -> MetadataRecord:
     capv = getattr(cap, "value", None) if cap is not None else (state.get("capacity_proposal") or {}).get("value")
     method = (getattr(cap, "method", "") or getattr(cap, "rung", "")) if cap is not None else \
         (state.get("capacity_proposal") or {}).get("method", "")
+    capci = getattr(cap, "ci", None) if cap is not None else (state.get("capacity_proposal") or {}).get("ci")
+    rng = (f" (range {capci[0]:,.0f} to {capci[1]:,.0f} W)" if capci and None not in capci else
+           " (no range: too few days to resample)")
     rec.items.append(Item("capacity", None if capv is None else round(float(capv), 1), MEDIUM if capv else LOW,
-                          "fitted" if capv else "absent", f"proposed from the data: {method}" if capv else
+                          "fitted" if capv else "absent", f"proposed from the data: {method}{rng}" if capv else
                           "the data could not propose one", ask=True,
                           question="Confirm the plant's rated capacity (W)." if capv else
                           "What is the plant's rated capacity (W)?"))

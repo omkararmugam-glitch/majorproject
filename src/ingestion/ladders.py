@@ -7,7 +7,8 @@ dataset's rows, PHYSICS (src.physics) and CONFIG (src.config).
 =====================  =======================================================================================
 ladder                 rungs, best first
 =====================  =======================================================================================
-capacity               stated in the file -> STC extrapolation P = a G + b G (Tmod - 25), capacity = 1000 a ->
+capacity               stated in the file -> STC extrapolation P = a G + b G (Tmod - 25), capacity = 1000 a (only
+                       when its gamma is physical; else the STC RATIO OF SUMS with gamma assumed, its range stated) ->
                        high quantile of P / G x 1000 -> none (PR checks skipped, said so)
 temperature coeff      fit with module temperature -> fit with cell temperature estimated from ambient (Faiman),
                        marked estimated -> none (no thermal term: reduced model)
@@ -110,6 +111,16 @@ def _stc_fit(sub: pd.DataFrame, temp_col: str) -> tuple[float, float]:
     return a * PH.G_STC_W_M2, b / a
 
 
+def _stc_ratio(sub: pd.DataFrame, temp_col: str, gamma: float) -> float:
+    """Capacity as a RATIO OF SUMS: sum P / sum (G / 1000 x (1 + gamma (T - 25))). Power is linear in irradiance, so a
+    record averaged to 15 or 60 min keeps this ratio (a mean of P over a mean of G), where a peak or a quantile of P is
+    flattened by the averaging. The temperature term uses each row's mean temperature: what averaging hides is the
+    within-row covariance of G and T, a second-order term."""
+    g = sub[IRRADIANCE].to_numpy(float)
+    den = np.sum(g / PH.G_STC_W_M2 * (1.0 + gamma * (sub[temp_col].to_numpy(float) - PH.T_STC_C)))
+    return float(np.sum(sub[POWER].to_numpy(float)) / den) if den > 0 else float("nan")
+
+
 def huber_irls(X: np.ndarray, y: np.ndarray, k: float = 1.345, iters: int = 50) -> np.ndarray:
     """Huber M-estimate by iteratively reweighted least squares (k = 1.345: 95 % efficiency at the normal, the
     textbook constant). numpy only: statsmodels' compiled modules are blocked on some locked-down machines."""
@@ -195,9 +206,32 @@ def capacity_and_gamma(raw: pd.DataFrame, can: pd.DataFrame, daylight: Optional[
                               f"robust fit P = a G + b G (T - 25) on irradiance >= the {CFG.STC_FIT_TOP_QUANTILE:.0%} "
                               f"quantile; gamma = b / a; {temp_kind}", len(top), gam_tried,
                               {"estimated": lvl == 2})
-            if cap is None and start_level <= 2 and c0 > 0:
+            glo, ghi = CFG.GAMMA_PHYSICAL_RANGE
+            physical = glo <= g0 <= ghi
+            if not physical:              # the fit is not physical: neither its gamma nor its capacity is used
+                gam_tried.append(f"fit gave gamma {g0:+.4f} /°C, outside the physical range [{glo}, {ghi}] (CONFIG): "
+                                 "rejected (module temperature rises with irradiance, so the fit is collinear)")
+                gamma_rung = Rung("temperature coefficient", "none: the fit was not physical (reduced model)", 3, None,
+                                  None, "not derivable", len(top), gam_tried)
+            if cap is None and start_level <= 2 and c0 > 0 and physical:
                 cap = Rung("capacity", "STC extrapolation", 2, c0, cap_ci,
                            f"robust fit P = a G + b G (T - 25), capacity = 1000 a; {temp_kind}", len(top), cap_tried)
+            elif cap is None and start_level <= 2 and not physical:
+                ga = CFG.PHYSICS_TEMP_COEFF
+                c1 = _stc_ratio(top, temp_col, ga)
+                boot = _ci([b for b in _day_bootstrap(top, lambda s: _stc_ratio(s, temp_col, ga))])
+                at_bounds = [_stc_ratio(top, temp_col, glo), _stc_ratio(top, temp_col, ghi)]
+                lo_hi = [v for v in (boot or []) + at_bounds if np.isfinite(v)]
+                ci = [float(min(lo_hi)), float(max(lo_hi))] if lo_hi else None
+                cap_tried.append(f"rung 2 (STC extrapolation): gamma {g0:+.4f} /°C is not physical, so its capacity "
+                                 f"{c0:.0f} W is not used")
+                cap = Rung("capacity", "STC ratio of sums, gamma assumed", 2, c1, ci,
+                           f"sum P / sum (G/1000 x (1 + gamma (T - 25))) on irradiance >= the "
+                           f"{CFG.STC_FIT_TOP_QUANTILE:.0%} quantile, gamma ASSUMED {ga} /°C; the range spans a "
+                           f"day bootstrap and gamma over [{glo}, {ghi}]; a ratio of sums is unchanged by averaging "
+                           f"(power is linear in irradiance); {temp_kind}", len(top), cap_tried,
+                           {"gamma_assumed": ga, "bootstrap_ci": boot, "capacity_at_gamma_bounds": at_bounds,
+                            "rejected_fit": {"capacity_w": c0, "gamma": g0}})
             elif cap is None:
                 cap_tried.append("rung 2 (STC extrapolation): skipped on retry (ASSESS: capacity was wrong)")
         else:

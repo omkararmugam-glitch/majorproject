@@ -77,3 +77,63 @@ def test_a_clock_offset_is_read_from_the_sunrise_sunset_midpoint_not_the_cloud_b
 def _clear():
     df = _sunny("2012-05-01", 30, lon=-105.1, clock_offset_h=0.0, step_min=1)
     return df[CFG.TIME_COL], df[IRRADIANCE]
+
+
+# ---------------------------------------------------------------- (b) capacity on averaged (hourly) records
+def _plant_minutes(cap_w=3000.0, gamma=-0.004, days=20, temp_gamma=None, seed=1):
+    from src.schema import MODULE_TEMP, TIMESTAMP
+    rng = np.random.default_rng(seed)
+    t = pd.date_range("2012-05-01", periods=days * 1440, freq="1min")
+    h = (t - t.normalize()).total_seconds() / 3600.0
+    g = np.clip(1000 * np.sin(np.pi * (h - 6) / 12), 0, None) * rng.uniform(0.6, 1.0, len(t)) ** 2
+    tm = 20 + 0.03 * g + rng.normal(0, 1.0, len(t))        # module temperature rises with irradiance (collinear)
+    p = cap_w * g / 1000.0 * (1 + (temp_gamma if temp_gamma is not None else gamma) * (tm - 25))
+    return pd.DataFrame({TIMESTAMP: t, IRRADIANCE: g, MODULE_TEMP: tm, POWER: p})
+
+
+def test_b_the_ratio_of_sums_is_unchanged_by_averaging_where_a_peak_is_flattened():
+    from src.ingestion.ladders import _stc_ratio
+    from src.schema import MODULE_TEMP, TIMESTAMP
+    m = _plant_minutes()
+    hr = m.set_index(TIMESTAMP).resample("60min").mean().reset_index()
+    top_m, top_h = m.loc[m[IRRADIANCE] >= 600], hr.loc[hr[IRRADIANCE] >= 600]
+    r_m, r_h = _stc_ratio(top_m, MODULE_TEMP, -0.004), _stc_ratio(top_h, MODULE_TEMP, -0.004)
+    assert abs(r_m - 3000) / 3000 < 0.01 and abs(r_h - 3000) / 3000 < 0.02
+    assert hr[POWER].quantile(0.99) < 0.97 * m[POWER].quantile(0.99)       # the peak IS flattened
+
+
+def test_b_a_non_physical_gamma_is_rejected_and_the_capacity_carries_its_range():
+    from src.ingestion.ladders import capacity_and_gamma
+    from src.schema import TIMESTAMP
+    hr = _plant_minutes(temp_gamma=+0.01).set_index(TIMESTAMP).resample("60min").mean().reset_index()
+    cap, gam = capacity_and_gamma(pd.DataFrame({"x": [1]}), hr)
+    assert cap.rung == "STC ratio of sums, gamma assumed" and gam.value is None
+    assert any("not physical" in x for x in cap.tried) and any("outside the physical range" in x for x in gam.tried)
+    assert cap.ci and cap.ci[0] <= cap.value <= cap.ci[1]
+    assert cap.extra["rejected_fit"]["gamma"] > 0
+
+
+def test_b_a_physical_fit_keeps_the_stc_extrapolation():
+    from src.ingestion.ladders import capacity_and_gamma
+    from src.schema import TIMESTAMP
+    hr = _plant_minutes().set_index(TIMESTAMP).resample("60min").mean().reset_index()
+    cap, gam = capacity_and_gamma(pd.DataFrame({"x": [1]}), hr)
+    assert cap.rung == "STC extrapolation" and abs(cap.value - 3000) / 3000 < 0.05
+    assert -0.0065 <= gam.value <= -0.001
+
+
+def test_b_the_capacity_item_shows_its_range_and_still_asks():
+    from src.ingestion.metadata import infer
+    from src.ingestion.ladders import Rung
+    md = infer({"ladders": {"capacity": Rung("capacity", "STC ratio of sums, gamma assumed", 2, 2625.0,
+                                             [2411.0, 2939.0], "m")}})
+    it = next(i for i in md.items if i.item == "capacity")
+    assert it.ask and "range 2,411 to 2,939 W" in it.evidence
+
+
+def test_b_power_only_capacity_on_hourly_means_is_a_lower_bound_with_a_range():
+    from src.ingestion.power_only import capacity_proposal
+    from src.schema import TIMESTAMP
+    hr = _plant_minutes().set_index(TIMESTAMP).resample("60min").mean().reset_index()
+    prop = capacity_proposal(hr, hr[POWER] > 0)
+    assert "LOWER bound" in prop["method"] and prop["ci"] and not prop["confirmed"]
