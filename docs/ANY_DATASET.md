@@ -22,39 +22,59 @@ Why each output is refused below its tier:
 
 A supported output can still be *not available* for one record (for example too few clean calibration rows for an interval): the reason names the test that failed.
 
-### Conformance suite results (run 2026-12-08T17:37:49+00:00, 42 files)
+**Site coordinates and the weather service.** T3 and every forecast that needs weather send the site's latitude and longitude to Open-Meteo. By default nothing is sent for a site until a person has seen what would be sent, to whom and why, and allowed it for that site. The switch is on the Data page (ask / always / never). See `docs/PRIVACY.md`.
+
+### Conformance suite results (run 2026-12-08T19:54:05+00:00, 50 files)
 
 Full tables, every failing check and every refused file: `artifacts/conformance/RESULTS.md`.
 
-**Development files** (39 files)
+**Development files** (41 files)
 
 | measure | value (n) |
 |---|---|
-| Accepted (not refused, no error) | 31/32 (97%) |
-| Column mapping | 123/124 (99%) |
-| Metadata inference | 138/140 (99%) |
-| Repair success | 3/5 (60%) |
-| Tier correct | 38/39 (97%) |
-| End to end (upload -> site -> forecast, right tier) | 30/31 (97%) |
+| Accepted (not refused, no error) | 34/34 (100%) |
+| Column mapping | 138/138 (100%) |
+| Metadata inference | 156/156 (100%) |
+| Repair success | 6/6 (100%) |
+| Repair declared untestable when the file is too short (correctly) | 1/1 (100%) |
+| Tier correct | 45/45 (100%) |
+| End to end (upload -> site -> forecast, right tier) | 34/34 (100%) |
 | Correct refusal | 7/7 (100%) |
 | False acceptance | 0/7 (0%) |
-| False refusal | 0/32 (0%) |
-| Errors | 1/39 (3%) |
+| False refusal | 0/34 (0%) |
+| Errors | 0/41 (0%) |
 
-**Held-out files** (3 files)
+**Earlier held-out files, results seen (1423, 4: no code changed because of them; reported apart, neither development nor untouched)** (2 files)
 
 | measure | value (n) |
 |---|---|
-| Accepted (not refused, no error) | 2/3 (67%) |
+| Accepted (not refused, no error) | 2/2 (100%) |
 | Column mapping | 10/10 (100%) |
-| Metadata inference | 8/8 (100%) |
+| Metadata inference | 7/8 (88%) |
 | Repair success | not measured (n = 0) |
+| Repair declared untestable when the file is too short (correctly) | not measured (n = 0) |
 | Tier correct | 4/4 (100%) |
 | End to end (upload -> site -> forecast, right tier) | 2/2 (100%) |
 | Correct refusal | not measured (n = 0) |
 | False acceptance | not measured (n = 0) |
-| False refusal | 1/3 (33%) |
-| Errors | 0/3 (0%) |
+| False refusal | 0/2 (0%) |
+| Errors | 0/2 (0%) |
+
+**Fresh held-out files (never opened until the code freeze at commit 8417c35)** (7 files)
+
+| measure | value (n) |
+|---|---|
+| Accepted (not refused, no error) | 4/7 (57%) |
+| Column mapping | 14/21 (67%) |
+| Metadata inference | 15/21 (71%) |
+| Repair success | not measured (n = 0) |
+| Repair declared untestable when the file is too short (correctly) | not measured (n = 0) |
+| Tier correct | 4/8 (50%) |
+| End to end (upload -> site -> forecast, right tier) | 2/4 (50%) |
+| Correct refusal | not measured (n = 0) |
+| False acceptance | not measured (n = 0) |
+| False refusal | 0/7 (0%) |
+| Errors | 3/7 (43%) |
 
 ### LIMITATIONS: what is still refused or fails
 
@@ -66,12 +86,26 @@ Full tables, every failing check and every refused file: `artifacts/conformance/
 | No power or energy column (or energy with no Wh/kWh unit in its name) | nothing to model; a bare energy number could be Wh or kWh and a 1000x error is never guessed | `src/ingestion/graph.py power_from_energy` |
 | Two unit scales in one column that no repair can separate | the values cannot be put on one scale | `src/ingestion/graph.py REFUSALS, src/cleaning/repair.py` |
 | No daylight rows / too few rows to train | no signal to fit | `src/ingestion/graph.py REFUSALS` |
-| b1_dst_span (dev): repair `Daylight-saving discontinuity` | expected repaired, got not testable | conformance suite |
-| b1_hourly (dev): metadata `capacity_w` | expected 2912.0, got 1640.1 | conformance suite |
-| b1_power_kw_days (dev): repair `Mixed power or irradiance scale` | expected repaired, got quarantined | conformance suite |
-| b2_semicolon_decimal_comma (dev): tier `file tier` | expected T2, got T1 | conformance suite |
-| b2_semicolon_decimal_comma (dev): mapping `ambient_temp` | expected ['ambient_temp_1_f__890', 'ambient_temp_2_f__891'], got None | conformance suite |
-| b2_semicolon_decimal_comma (dev): metadata `unit:ambient_temp` | expected °F, got None | conformance suite |
-| b2_semicolon_decimal_comma (dev): end_to_end `upload -> site -> forecast` | expected site, T2, forecasts, got site=b2_semicolon_decimal_comma_62685f2b, tier=T1, forecasts=True | conformance suite |
-| b1_clock_utc (dev): system error | SplitLeakageError: 10 test rows have a training row 30 min earlier | conformance suite |
-| pvdaq_1239 (held_out): refused although it should be accepted | No power or energy column: no column is recognisable as power or energy ('ac_power_metered_kw__3015' looks like an energy column but its unit (Wh or kWh) is not stated in its name, so it  | conformance suite |
+| pvdaq_1423 (held_out_seen): metadata `capacity_w` | expected 6000.0, got 4190.8 | conformance suite |
+| pvdaq_4902 (held_out): tier `file tier` | expected T2, got T0 | conformance suite |
+| pvdaq_4902 (held_out): tier `site tier (T3 check)` | expected T3, got T0 | conformance suite |
+| pvdaq_4902 (held_out): mapping `irradiance` | expected ['irradiance_poa_o_2203', 'irradiance_poa_o_2204', 'irradiance_poa_o_2206', 'irr, got None | conformance suite |
+| pvdaq_4902 (held_out): mapping `module_temp` | expected ['temperature_module_o_2206'], got None | conformance suite |
+| pvdaq_4902 (held_out): mapping `ambient_temp` | expected ['temperature_ambient_o_2205', 'temperature_ambient_o_2206'], got None | conformance suite |
+| pvdaq_4902 (held_out): metadata `capacity_w` | expected 270700.0, got 42776.8 | conformance suite |
+| pvdaq_4902 (held_out): end_to_end `upload -> site -> forecast` | expected site, T3, forecasts, got site=pvdaq_4902_9cc0e159, tier=T0, forecasts=True | conformance suite |
+| pvdaq_1418 (held_out): tier `file tier` | expected T2, got T1 | conformance suite |
+| pvdaq_1418 (held_out): tier `site tier (T3 check)` | expected T3, got T1 | conformance suite |
+| pvdaq_1418 (held_out): mapping `module_temp` | expected ['module_temp_f_temp2'], got None | conformance suite |
+| pvdaq_1418 (held_out): mapping `ambient_temp` | expected ['ambient_temp_f_tempf'], got None | conformance suite |
+| pvdaq_1418 (held_out): mapping `wind_speed` | expected ['wind_speed_mph_windspeed'], got None | conformance suite |
+| pvdaq_1418 (held_out): metadata `unit:ambient_temp` | expected °F, got None | conformance suite |
+| pvdaq_1418 (held_out): metadata `unit:module_temp` | expected °F, got None | conformance suite |
+| pvdaq_1418 (held_out): metadata `unit:wind_speed` | expected mph, got None | conformance suite |
+| pvdaq_1418 (held_out): end_to_end `upload -> site -> forecast` | expected site, T3, forecasts, got site=pvdaq_1418_ed60bf12, tier=T1, forecasts=True | conformance suite |
+| pvdaq_1229 (held_out): mapping `module_temp` | expected ['module_temp_south_f', 'module_temp_west_f'], got None | conformance suite |
+| pvdaq_1229 (held_out): metadata `unit:module_temp` | expected °F, got None | conformance suite |
+| pvdaq_1431 (held_out): metadata `capacity_w` | expected 1082850.0, got 839.3 | conformance suite |
+| pvdaq_1416 (held_out): system error | ValueError: cannot convert float NaN to integer | conformance suite |
+| pvdaq_1256 (held_out): system error | KeyError: 'power' | conformance suite |
+| pvdaq_1219 (held_out): system error | KeyError: 'power' | conformance suite |
