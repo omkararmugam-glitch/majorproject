@@ -144,6 +144,10 @@ def forecast_probe(meta: dict) -> Optional[dict]:
     try:
         f = fetch("forecast", float(meta["latitude"]), float(meta["longitude"]), d, d, averaging="preceding_hour")
     except (WeatherUnavailable, ValueError) as exc:
+        from src.privacy import needs_consent
+        n = needs_consent(exc)
+        if n is not None:                      # held back by the coordinate-sharing setting: nothing was sent
+            return {"ok": False, "detail": f"forecast source not asked: {exc}", "needs_consent": n}
         return {"ok": False, "detail": f"forecast source did not answer: {exc}"}
     n = int(f["ghi_w_m2"].notna().sum()) if "ghi_w_m2" in f else int(f.notna().any(axis=1).sum())
     return {"ok": n > 0, "detail": f"forecast source answered for {d.isoformat()} at the site's coordinates "
@@ -248,6 +252,7 @@ def classify_site(site_id: str, state: dict, trained: Optional[bool], probe_fore
     tier = classify(m.columns, dropped=tuple(getattr(state.get("intake"), "dropped_features", []) or []), meta=meta,
                     forecast=probe, signal=signal, trained=trained)
     meta["tier"], meta["tier_record"] = tier.tier, tier.to_dict()
+    meta["t3_probe"] = probe                       # with ``needs_consent`` when the setting held the request back
     register_site(site_id, meta)
     return tier, probe
 

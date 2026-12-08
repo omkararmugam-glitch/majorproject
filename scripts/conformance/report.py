@@ -247,6 +247,10 @@ def docs_section(summ: dict) -> str:
     L += [f"* **{T.OUTPUT_LABEL[o]}**: needs {T.NEEDS[o][1]}." for o in T.OUTPUTS if T.NEEDS[o][1]]
     L += ["", "A supported output can still be *not available* for one record (for example too few clean "
           "calibration rows for an interval): the reason names the test that failed.", "",
+          "**Site coordinates and the weather service.** T3 and every forecast that needs weather send the site's "
+          "latitude and longitude to Open-Meteo. By default nothing is sent for a site until a person has seen what "
+          "would be sent, to whom and why, and allowed it for that site. The switch is on the Data page (ask / always "
+          "/ never). See `docs/PRIVACY.md`.", "",
           f"### Conformance suite results (run {summ['generated_at']}, {summ['n_files']} files)", "",
           "Full tables, every failing check and every refused file: `artifacts/conformance/RESULTS.md`.", ""]
     for split, title in splits():

@@ -100,6 +100,8 @@ def fetch_open_meteo(url: str, provider: str, params: dict, cache_tag: dict | No
     path = _cache_file(provider, {**params, **(cache_tag or {})})
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
+    from src.privacy import check                            # coordinates leave the machine only as the setting allows
+    check(url, params)
     q = urllib.parse.urlencode(params)
     log.info("Fetching %s %s", provider, q)
     payload, last_exc = None, None

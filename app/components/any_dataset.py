@@ -197,7 +197,33 @@ def upload_panel(ds: dict) -> None:
                                     tone="refused" if refused else "ok"))
         ui.tiles(tiles)
     why_panel(ds)
+    _t3_consent(ds)
     answers_form(ds)
+    from app.components.privacy import settings_box
+    settings_box()
+
+
+def _t3_consent(ds: dict) -> None:
+    """The site's T3 check was held back by the coordinate-sharing setting: the notice, and on 'allow' the check runs
+    again (the request goes out only then)."""
+    sid = ((ds.get("steps") or {}).get("register") or {}).get("site_id")
+    if not sid:
+        return
+    from src.registry import site_metadata
+    try:
+        probe = site_metadata(sid).get("t3_probe") or {}
+    except KeyError:
+        return
+    if not probe.get("needs_consent"):
+        return
+
+    def again():
+        from src.ingestion.pipeline import classify_site
+        state = ds["ingest"]
+        trained = None if state.get("power_only") else bool(((ds.get("steps") or {}).get("train") or {}).get("summary"))
+        classify_site(sid, state, trained=trained)
+    from app.components.privacy import consent_box
+    consent_box(probe["needs_consent"], f"t3_{sid}", on_allow=again)
 
 
 def inside_fold(ds: dict) -> None:

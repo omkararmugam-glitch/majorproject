@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 import traceback
@@ -232,6 +233,11 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.merge:
         return merge()
+    # no person is present to answer the coordinate notice (src.privacy): the suite sends only PUBLISHED coordinates
+    # (the PVDAQ system records, and the same published values written into the synthetic files), so it switches
+    # asking off for its own process, explicitly; a value already set in the environment is kept, and the mode used is
+    # written into the results
+    os.environ.setdefault("SOLAR_COORDINATE_SHARING", "always")
     from src.config import CFG
     import shutil
     if SCRATCH.exists() and not a.only and not a.shard:
@@ -286,6 +292,8 @@ def merge() -> int:
 def write(results: list) -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     body = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "capacity_rtol": CAPACITY_RTOL,
+            "coordinate_sharing": {"mode": os.environ.get("SOLAR_COORDINATE_SHARING", "ask"),
+                                   "why": "the suite sends only published PVDAQ coordinates to Open-Meteo (T3 check)"},
             "files": results}
     (OUT / "results.json").write_text(json.dumps(body, indent=1, default=str), encoding="utf-8")
     from scripts.conformance.report import write_report

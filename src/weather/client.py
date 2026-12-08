@@ -152,6 +152,8 @@ def get_json(url: str, params: dict, cache_path: Optional[Path] = None) -> dict:
     """GET with the on-disk cache and the daily ceiling. A cache hit costs no request."""
     if cache_path is not None and cache_path.exists():
         return json.loads(cache_path.read_text(encoding="utf-8"))
+    from src.privacy import check                            # coordinates leave the machine only as the setting allows
+    check(url, params)
     _count_request()                                         # refuses before sending if the ceiling is reached
     q = urllib.parse.urlencode(params, safe=",")
     try:

@@ -64,6 +64,9 @@ def live_view(site_id: str) -> None:
         try:
             out = run(SystemClock(), site_id, "live", horizons=(30, 60))
         except WeatherUnavailable as exc:
+            from app.components.privacy import handle
+            if handle(exc, f"live_{site_id}"):          # held back by the coordinate-sharing setting: the notice
+                return
             ui.error_state("Forecast weather unavailable", f"{type(exc).__name__}: {str(exc)[:200]}",
                            "try again later. Nothing was forecast or logged; the site and its archive are unchanged.",
                            glyph="offline")
@@ -221,6 +224,9 @@ def target_control(site_id: str, key: str = "target") -> None:
             st.session_state[f"{key}_res_{site_id}"] = forecast_target(site_id, request, g,
                                                                        alpha=0.10 if level == "90 %" else 0.05)
         except WeatherUnavailable as exc:
+            from app.components.privacy import handle
+            if handle(exc, f"{key}_{site_id}"):         # held back by the coordinate-sharing setting: the notice
+                return
             ui.error_state("Forecast weather unavailable", f"{type(exc).__name__}: {str(exc)[:200]}",
                            "try again later. Nothing was forecast or logged; the site and its archive are unchanged.",
                            glyph="offline")

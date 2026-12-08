@@ -374,6 +374,9 @@ def live(sid: str) -> None:
     try:
         hz = source_horizon(meta)
     except WeatherUnavailable as exc:
+        from app.components.privacy import handle
+        if handle(exc, f"schedule_{sid}"):              # held back by the coordinate-sharing setting: the notice
+            return
         ui.error_state("Forecast weather unavailable", f"{type(exc).__name__}: {exc}",
                        "try again later. Nothing was forecast or logged; the site and its archive are unchanged.",
                        glyph="offline")

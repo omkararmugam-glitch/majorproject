@@ -31,6 +31,15 @@ def skip_if_not_implemented(fn):
     return wrapper
 
 
+@pytest.fixture(autouse=True)
+def _coordinate_sharing(monkeypatch, tmp_path):
+    """Tests run with no person to answer the coordinate notice (src.privacy): sharing is 'always' unless a test sets
+    otherwise (tests/test_privacy.py), and the setting file is a temporary one, never data/privacy.json."""
+    monkeypatch.setenv("SOLAR_COORDINATE_SHARING", "always")
+    import src.privacy as P
+    monkeypatch.setattr(P, "FILE", tmp_path / "privacy.json")
+
+
 @pytest.fixture(scope="session")
 def raw_df():
     """The bundled file in its OWN column names."""
