@@ -58,13 +58,24 @@ DESCRIPTIONS: dict[str, str] = {
 # The ONLY place a dataset's own column vocabulary appears in code. Compared after
 # ``normalize_name`` (case-insensitive, all punctuation and whitespace removed).
 ALIASES: dict[str, tuple[str, ...]] = {
-    TIMESTAMP: ("time", "timestamp", "datetime", "date_time", "dt", "measured_on"),
-    POWER: ("pmax", "p_max", "pdc", "p_ac", "power", "power_w", "output", "generation", "yield"),
+    TIMESTAMP: ("time", "timestamp", "datetime", "date_time", "dt", "measured_on", "local_time", "time_stamp",
+                "timestamp_local", "date_and_time",
+                "unix_time", "unix_timestamp", "epoch", "epoch_time", "epoch_s", "epoch_ms"),
+    POWER: ("pmax", "p_max", "pdc", "p_ac", "power", "power_w", "output", "generation", "yield",
+            # generic industry vocabulary (IEC 61724 / SunSpec-style names), not any one dataset's
+            "ac_power", "dc_power", "pac", "p_dc", "active_power", "power_ac", "power_dc", "pv_power",
+            "inverter_power", "total_power", "plant_power",
+            # the plant total src.ingestion.channels writes when it sums inverter / string channels
+            "ac_power_total", "dc_power_total", "power_total"),
     IRRADIANCE: ("gt", "g", "ghi", "poa", "poa_global", "irradiance", "insolation", "solar_radiation",
-                 "shortwave_radiation", "radiation"),
-    MODULE_TEMP: ("temp_mid_avg", "tmod", "module_temp", "cell_temp", "tcell", "panel_temp"),
-    AMBIENT_TEMP: ("tamb", "ambient_temp", "air_temp", "temperature_2m", "temp_air"),
-    WIND_SPEED: ("ws", "wind_speed", "wind", "wind_speed_10m"),
+                 "shortwave_radiation", "radiation",
+                 "poa_irradiance", "gti", "global_tilted_irradiance", "plane_of_array_irradiance",
+                 "global_horizontal_irradiance", "irradiance_poa", "irradiance_ghi", "g_poa", "gpoa"),
+    MODULE_TEMP: ("temp_mid_avg", "tmod", "module_temp", "cell_temp", "tcell", "panel_temp",
+                  "module_temperature", "back_of_module_temp", "bom_temp", "cell_temperature", "temp_module"),
+    AMBIENT_TEMP: ("tamb", "ambient_temp", "air_temp", "temperature_2m", "temp_air",
+                   "ambient_temperature", "air_temperature", "temp_ambient", "outdoor_temp"),
+    WIND_SPEED: ("ws", "wind_speed", "wind", "wind_speed_10m", "windspeed"),
 }
 # irradiance aliases that name a specific plane (used to explain an ambiguity to the user)
 IRRADIANCE_PLANE: dict[str, str] = {"ghi": "horizontal (GHI)", "shortwaveradiation": "horizontal (GHI)",
@@ -85,13 +96,33 @@ def _strip_unit_suffix(norm: str) -> str:
 _ALIAS_INDEX: dict[str, str] = {normalize_name(a): canon for canon, al in ALIASES.items() for a in al}
 
 
+def base_name(name: Any) -> str:
+    """The name without a logger's measurement id or an instrument index at its end: ``dc_power__346`` ->
+    ``dc_power``, ``module_temp_1`` -> ``module_temp``, ``ambient_temp_1_f__890`` -> ``ambient_temp_f`` (an index
+    before a unit suffix). A channel TOKEN inside the name (``inv1_ac_power``, ``dc_power_a1``) is not removed: a
+    channel is not the plant (src.ingestion.channels)."""
+    s = re.sub(r"\s*\[[^\]]*\]\s*$", "", str(name).strip())      # a unit folded in from a units row: "x [°F]"
+    s = re.sub(r"__\d+$", "", s)
+    return re.sub(r"(?<=[A-Za-z])_\d{1,2}(?=(_[A-Za-z]{1,4})?$)", "", s)
+
+
+def bracket_unit(name: Any) -> Optional[str]:
+    """The unit a units row folded into the name (``"x [°F]"`` -> ``"°F"``), else None."""
+    m = re.search(r"\[([^\]]+)\]\s*$", str(name))
+    return m.group(1).strip() if m else None
+
+
 def alias_match(name: Any) -> Optional[str]:
-    """Canonical slot whose alias equals the column name (exactly, or after removing a unit suffix)."""
-    n = normalize_name(name)
-    if n in _ALIAS_INDEX:
-        return _ALIAS_INDEX[n]
-    s = _strip_unit_suffix(n)
-    return _ALIAS_INDEX.get(s) if s and s != n else None
+    """Canonical slot whose alias equals the column name (exactly, or after removing a unit suffix, or after removing
+    a trailing measurement id / instrument index: ``base_name``)."""
+    for cand in dict.fromkeys((str(name), base_name(name))):
+        n = normalize_name(cand)
+        if n in _ALIAS_INDEX:
+            return _ALIAS_INDEX[n]
+        s = _strip_unit_suffix(n)
+        if s and s != n and s in _ALIAS_INDEX:
+            return _ALIAS_INDEX[s]
+    return None
 
 
 # --------------------------------------------------------------------------- mapping
@@ -114,6 +145,8 @@ class ColumnMapping:
         leakage: ``{source column: reason}`` from ``src.leakage.detect_leakage``.
         leakage_overrides: columns the user explicitly acknowledged as NOT leakage.
         confirmed: True once a person (or a reviewed, versioned config file) accepted the mapping.
+        power_only: True when the file has no usable irradiance column and is taken as tier T0 (src.ingestion.tiers):
+            irradiance is then not required, and every output that needs it is refused by the tier, never computed.
     """
     columns: dict[str, str] = field(default_factory=dict)
     units: dict[str, str] = field(default_factory=dict)
@@ -127,6 +160,7 @@ class ColumnMapping:
     leakage_overrides: list[str] = field(default_factory=list)
     confirmed: bool = False
     source_name: Optional[str] = None
+    power_only: bool = False
 
     # ---- queries -------------------------------------------------------------------------
     def source(self, canonical: str) -> Optional[str]:
@@ -134,7 +168,7 @@ class ColumnMapping:
 
     @property
     def missing_required(self) -> list[str]:
-        return [c for c in REQUIRED if c not in self.columns]
+        return [c for c in REQUIRED if c not in self.columns and not (self.power_only and c == IRRADIANCE)]
 
     @property
     def missing_optional(self) -> list[str]:

@@ -143,7 +143,9 @@ def intake_raw(raw: pd.DataFrame, disabled=()) -> tuple[pd.DataFrame, IntakeResu
         if s.dtype == object:
             non_null = s.dropna()
             txt = non_null.astype(str).str.strip()
-            num = pd.to_numeric(txt.str.replace(",", "", regex=False), errors="coerce")
+            # a comma is stripped as a thousands separator only where every group after it has three digits
+            thou = txt.str.match(R.THOUSANDS)
+            num = pd.to_numeric(txt.where(~thou, txt.str.replace(",", "", regex=False)), errors="coerce")
             dec = R.decimal_comma(str(c), txt[non_null.map(lambda v: isinstance(v, str))], led)
             if dec is not None:
                 num.loc[dec.index] = dec.to_numpy(float)

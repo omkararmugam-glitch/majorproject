@@ -313,7 +313,7 @@ def header_rows(df: pd.DataFrame, led: Ledger, quarantine) -> pd.Series:
     return pd.Series(False, index=df.index)
 
 
-DEC = re.compile(r"^[-+]?\d+,\d+$")
+DEC = re.compile(r"^[-+]?\d+,\d+([eE][-+]?\d+)?$")                    # 12,5 and 1,2e-05
 EU = re.compile(r"^[-+]?\d{1,3}(\.\d{3})+,\d+$")
 THOUSANDS = re.compile(r"^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$")
 
@@ -338,7 +338,8 @@ def decimal_comma(col: str, txt: pd.Series, led: Ledger) -> Optional[pd.Series]:
     plain = pd.to_numeric(txt[~has], errors="coerce").dropna()
     rid = f"decimal_comma:{col}"
     sc = None
-    if len(plain) >= 2 * MIN_ROWS:
+    # plain numbers with no spread (e.g. only the exact zeros of night) cannot score a reading: the group rule decides
+    if len(plain) >= 2 * MIN_ROWS and robust_sigma(plain - float(plain.median())) > 0:
         med = float(plain.median())
         sc = deviation_score(plain - med, as_dec - med, {"decimal comma": as_dec - med,
                                                          "thousands separator": as_thou - med}, center=False)
@@ -375,8 +376,11 @@ def daily_centroid(t: pd.Series, g: pd.Series) -> pd.Series:
     tt = pd.to_datetime(t)
     day = tt.dt.normalize()
     ang = 2 * np.pi * (tt - day).dt.total_seconds() / 86400.0
+    from src.config import CFG
     w = pd.to_numeric(g, errors="coerce").clip(lower=0).fillna(0)
-    n = (w > 0).groupby(day).sum()
+    # sunlit = at or above the night threshold: a sensor's night-time noise (tenths of a W/m²) is not sun, and counting
+    # it makes every quiet night look like extra daylight, so too few days pass the completeness rule
+    n = (w >= CFG.NIGHT_IRRADIANCE_W).groupby(day).sum()
     full = n >= 0.9 * n.groupby(n.index.to_period("M")).transform("max")
     sw = w.groupby(day).sum()
     # a CIRCULAR mean: a clock far from local time (UTC in the Americas) carries the afternoon past midnight

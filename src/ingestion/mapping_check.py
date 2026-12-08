@@ -235,12 +235,25 @@ def _file_location(df: pd.DataFrame) -> Optional[tuple[float, float]]:
     return (lat, lon) if lat is not None and lon is not None else None
 
 
+# a column whose NAME states another quantity is never an unlabelled candidate for power or irradiance: a DC current
+# rises with sunlight exactly as irradiance does, so the physics tests alone cannot tell them apart (whole tokens only)
+OTHER_QUANTITY_TOKENS = {"current", "currents", "amps", "amp", "voltage", "volt", "volts", "vdc", "vac", "idc", "iac",
+                         "temp", "temperature", "humidity", "rh", "pressure", "direction", "freq", "frequency",
+                         "status", "fault", "pf", "factor", "count"}
+
+
+def _states_other_quantity(name: str) -> bool:
+    import re
+    toks = re.split(r"[^a-z]+", re.sub(r"([a-z])([A-Z])", r"\1_\2", str(name)).lower())
+    return bool(set(toks) & OTHER_QUANTITY_TOKENS)
+
+
 def _unlabelled(df: pd.DataFrame, taken: set) -> list[str]:
     out = []
     for c in df.columns:
         c = str(c)
         n = normalize_name(c)
-        if c in taken or alias_match(c) is not None or any(w in n for w in ENERGY_WORDS):
+        if c in taken or alias_match(c) is not None or any(w in n for w in ENERGY_WORDS)                 or _states_other_quantity(c):
             continue
         s = pd.to_numeric(df[c], errors="coerce")
         if s.notna().mean() >= CFG.INTAKE_NUMERIC_SHARE and s.nunique() > 1:

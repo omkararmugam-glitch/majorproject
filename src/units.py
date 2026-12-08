@@ -68,8 +68,13 @@ def _stats(series: pd.Series) -> dict:
 
 def name_hint(canonical: str, name: str) -> Optional[str]:
     """Unit implied by the column name, if any (``Pmax_kW`` -> kW). Exact canonical-alias names give none."""
-    from src.schema import ALIASES
-    n = normalize_name(name)
+    from src.schema import ALIASES, base_name, bracket_unit
+    n = normalize_name(base_name(name))
+    bu = bracket_unit(name)
+    if bu:                              # a units row's own statement ("[°F]") is read as a suffix of the name
+        for pat, unit in _HINTS.get(canonical, []):
+            if re.search(pat, normalize_name("x_" + bu)):
+                return unit
     if n in {normalize_name(a) for a in ALIASES.get(canonical, ())}:
         return None                     # the bare alias itself (e.g. "ws", "tamb") carries no unit
     for pat, unit in _HINTS.get(canonical, []):
