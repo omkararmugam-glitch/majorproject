@@ -1,0 +1,39 @@
+{
+  "name": "b2_units_row",
+  "source": "synthetic:B2",
+  "split": "dev",
+  "defect": "format: a units row under the header",
+  "format": "csv",
+  "expect": {
+    "outcome": "accept",
+    "tier": "T2",
+    "mapping": {
+      "timestamp": [
+        "measured_on"
+      ],
+      "power": [
+        "dc_power__889"
+      ],
+      "irradiance": [
+        "poa_irradiance__888"
+      ],
+      "ambient_temp": [
+        "ambient_temp_1_f__890",
+        "ambient_temp_2_f__891"
+      ]
+    },
+    "metadata": {
+      "resolution_min": 15,
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "capacity_w": 3600.0,
+      "units": {
+        "ambient_temp": "\u00b0F"
+      }
+    },
+    "repairs": {},
+    "refusal": null
+  },
+  "note": "a chosen column matches when it is the keyed name, with or without the folded ' [unit]'",
+  "file": "data/external/synthetic/b2_units_row.csv"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "refuse_truncated_xlsx",
+  "source": "synthetic:B2",
+  "split": "dev",
+  "defect": "corrupt: workbook truncated to 60 % of its bytes",
+  "format": "xlsx",
+  "expect": {
+    "outcome": "refuse",
+    "tier": null,
+    "mapping": {},
+    "metadata": {},
+    "repairs": {},
+    "refusal": "truncated or corrupt"
+  },
+  "note": "",
+  "file": "data/external/synthetic/refuse_truncated_xlsx.xlsx"
+}

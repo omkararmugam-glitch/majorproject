@@ -1,0 +1,3852 @@
+{
+ "generated_at": "2026-12-08T17:37:49+00:00",
+ "n_files": 42,
+ "splits": {
+  "dev": {
+   "n_files": 39,
+   "by_tier": {
+    "T0": {
+     "files": 2,
+     "outcome": {
+      "ok": 2,
+      "n": 2,
+      "rate": 1.0,
+      "why": "",
+      "text": "2/2 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 7,
+      "n": 7,
+      "rate": 1.0,
+      "why": "",
+      "text": "7/7 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 3,
+      "n": 3,
+      "rate": 1.0,
+      "why": "",
+      "text": "3/3 (100%)"
+     },
+     "end_to_end": {
+      "ok": 2,
+      "n": 2,
+      "rate": 1.0,
+      "why": "",
+      "text": "2/2 (100%)"
+     }
+    },
+    "T2": {
+     "files": 30,
+     "outcome": {
+      "ok": 29,
+      "n": 30,
+      "rate": 0.9666666666666667,
+      "why": "",
+      "text": "29/30 (97%)"
+     },
+     "mapping": {
+      "ok": 119,
+      "n": 120,
+      "rate": 0.9916666666666667,
+      "why": "",
+      "text": "119/120 (99%)"
+     },
+     "metadata": {
+      "ok": 131,
+      "n": 133,
+      "rate": 0.9849624060150376,
+      "why": "",
+      "text": "131/133 (98%)"
+     },
+     "repair": {
+      "ok": 3,
+      "n": 5,
+      "rate": 0.6,
+      "why": "",
+      "text": "3/5 (60%)"
+     },
+     "tier": {
+      "ok": 35,
+      "n": 36,
+      "rate": 0.9722222222222222,
+      "why": "",
+      "text": "35/36 (97%)"
+     },
+     "end_to_end": {
+      "ok": 28,
+      "n": 29,
+      "rate": 0.9655172413793104,
+      "why": "",
+      "text": "28/29 (97%)"
+     }
+    }
+   },
+   "by_defect": {
+    "clock: a one-hour daylight-saving step on 15 days": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 1,
+      "rate": 0.0,
+      "why": "",
+      "text": "0/1 (0%)"
+     },
+     "tier": {
+      "ok": 2,
+      "n": 2,
+      "rate": 1.0,
+      "why": "",
+      "text": "2/2 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "clock: the whole record logged in UTC (naive), site at UTC-7": {
+     "files": 1,
+     "outcome": {
+      "ok": 0,
+      "n": 1,
+      "rate": 0.0,
+      "why": "",
+      "text": "0/1 (0%)"
+     },
+     "mapping": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "metadata": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "end_to_end": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     }
+    },
+    "duplicated rows: 3 % exact, 0.5 % with a different value": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "energy instead of power: a cumulative kWh meter": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "format: ';' delimiter and decimal commas": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 3,
+      "n": 4,
+      "rate": 0.75,
+      "why": "",
+      "text": "3/4 (75%)"
+     },
+     "metadata": {
+      "ok": 4,
+      "n": 5,
+      "rate": 0.8,
+      "why": "",
+      "text": "4/5 (80%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 0,
+      "n": 1,
+      "rate": 0.0,
+      "why": "",
+      "text": "0/1 (0%)"
+     },
+     "end_to_end": {
+      "ok": 0,
+      "n": 1,
+      "rate": 0.0,
+      "why": "",
+      "text": "0/1 (0%)"
+     }
+    },
+    "format: Parquet": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 5,
+      "n": 5,
+      "rate": 1.0,
+      "why": "",
+      "text": "5/5 (100%)"
+     },
+     "metadata": {
+      "ok": 5,
+      "n": 5,
+      "rate": 1.0,
+      "why": "",
+      "text": "5/5 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "format: a units row under the header": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 5,
+      "n": 5,
+      "rate": 1.0,
+      "why": "",
+      "text": "5/5 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "format: day-first dates (dd/mm/yyyy)": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 6,
+      "n": 6,
+      "rate": 1.0,
+      "why": "",
+      "text": "6/6 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "format: epoch seconds": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 5,
+      "n": 5,
+      "rate": 1.0,
+      "why": "",
+      "text": "5/5 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "format: long layout (time, variable, value)": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 5,
+      "n": 5,
+      "rate": 1.0,
+      "why": "",
+      "text": "5/5 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "format: separate date and time columns": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 5,
+      "n": 5,
+      "rate": 1.0,
+      "why": "",
+      "text": "5/5 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "format: workbook with a README sheet and 3 preamble rows": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 5,
+      "n": 5,
+      "rate": 1.0,
+      "why": "",
+      "text": "5/5 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "hourly: the 1-min record as hourly means": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 3,
+      "n": 4,
+      "rate": 0.75,
+      "why": "",
+      "text": "3/4 (75%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "irregular timestamps: 15 % of rows dropped, \u00b120 s jitter": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "missing blocks: 4 whole days and a 6-hour block removed": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "multi-inverter: power split over 3 inverters, no total column": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 5,
+      "n": 5,
+      "rate": 1.0,
+      "why": "",
+      "text": "5/5 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "multi-year: May-June 2012 and May-June 2013 in one file": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "none (control)": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 5,
+      "n": 5,
+      "rate": 1.0,
+      "why": "",
+      "text": "5/5 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "none (control; also: no coordinates in the file)": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "none (real file as published)": {
+     "files": 7,
+     "outcome": {
+      "ok": 7,
+      "n": 7,
+      "rate": 1.0,
+      "why": "",
+      "text": "7/7 (100%)"
+     },
+     "mapping": {
+      "ok": 28,
+      "n": 28,
+      "rate": 1.0,
+      "why": "",
+      "text": "28/28 (100%)"
+     },
+     "metadata": {
+      "ok": 32,
+      "n": 32,
+      "rate": 1.0,
+      "why": "",
+      "text": "32/32 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 14,
+      "n": 14,
+      "rate": 1.0,
+      "why": "",
+      "text": "14/14 (100%)"
+     },
+     "end_to_end": {
+      "ok": 7,
+      "n": 7,
+      "rate": 1.0,
+      "why": "",
+      "text": "7/7 (100%)"
+     }
+    },
+    "power only: irradiance and temperature removed": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 2,
+      "n": 2,
+      "rate": 1.0,
+      "why": "",
+      "text": "2/2 (100%)"
+     },
+     "metadata": {
+      "ok": 3,
+      "n": 3,
+      "rate": 1.0,
+      "why": "",
+      "text": "3/3 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "swapped columns: module and ambient temperature swapped on 5 days": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 5,
+      "n": 5,
+      "rate": 1.0,
+      "why": "",
+      "text": "5/5 (100%)"
+     },
+     "metadata": {
+      "ok": 5,
+      "n": 5,
+      "rate": 1.0,
+      "why": "",
+      "text": "5/5 (100%)"
+     },
+     "repair": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "unit/scale: 3 days of power in kW beside W": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 1,
+      "rate": 0.0,
+      "why": "",
+      "text": "0/1 (0%)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "unit/scale: one day of module temperature in \u00b0F": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "repair": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "unit/scale: power sign flipped on 2 days": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "repair": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    },
+    "unit/scale: whole power column in kW, unit not named": {
+     "files": 1,
+     "outcome": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "mapping": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "metadata": {
+      "ok": 5,
+      "n": 5,
+      "rate": 1.0,
+      "why": "",
+      "text": "5/5 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     },
+     "end_to_end": {
+      "ok": 1,
+      "n": 1,
+      "rate": 1.0,
+      "why": "",
+      "text": "1/1 (100%)"
+     }
+    }
+   },
+   "refusals": {
+    "correct_refusal": {
+     "ok": 7,
+     "n": 7,
+     "rate": 1.0,
+     "why": "",
+     "text": "7/7 (100%)"
+    },
+    "refused_for_any_reason": {
+     "ok": 7,
+     "n": 7,
+     "rate": 1.0,
+     "why": "",
+     "text": "7/7 (100%)"
+    },
+    "false_acceptance": {
+     "ok": 0,
+     "n": 7,
+     "rate": 0.0,
+     "why": "",
+     "text": "0/7 (0%)"
+    },
+    "false_refusal": {
+     "ok": 0,
+     "n": 32,
+     "rate": 0.0,
+     "why": "",
+     "text": "0/32 (0%)"
+    },
+    "errors": {
+     "ok": 1,
+     "n": 39,
+     "rate": 0.02564102564102564,
+     "why": "",
+     "text": "1/39 (3%)"
+    }
+   },
+   "refused_files": [
+    {
+     "file": "refuse_binary_csv",
+     "expected": "refuse",
+     "rule": "Unreadable file",
+     "detail": "binary content in a text file (NUL or control bytes): this is not a CSV; if it is a workbook, upload it with its .xlsx extension"
+    },
+    {
+     "file": "refuse_empty",
+     "expected": "refuse",
+     "rule": "Unreadable file",
+     "detail": "the file is empty (0 bytes)"
+    },
+    {
+     "file": "refuse_no_power",
+     "expected": "refuse",
+     "rule": "No power or energy column",
+     "detail": "no column is recognisable as power or energy (no energy column either). Fix: include the measured power (W or kW) column"
+    },
+    {
+     "file": "refuse_no_timestamp",
+     "expected": "refuse",
+     "rule": "No parseable timestamp column",
+     "detail": "no column parses as dates. Fix: include a time column"
+    },
+    {
+     "file": "refuse_one_column",
+     "expected": "refuse",
+     "rule": "Unreadable file",
+     "detail": "no delimiter (, ; tab |) splits its lines into columns: it is not a delimited table"
+    },
+    {
+     "file": "refuse_power_w_kw_alternating",
+     "expected": "refuse",
+     "rule": "Mixed units in one column",
+     "detail": "column 'dc_power__346' / 'poa_irradiance__345': 9828 sunlit rows on 15 days sit about 10^2.5 from the rest (16 days): the two scales are held by near-equal shares, so neither is a reference for the other and no conversion can be tested \u2014 each share is consistent with itself. Every candidate conversion was set aside for want of a reference. Fix: export one unit throughout and upload again"
+    },
+    {
+     "file": "refuse_truncated_xlsx",
+     "expected": "refuse",
+     "rule": "Unreadable file",
+     "detail": "the .xlsx archive is truncated or corrupt (File is not a zip file): download or export it again"
+    }
+   ],
+   "error_files": [
+    {
+     "file": "b1_clock_utc",
+     "error": "SplitLeakageError: 10 test rows have a training row 30 min earlier"
+    }
+   ],
+   "forecast": [
+    {
+     "file": "pvdaq_1429",
+     "tier": "T3",
+     "n_days": 8,
+     "n_rows": 316,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 46.2591212928899,
+      "ci": [
+       34.016021362132165,
+       57.469724739142336
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 62.16568279619695,
+      "ci": [
+       58.37482543683896,
+       67.59331585535833
+      ],
+      "model_minus_ci": [
+       -29.175997069007742,
+       -6.459093050040742
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 282.9027456057595,
+      "ci": [
+       203.31542544106654,
+       396.0109879486892
+      ],
+      "model_minus_ci": [
+       -343.22539011043284,
+       -161.5434084062669
+      ],
+      "significant": true
+     },
+     "persistence_day": {
+      "mae_w": 599.6147662246956,
+      "ci": [
+       346.6928464953142,
+       935.157336006337
+      ],
+      "model_minus_ci": [
+       -892.2519440889816,
+       -300.34466311533544
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 655.3281683691002,
+      "ci": [
+       558.9694316130197,
+       755.4967160688844
+      ],
+      "model_minus_ci": [
+       -707.649867026464,
+       -515.5348198753755
+      ],
+      "significant": true
+     },
+     "coverage": {
+      "coverage": 0.9113924050632911,
+      "n_rows": 316,
+      "nominal": 0.9
+     },
+     "capacity_w": 5654.0
+    },
+    {
+     "file": "pvdaq_1422",
+     "tier": "T3",
+     "n_days": 9,
+     "n_rows": 384,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 81.51495010943279,
+      "ci": [
+       65.47760703452772,
+       96.502773281469
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 112.03823062707806,
+      "ci": [
+       94.66975896899125,
+       127.75374679527519
+      ],
+      "model_minus_ci": [
+       -39.233134496186864,
+       -19.51567737004311
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 376.65834386688886,
+      "ci": [
+       273.75732030791,
+       484.10850726118383
+      ],
+      "model_minus_ci": [
+       -401.2182638176078,
+       -192.1157020173407
+      ],
+      "significant": true
+     },
+     "persistence_day": {
+      "mae_w": 1285.2025701856248,
+      "ci": [
+       957.4421050940584,
+       1588.1859262947037
+      ],
+      "model_minus_ci": [
+       -1502.0996632171066,
+       -874.6638866687391
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 1049.0250833947503,
+      "ci": [
+       866.9290196356695,
+       1280.7832438236426
+      ],
+      "model_minus_ci": [
+       -1197.3120342199932,
+       -784.4176496995609
+      ],
+      "significant": true
+     },
+     "coverage": {
+      "coverage": 0.8932291666666666,
+      "n_rows": 384,
+      "nominal": 0.9
+     },
+     "capacity_w": 5562.3
+    },
+    {
+     "file": "pvdaq_1403",
+     "tier": "T3",
+     "n_days": 9,
+     "n_rows": 258,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 84.2200557314085,
+      "ci": [
+       69.92557434274421,
+       99.50388817813386
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 96.70984461045869,
+      "ci": [
+       78.82246134052916,
+       120.61553914064916
+      ],
+      "model_minus_ci": [
+       -29.434496649443098,
+       1.9793155170532408
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 349.0215111698708,
+      "ci": [
+       276.2832615527773,
+       443.06976982691174
+      ],
+      "model_minus_ci": [
+       -357.84149365712244,
+       -195.677534540865
+      ],
+      "significant": true
+     },
+     "persistence_day": {
+      "mae_w": 481.7973850059576,
+      "ci": [
+       354.831542130556,
+       622.1707057117837
+      ],
+      "model_minus_ci": [
+       -530.029362717091,
+       -277.0422492072159
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 574.5819952975673,
+      "ci": [
+       509.94330993348257,
+       657.297854654573
+      ],
+      "model_minus_ci": [
+       -572.5113276811473,
+       -428.7647040057276
+      ],
+      "significant": true
+     },
+     "coverage": {
+      "coverage": 0.9457364341085271,
+      "n_rows": 258,
+      "nominal": 0.9
+     },
+     "capacity_w": 5397.6
+    },
+    {
+     "file": "pvdaq_1199",
+     "tier": "T0",
+     "n_days": 9,
+     "n_rows": 53,
+     "state": "ACCUMULATING",
+     "model": null,
+     "persistence_step": {
+      "mae_w": 2175.155528301887,
+      "ci": [
+       1550.1948214130439,
+       6772.024261658212
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "persistence_day": {
+      "mae_w": 3762.714047169811,
+      "ci": [
+       3098.9280741077887,
+       8659.536051202598
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "climatology_hour": {
+      "mae_w": 6229.64999381934,
+      "ci": [
+       4683.745083043542,
+       7349.0997444092645
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "coverage": null,
+     "capacity_w": 44418.6
+    },
+    {
+     "file": "pvdaq_2",
+     "tier": "T3",
+     "n_days": 9,
+     "n_rows": 472,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 229.02502659277246,
+      "ci": [
+       175.76018594761214,
+       253.57682992020366
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 215.00126258187342,
+      "ci": [
+       142.57000882831076,
+       253.5897118079961
+      ],
+      "model_minus_ci": [
+       -13.845563942779714,
+       49.244809239732916
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 160.48613559322035,
+      "ci": [
+       130.99653554548843,
+       191.0374795261182
+      ],
+      "model_minus_ci": [
+       9.074880980290699,
+       101.62178550035881
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 450.773202843202,
+      "ci": [
+       315.378118718232,
+       589.4021432611535
+      ],
+      "model_minus_ci": [
+       -382.45069829738685,
+       -84.8408142382005
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 343.8265355979781,
+      "ci": [
+       283.97635672854585,
+       438.14937921106554
+      ],
+      "model_minus_ci": [
+       -248.2896500779914,
+       -40.57564749994041
+      ],
+      "significant": true
+     },
+     "coverage": {
+      "coverage": 0.9110169491525424,
+      "n_rows": 472,
+      "nominal": 0.9
+     },
+     "capacity_w": 2439.7
+    },
+    {
+     "file": "pvdaq_1230",
+     "tier": "T3",
+     "n_days": 7,
+     "n_rows": 349,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 97.7299555412282,
+      "ci": [
+       66.8789599186677,
+       152.6732825268279
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 230.67658091815213,
+      "ci": [
+       159.85535648853087,
+       375.0610859846343
+      ],
+      "model_minus_ci": [
+       -225.83573916867346,
+       -88.30133957192933
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 112.97994269340974,
+      "ci": [
+       85.65697185191365,
+       144.84843201760103
+      ],
+      "model_minus_ci": [
+       -59.97634747875319,
+       56.20483714107824
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 154.84240687679082,
+      "ci": [
+       75.95627261036836,
+       251.84484818072326
+      ],
+      "model_minus_ci": [
+       -155.3989852801039,
+       52.224106055322416
+      ],
+      "significant": false
+     },
+     "climatology_hour": {
+      "mae_w": 186.97714036033577,
+      "ci": [
+       129.85389343069545,
+       268.0171936873019
+      ],
+      "model_minus_ci": [
+       -171.46600956642828,
+       1.0477472616644747
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.8796561604584527,
+      "n_rows": 349,
+      "nominal": 0.9
+     },
+     "capacity_w": 2864.5
+    },
+    {
+     "file": "pvdaq_1207",
+     "tier": "T3",
+     "n_days": 9,
+     "n_rows": 703,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 632.9059346965782,
+      "ci": [
+       342.9393423749079,
+       922.2174330322603
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 1931.7915571376827,
+      "ci": [
+       1034.7372911285468,
+       2883.2112147506186
+      ],
+      "model_minus_ci": [
+       -1997.6706328630814,
+       -683.6081060601379
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 867.1359957325747,
+      "ci": [
+       567.05394335182,
+       1194.1242974216239
+      ],
+      "model_minus_ci": [
+       -754.0992861497507,
+       249.58324330568726
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 3524.3358278805126,
+      "ci": [
+       2206.989944330869,
+       4890.829365733055
+      ],
+      "model_minus_ci": [
+       -4448.429737572825,
+       -1372.9498297223058
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 3043.242506207134,
+      "ci": [
+       2451.015148449792,
+       3620.6457417918336
+      ],
+      "model_minus_ci": [
+       -3242.731045004869,
+       -1576.4783827860613
+      ],
+      "significant": true
+     },
+     "coverage": {
+      "coverage": 0.8506401137980085,
+      "n_rows": 703,
+      "nominal": 0.9
+     },
+     "capacity_w": 14251.8
+    },
+    {
+     "file": "b1_control",
+     "tier": "T2",
+     "n_days": 5,
+     "n_rows": 256,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 233.7075610482277,
+      "ci": [
+       160.2016226491339,
+       270.1962526667845
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 241.90752218504173,
+      "ci": [
+       142.64170952155223,
+       301.4113095015364
+      ],
+      "model_minus_ci": [
+       -37.65028447095019,
+       30.278346026919657
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 153.67536614583332,
+      "ci": [
+       124.37061207698034,
+       183.1070068953547
+      ],
+      "model_minus_ci": [
+       -14.813490704334821,
+       122.12947581342965
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 403.6878984002976,
+      "ci": [
+       273.2868826057445,
+       601.8189668250019
+      ],
+      "model_minus_ci": [
+       -374.2193787346464,
+       -17.22479292842005
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 333.9480835550749,
+      "ci": [
+       256.02219846462975,
+       475.02661166006453
+      ],
+      "model_minus_ci": [
+       -313.0919497700853,
+       7.738826565956458
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.88671875,
+      "n_rows": 256,
+      "nominal": 0.9
+     },
+     "capacity_w": 2149.6
+    },
+    {
+     "file": "b1_cumulative_energy",
+     "tier": "T2",
+     "n_days": 5,
+     "n_rows": 256,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 233.22168323271973,
+      "ci": [
+       160.2076982671142,
+       269.43859862509214
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 241.23341120335866,
+      "ci": [
+       142.43646027728175,
+       300.7168442726389
+      ],
+      "model_minus_ci": [
+       -37.604267423237346,
+       30.39778469299988
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 153.67656249999698,
+      "ci": [
+       124.37025301435051,
+       183.10959044786628
+      ],
+      "model_minus_ci": [
+       -14.831890789491426,
+       120.96691597171669
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 403.3327008928542,
+      "ci": [
+       273.2881080046549,
+       600.7240991205231
+      ],
+      "model_minus_ci": [
+       -374.27781661459073,
+       -17.527744115994533
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 333.4049463472405,
+      "ci": [
+       255.26741410638368,
+       475.0744218253787
+      ],
+      "model_minus_ci": [
+       -313.14982929088075,
+       7.84516274301788
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.8828125,
+      "n_rows": 256,
+      "nominal": 0.9
+     },
+     "capacity_w": 2151.4
+    },
+    {
+     "file": "b1_dst_span",
+     "tier": "T3",
+     "n_days": 5,
+     "n_rows": 268,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 231.1608662149571,
+      "ci": [
+       167.89585754528787,
+       270.4608678544348
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 227.85203069825639,
+      "ci": [
+       138.36902261256535,
+       291.57964350494785
+      ],
+      "model_minus_ci": [
+       -28.132778212159014,
+       40.07656465707605
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 152.0114990049751,
+      "ci": [
+       122.09865751158645,
+       179.37067113527212
+      ],
+      "model_minus_ci": [
+       -1.3024675104919994,
+       124.3000146037525
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 408.3882584221749,
+      "ci": [
+       282.85733502106365,
+       593.0220232222746
+      ],
+      "model_minus_ci": [
+       -375.936657861605,
+       -17.833953546427345
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 398.45377925328324,
+      "ci": [
+       290.8020829567346,
+       522.2243134021654
+      ],
+      "model_minus_ci": [
+       -345.2596673267293,
+       -27.35521766394574
+      ],
+      "significant": true
+     },
+     "coverage": {
+      "coverage": 0.8880597014925373,
+      "n_rows": 268,
+      "nominal": 0.9
+     },
+     "capacity_w": 2201.9
+    },
+    {
+     "file": "b1_duplicates",
+     "tier": "T2",
+     "n_days": 5,
+     "n_rows": 256,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 233.7075610482277,
+      "ci": [
+       160.2016226491339,
+       270.1962526667845
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 241.90752218504173,
+      "ci": [
+       142.64170952155223,
+       301.4113095015364
+      ],
+      "model_minus_ci": [
+       -37.65028447095019,
+       30.278346026919657
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 153.67536614583332,
+      "ci": [
+       124.37061207698034,
+       183.1070068953547
+      ],
+      "model_minus_ci": [
+       -14.813490704334821,
+       122.12947581342965
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 403.6878984002976,
+      "ci": [
+       273.2868826057445,
+       601.8189668250019
+      ],
+      "model_minus_ci": [
+       -374.2193787346464,
+       -17.22479292842005
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 333.9480835550749,
+      "ci": [
+       256.02219846462975,
+       475.02661166006453
+      ],
+      "model_minus_ci": [
+       -313.0919497700853,
+       7.738826565956458
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.88671875,
+      "n_rows": 256,
+      "nominal": 0.9
+     },
+     "capacity_w": 2149.6
+    },
+    {
+     "file": "b1_hourly",
+     "tier": "T2",
+     "n_days": 5,
+     "n_rows": 25,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 50.67803008947386,
+      "ci": [
+       13.752382837386753,
+       68.43639529826808
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 185.28523051204758,
+      "ci": [
+       77.1319964389641,
+       238.46387076035276
+      ],
+      "model_minus_ci": [
+       -180.1274248155624,
+       -55.541501293849805
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 273.31738866666666,
+      "ci": [
+       168.48720444444444,
+       329.0426242222222
+      ],
+      "model_minus_ci": [
+       -276.9221334516668,
+       -151.20821086718328
+      ],
+      "significant": true
+     },
+     "persistence_day": {
+      "mae_w": 97.434502,
+      "ci": [
+       59.125254975694446,
+       161.14879491666665
+      ],
+      "model_minus_ci": [
+       -109.07230983538552,
+       -11.275509281886027
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 58.13145714943752,
+      "ci": [
+       35.915594146964,
+       77.35099830735415
+      ],
+      "model_minus_ci": [
+       -48.96878923078293,
+       10.241514452816263
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 1.0,
+      "n_rows": 25,
+      "nominal": 0.9
+     },
+     "capacity_w": 1640.1
+    },
+    {
+     "file": "b1_irregular",
+     "tier": "T2",
+     "n_days": 5,
+     "n_rows": 260,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 234.63493861861028,
+      "ci": [
+       167.55586607518003,
+       275.2892265099731
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 237.49733817063887,
+      "ci": [
+       142.6697548329029,
+       296.0511845901692
+      ],
+      "model_minus_ci": [
+       -40.07866370242443,
+       40.580778471772994
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 155.64699745656054,
+      "ci": [
+       125.87204244837719,
+       183.04991621997038
+      ],
+      "model_minus_ci": [
+       -8.847993284692274,
+       119.97472539594712
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 407.65732378042895,
+      "ci": [
+       281.5030275408113,
+       601.2564957757091
+      ],
+      "model_minus_ci": [
+       -388.9110521832363,
+       -11.210137364251727
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 347.05762671655896,
+      "ci": [
+       257.32287689169664,
+       513.2656073164449
+      ],
+      "model_minus_ci": [
+       -345.23166147963474,
+       8.73471534864168
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.8730769230769231,
+      "n_rows": 260,
+      "nominal": 0.9
+     },
+     "capacity_w": 2182.2
+    },
+    {
+     "file": "b1_missing_blocks",
+     "tier": "T2",
+     "n_days": 3,
+     "n_rows": 163,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 249.48520080123353,
+      "ci": [
+       223.06756396562773,
+       290.3360283024205
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 262.87702040191846,
+      "ci": [
+       223.29478627181683,
+       301.2766523626801
+      ],
+      "model_minus_ci": [
+       -40.32183119307797,
+       9.573519536417393
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 163.77598773006136,
+      "ci": [
+       102.69882820512821,
+       235.49086904761904
+      ],
+      "model_minus_ci": [
+       54.84515925480147,
+       120.36873576049952
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 528.6463692667252,
+      "ci": [
+       260.21387976190476,
+       738.5517639194139
+      ],
+      "model_minus_ci": [
+       -515.4841999537862,
+       30.122148540515752
+      ],
+      "significant": false
+     },
+     "climatology_hour": {
+      "mae_w": 365.37011912408354,
+      "ci": [
+       220.0857147282687,
+       544.9413839512105
+      ],
+      "model_minus_ci": [
+       -312.07307814297627,
+       70.25031357415185
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.8834355828220859,
+      "n_rows": 163,
+      "nominal": 0.9
+     },
+     "capacity_w": 2263.4
+    },
+    {
+     "file": "b1_multi_inverter",
+     "tier": "T2",
+     "n_days": 5,
+     "n_rows": 256,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 233.707557193622,
+      "ci": [
+       160.20160383806035,
+       270.19624891835394
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 241.90751749754173,
+      "ci": [
+       142.64170118147726,
+       301.411307717379
+      ],
+      "model_minus_ci": [
+       -37.65028085751917,
+       30.278339348539884
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 153.67536666666666,
+      "ci": [
+       124.3706115364168,
+       183.1070102781442
+      ],
+      "model_minus_ci": [
+       -14.813509845721407,
+       122.12947526656603
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 403.68789918154766,
+      "ci": [
+       273.2868817644439,
+       601.8189636369104
+      ],
+      "model_minus_ci": [
+       -374.21938390413777,
+       -17.224790768014607
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 333.948084652374,
+      "ci": [
+       256.0221985011549,
+       475.0266201190161
+      ],
+      "model_minus_ci": [
+       -313.091976570137,
+       7.738828358704984
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.88671875,
+      "n_rows": 256,
+      "nominal": 0.9
+     },
+     "capacity_w": 2149.6
+    },
+    {
+     "file": "b1_multi_year",
+     "tier": "T2",
+     "n_days": 18,
+     "n_rows": 907,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 229.66646767028607,
+      "ci": [
+       215.05216526578275,
+       253.00831508293558
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 257.27303197899806,
+      "ci": [
+       218.4590720596202,
+       303.26064862611565
+      ],
+      "model_minus_ci": [
+       -55.92025048247054,
+       2.3253122050510355
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 157.67135731348768,
+      "ci": [
+       112.40819915937661,
+       186.83937624117087
+      ],
+      "model_minus_ci": [
+       33.13055547965363,
+       131.87630773810866
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 348.50588219738734,
+      "ci": [
+       257.42248069113174,
+       422.1664646650293
+      ],
+      "model_minus_ci": [
+       -196.02841157812028,
+       -19.19333537219364
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 335.7812474495297,
+      "ci": [
+       268.25296864052405,
+       378.95913367160847
+      ],
+      "model_minus_ci": [
+       -155.97936775833236,
+       -22.86019946050754
+      ],
+      "significant": true
+     },
+     "coverage": {
+      "coverage": 0.8974641675854466,
+      "n_rows": 907,
+      "nominal": 0.9
+     },
+     "capacity_w": 2106.7
+    },
+    {
+     "file": "b1_power_kw_days",
+     "tier": "T2",
+     "n_days": 3,
+     "n_rows": 158,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 213.77183729648905,
+      "ci": [
+       118.60031355416434,
+       257.7615561013077
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 227.75181947144367,
+      "ci": [
+       51.00654817577225,
+       305.39317631326054
+      ],
+      "model_minus_ci": [
+       -57.612682284548214,
+       67.59376537839209
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 164.32039915611816,
+      "ci": [
+       127.04469941520468,
+       194.6889623188406
+      ],
+      "model_minus_ci": [
+       -76.08864876467625,
+       130.71685668610303
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 316.4750801687764,
+      "ci": [
+       200.57456725146199,
+       476.7833
+      ],
+      "model_minus_ci": [
+       -358.18298644583564,
+       57.186988849845704
+      ],
+      "significant": false
+     },
+     "climatology_hour": {
+      "mae_w": 368.7982568061334,
+      "ci": [
+       235.2517902421104,
+       692.8041282444141
+      ],
+      "model_minus_ci": [
+       -574.2038146902496,
+       21.581096227448484
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.9113924050632911,
+      "n_rows": 158,
+      "nominal": 0.9
+     },
+     "capacity_w": 2556.5
+    },
+    {
+     "file": "b1_power_kw_whole",
+     "tier": "T2",
+     "n_days": 5,
+     "n_rows": 256,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 233.70756104822772,
+      "ci": [
+       160.20162264913392,
+       270.1962526667845
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 241.90752218504173,
+      "ci": [
+       142.64170952155223,
+       301.4113095015364
+      ],
+      "model_minus_ci": [
+       -37.65028447095019,
+       30.278346026919667
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 153.67536614583332,
+      "ci": [
+       124.37061207698034,
+       183.1070068953547
+      ],
+      "model_minus_ci": [
+       -14.813490704334813,
+       122.12947581342965
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 403.6878984002976,
+      "ci": [
+       273.2868826057445,
+       601.8189668250019
+      ],
+      "model_minus_ci": [
+       -374.2193787346464,
+       -17.22479292842005
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 333.9480835550749,
+      "ci": [
+       256.02219846462975,
+       475.02661166006453
+      ],
+      "model_minus_ci": [
+       -313.0919497700853,
+       7.738826565956447
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.88671875,
+      "n_rows": 256,
+      "nominal": 0.9
+     },
+     "capacity_w": 2149.6
+    },
+    {
+     "file": "b1_power_only",
+     "tier": "T0",
+     "n_days": 5,
+     "n_rows": 263,
+     "state": "ACCUMULATING",
+     "model": null,
+     "persistence_step": {
+      "mae_w": 160.25239138149556,
+      "ci": [
+       124.68118578088578,
+       192.7069331259217
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "persistence_day": {
+      "mae_w": 453.49859818938984,
+      "ci": [
+       297.14064523076917,
+       628.6076979120878
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "climatology_hour": {
+      "mae_w": 397.51225888007673,
+      "ci": [
+       280.07687362076183,
+       592.6172631809934
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "coverage": null,
+     "capacity_w": 2635.8
+    },
+    {
+     "file": "b1_sign_flip",
+     "tier": "T2",
+     "n_days": 5,
+     "n_rows": 260,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 234.3240145866569,
+      "ci": [
+       168.16341763985437,
+       269.6556615677257
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 240.00774158906995,
+      "ci": [
+       144.8824571442676,
+       300.4594725351827
+      ],
+      "model_minus_ci": [
+       -36.52649924514566,
+       34.31091883675943
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 153.25220666666667,
+      "ci": [
+       123.45258876717642,
+       182.07212992238172
+      ],
+      "model_minus_ci": [
+       -4.8831161998318064,
+       124.06517300980579
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 411.54867432234425,
+      "ci": [
+       284.7093313429027,
+       594.7461685635345
+      ],
+      "model_minus_ci": [
+       -378.9320977757483,
+       -18.044002319082985
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 345.5766359211608,
+      "ci": [
+       254.07888650287637,
+       514.4924077616517
+      ],
+      "model_minus_ci": [
+       -344.252352744576,
+       9.854086787160702
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.8884615384615384,
+      "n_rows": 260,
+      "nominal": 0.9
+     },
+     "capacity_w": 2162.6
+    },
+    {
+     "file": "b1_temp_f_day",
+     "tier": "T2",
+     "n_days": 5,
+     "n_rows": 256,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 233.7075610482277,
+      "ci": [
+       160.2016226491339,
+       270.1962526667845
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 241.90752218504178,
+      "ci": [
+       142.64170952155226,
+       301.4113095015365
+      ],
+      "model_minus_ci": [
+       -37.65028447095027,
+       30.278346026919603
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 153.67536614583332,
+      "ci": [
+       124.37061207698034,
+       183.1070068953547
+      ],
+      "model_minus_ci": [
+       -14.813490704334821,
+       122.12947581342965
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 403.6878984002976,
+      "ci": [
+       273.2868826057445,
+       601.8189668250019
+      ],
+      "model_minus_ci": [
+       -374.2193787346464,
+       -17.22479292842005
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 333.9480835550749,
+      "ci": [
+       256.02219846462975,
+       475.02661166006453
+      ],
+      "model_minus_ci": [
+       -313.0919497700853,
+       7.738826565956458
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.88671875,
+      "n_rows": 256,
+      "nominal": 0.9
+     },
+     "capacity_w": 2149.6
+    },
+    {
+     "file": "b2_control",
+     "tier": "T2",
+     "n_days": 7,
+     "n_rows": 349,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 97.7299555412282,
+      "ci": [
+       66.8789599186677,
+       152.6732825268279
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 230.67658091815213,
+      "ci": [
+       159.85535648853087,
+       375.0610859846343
+      ],
+      "model_minus_ci": [
+       -225.83573916867346,
+       -88.30133957192933
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 112.97994269340974,
+      "ci": [
+       85.65697185191365,
+       144.84843201760103
+      ],
+      "model_minus_ci": [
+       -59.97634747875319,
+       56.20483714107824
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 154.84240687679082,
+      "ci": [
+       75.95627261036836,
+       251.84484818072326
+      ],
+      "model_minus_ci": [
+       -155.3989852801039,
+       52.224106055322416
+      ],
+      "significant": false
+     },
+     "climatology_hour": {
+      "mae_w": 186.97714036033577,
+      "ci": [
+       129.85389343069545,
+       268.0171936873019
+      ],
+      "model_minus_ci": [
+       -171.46600956642828,
+       1.0477472616644747
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.8796561604584527,
+      "n_rows": 349,
+      "nominal": 0.9
+     },
+     "capacity_w": 2864.5
+    },
+    {
+     "file": "b2_date_time_split",
+     "tier": "T2",
+     "n_days": 7,
+     "n_rows": 349,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 97.7299555412282,
+      "ci": [
+       66.8789599186677,
+       152.6732825268279
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 230.67658091815213,
+      "ci": [
+       159.85535648853087,
+       375.0610859846343
+      ],
+      "model_minus_ci": [
+       -225.83573916867346,
+       -88.30133957192933
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 112.97994269340974,
+      "ci": [
+       85.65697185191365,
+       144.84843201760103
+      ],
+      "model_minus_ci": [
+       -59.97634747875319,
+       56.20483714107824
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 154.84240687679082,
+      "ci": [
+       75.95627261036836,
+       251.84484818072326
+      ],
+      "model_minus_ci": [
+       -155.3989852801039,
+       52.224106055322416
+      ],
+      "significant": false
+     },
+     "climatology_hour": {
+      "mae_w": 186.97714036033577,
+      "ci": [
+       129.85389343069545,
+       268.0171936873019
+      ],
+      "model_minus_ci": [
+       -171.46600956642828,
+       1.0477472616644747
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.8796561604584527,
+      "n_rows": 349,
+      "nominal": 0.9
+     },
+     "capacity_w": 2864.5
+    },
+    {
+     "file": "b2_day_first",
+     "tier": "T2",
+     "n_days": 7,
+     "n_rows": 349,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 97.7299555412282,
+      "ci": [
+       66.8789599186677,
+       152.6732825268279
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 230.67658091815213,
+      "ci": [
+       159.85535648853087,
+       375.0610859846343
+      ],
+      "model_minus_ci": [
+       -225.83573916867346,
+       -88.30133957192933
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 112.97994269340974,
+      "ci": [
+       85.65697185191365,
+       144.84843201760103
+      ],
+      "model_minus_ci": [
+       -59.97634747875319,
+       56.20483714107824
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 154.84240687679082,
+      "ci": [
+       75.95627261036836,
+       251.84484818072326
+      ],
+      "model_minus_ci": [
+       -155.3989852801039,
+       52.224106055322416
+      ],
+      "significant": false
+     },
+     "climatology_hour": {
+      "mae_w": 186.97714036033577,
+      "ci": [
+       129.85389343069545,
+       268.0171936873019
+      ],
+      "model_minus_ci": [
+       -171.46600956642828,
+       1.0477472616644747
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.8796561604584527,
+      "n_rows": 349,
+      "nominal": 0.9
+     },
+     "capacity_w": 2864.5
+    },
+    {
+     "file": "b2_epoch",
+     "tier": "T2",
+     "n_days": 7,
+     "n_rows": 349,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 97.7299555412282,
+      "ci": [
+       66.8789599186677,
+       152.6732825268279
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 230.67658091815213,
+      "ci": [
+       159.85535648853087,
+       375.0610859846343
+      ],
+      "model_minus_ci": [
+       -225.83573916867346,
+       -88.30133957192933
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 112.97994269340974,
+      "ci": [
+       85.65697185191365,
+       144.84843201760103
+      ],
+      "model_minus_ci": [
+       -59.97634747875319,
+       56.20483714107824
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 154.84240687679082,
+      "ci": [
+       75.95627261036836,
+       251.84484818072326
+      ],
+      "model_minus_ci": [
+       -155.3989852801039,
+       52.224106055322416
+      ],
+      "significant": false
+     },
+     "climatology_hour": {
+      "mae_w": 186.97714036033577,
+      "ci": [
+       129.85389343069545,
+       268.0171936873019
+      ],
+      "model_minus_ci": [
+       -171.46600956642828,
+       1.0477472616644747
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.8796561604584527,
+      "n_rows": 349,
+      "nominal": 0.9
+     },
+     "capacity_w": 2864.5
+    },
+    {
+     "file": "b2_long_layout",
+     "tier": "T2",
+     "n_days": 7,
+     "n_rows": 349,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 97.7299555412282,
+      "ci": [
+       66.8789599186677,
+       152.6732825268279
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 230.67658091815213,
+      "ci": [
+       159.85535648853087,
+       375.0610859846343
+      ],
+      "model_minus_ci": [
+       -225.83573916867346,
+       -88.30133957192933
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 112.97994269340974,
+      "ci": [
+       85.65697185191365,
+       144.84843201760103
+      ],
+      "model_minus_ci": [
+       -59.97634747875319,
+       56.20483714107824
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 154.84240687679082,
+      "ci": [
+       75.95627261036836,
+       251.84484818072326
+      ],
+      "model_minus_ci": [
+       -155.3989852801039,
+       52.224106055322416
+      ],
+      "significant": false
+     },
+     "climatology_hour": {
+      "mae_w": 186.97714036033577,
+      "ci": [
+       129.85389343069545,
+       268.0171936873019
+      ],
+      "model_minus_ci": [
+       -171.46600956642828,
+       1.0477472616644747
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.8796561604584527,
+      "n_rows": 349,
+      "nominal": 0.9
+     },
+     "capacity_w": 2864.5
+    },
+    {
+     "file": "b2_semicolon_decimal_comma",
+     "tier": "T1",
+     "n_days": 7,
+     "n_rows": 325,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 84.10257333922317,
+      "ci": [
+       73.38470206843311,
+       99.29455788156335
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 348.943768672978,
+      "ci": [
+       313.6876803799314,
+       386.7926747184769
+      ],
+      "model_minus_ci": [
+       -295.41081708543976,
+       -232.15434598237167
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 118.76923076923077,
+      "ci": [
+       89.70874704491726,
+       153.870406440185
+      ],
+      "model_minus_ci": [
+       -75.57405692972262,
+       2.6723145339864898
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 163.1076923076923,
+      "ci": [
+       79.98031521337893,
+       267.7887662243866
+      ],
+      "model_minus_ci": [
+       -186.65957953626506,
+       10.616645386488715
+      ],
+      "significant": false
+     },
+     "climatology_hour": {
+      "mae_w": 195.06088505861436,
+      "ci": [
+       134.97622361443527,
+       281.17095292905276
+      ],
+      "model_minus_ci": [
+       -199.05514263296075,
+       -46.807437320914836
+      ],
+      "significant": true
+     },
+     "coverage": {
+      "coverage": 0.9569230769230769,
+      "n_rows": 325,
+      "nominal": 0.9
+     },
+     "capacity_w": 2828.1
+    },
+    {
+     "file": "b2_units_row",
+     "tier": "T2",
+     "n_days": 7,
+     "n_rows": 349,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 97.7299555412282,
+      "ci": [
+       66.8789599186677,
+       152.6732825268279
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 230.67658091815213,
+      "ci": [
+       159.85535648853087,
+       375.0610859846343
+      ],
+      "model_minus_ci": [
+       -225.83573916867346,
+       -88.30133957192933
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 112.97994269340974,
+      "ci": [
+       85.65697185191365,
+       144.84843201760103
+      ],
+      "model_minus_ci": [
+       -59.97634747875319,
+       56.20483714107824
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 154.84240687679082,
+      "ci": [
+       75.95627261036836,
+       251.84484818072326
+      ],
+      "model_minus_ci": [
+       -155.3989852801039,
+       52.224106055322416
+      ],
+      "significant": false
+     },
+     "climatology_hour": {
+      "mae_w": 186.97714036033577,
+      "ci": [
+       129.85389343069545,
+       268.0171936873019
+      ],
+      "model_minus_ci": [
+       -171.46600956642828,
+       1.0477472616644747
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.8796561604584527,
+      "n_rows": 349,
+      "nominal": 0.9
+     },
+     "capacity_w": 2864.5
+    },
+    {
+     "file": "b2_xlsx_readme_preamble",
+     "tier": "T2",
+     "n_days": 7,
+     "n_rows": 349,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 97.7299555412282,
+      "ci": [
+       66.8789599186677,
+       152.6732825268279
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 230.67658091815213,
+      "ci": [
+       159.85535648853087,
+       375.0610859846343
+      ],
+      "model_minus_ci": [
+       -225.83573916867346,
+       -88.30133957192933
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 112.97994269340974,
+      "ci": [
+       85.65697185191365,
+       144.84843201760103
+      ],
+      "model_minus_ci": [
+       -59.97634747875319,
+       56.20483714107824
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 154.84240687679082,
+      "ci": [
+       75.95627261036836,
+       251.84484818072326
+      ],
+      "model_minus_ci": [
+       -155.3989852801039,
+       52.224106055322416
+      ],
+      "significant": false
+     },
+     "climatology_hour": {
+      "mae_w": 186.97714036033577,
+      "ci": [
+       129.85389343069545,
+       268.0171936873019
+      ],
+      "model_minus_ci": [
+       -171.46600956642828,
+       1.0477472616644747
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.8796561604584527,
+      "n_rows": 349,
+      "nominal": 0.9
+     },
+     "capacity_w": 2864.5
+    },
+    {
+     "file": "b4_parquet",
+     "tier": "T2",
+     "n_days": 4,
+     "n_rows": 170,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 51.03041844934697,
+      "ci": [
+       41.038085926094936,
+       62.71154430668871
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 62.533587958973314,
+      "ci": [
+       56.511837831132766,
+       68.29316974882992
+      ],
+      "model_minus_ci": [
+       -16.474022187027046,
+       -6.678360352789564
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 322.885382252549,
+      "ci": [
+       202.35929585054262,
+       500.18255026416017
+      ],
+      "model_minus_ci": [
+       -437.19551658154046,
+       -153.98630045945194
+      ],
+      "significant": true
+     },
+     "persistence_day": {
+      "mae_w": 518.4209253593725,
+      "ci": [
+       197.33573189186043,
+       803.9274635463473
+      ],
+      "model_minus_ci": [
+       -741.2159192396584,
+       -151.04038715452708
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 708.9937979365575,
+      "ci": [
+       596.3699902406057,
+       820.8422096398342
+      ],
+      "model_minus_ci": [
+       -758.1306653331454,
+       -555.3319043145108
+      ],
+      "significant": true
+     },
+     "coverage": {
+      "coverage": 0.8823529411764706,
+      "n_rows": 170,
+      "nominal": 0.9
+     },
+     "capacity_w": 5653.9
+    },
+    {
+     "file": "b4_swapped_temps",
+     "tier": "T2",
+     "n_days": 4,
+     "n_rows": 170,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 51.03041844934697,
+      "ci": [
+       41.038085926094936,
+       62.71154430668871
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 62.533587958973314,
+      "ci": [
+       56.511837831132766,
+       68.29316974882992
+      ],
+      "model_minus_ci": [
+       -16.474022187027046,
+       -6.678360352789564
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 322.885382252549,
+      "ci": [
+       202.35929585054262,
+       500.18255026416017
+      ],
+      "model_minus_ci": [
+       -437.19551658154046,
+       -153.98630045945194
+      ],
+      "significant": true
+     },
+     "persistence_day": {
+      "mae_w": 518.4209253593725,
+      "ci": [
+       197.33573189186043,
+       803.9274635463473
+      ],
+      "model_minus_ci": [
+       -741.2159192396584,
+       -151.04038715452708
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 708.9937979365575,
+      "ci": [
+       596.3699902406057,
+       820.8422096398342
+      ],
+      "model_minus_ci": [
+       -758.1306653331454,
+       -555.3319043145108
+      ],
+      "significant": true
+     },
+     "coverage": {
+      "coverage": 0.8823529411764706,
+      "n_rows": 170,
+      "nominal": 0.9
+     },
+     "capacity_w": 5653.9
+    }
+   ],
+   "failing_checks": [
+    {
+     "file": "b1_clock_utc",
+     "kind": "outcome",
+     "item": "accepted",
+     "expected": "accept",
+     "got": "refused: None: "
+    },
+    {
+     "file": "b1_dst_span",
+     "kind": "repair",
+     "item": "Daylight-saving discontinuity",
+     "expected": "repaired",
+     "got": "not testable"
+    },
+    {
+     "file": "b1_hourly",
+     "kind": "metadata",
+     "item": "capacity_w",
+     "expected": 2912.0,
+     "got": 1640.1
+    },
+    {
+     "file": "b1_power_kw_days",
+     "kind": "repair",
+     "item": "Mixed power or irradiance scale",
+     "expected": "repaired",
+     "got": "quarantined"
+    },
+    {
+     "file": "b2_semicolon_decimal_comma",
+     "kind": "tier",
+     "item": "file tier",
+     "expected": "T2",
+     "got": "T1"
+    },
+    {
+     "file": "b2_semicolon_decimal_comma",
+     "kind": "mapping",
+     "item": "ambient_temp",
+     "expected": [
+      "ambient_temp_1_f__890",
+      "ambient_temp_2_f__891"
+     ],
+     "got": null
+    },
+    {
+     "file": "b2_semicolon_decimal_comma",
+     "kind": "metadata",
+     "item": "unit:ambient_temp",
+     "expected": "\u00b0F",
+     "got": null
+    },
+    {
+     "file": "b2_semicolon_decimal_comma",
+     "kind": "end_to_end",
+     "item": "upload -> site -> forecast",
+     "expected": "site, T2, forecasts",
+     "got": "site=b2_semicolon_decimal_comma_62685f2b, tier=T1, forecasts=True"
+    }
+   ]
+  },
+  "held_out": {
+   "n_files": 3,
+   "by_tier": {
+    "T2": {
+     "files": 3,
+     "outcome": {
+      "ok": 2,
+      "n": 3,
+      "rate": 0.6666666666666666,
+      "why": "",
+      "text": "2/3 (67%)"
+     },
+     "mapping": {
+      "ok": 10,
+      "n": 10,
+      "rate": 1.0,
+      "why": "",
+      "text": "10/10 (100%)"
+     },
+     "metadata": {
+      "ok": 8,
+      "n": 8,
+      "rate": 1.0,
+      "why": "",
+      "text": "8/8 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "end_to_end": {
+      "ok": 2,
+      "n": 2,
+      "rate": 1.0,
+      "why": "",
+      "text": "2/2 (100%)"
+     }
+    }
+   },
+   "by_defect": {
+    "none (real file as published)": {
+     "files": 3,
+     "outcome": {
+      "ok": 2,
+      "n": 3,
+      "rate": 0.6666666666666666,
+      "why": "",
+      "text": "2/3 (67%)"
+     },
+     "mapping": {
+      "ok": 10,
+      "n": 10,
+      "rate": 1.0,
+      "why": "",
+      "text": "10/10 (100%)"
+     },
+     "metadata": {
+      "ok": 8,
+      "n": 8,
+      "rate": 1.0,
+      "why": "",
+      "text": "8/8 (100%)"
+     },
+     "repair": {
+      "ok": 0,
+      "n": 0,
+      "rate": null,
+      "why": "no file in this group has a check of this kind",
+      "text": "not measured (n = 0)"
+     },
+     "tier": {
+      "ok": 4,
+      "n": 4,
+      "rate": 1.0,
+      "why": "",
+      "text": "4/4 (100%)"
+     },
+     "end_to_end": {
+      "ok": 2,
+      "n": 2,
+      "rate": 1.0,
+      "why": "",
+      "text": "2/2 (100%)"
+     }
+    }
+   },
+   "refusals": {
+    "correct_refusal": {
+     "ok": 0,
+     "n": 0,
+     "rate": null,
+     "why": "no file in this split should be refused",
+     "text": "not measured (n = 0)"
+    },
+    "refused_for_any_reason": {
+     "ok": 0,
+     "n": 0,
+     "rate": null,
+     "why": "no file in this split should be refused",
+     "text": "not measured (n = 0)"
+    },
+    "false_acceptance": {
+     "ok": 0,
+     "n": 0,
+     "rate": null,
+     "why": "no file in this split should be refused",
+     "text": "not measured (n = 0)"
+    },
+    "false_refusal": {
+     "ok": 1,
+     "n": 3,
+     "rate": 0.3333333333333333,
+     "why": "",
+     "text": "1/3 (33%)"
+    },
+    "errors": {
+     "ok": 0,
+     "n": 3,
+     "rate": 0.0,
+     "why": "",
+     "text": "0/3 (0%)"
+    }
+   },
+   "refused_files": [
+    {
+     "file": "pvdaq_1239",
+     "expected": "accept",
+     "rule": "No power or energy column",
+     "detail": "no column is recognisable as power or energy ('ac_power_metered_kw__3015' looks like an energy column but its unit (Wh or kWh) is not stated in its name, so it is not converted. Fix: name it e.g. energy_kwh). Fix: include the measured power (W or kW) column"
+    }
+   ],
+   "error_files": [],
+   "forecast": [
+    {
+     "file": "pvdaq_1423",
+     "tier": "T3",
+     "n_days": 7,
+     "n_rows": 364,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 657.4388741391949,
+      "ci": [
+       526.529452317624,
+       758.2849980295117
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 1257.6795145702752,
+      "ci": [
+       841.9897548435487,
+       1637.8853639095992
+      ],
+      "model_minus_ci": [
+       -904.7926998989585,
+       -191.66505491301683
+      ],
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 202.96625513384618,
+      "ci": [
+       140.1426621041949,
+       267.0927848308455
+      ],
+      "model_minus_ci": [
+       269.4092706418536,
+       610.7978145210376
+      ],
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 425.1377890878851,
+      "ci": [
+       213.04417123313777,
+       769.535061238514
+      ],
+      "model_minus_ci": [
+       -105.74934007514388,
+       498.8201468960078
+      ],
+      "significant": false
+     },
+     "climatology_hour": {
+      "mae_w": 670.2051974271287,
+      "ci": [
+       476.7508894839865,
+       882.5693907917281
+      ],
+      "model_minus_ci": [
+       -346.025536572681,
+       262.5839047167057
+      ],
+      "significant": false
+     },
+     "coverage": {
+      "coverage": 0.8791208791208791,
+      "n_rows": 364,
+      "nominal": 0.9
+     },
+     "capacity_w": 5396.9
+    },
+    {
+     "file": "pvdaq_4",
+     "tier": "T3",
+     "n_days": 7,
+     "n_rows": 346,
+     "state": "ACCUMULATING",
+     "model": "conditional_env",
+     "expected_w": {
+      "mae_w": 9.223046397014162,
+      "ci": [
+       8.628863027464698,
+       9.730059819791723
+      ],
+      "model_minus_ci": null,
+      "significant": null
+     },
+     "pvwatts": {
+      "mae_w": 9.78451851929849,
+      "ci": [
+       8.938029042216957,
+       10.514189993933325
+      ],
+      "model_minus_ci": [
+       -1.6479156333628964,
+       0.3774895864981893
+      ],
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 69.71879044315992,
+      "ci": [
+       51.98589902203635,
+       85.12472165852967
+      ],
+      "model_minus_ci": [
+       -75.65154349792,
+       -42.48106822768745
+      ],
+      "significant": true
+     },
+     "persistence_day": {
+      "mae_w": 131.839336955684,
+      "ci": [
+       105.69216744832804,
+       168.28153087690237
+      ],
+      "model_minus_ci": [
+       -158.74446996766875,
+       -96.5335154088683
+      ],
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 126.8656605662252,
+      "ci": [
+       91.37734300514116,
+       181.833205014693
+      ],
+      "model_minus_ci": [
+       -172.47615671800418,
+       -82.28069335141761
+      ],
+      "significant": true
+     },
+     "coverage": {
+      "coverage": 0.9046242774566474,
+      "n_rows": 346,
+      "nominal": 0.9
+     },
+     "capacity_w": 883.6
+    }
+   ],
+   "failing_checks": [
+    {
+     "file": "pvdaq_1239",
+     "kind": "outcome",
+     "item": "accepted",
+     "expected": "accept",
+     "got": "refused: No power or energy column: no column is recognisable as power or energy ('ac_power_metered_kw__3015' looks like an energy column but its unit (Wh or kWh) is not stated in its name, so it "
+    }
+   ]
+  }
+ }
+}

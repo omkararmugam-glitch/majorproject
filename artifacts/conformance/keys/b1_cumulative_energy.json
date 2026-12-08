@@ -1,0 +1,35 @@
+{
+  "name": "b1_cumulative_energy",
+  "source": "synthetic:B1",
+  "split": "dev",
+  "defect": "energy instead of power: a cumulative kWh meter",
+  "format": "csv",
+  "expect": {
+    "outcome": "accept",
+    "tier": "T2",
+    "mapping": {
+      "timestamp": [
+        "measured_on"
+      ],
+      "power": [
+        "power_from_energy_W"
+      ],
+      "irradiance": [
+        "poa_irradiance__345"
+      ],
+      "module_temp": [
+        "module_temp_1__349"
+      ]
+    },
+    "metadata": {
+      "resolution_min": 1,
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "capacity_w": 2912.0
+    },
+    "repairs": {},
+    "refusal": null
+  },
+  "note": "",
+  "file": "data/external/synthetic/b1_cumulative_energy.csv"
+}

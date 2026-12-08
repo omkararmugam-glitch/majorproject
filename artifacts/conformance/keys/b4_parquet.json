@@ -1,0 +1,39 @@
+{
+  "name": "b4_parquet",
+  "source": "synthetic:B4",
+  "split": "dev",
+  "defect": "format: Parquet",
+  "format": "parquet",
+  "expect": {
+    "outcome": "accept",
+    "tier": "T2",
+    "mapping": {
+      "timestamp": [
+        "measured_on"
+      ],
+      "power": [
+        "ac_power_total"
+      ],
+      "irradiance": [
+        "poa_irradiance__4924"
+      ],
+      "module_temp": [
+        "module_temp_1__4928"
+      ],
+      "ambient_temp": [
+        "ambient_temp__4927"
+      ]
+    },
+    "metadata": {
+      "resolution_min": 1,
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "capacity_w": 6000.0,
+      "channels_aggregated": true
+    },
+    "repairs": {},
+    "refusal": null
+  },
+  "note": "",
+  "file": "data/external/synthetic/b4_parquet.parquet"
+}

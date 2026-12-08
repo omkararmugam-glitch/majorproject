@@ -1,0 +1,37 @@
+{
+  "name": "b1_dst_span",
+  "source": "synthetic:B1",
+  "split": "dev",
+  "defect": "clock: a one-hour daylight-saving step on 15 days",
+  "format": "csv",
+  "expect": {
+    "outcome": "accept",
+    "tier": "T2",
+    "mapping": {
+      "timestamp": [
+        "measured_on"
+      ],
+      "power": [
+        "dc_power__346"
+      ],
+      "irradiance": [
+        "poa_irradiance__345"
+      ],
+      "module_temp": [
+        "module_temp_1__349"
+      ]
+    },
+    "metadata": {
+      "resolution_min": 1,
+      "timezone_aware": false,
+      "coordinates_in_file": true,
+      "capacity_w": 2912.0
+    },
+    "repairs": {
+      "Daylight-saving discontinuity": "repaired"
+    },
+    "refusal": null
+  },
+  "note": "",
+  "file": "data/external/synthetic/b1_dst_span.csv"
+}

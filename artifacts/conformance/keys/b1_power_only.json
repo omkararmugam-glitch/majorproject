@@ -1,0 +1,28 @@
+{
+  "name": "b1_power_only",
+  "source": "synthetic:B1",
+  "split": "dev",
+  "defect": "power only: irradiance and temperature removed",
+  "format": "csv",
+  "expect": {
+    "outcome": "accept",
+    "tier": "T0",
+    "mapping": {
+      "timestamp": [
+        "measured_on"
+      ],
+      "power": [
+        "dc_power__346"
+      ]
+    },
+    "metadata": {
+      "resolution_min": 1,
+      "timezone_aware": false,
+      "coordinates_in_file": false
+    },
+    "repairs": {},
+    "refusal": null
+  },
+  "note": "",
+  "file": "data/external/synthetic/b1_power_only.csv"
+}

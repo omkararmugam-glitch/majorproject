@@ -1,0 +1,17 @@
+{
+  "name": "refuse_one_column",
+  "source": "synthetic:-",
+  "split": "dev",
+  "defect": "corrupt: a single column, no delimiter",
+  "format": "csv",
+  "expect": {
+    "outcome": "refuse",
+    "tier": null,
+    "mapping": {},
+    "metadata": {},
+    "repairs": {},
+    "refusal": "delimiter"
+  },
+  "note": "",
+  "file": "data/external/synthetic/refuse_one_column.csv"
+}

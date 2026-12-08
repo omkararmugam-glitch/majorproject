@@ -1,0 +1,243 @@
+{
+ "source_run": "conformance_run2",
+ "files": [
+  {
+   "file": "pvdaq_4",
+   "outcome": "accepted",
+   "tier": "T3",
+   "refusal": null,
+   "error": null,
+   "checks_passed": 6,
+   "checks": 9,
+   "failing": [
+    {
+     "kind": "tier",
+     "item": "file tier",
+     "expected": "T0",
+     "got": "T2"
+    },
+    {
+     "kind": "tier",
+     "item": "site tier (T3 check)",
+     "expected": "T0",
+     "got": "T3"
+    },
+    {
+     "kind": "end_to_end",
+     "item": "upload -> site -> forecast",
+     "expected": "site, T0, forecasts",
+     "got": "site=pvdaq_4_32ba5f61, tier=T3, forecasts=True"
+    }
+   ],
+   "validation": {
+    "comparators": {
+     "expected_w": {
+      "mae_w": 9.223046397014162,
+      "n_rows": 346,
+      "n_days": 7,
+      "mae_ci_w": [
+       8.628863027464698,
+       9.730059819791723
+      ]
+     },
+     "pvwatts": {
+      "mae_w": 9.78451851929849,
+      "n_rows": 346,
+      "n_days": 7,
+      "mae_ci_w": [
+       8.938029042216957,
+       10.514189993933325
+      ],
+      "model_minus_this_ci_w": [
+       -1.6479156333628964,
+       0.3774895864981893
+      ],
+      "model_beats": true,
+      "significant": false
+     },
+     "persistence_step": {
+      "mae_w": 69.71879044315992,
+      "n_rows": 346,
+      "n_days": 7,
+      "mae_ci_w": [
+       51.98589902203635,
+       85.12472165852967
+      ],
+      "model_minus_this_ci_w": [
+       -75.65154349792,
+       -42.48106822768745
+      ],
+      "model_beats": true,
+      "significant": true
+     },
+     "persistence_day": {
+      "mae_w": 131.839336955684,
+      "n_rows": 346,
+      "n_days": 7,
+      "mae_ci_w": [
+       105.69216744832804,
+       168.28153087690237
+      ],
+      "model_minus_this_ci_w": [
+       -158.74446996766875,
+       -96.5335154088683
+      ],
+      "model_beats": true,
+      "significant": true
+     },
+     "climatology_hour": {
+      "mae_w": 126.8656605662252,
+      "n_rows": 346,
+      "n_days": 7,
+      "mae_ci_w": [
+       91.37734300514116,
+       181.833205014693
+      ],
+      "model_minus_this_ci_w": [
+       -172.47615671800418,
+       -82.28069335141761
+      ],
+      "model_beats": true,
+      "significant": true
+     }
+    },
+    "failed": [
+     "model does not beat pvwatts with the bootstrap interval below zero (model 9.22 W vs 9.78 W, difference interval [-1.65, 0.377] W)",
+     "7 held-out days < 10 (CONFIG minimum)"
+    ],
+    "n_rows": 346,
+    "n_days": 7,
+    "interval_coverage": {
+     "coverage": 0.9046242774566474,
+     "n_rows": 346,
+     "nominal": 0.9
+    }
+   }
+  },
+  {
+   "file": "pvdaq_1423",
+   "outcome": "accepted",
+   "tier": "T3",
+   "refusal": null,
+   "error": null,
+   "checks_passed": 14,
+   "checks": 14,
+   "failing": [],
+   "validation": {
+    "comparators": {
+     "expected_w": {
+      "mae_w": 657.4388741391949,
+      "n_rows": 364,
+      "n_days": 7,
+      "mae_ci_w": [
+       526.529452317624,
+       758.2849980295117
+      ]
+     },
+     "pvwatts": {
+      "mae_w": 1257.6795145702752,
+      "n_rows": 364,
+      "n_days": 7,
+      "mae_ci_w": [
+       841.9897548435487,
+       1637.8853639095992
+      ],
+      "model_minus_this_ci_w": [
+       -904.7926998989585,
+       -191.66505491301683
+      ],
+      "model_beats": true,
+      "significant": true
+     },
+     "persistence_step": {
+      "mae_w": 202.96625513384618,
+      "n_rows": 364,
+      "n_days": 7,
+      "mae_ci_w": [
+       140.1426621041949,
+       267.0927848308455
+      ],
+      "model_minus_this_ci_w": [
+       269.4092706418536,
+       610.7978145210376
+      ],
+      "model_beats": false,
+      "significant": false
+     },
+     "persistence_day": {
+      "mae_w": 425.1377890878851,
+      "n_rows": 364,
+      "n_days": 7,
+      "mae_ci_w": [
+       213.04417123313777,
+       769.535061238514
+      ],
+      "model_minus_this_ci_w": [
+       -105.74934007514388,
+       498.8201468960078
+      ],
+      "model_beats": false,
+      "significant": false
+     },
+     "climatology_hour": {
+      "mae_w": 670.2051974271287,
+      "n_rows": 364,
+      "n_days": 7,
+      "mae_ci_w": [
+       476.7508894839865,
+       882.5693907917281
+      ],
+      "model_minus_this_ci_w": [
+       -346.025536572681,
+       262.5839047167057
+      ],
+      "model_beats": true,
+      "significant": false
+     }
+    },
+    "failed": [
+     "model does not beat persistence_step with the bootstrap interval below zero (model 657 W vs 203 W, difference interval [269, 611] W)",
+     "model does not beat persistence_day with the bootstrap interval below zero (model 657 W vs 425 W, difference interval [-106, 499] W)",
+     "model does not beat climatology_hour with the bootstrap interval below zero (model 657 W vs 670 W, difference interval [-346, 263] W)",
+     "7 held-out days < 10 (CONFIG minimum)"
+    ],
+    "n_rows": 364,
+    "n_days": 7,
+    "interval_coverage": {
+     "coverage": 0.8791208791208791,
+     "n_rows": 364,
+     "nominal": 0.9
+    }
+   }
+  },
+  {
+   "file": "pvdaq_1239",
+   "outcome": "refused",
+   "tier": null,
+   "refusal": {
+    "rule": "No power or energy column",
+    "detail": "no column is recognisable as power or energy ('ac_power_metered_kw__3015' looks like an energy column but its unit (Wh or kWh) is not stated in its name, so it is not converted. Fix: name it e.g. energy_kwh). Fix: include the measured power (W or kW) column",
+    "count": 0,
+    "stage": "graph"
+   },
+   "error": null,
+   "checks_passed": 0,
+   "checks": 1,
+   "failing": [
+    {
+     "kind": "outcome",
+     "item": "accepted",
+     "expected": "accept",
+     "got": "refused: No power or energy column: no column is recognisable as power or energy ('ac_power_metered_kw__3015' looks like an energy column but its unit (Wh or kWh) is not stated in its name, so it "
+    }
+   ],
+   "validation": {}
+  }
+ ],
+ "changes_after": [
+  "src/ingestion/mapping_check.py: a column whose name states another quantity (current, voltage, temperature ...) is no unlabelled candidate (found on dev file pvdaq_1199)",
+  "src/cleaning/repair.py daily_centroid: sunlit = at or above CFG.NIGHT_IRRADIANCE_W, not > 0 (found on dev files b1_clock_utc, b1_dst_span)",
+  "src/schema.py: a units row's folded '[unit]' is stripped for alias matching and read as the unit; epoch column names are timestamp aliases (dev files b2_units_row, b2_epoch)",
+  "src/ingestion/sheets.py: random bytes with few NULs refused as binary by their control-byte share (dev file refuse_binary_csv)"
+ ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "refuse_no_timestamp",
+  "source": "synthetic:B2",
+  "split": "dev",
+  "defect": "no timestamp column",
+  "format": "csv",
+  "expect": {
+    "outcome": "refuse",
+    "tier": null,
+    "mapping": {},
+    "metadata": {},
+    "repairs": {},
+    "refusal": "No parseable timestamp column"
+  },
+  "note": "",
+  "file": "data/external/synthetic/refuse_no_timestamp.csv"
+}

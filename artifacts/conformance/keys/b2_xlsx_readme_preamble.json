@@ -1,0 +1,39 @@
+{
+  "name": "b2_xlsx_readme_preamble",
+  "source": "synthetic:B2",
+  "split": "dev",
+  "defect": "format: workbook with a README sheet and 3 preamble rows",
+  "format": "xlsx",
+  "expect": {
+    "outcome": "accept",
+    "tier": "T2",
+    "mapping": {
+      "timestamp": [
+        "measured_on"
+      ],
+      "power": [
+        "dc_power__889"
+      ],
+      "irradiance": [
+        "poa_irradiance__888"
+      ],
+      "ambient_temp": [
+        "ambient_temp_1_f__890",
+        "ambient_temp_2_f__891"
+      ]
+    },
+    "metadata": {
+      "resolution_min": 15,
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "capacity_w": 3600.0,
+      "units": {
+        "ambient_temp": "\u00b0F"
+      }
+    },
+    "repairs": {},
+    "refusal": null
+  },
+  "note": "",
+  "file": "data/external/synthetic/b2_xlsx_readme_preamble.xlsx"
+}

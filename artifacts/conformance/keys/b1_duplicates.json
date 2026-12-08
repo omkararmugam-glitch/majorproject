@@ -1,0 +1,35 @@
+{
+  "name": "b1_duplicates",
+  "source": "synthetic:B1",
+  "split": "dev",
+  "defect": "duplicated rows: 3 % exact, 0.5 % with a different value",
+  "format": "csv",
+  "expect": {
+    "outcome": "accept",
+    "tier": "T2",
+    "mapping": {
+      "timestamp": [
+        "measured_on"
+      ],
+      "power": [
+        "dc_power__346"
+      ],
+      "irradiance": [
+        "poa_irradiance__345"
+      ],
+      "module_temp": [
+        "module_temp_1__349"
+      ]
+    },
+    "metadata": {
+      "resolution_min": 1,
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "capacity_w": 2912.0
+    },
+    "repairs": {},
+    "refusal": null
+  },
+  "note": "1339 exact and 223 disagreeing duplicate rows injected",
+  "file": "data/external/synthetic/b1_duplicates.csv"
+}

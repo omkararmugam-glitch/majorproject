@@ -1,0 +1,17 @@
+{
+  "name": "refuse_binary_csv",
+  "source": "synthetic:-",
+  "split": "dev",
+  "defect": "corrupt: random bytes named .csv",
+  "format": "csv",
+  "expect": {
+    "outcome": "refuse",
+    "tier": null,
+    "mapping": {},
+    "metadata": {},
+    "repairs": {},
+    "refusal": "binary"
+  },
+  "note": "",
+  "file": "data/external/synthetic/refuse_binary_csv.csv"
+}

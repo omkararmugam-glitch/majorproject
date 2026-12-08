@@ -1,0 +1,35 @@
+{
+  "name": "b1_hourly",
+  "source": "synthetic:B1",
+  "split": "dev",
+  "defect": "hourly: the 1-min record as hourly means",
+  "format": "csv",
+  "expect": {
+    "outcome": "accept",
+    "tier": "T2",
+    "mapping": {
+      "timestamp": [
+        "measured_on"
+      ],
+      "power": [
+        "dc_power__346"
+      ],
+      "irradiance": [
+        "poa_irradiance__345"
+      ],
+      "module_temp": [
+        "module_temp_1__349"
+      ]
+    },
+    "metadata": {
+      "resolution_min": 60,
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "capacity_w": 2912.0
+    },
+    "repairs": {},
+    "refusal": null
+  },
+  "note": "",
+  "file": "data/external/synthetic/b1_hourly.csv"
+}

@@ -1,0 +1,451 @@
+{
+  "note": "written by scripts/conformance/fetch_public.py; the data files themselves are untracked (data/external/)",
+  "systems": {
+    "1429": {
+      "file": "data/external/pvdaq/system_1429.csv",
+      "rows": 84764,
+      "columns": 26,
+      "days_requested": 61,
+      "days_missing": [
+        "2017-05-05"
+      ],
+      "sha256": "f41b63f1a7b9de1d60d27a1f7c5675539e21adf1f22790d1a907f1e52e2afe0b",
+      "bytes": 19293534,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1429/year=2017/month=4/day=1/system_1429__date_<YYYY_MM_DD>.csv",
+      "system_id": 1429,
+      "span": [
+        "2017-04-01",
+        "2017-05-31"
+      ],
+      "split": "dev",
+      "label": "RTC-SNL-Baseline, Albuquerque NM",
+      "public_metadata": {
+        "system_id": 1429,
+        "system_public_name": "[1429] RTC-SNL-Baseline",
+        "site_id": 1397,
+        "site_public_name": "[1429] RTC-SNL-Baseline",
+        "site_location": null,
+        "site_latitude": 35.0549,
+        "site_longitude": -106.5433,
+        "site_elevation": 1658.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-08T13:46:25+00:00"
+    },
+    "1422": {
+      "file": "data/external/pvdaq/system_1422.csv",
+      "rows": 87834,
+      "columns": 26,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "e37b89f10bb869e5ed6084e12851d007e13396cc74940028d83f1b6ab0b43053",
+      "bytes": 20899287,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1422/year=2015/month=5/day=1/system_1422__date_<YYYY_MM_DD>.csv",
+      "system_id": 1422,
+      "span": [
+        "2015-05-01",
+        "2015-06-30"
+      ],
+      "split": "dev",
+      "label": "RTC-VT-Baseline, Vermont",
+      "public_metadata": {
+        "system_id": 1422,
+        "system_public_name": "[1422] RTC-VT-Baseline",
+        "site_id": 1392,
+        "site_public_name": "[1422] RTC-VT-Baseline",
+        "site_location": null,
+        "site_latitude": 44.4665,
+        "site_longitude": -73.1014,
+        "site_elevation": 109.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-08T13:46:38+00:00"
+    },
+    "1403": {
+      "file": "data/external/pvdaq/system_1403.csv",
+      "rows": 86815,
+      "columns": 26,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "de5e75223a78ecbebec01a82d1e1330b712bb1fd3f86e4569ffa720e2bf7559f",
+      "bytes": 20912984,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1403/year=2015/month=4/day=1/system_1403__date_<YYYY_MM_DD>.csv",
+      "system_id": 1403,
+      "span": [
+        "2015-04-01",
+        "2015-05-31"
+      ],
+      "split": "dev",
+      "label": "RTC-FSEC-Baseline, Cocoa FL",
+      "public_metadata": {
+        "system_id": 1403,
+        "system_public_name": "[1403] RTC-FSEC-Baseline",
+        "site_id": 1198,
+        "site_public_name": "[1403] RTC-FSEC-Baseline",
+        "site_location": null,
+        "site_latitude": 28.405,
+        "site_longitude": -80.7709,
+        "site_elevation": 12.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-08T13:46:52+00:00"
+    },
+    "1199": {
+      "file": "data/external/pvdaq/system_1199.csv",
+      "rows": 15545,
+      "columns": 39,
+      "days_requested": 91,
+      "days_missing": [],
+      "sha256": "31cdd24192b66563ef4aae232ff4c4f5aecaa8d3cb6d2eecf8b311a40acd2aad",
+      "bytes": 5049481,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1199/year=2012/month=4/day=1/system_1199__date_<YYYY_MM_DD>.csv",
+      "system_id": 1199,
+      "span": [
+        "2012-04-01",
+        "2012-06-30"
+      ],
+      "split": "dev",
+      "label": "Distributed Sun - Hunt Valley MD",
+      "public_metadata": {
+        "system_id": 1199,
+        "system_public_name": "[1199] Distributed Sun - Hunt Valley",
+        "site_id": 1196,
+        "site_public_name": "[1199] Distributed Sun - Hunt Valley",
+        "site_location": null,
+        "site_latitude": 39.4856,
+        "site_longitude": -76.6636,
+        "site_elevation": 325.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-08T13:47:05+00:00"
+    },
+    "2": {
+      "file": "data/external/pvdaq/system_2.csv",
+      "rows": 87839,
+      "columns": 9,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "a6a45fea14305800bc0f32d82c656f2d0211c0f644435b03d2b43b7ea15c26da",
+      "bytes": 5723876,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=2/year=2012/month=5/day=1/system_2__date_<YYYY_MM_DD>.csv",
+      "system_id": 2,
+      "span": [
+        "2012-05-01",
+        "2012-06-30"
+      ],
+      "split": "dev",
+      "label": "Residential 1a, Golden CO",
+      "public_metadata": {
+        "system_id": 2,
+        "system_public_name": "Residential 1a",
+        "site_id": 1,
+        "site_public_name": "Residential 1",
+        "site_location": "Golden, CO",
+        "site_latitude": 39.7214,
+        "site_longitude": -105.0972,
+        "site_elevation": 1675.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-08T13:47:17+00:00"
+    },
+    "1230": {
+      "file": "data/external/pvdaq/system_1230.csv",
+      "rows": 6195,
+      "columns": 7,
+      "days_requested": 91,
+      "days_missing": [
+        "2004-04-02",
+        "2004-04-04",
+        "2004-04-05",
+        "2004-04-08",
+        "2004-04-10",
+        "2004-04-18",
+        "2004-04-20",
+        "2004-04-23",
+        "2004-04-24",
+        "2004-04-27",
+        "2004-04-29",
+        "2004-04-30",
+        "2004-05-05",
+        "2004-05-06",
+        "2004-05-11",
+        "2004-05-15",
+        "2004-05-22",
+        "2004-05-30",
+        "2004-06-03",
+        "2004-06-06",
+        "2004-06-07",
+        "2004-06-21 (columns differ from the first day)",
+        "2004-06-22",
+        "2004-06-25"
+      ],
+      "sha256": "7637562e7b5ac47d2282e663216560ad5f7d11235be073c25d1d4432b9c24fb0",
+      "bytes": 337516,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1230/year=2004/month=4/day=1/system_1230__date_<YYYY_MM_DD>.csv",
+      "system_id": 1230,
+      "span": [
+        "2004-04-01",
+        "2004-06-30"
+      ],
+      "split": "dev",
+      "label": "FSEC - Zero Energy House - Livermore CA",
+      "public_metadata": {
+        "system_id": 1230,
+        "system_public_name": "[1230] FSEC - Zero Energy House - Livermore",
+        "site_id": 1220,
+        "site_public_name": "[1230] FSEC - Zero Energy House - Livermore",
+        "site_location": null,
+        "site_latitude": 37.6478,
+        "site_longitude": -121.7742,
+        "site_elevation": 150.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-08T13:47:27+00:00"
+    },
+    "1207": {
+      "file": "data/external/pvdaq/system_1207.csv",
+      "rows": 8735,
+      "columns": 18,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "b22a3d036fe1a212e7645e1ae60a73c6970cde6c2f768ff24fc21c8112267a4c",
+      "bytes": 1275064,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1207/year=2011/month=5/day=1/system_1207__date_<YYYY_MM_DD>.csv",
+      "system_id": 1207,
+      "span": [
+        "2011-05-01",
+        "2011-06-30"
+      ],
+      "split": "dev",
+      "label": "Campbell Scientific HQ 2-axis tracker, Logan UT",
+      "public_metadata": {
+        "system_id": 1207,
+        "system_public_name": "[1207] Campbell Scientific Headquarters - 2-Axis Tracker",
+        "site_id": 1205,
+        "site_public_name": "[1207] Campbell Scientific Headquarters - 2-Axis Tracker",
+        "site_location": null,
+        "site_latitude": 41.7356,
+        "site_longitude": -111.8336,
+        "site_elevation": 1382.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-08T13:48:16+00:00"
+    },
+    "1423": {
+      "file": "data/external/pvdaq/system_1423.csv",
+      "rows": 66228,
+      "columns": 26,
+      "days_requested": 61,
+      "days_missing": [
+        "2016-04-13",
+        "2016-04-15",
+        "2016-04-16",
+        "2016-04-20",
+        "2016-04-23",
+        "2016-04-28",
+        "2016-05-01",
+        "2016-05-03",
+        "2016-05-06",
+        "2016-05-10",
+        "2016-05-17",
+        "2016-05-21",
+        "2016-05-23",
+        "2016-05-30",
+        "2016-05-31"
+      ],
+      "sha256": "6f4f96f32ff9d31ca321197afe8d18ee02dc40765f7ae377bd19bbfcc3d0c61d",
+      "bytes": 14870959,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1423/year=2016/month=4/day=1/system_1423__date_<YYYY_MM_DD>.csv",
+      "system_id": 1423,
+      "span": [
+        "2016-04-01",
+        "2016-05-31"
+      ],
+      "split": "held_out",
+      "label": "RTC-NV-Baseline, Las Vegas NV",
+      "public_metadata": {
+        "system_id": 1423,
+        "system_public_name": "[1423] RTC-NV-Baseline",
+        "site_id": 1393,
+        "site_public_name": "[1423] RTC-NV-Baseline",
+        "site_location": null,
+        "site_latitude": 36.0275,
+        "site_longitude": -114.9215,
+        "site_elevation": 697.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-08T13:48:29+00:00"
+    },
+    "1239": {
+      "file": "data/external/pvdaq/system_1239.csv",
+      "rows": 8785,
+      "columns": 10,
+      "days_requested": 92,
+      "days_missing": [],
+      "sha256": "9a015e2a25640d477781c8553e83e23a8b978f21184045b0f239942520bb45bf",
+      "bytes": 733035,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1239/year=2013/month=5/day=1/system_1239__date_<YYYY_MM_DD>.csv",
+      "system_id": 1239,
+      "span": [
+        "2013-05-01",
+        "2013-07-31"
+      ],
+      "split": "held_out",
+      "label": "Univ. of Maine - Presque Isle ME",
+      "public_metadata": {
+        "system_id": 1239,
+        "system_public_name": "[1239] Univ. of Maine - Presque Isle",
+        "site_id": 1228,
+        "site_public_name": "[1239] Univ. of Maine - Presque Isle",
+        "site_location": null,
+        "site_latitude": 46.6704,
+        "site_longitude": -68.0178,
+        "site_elevation": 197.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-08T13:48:39+00:00"
+    },
+    "4": {
+      "file": "data/external/pvdaq/system_4.csv",
+      "rows": 93600,
+      "columns": 17,
+      "days_requested": 92,
+      "days_missing": [
+        "2012-05-08 (columns differ from the first day)",
+        "2012-05-11 (columns differ from the first day)",
+        "2012-05-13 (columns differ from the first day)",
+        "2012-05-15 (columns differ from the first day)",
+        "2012-05-17 (columns differ from the first day)",
+        "2012-05-24 (columns differ from the first day)",
+        "2012-05-25 (columns differ from the first day)",
+        "2012-05-27 (columns differ from the first day)",
+        "2012-05-28 (columns differ from the first day)",
+        "2012-05-31 (columns differ from the first day)",
+        "2012-06-05 (columns differ from the first day)",
+        "2012-06-10 (columns differ from the first day)",
+        "2012-06-11 (columns differ from the first day)",
+        "2012-06-14 (columns differ from the first day)",
+        "2012-06-15 (columns differ from the first day)",
+        "2012-06-17 (columns differ from the first day)",
+        "2012-06-18 (columns differ from the first day)",
+        "2012-06-23 (columns differ from the first day)",
+        "2012-06-29 (columns differ from the first day)",
+        "2012-07-12 (columns differ from the first day)",
+        "2012-07-13 (columns differ from the first day)",
+        "2012-07-15 (columns differ from the first day)",
+        "2012-07-17 (columns differ from the first day)",
+        "2012-07-18 (columns differ from the first day)",
+        "2012-07-19 (columns differ from the first day)",
+        "2012-07-23 (columns differ from the first day)",
+        "2012-07-31 (columns differ from the first day)"
+      ],
+      "sha256": "d934df27d342ee5b54a0bd1f49218be533217b22e2e810fbf6124ed4b0d4f3af",
+      "bytes": 14036877,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=4/year=2012/month=5/day=1/system_4__date_<YYYY_MM_DD>.csv",
+      "system_id": 4,
+      "span": [
+        "2012-05-01",
+        "2012-07-31"
+      ],
+      "split": "held_out",
+      "label": "NREL x-Si -1, Golden CO",
+      "public_metadata": {
+        "system_id": 4,
+        "system_public_name": "[4] NREL x-Si -1",
+        "site_id": 15,
+        "site_public_name": "[4] NREL x-Si -1",
+        "site_location": null,
+        "site_latitude": 39.7406,
+        "site_longitude": -105.1774,
+        "site_elevation": 1795.3
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-08T13:49:00+00:00"
+    },
+    "2_2013": {
+      "file": "data/external/pvdaq/system_2_2013.csv",
+      "rows": 87831,
+      "columns": 9,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "fc664726b38fdd00011dbf10db279c106a24bd50e430e8b6e00d153ecea1046b",
+      "bytes": 5735978,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=2/year=2013/month=5/day=1/system_2__date_<YYYY_MM_DD>.csv",
+      "system_id": 2,
+      "span": [
+        "2013-05-01",
+        "2013-06-30"
+      ],
+      "split": "dev",
+      "label": "Residential 1a, Golden CO (second span)",
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-08T13:58:56+00:00"
+    }
+  }
+}

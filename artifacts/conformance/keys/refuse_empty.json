@@ -1,0 +1,17 @@
+{
+  "name": "refuse_empty",
+  "source": "synthetic:-",
+  "split": "dev",
+  "defect": "corrupt: empty file",
+  "format": "csv",
+  "expect": {
+    "outcome": "refuse",
+    "tier": null,
+    "mapping": {},
+    "metadata": {},
+    "repairs": {},
+    "refusal": "empty"
+  },
+  "note": "",
+  "file": "data/external/synthetic/refuse_empty.csv"
+}

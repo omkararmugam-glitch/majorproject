@@ -1,0 +1,17 @@
+{
+  "name": "refuse_power_w_kw_alternating",
+  "source": "synthetic:B1",
+  "split": "dev",
+  "defect": "unit/scale: power in W and kW on alternating days (no reference half)",
+  "format": "csv",
+  "expect": {
+    "outcome": "refuse",
+    "tier": null,
+    "mapping": {},
+    "metadata": {},
+    "repairs": {},
+    "refusal": "Mixed units in one column"
+  },
+  "note": "",
+  "file": "data/external/synthetic/refuse_power_w_kw_alternating.csv"
+}

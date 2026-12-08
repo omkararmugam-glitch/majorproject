@@ -1,0 +1,17 @@
+{
+  "name": "refuse_no_power",
+  "source": "synthetic:B2",
+  "split": "dev",
+  "defect": "no power or energy column",
+  "format": "csv",
+  "expect": {
+    "outcome": "refuse",
+    "tier": null,
+    "mapping": {},
+    "metadata": {},
+    "repairs": {},
+    "refusal": "No power or energy column"
+  },
+  "note": "",
+  "file": "data/external/synthetic/refuse_no_power.csv"
+}
