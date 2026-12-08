@@ -10,7 +10,14 @@ Role separation (the same as the question-answering graph): the DATA and the PHY
 src.ingestion.ladders, src.qc); this graph decides which path to take and when to retry; no LLM is called anywhere in it.
 
 Refusal, these five only: no parseable timestamp column; no power or energy column; no daylight rows; fewer days than
-the training minimum; two unit scales in one column. Every other problem degrades a rung and is named. A unit or scale
+the training minimum; two unit scales in one column. A file with a timestamp and power but NO irradiance is not
+refused: it runs the T0 (power-only) branch (src.ingestion.power_only): structural cleaning, the physics bounds that
+need no irradiance, daylight from stated coordinates or the record's own noise floor, and a capacity PROPOSAL. Every
+output that needs irradiance is refused by the tier record (src.ingestion.tiers), never computed.
+
+A long record sampled faster than CFG.TRAIN_BLOCK_MINUTES is averaged to blocks of that length AFTER the intake (the
+repair ladder and every row-level defect check run at the native resolution) and before cleaning and training; the
+trace records it (``resampled``). Every other problem degrades a rung and is named. A unit or scale
 defect is first put through the repair ladder (src.cleaning.repair: detect, propose, TEST against the data, apply only
 on a pass); "two unit scales in one column" now refuses only when a REQUIRED field stays unusable after every candidate
 repair failed. ``disabled_repairs`` re-runs the graph with those repairs reverted (their rows quarantined instead).
@@ -68,6 +75,11 @@ class IngestState(TypedDict, total=False):
     refusal: Optional[dict]
     trace: list
     result: dict
+    power_only: bool                         # T0: no irradiance column
+    power_only_daylight: dict
+    capacity_proposal: dict
+    t0_checks: list
+    resampled: Optional[dict]
 
 
 def _node(name):
@@ -172,10 +184,11 @@ def inspect_node(state: IngestState) -> dict:
         r1.refuse("No power or energy column", 0, "no column is recognisable as power or energy"
                   + (f" ({why})" if why else "") + ". Fix: include the measured power (W or kW) column")
         return {**out, "refusal": r1.refusal, "_step": {"refused": r1.refusal["rule"]}}
-    if IRRADIANCE not in m.columns:
-        r1.refuse("No power or energy column", 0, "no column is recognisable as IRRADIANCE: the performance model needs "
-                  "one. The physics chain needs irradiance too. Fix: include a plane-of-array or GHI column (W/m²)")
-        return {**out, "refusal": r1.refusal, "_step": {"refused": "no irradiance"}}
+    power_only = IRRADIANCE not in m.columns
+    if power_only:                            # T0: accepted with baselines only; nothing that needs irradiance runs
+        m.power_only = True
+        r1.add("No irradiance column (tier T0)", 0, "reported", "power only: physics-based cleaning, the performance "
+               "model, PVWatts and intervals are refused; baselines are measured")
     if not m.confirmed:
         m.confirm()
     annotate_mapping(tentative_canonical(df, m), m)
@@ -188,6 +201,14 @@ def inspect_node(state: IngestState) -> dict:
     m.confirm()
     can, _ = prepare(parse_raw(fixed, m.source(TIMESTAMP)), m, detect_leakage=False)
     minutes = L.dominant_minutes(can[TIMESTAMP])
+    can, resampled = block_average(can, minutes)
+    if resampled:
+        minutes = float(resampled["to_minutes"])
+    out.update(power_only=power_only, resampled=resampled)
+    if power_only:
+        return {**out, "canonical": can, "minutes": minutes, "kinds": {},
+                "_step": {"rows": len(can), "columns": m.columns, "sampling_minutes": minutes, "tier": "T0",
+                          "resampled": resampled}}
     kinds = {IRRADIANCE: L.stated_irradiance_kind(m.source(IRRADIANCE)) or "unknown"}
     for c in m.auxiliary:                     # other irradiance components in the file (GHI beside POA, DHI, DNI)
         k = L.stated_irradiance_kind(c)
@@ -195,7 +216,36 @@ def inspect_node(state: IngestState) -> dict:
             kinds[c] = k
     return {**out, "canonical": can, "minutes": minutes, "kinds": kinds,
             "_step": {"rows": len(can), "columns": m.columns, "sampling_minutes": minutes, "irradiance_kinds": kinds,
-                      "leakage": sorted(m.leakage)}}
+                      "leakage": sorted(m.leakage), "resampled": resampled}}
+
+
+def block_average(can: pd.DataFrame, minutes: Optional[float]) -> tuple[pd.DataFrame, Optional[dict]]:
+    """A record longer than CFG.LARGE_RECORD_ROWS sampled faster than CFG.TRAIN_BLOCK_MINUTES: the mean of each
+    block of that length (block start as its timestamp). A block keeps a value only when at least half of its expected
+    samples are present (otherwise NaN: never a mean of a few readings standing for the block). Numeric columns only;
+    a non-numeric column takes the block's first value. Each block is its own past and future: nothing crosses one."""
+    blk = CFG.TRAIN_BLOCK_MINUTES
+    if not minutes or minutes >= blk or len(can) <= CFG.LARGE_RECORD_ROWS:
+        return can, None
+    t = pd.to_datetime(can[TIMESTAMP])
+    key = t.dt.floor(f"{blk}min")
+    num = [c for c in can.columns if c != TIMESTAMP and pd.api.types.is_numeric_dtype(can[c])
+           and not pd.api.types.is_bool_dtype(can[c])]
+    other = [c for c in can.columns if c not in num and c != TIMESTAMP]
+    g = can.groupby(key.to_numpy())
+    mean, count = g[num].mean(), g[num].count()
+    need = max(1, int(np.ceil(0.5 * blk / minutes)))
+    mean = mean.where(count >= need)
+    out = mean
+    if other:
+        out = out.join(g[other].first())
+    out = out.reset_index().rename(columns={"index": TIMESTAMP})
+    out = out[[TIMESTAMP] + [c for c in can.columns if c != TIMESTAMP]]
+    rec = {"from_minutes": float(minutes), "to_minutes": blk, "rows_before": int(len(can)), "rows_after": int(len(out)),
+           "min_samples_per_block": need,
+           "why": f"{len(can):,} rows at {minutes:g} min > {CFG.LARGE_RECORD_ROWS:,}: averaged to {blk}-min blocks "
+                  "after the intake, before cleaning and training (training time grows with rows)"}
+    return out, rec
 
 
 # --------------------------------------------------------------------------- PLAN
@@ -205,6 +255,19 @@ def plan_node(state: IngestState) -> dict:
         return {"_step": {"skipped": "refused"}}
     from src.cleaning.intake import volume_checks
     can, raw = state["canonical"], state["raw"]
+    if state.get("power_only"):
+        from src.ingestion import power_only as PO
+        rung, day = PO.daylight(can, raw, state["minutes"])
+        volume_checks(state["intake"], can[TIMESTAMP], day, rung["rung"])
+        prop = PO.capacity_proposal(can, day)
+        plan = {"tier": "T0 (power only)", "physics_cleaning": "refused: no irradiance column",
+                "performance_ratio_checks": "refused: no irradiance column",
+                "daylight": rung["rung"], "capacity": "proposed, needs confirmation"}
+        out = {"ladders": {}, "daylight": day, "power_only_daylight": rung, "capacity_proposal": prop, "plan": plan,
+               "_step": {"plan": plan}}
+        if state["intake"].refusal:
+            out["refusal"] = state["intake"].refusal
+        return out
     stated = state["kinds"][IRRADIANCE]
     tz_off = state["intake"].clock_offset_hours           # a naive clock's UTC offset, confirmed by the repair ladder
     ghi_col = next((c for c, k in state["kinds"].items() if k == "ghi" and c != IRRADIANCE), None)
@@ -250,6 +313,11 @@ def execute_node(state: IngestState) -> dict:
     if _refused(state):
         return {"_step": {"skipped": "refused"}}
     from src.cleaning.record import clean, cleaning_limits
+    if state.get("power_only"):
+        from src.ingestion import power_only as PO
+        clean_df, report, checks = PO.clean(state["canonical"], state["daylight"], state["minutes"])
+        return {"checks": [], "t0_checks": checks, "limits": {}, "clean": clean_df, "report": report, "pr": {},
+                "_step": {"tier": "T0", "rows_trainable": report.rows_trainable, "flagged": report.flagged_counts}}
     can, m, lad = state["canonical"], state["mapping"], state["ladders"]
     corr = state.get("corrections", {})
     if corr.get("capacity"):
@@ -296,6 +364,10 @@ def execute_node(state: IngestState) -> dict:
 def assess_node(state: IngestState) -> dict:
     if _refused(state):
         return {"route": "report", "status": "refused", "findings": [], "_step": {"route": "report (refused)"}}
+    if state.get("power_only"):               # T0: nothing to adapt (no capacity fit, no PR, no thermal term)
+        ran = [c for c in state.get("t0_checks", []) if c["state"] == "ran"]
+        status = "ok" if ran and sum(c["n_evaluated"] for c in ran) else "failed: checks not running"
+        return {"route": "report", "status": status, "findings": [], "_step": {"route": "report (T0)"}}
     findings, corrections = [], {}
     attempt = state.get("attempt", 0)
     lad, pr, rep, checks = state["ladders"], state["pr"], state["report"], state["checks"]
@@ -422,6 +494,8 @@ def report_node(state: IngestState) -> dict:
         "adaptations": state.get("adaptations", []), "performance_ratio": state.get("pr", {}),
         "monitoring": monitoring_measurements(state), "degradations": degradations,
         "cleaning_rule_version": (state.get("limits") or {}).get("rule_version"),
+        "tier_file": ("T0" if state.get("power_only") else None), "power_only_checks": state.get("t0_checks") or [],
+        "capacity_proposal": state.get("capacity_proposal"), "resampled": state.get("resampled"),
         "nodes": [s["node"] for s in state.get("trace", [])] + ["REPORT"],
         "llm_calls": 0,
     }

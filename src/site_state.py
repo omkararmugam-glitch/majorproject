@@ -71,6 +71,15 @@ def transition(site_id: str, *, measured_power_attached: bool, own_crossover: Op
     m = site_metadata(site_id)
     if not measured_power_attached:
         new, why = UNVALIDATED, "no measured power"
+    elif own_crossover and "rule" in own_crossover:
+        # the remote-site evidence rule (src.ingestion.validation): minimum evidence in CONFIG, the model must beat
+        # PVWatts and every baseline on this site's own held-out days, with the bootstrap interval below zero
+        if own_crossover.get("passes"):
+            new, why = VALIDATED, ("own evidence passed: " + own_crossover["rule"]
+                                   + f" ({own_crossover.get('n_days')} held-out days, {own_crossover.get('n_rows')} rows)")
+        else:
+            new, why = ACCUMULATING, ("measured power attached; validation not passed: "
+                                      + "; ".join(own_crossover.get("failed") or ["no evidence"]))
     elif own_crossover and own_crossover.get("trained_mae") is not None and own_crossover.get("physics_mae") is not None \
             and own_crossover["trained_mae"] < own_crossover["physics_mae"]:
         new, why = VALIDATED, (f"own crossover reached: trained MAE {own_crossover['trained_mae']:.2f} W < PVWatts "

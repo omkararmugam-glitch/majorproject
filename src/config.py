@@ -320,6 +320,25 @@ class Settings:
     # [0, 1]; a field's score is the product of its tests that could run.
     MAPPING_TIE_MARGIN: float = 0.05           # top two candidates of a REQUIRED field closer than this: ask a person
     MAPPING_MIN_SCORE: float = 0.5             # an unlabelled column scoring below this is not a candidate at all
+    # Works on any dataset (src/ingestion/sheets.py, channels.py, metadata.py, tiers.py, power_only.py). Stated
+    # choices about method, the same for every file; none was fitted to a dataset.
+    SNIFF_LINES: int = 2000                    # a CSV's header, units row and sheet score are read from its first lines
+    LARGE_FILE_BYTES: int = 10_000_000         # a CSV larger than this is read in chunks
+    READ_CHUNK_ROWS: int = 200_000             # ...of this many rows each
+    LONG_LAYOUT_MAX_VARIABLES: int = 64        # a long table (time, variable, value) pivots to at most this many columns
+    MAPPING_CONFIDENT_SCORE: float = 0.8       # a mapped column at or above this physics score (and not tied) is not
+                                               # asked about; below it the person is asked to confirm
+    RESOLUTION_REGULAR_SHARE: float = 0.9      # steps at the dominant interval: at least this share = regular sampling
+    RESOLUTION_JITTER: float = 0.02            # a step within 2 % (at least 1 s) of the dominant one is that interval
+    LARGE_RECORD_ROWS: int = 20_000            # a record above this many rows, sampled faster than TRAIN_BLOCK_MINUTES,
+    TRAIN_BLOCK_MINUTES: int = 15              # is averaged to blocks of this length AFTER cleaning, before training
+    CHANNEL_TOTAL_RTOL: float = 0.05           # a stated total agrees with its channels' sum within this (median)
+    # Remote-site validation (src/ingestion/validation.py): ACCUMULATING -> VALIDATED only on this evidence, measured on
+    # the site's OWN whole-day hold-out. The model must beat PVWatts AND every baseline, and the day-block bootstrap
+    # 95 % interval of (model MAE - comparator MAE) must lie wholly below zero.
+    VALIDATION_MIN_HELDOUT_DAYS: int = 10      # fewer held-out days: the comparison is not evidence yet
+    VALIDATION_MIN_HELDOUT_ROWS: int = 200
+    VALIDATION_BOOTSTRAP: int = 2000
     # Notable windows after the replay (src/notable.py): the residual threshold is the model's own conformal interval;
     # these two are stated choices about method.
     FINDINGS_TEST_LEVEL: float = 0.01          # exact binomial tests for the shortfall and coverage criteria
