@@ -26,13 +26,23 @@ def freeze() -> dict:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
 
+FIRST_CONTACT = ROOT_ART / "first_contact_before_fixes.json"
+
+
+def first_contact() -> dict:
+    """The nine systems' records as the run at d7213ec (code frozen at 8417c35) scored them: kept, never re-scored."""
+    return json.loads(FIRST_CONTACT.read_text(encoding="utf-8")) if FIRST_CONTACT.exists() else {}
+
+
 def splits() -> tuple:
     fz = freeze()
     at = (f" until the code freeze at commit {fz['commit'][:7]}" if fz.get("commit") else "")
+    fc = first_contact()
+    fc_at = (f" (run {fc['run_commit']}, code frozen at {fc['code_commit']}; these systems are development files "
+             "now)" if fc else "")
     return (("dev", "Development files"),
-            ("held_out_seen", "Earlier held-out files, results seen (1423, 4: no code changed because of them; "
-                              "reported apart, neither development nor untouched)"),
-            ("held_out", f"Fresh held-out files (never opened{at})"))
+            ("first_contact", f"First contact (before fixes){fc_at}"),
+            ("held_out", f"New held-out set (keys generated from published metadata; never opened{at})"))
 
 
 def _rate(ok: int, n: int, why: str = "no file in this group has a check of this kind") -> dict:
@@ -51,8 +61,10 @@ def _rows(f: dict) -> list:
 
 def summarise(body: dict) -> dict:
     """The tables, as plain dicts: by split x (tier | defect) x metric, plus refusals, errors and forecast error."""
-    files = body["files"]
-    out: dict = {"generated_at": body.get("generated_at"), "n_files": len(files), "splits": {},
+    files = list(body["files"])
+    for f in first_contact().get("files", []):          # their own scores from that run, as a group of their own
+        files.append({**f, "key": {**f["key"], "split": "first_contact", "split_at_first_contact": f["key"]["split"]}})
+    out: dict = {"generated_at": body.get("generated_at"), "n_files": len(body["files"]), "splits": {},
                  "split_titles": [list(x) for x in splits()], "freeze": freeze()}
     for split, _ in splits():
         fs = [f for f in files if f["key"]["split"] == split]

@@ -1,0 +1,3562 @@
+{
+ "note": "FIRST CONTACT (before fixes): the records of these nine systems exactly as the conformance run at commit d7213ec scored them, with the code frozen at 8417c35 (artifacts/conformance/freeze.json). Fixes (a)-(e) were made because of these results, so the systems are development files now; this file is kept as it is and never regenerated or deleted.",
+ "run_commit": "d7213ec",
+ "code_commit": "8417c35",
+ "run_generated_at": "2026-12-08T19:54:05+00:00",
+ "capacity_rtol": 0.3,
+ "files": [
+  {
+   "key": {
+    "name": "pvdaq_1423",
+    "source": "pvdaq:1423 (RTC-NV-Baseline, Las Vegas NV)",
+    "split": "held_out_seen",
+    "defect": "none (real file as published)",
+    "format": "csv",
+    "expect": {
+     "outcome": "accept",
+     "tier": "T2",
+     "site_tier": "T3",
+     "mapping": {
+      "timestamp": [
+       "measured_on"
+      ],
+      "power": [
+       "ac_power_total",
+       "dc_power_total"
+      ],
+      "irradiance": [
+       "poa_irradiance",
+       "poa_irradiance_refcell1",
+       "poa_irradiance_refcell2"
+      ],
+      "module_temp": [
+       "module_temp_1",
+       "module_temp_2",
+       "module_temp_3",
+       "module_temp_4",
+       "module_temp_5",
+       "module_temp_6",
+       "module_temp_7",
+       "module_temp_8"
+      ],
+      "ambient_temp": [
+       "ambient_temp"
+      ]
+     },
+     "metadata": {
+      "resolution_min": 1,
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "channels_aggregated": true,
+      "capacity_w": 6000.0
+     },
+     "repairs": {},
+     "refusal": null
+    },
+    "note": ""
+   },
+   "record": {
+    "filename": "system_1423.csv",
+    "notes": [
+     "large file (15 MB): read in 1 chunks of up to 200,000 rows",
+     "no plant total in the file: 'ac_power_total' = sum of 2 channels (inv1_ac_power__4854, inv2_ac_power__4860); 66,228 rows summed, 0 left null because a channel was missing (never summed short)"
+    ],
+    "outcome": "accepted",
+    "tier": "T3",
+    "file_tier": "T2",
+    "tier_record": {
+     "tier": "T3",
+     "label": "T2 + forecast weather for the site",
+     "measured": {
+      "timestamp": "measured_on",
+      "power": "ac_power_total",
+      "irradiance": "poa_irradiance__4861",
+      "module_temp": "module_temp_7__4871",
+      "ambient_temp": "ambient_temp__4864",
+      "wind_speed": null
+     },
+     "why": "T2, with confirmed coordinates and a forecast source serving them",
+     "next_tier": null,
+     "next_needs": "",
+     "capabilities": [
+      {
+       "output": "baselines",
+       "label": "Baselines (persistence, hour-of-day climatology)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "structural_cleaning",
+       "label": "Structural cleaning (timestamps, duplicates, sentinels, units)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "physics_cleaning",
+       "label": "Physics-based cleaning (irradiance limits, performance ratio)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "own_model",
+       "label": "Own performance model",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "thermal_term",
+       "label": "Thermal term (temperature in the model)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "pvwatts_comparison",
+       "label": "PVWatts physics comparison",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "intervals",
+       "label": "Prediction intervals",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "day_ahead",
+       "label": "Day-ahead forecast",
+       "decision": "available",
+       "reason": "a forecast: its error is not measured (no archived forecast for this site's own record)"
+      }
+     ],
+     "t3_check": {
+      "coordinates": true,
+      "forecast": true,
+      "decided": true,
+      "detail": "forecast source answered for 2026-12-10 at the site's coordinates (24 hourly values)"
+     }
+    },
+    "mapping": {
+     "timestamp": "measured_on",
+     "power": "ac_power_total",
+     "irradiance": "poa_irradiance__4861",
+     "ambient_temp": "ambient_temp__4864",
+     "module_temp": "module_temp_7__4871"
+    },
+    "metadata": {
+     "items": [
+      {
+       "item": "timezone",
+       "value": "naive: read as site local standard time",
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "the timestamps carry no offset and no stated coordinates let the solar-noon test check it",
+       "ask": true,
+       "question": "Which UTC offset (or time zone) do the timestamps use?"
+      },
+      {
+       "item": "resolution",
+       "value": "1 min",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "100% of steps at the dominant interval; 66,228 rows at 1 min > 20,000: averaged to 15-min blocks after the intake, before cleaning and training (training time grows with rows)",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: power",
+       "value": "W",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'ac_power_total' read as W",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: irradiance",
+       "value": "W/m\u00b2",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'poa_irradiance__4861' read as W/m\u00b2",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: ambient_temp",
+       "value": "\u00b0C",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'ambient_temp__4864' read as \u00b0C",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: module_temp",
+       "value": "\u00b0C",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'module_temp_7__4871' read as \u00b0C",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "channels: ac_power",
+       "value": "ac_power_total",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "no plant total in the file: 'ac_power_total' = sum of 2 channels (inv1_ac_power__4854, inv2_ac_power__4860); 66,228 rows summed, 0 left null because a channel was missing (never summed short)",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "capacity",
+       "value": 4190.8,
+       "confidence": "medium",
+       "source": "fitted",
+       "evidence": "proposed from the data: sum P / sum (G/1000 x (1 + gamma (T - 25))) on irradiance >= the 75% quantile, gamma ASSUMED -0.0035 /\u00b0C; the range spans a day bootstrap and gamma over [-0.0065, -0.001]; a ratio of sums is unchanged by averaging (power is linear in irradiance); measured module temperature (range 3,744 to 4,683 W)",
+       "ask": true,
+       "question": "Confirm the plant's rated capacity (W)."
+      },
+      {
+       "item": "coordinates",
+       "value": null,
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "not stated in the file",
+       "ask": true,
+       "question": "Where is the plant (latitude, longitude)? Needed for forecast weather (T3); nothing is assumed meanwhile."
+      }
+     ],
+     "columns": [
+      {
+       "canonical": "timestamp",
+       "column": "measured_on",
+       "score": 0.9997,
+       "tie": false,
+       "source": "named",
+       "confident": true,
+       "question": ""
+      },
+      {
+       "canonical": "power",
+       "column": "ac_power_total",
+       "score": 0.5118,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'ac_power_total' the power column? (physics score 0.51)"
+      },
+      {
+       "canonical": "irradiance",
+       "column": "poa_irradiance__4861",
+       "score": 0.6087,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'poa_irradiance__4861' the irradiance column? (physics score 0.61)"
+      },
+      {
+       "canonical": "ambient_temp",
+       "column": "ambient_temp__4864",
+       "score": 0.7574,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'ambient_temp__4864' the ambient temp column? (physics score 0.76)"
+      },
+      {
+       "canonical": "module_temp",
+       "column": "module_temp_7__4871",
+       "score": 0.6991,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'module_temp_7__4871' the module temp column? (physics score 0.7)"
+      }
+     ],
+     "questions": [
+      {
+       "item": "timezone",
+       "value": "naive: read as site local standard time",
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "the timestamps carry no offset and no stated coordinates let the solar-noon test check it",
+       "ask": true,
+       "question": "Which UTC offset (or time zone) do the timestamps use?"
+      },
+      {
+       "item": "capacity",
+       "value": 4190.8,
+       "confidence": "medium",
+       "source": "fitted",
+       "evidence": "proposed from the data: sum P / sum (G/1000 x (1 + gamma (T - 25))) on irradiance >= the 75% quantile, gamma ASSUMED -0.0035 /\u00b0C; the range spans a day bootstrap and gamma over [-0.0065, -0.001]; a ratio of sums is unchanged by averaging (power is linear in irradiance); measured module temperature (range 3,744 to 4,683 W)",
+       "ask": true,
+       "question": "Confirm the plant's rated capacity (W)."
+      },
+      {
+       "item": "coordinates",
+       "value": null,
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "not stated in the file",
+       "ask": true,
+       "question": "Where is the plant (latitude, longitude)? Needed for forecast weather (T3); nothing is assumed meanwhile."
+      },
+      {
+       "canonical": "power",
+       "column": "ac_power_total",
+       "score": 0.5118,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'ac_power_total' the power column? (physics score 0.51)"
+      },
+      {
+       "canonical": "irradiance",
+       "column": "poa_irradiance__4861",
+       "score": 0.6087,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'poa_irradiance__4861' the irradiance column? (physics score 0.61)"
+      },
+      {
+       "canonical": "ambient_temp",
+       "column": "ambient_temp__4864",
+       "score": 0.7574,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'ambient_temp__4864' the ambient temp column? (physics score 0.76)"
+      },
+      {
+       "canonical": "module_temp",
+       "column": "module_temp_7__4871",
+       "score": 0.6991,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'module_temp_7__4871' the module temp column? (physics score 0.7)"
+      }
+     ]
+    },
+    "metadata_scored": {
+     "resolution_min": 1,
+     "timezone_aware": false,
+     "coordinates_in_file": false,
+     "capacity_w": 4190.8,
+     "units": {
+      "timestamp": "datetime",
+      "power": "W",
+      "irradiance": "W/m\u00b2",
+      "ambient_temp": "\u00b0C",
+      "module_temp": "\u00b0C"
+     },
+     "channels_aggregated": true,
+     "utc_offset_h": null,
+     "first_timestamp": "2016-04-01 00:00:00"
+    },
+    "repairs": [
+     {
+      "defect": "Repeated header row mid-file",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Decimal comma instead of point",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Daylight-saving discontinuity",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Clock offset or wrong timezone",
+      "outcome": "not testable"
+     },
+     {
+      "defect": "Cumulative energy where power is expected",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Sign flip on a subset",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Mixed power or irradiance scale",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Whole column on the wrong scale",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Mixed temperature units",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Module and ambient temperature swapped",
+      "outcome": "none found"
+     }
+    ],
+    "power_only": false,
+    "resampled": {
+     "from_minutes": 1.0,
+     "to_minutes": 15,
+     "rows_before": 66228,
+     "rows_after": 4416,
+     "min_samples_per_block": 8,
+     "why": "66,228 rows at 1 min > 20,000: averaged to 15-min blocks after the intake, before cleaning and training (training time grows with rows)"
+    },
+    "site_id": "pvdaq_1423_48d23e28",
+    "model_rung": "irradiance only (thermal term dropped)",
+    "model_version": "1.0.1",
+    "validation": {
+     "site_id": "pvdaq_1423_48d23e28",
+     "model": "conditional_env",
+     "model_version": "1.0.1",
+     "rule": "VALIDATED when the hold-out has >= 10 days and >= 200 paired rows, and the model's MAE is below PVWatts and every baseline with the day-block bootstrap 95 % interval of the difference wholly below zero (2000 resamples)",
+     "comparators": {
+      "expected_w": {
+       "mae_w": 569.149593079178,
+       "n_rows": 347,
+       "n_days": 7,
+       "mae_ci_w": [
+        451.55215814051155,
+        663.6766903287013
+       ]
+      },
+      "pvwatts": {
+       "mae_w": 769.4027359364921,
+       "n_rows": 347,
+       "n_days": 7,
+       "mae_ci_w": [
+        616.9887496558341,
+        932.4321869805086
+       ],
+       "model_minus_this_ci_w": [
+        -311.8101071363747,
+        -70.54862767448745
+       ],
+       "model_beats": true,
+       "significant": true
+      },
+      "persistence_step": {
+       "mae_w": 203.11955088007687,
+       "n_rows": 347,
+       "n_days": 7,
+       "mae_ci_w": [
+        138.64120663738407,
+        267.6051286608115
+       ],
+       "model_minus_this_ci_w": [
+        200.07497061035718,
+        516.3185962007966
+       ],
+       "model_beats": false,
+       "significant": false
+      },
+      "persistence_day": {
+       "mae_w": 387.0880171796067,
+       "n_rows": 347,
+       "n_days": 7,
+       "mae_ci_w": [
+        216.38335365239158,
+        697.100762213521
+       ],
+       "model_minus_this_ci_w": [
+        -142.67160352350234,
+        425.94434142970255
+       ],
+       "model_beats": false,
+       "significant": false
+      },
+      "climatology_hour": {
+       "mae_w": 640.6880433730249,
+       "n_rows": 347,
+       "n_days": 7,
+       "mae_ci_w": [
+        448.32162465507605,
+        848.2693615292794
+       ],
+       "model_minus_this_ci_w": [
+        -389.9476585863132,
+        190.8344033101331
+       ],
+       "model_beats": true,
+       "significant": false
+      }
+     },
+     "passes": false,
+     "failed": [
+      "model does not beat persistence_step with the bootstrap interval below zero (model 569 W vs 203 W, difference interval [200, 516] W)",
+      "model does not beat persistence_day with the bootstrap interval below zero (model 569 W vs 387 W, difference interval [-143, 426] W)",
+      "model does not beat climatology_hour with the bootstrap interval below zero (model 569 W vs 641 W, difference interval [-390, 191] W)",
+      "7 held-out days < 10 (CONFIG minimum)"
+     ],
+     "n_rows": 347,
+     "n_days": 7,
+     "heldout_rows_total": 373,
+     "interval_coverage": {
+      "coverage": 0.930835734870317,
+      "n_rows": 347,
+      "nominal": 0.9
+     },
+     "state": "ACCUMULATING"
+    },
+    "state": "ACCUMULATING",
+    "t3_probe": {
+     "ok": true,
+     "detail": "forecast source answered for 2026-12-10 at the site's coordinates (24 hourly values)"
+    },
+    "forecast_ok": true,
+    "seconds": 77.7
+   },
+   "error_traceback": null,
+   "score": {
+    "rows": [
+     [
+      "outcome",
+      "accepted",
+      "accept",
+      "accepted",
+      true
+     ],
+     [
+      "tier",
+      "file tier",
+      "T2",
+      "T2",
+      true
+     ],
+     [
+      "tier",
+      "site tier (T3 check)",
+      "T3",
+      "T3",
+      true
+     ],
+     [
+      "mapping",
+      "timestamp",
+      [
+       "measured_on"
+      ],
+      "measured_on",
+      true
+     ],
+     [
+      "mapping",
+      "power",
+      [
+       "ac_power_total",
+       "dc_power_total"
+      ],
+      "ac_power_total",
+      true
+     ],
+     [
+      "mapping",
+      "irradiance",
+      [
+       "poa_irradiance",
+       "poa_irradiance_refcell1",
+       "poa_irradiance_refcell2"
+      ],
+      "poa_irradiance__4861",
+      true
+     ],
+     [
+      "mapping",
+      "module_temp",
+      [
+       "module_temp_1",
+       "module_temp_2",
+       "module_temp_3",
+       "module_temp_4",
+       "module_temp_5",
+       "module_temp_6",
+       "module_temp_7",
+       "module_temp_8"
+      ],
+      "module_temp_7__4871",
+      true
+     ],
+     [
+      "mapping",
+      "ambient_temp",
+      [
+       "ambient_temp"
+      ],
+      "ambient_temp__4864",
+      true
+     ],
+     [
+      "metadata",
+      "resolution_min",
+      1,
+      1,
+      true
+     ],
+     [
+      "metadata",
+      "timezone_aware",
+      false,
+      false,
+      true
+     ],
+     [
+      "metadata",
+      "coordinates_in_file",
+      false,
+      false,
+      true
+     ],
+     [
+      "metadata",
+      "channels_aggregated",
+      true,
+      true,
+      true
+     ],
+     [
+      "metadata",
+      "capacity_w",
+      6000.0,
+      4190.8,
+      false
+     ],
+     [
+      "end_to_end",
+      "upload -> site -> forecast",
+      "site, T3, forecasts",
+      "site=pvdaq_1423_48d23e28, tier=T3, forecasts=True",
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "key": {
+    "name": "pvdaq_4",
+    "source": "pvdaq:4 (NREL x-Si -1, Golden CO)",
+    "split": "held_out_seen",
+    "defect": "none (real file as published)",
+    "format": "csv",
+    "expect": {
+     "outcome": "accept",
+     "tier": "T2",
+     "site_tier": "T3",
+     "mapping": {
+      "timestamp": [
+       "measured_on"
+      ],
+      "power": [
+       "ac_power",
+       "dc_power"
+      ],
+      "irradiance": [
+       "poa_irradiance"
+      ],
+      "ambient_temp": [
+       "ambient_temp"
+      ],
+      "module_temp": [
+       "module_temp_1",
+       "module_temp_2",
+       "module_temp_3",
+       "module_temp_4",
+       "module_temp_5",
+       "module_temp_6",
+       "module_temp_7",
+       "module_temp_8",
+       "module_temp"
+      ]
+     },
+     "metadata": {
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "capacity_w": 1000.0
+     },
+     "repairs": {},
+     "refusal": null
+    },
+    "note": "KEY CORRECTED after the second run: it was written as T0 (no irradiance) from a header seen during selection, but the 2012 file's own header has poa_irradiance__313, ambient_temp__320 and module temperatures, so it is T2. The system's answer did not change; only the key did. Resolution not keyed (the file was never opened before the run)."
+   },
+   "record": {
+    "filename": "system_4.csv",
+    "notes": [
+     "large file (14 MB): read in 1 chunks of up to 200,000 rows"
+    ],
+    "outcome": "accepted",
+    "tier": "T3",
+    "file_tier": "T2",
+    "tier_record": {
+     "tier": "T3",
+     "label": "T2 + forecast weather for the site",
+     "measured": {
+      "timestamp": "measured_on",
+      "power": "dc_power__314",
+      "irradiance": "poa_irradiance__313",
+      "module_temp": "module_temp_3__323",
+      "ambient_temp": "ambient_temp__320",
+      "wind_speed": null
+     },
+     "why": "T2, with confirmed coordinates and a forecast source serving them",
+     "next_tier": null,
+     "next_needs": "",
+     "capabilities": [
+      {
+       "output": "baselines",
+       "label": "Baselines (persistence, hour-of-day climatology)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "structural_cleaning",
+       "label": "Structural cleaning (timestamps, duplicates, sentinels, units)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "physics_cleaning",
+       "label": "Physics-based cleaning (irradiance limits, performance ratio)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "own_model",
+       "label": "Own performance model",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "thermal_term",
+       "label": "Thermal term (temperature in the model)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "pvwatts_comparison",
+       "label": "PVWatts physics comparison",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "intervals",
+       "label": "Prediction intervals",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "day_ahead",
+       "label": "Day-ahead forecast",
+       "decision": "available",
+       "reason": "a forecast: its error is not measured (no archived forecast for this site's own record)"
+      }
+     ],
+     "t3_check": {
+      "coordinates": true,
+      "forecast": true,
+      "decided": true,
+      "detail": "forecast source answered for 2026-12-10 at the site's coordinates (24 hourly values)"
+     }
+    },
+    "mapping": {
+     "timestamp": "measured_on",
+     "irradiance": "poa_irradiance__313",
+     "ambient_temp": "ambient_temp__320",
+     "power": "dc_power__314",
+     "module_temp": "module_temp_3__323"
+    },
+    "metadata": {
+     "items": [
+      {
+       "item": "timezone",
+       "value": "naive: read as site local standard time",
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "the timestamps carry no offset and no stated coordinates let the solar-noon test check it",
+       "ask": true,
+       "question": "Which UTC offset (or time zone) do the timestamps use?"
+      },
+      {
+       "item": "resolution",
+       "value": "1 min",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "100% of steps at the dominant interval; 93,476 rows at 1 min > 20,000: averaged to 15-min blocks after the intake, before cleaning and training (training time grows with rows)",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: irradiance",
+       "value": "W/m\u00b2",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'poa_irradiance__313' read as W/m\u00b2",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: ambient_temp",
+       "value": "\u00b0C",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'ambient_temp__320' read as \u00b0C",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: power",
+       "value": "W",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'dc_power__314' read as W",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: module_temp",
+       "value": "\u00b0C",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'module_temp_3__323' read as \u00b0C",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "capacity",
+       "value": 883.6,
+       "confidence": "medium",
+       "source": "fitted",
+       "evidence": "proposed from the data: robust fit P = a G + b G (T - 25), capacity = 1000 a; measured module temperature (range 876 to 890 W)",
+       "ask": true,
+       "question": "Confirm the plant's rated capacity (W)."
+      },
+      {
+       "item": "coordinates",
+       "value": null,
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "not stated in the file",
+       "ask": true,
+       "question": "Where is the plant (latitude, longitude)? Needed for forecast weather (T3); nothing is assumed meanwhile."
+      }
+     ],
+     "columns": [
+      {
+       "canonical": "timestamp",
+       "column": "measured_on",
+       "score": 0.9998,
+       "tie": false,
+       "source": "named",
+       "confident": true,
+       "question": ""
+      },
+      {
+       "canonical": "power",
+       "column": "dc_power__314",
+       "score": 0.7816,
+       "tie": true,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'dc_power__314' the power column? (physics score 0.78, tied)"
+      },
+      {
+       "canonical": "irradiance",
+       "column": "poa_irradiance__313",
+       "score": 0.7337,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'poa_irradiance__313' the irradiance column? (physics score 0.73)"
+      },
+      {
+       "canonical": "ambient_temp",
+       "column": "ambient_temp__320",
+       "score": 0.7865,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'ambient_temp__320' the ambient temp column? (physics score 0.79)"
+      },
+      {
+       "canonical": "module_temp",
+       "column": "module_temp_3__323",
+       "score": 0.5937,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'module_temp_3__323' the module temp column? (physics score 0.59)"
+      }
+     ],
+     "questions": [
+      {
+       "item": "timezone",
+       "value": "naive: read as site local standard time",
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "the timestamps carry no offset and no stated coordinates let the solar-noon test check it",
+       "ask": true,
+       "question": "Which UTC offset (or time zone) do the timestamps use?"
+      },
+      {
+       "item": "capacity",
+       "value": 883.6,
+       "confidence": "medium",
+       "source": "fitted",
+       "evidence": "proposed from the data: robust fit P = a G + b G (T - 25), capacity = 1000 a; measured module temperature (range 876 to 890 W)",
+       "ask": true,
+       "question": "Confirm the plant's rated capacity (W)."
+      },
+      {
+       "item": "coordinates",
+       "value": null,
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "not stated in the file",
+       "ask": true,
+       "question": "Where is the plant (latitude, longitude)? Needed for forecast weather (T3); nothing is assumed meanwhile."
+      },
+      {
+       "canonical": "power",
+       "column": "dc_power__314",
+       "score": 0.7816,
+       "tie": true,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'dc_power__314' the power column? (physics score 0.78, tied)"
+      },
+      {
+       "canonical": "irradiance",
+       "column": "poa_irradiance__313",
+       "score": 0.7337,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'poa_irradiance__313' the irradiance column? (physics score 0.73)"
+      },
+      {
+       "canonical": "ambient_temp",
+       "column": "ambient_temp__320",
+       "score": 0.7865,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'ambient_temp__320' the ambient temp column? (physics score 0.79)"
+      },
+      {
+       "canonical": "module_temp",
+       "column": "module_temp_3__323",
+       "score": 0.5937,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'module_temp_3__323' the module temp column? (physics score 0.59)"
+      }
+     ]
+    },
+    "metadata_scored": {
+     "resolution_min": 1,
+     "timezone_aware": false,
+     "coordinates_in_file": false,
+     "capacity_w": 883.6,
+     "units": {
+      "timestamp": "datetime",
+      "irradiance": "W/m\u00b2",
+      "ambient_temp": "\u00b0C",
+      "power": "W",
+      "module_temp": "\u00b0C"
+     },
+     "channels_aggregated": false,
+     "utc_offset_h": null,
+     "first_timestamp": "2012-05-01 00:00:00"
+    },
+    "repairs": [
+     {
+      "defect": "Repeated header row mid-file",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Decimal comma instead of point",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Daylight-saving discontinuity",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Clock offset or wrong timezone",
+      "outcome": "not testable"
+     },
+     {
+      "defect": "Cumulative energy where power is expected",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Sign flip on a subset",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Mixed power or irradiance scale",
+      "outcome": "quarantined"
+     },
+     {
+      "defect": "Whole column on the wrong scale",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Mixed temperature units",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Module and ambient temperature swapped",
+      "outcome": "none found"
+     }
+    ],
+    "power_only": false,
+    "resampled": {
+     "from_minutes": 1.0,
+     "to_minutes": 15,
+     "rows_before": 93476,
+     "rows_after": 6240,
+     "min_samples_per_block": 8,
+     "why": "93,476 rows at 1 min > 20,000: averaged to 15-min blocks after the intake, before cleaning and training (training time grows with rows)"
+    },
+    "site_id": "pvdaq_4_32ba5f61",
+    "model_rung": "full feature set",
+    "model_version": "1.0.1",
+    "validation": {
+     "site_id": "pvdaq_4_32ba5f61",
+     "model": "conditional_env",
+     "model_version": "1.0.1",
+     "rule": "VALIDATED when the hold-out has >= 10 days and >= 200 paired rows, and the model's MAE is below PVWatts and every baseline with the day-block bootstrap 95 % interval of the difference wholly below zero (2000 resamples)",
+     "comparators": {
+      "expected_w": {
+       "mae_w": 9.223046397014162,
+       "n_rows": 346,
+       "n_days": 7,
+       "mae_ci_w": [
+        8.628863027464698,
+        9.730059819791723
+       ]
+      },
+      "pvwatts": {
+       "mae_w": 9.78451851929849,
+       "n_rows": 346,
+       "n_days": 7,
+       "mae_ci_w": [
+        8.938029042216957,
+        10.514189993933325
+       ],
+       "model_minus_this_ci_w": [
+        -1.6479156333628964,
+        0.3774895864981893
+       ],
+       "model_beats": true,
+       "significant": false
+      },
+      "persistence_step": {
+       "mae_w": 69.71879044315992,
+       "n_rows": 346,
+       "n_days": 7,
+       "mae_ci_w": [
+        51.98589902203635,
+        85.12472165852967
+       ],
+       "model_minus_this_ci_w": [
+        -75.65154349792,
+        -42.48106822768745
+       ],
+       "model_beats": true,
+       "significant": true
+      },
+      "persistence_day": {
+       "mae_w": 131.839336955684,
+       "n_rows": 346,
+       "n_days": 7,
+       "mae_ci_w": [
+        105.69216744832804,
+        168.28153087690237
+       ],
+       "model_minus_this_ci_w": [
+        -158.74446996766875,
+        -96.5335154088683
+       ],
+       "model_beats": true,
+       "significant": true
+      },
+      "climatology_hour": {
+       "mae_w": 126.8656605662252,
+       "n_rows": 346,
+       "n_days": 7,
+       "mae_ci_w": [
+        91.37734300514116,
+        181.833205014693
+       ],
+       "model_minus_this_ci_w": [
+        -172.47615671800418,
+        -82.28069335141761
+       ],
+       "model_beats": true,
+       "significant": true
+      }
+     },
+     "passes": false,
+     "failed": [
+      "model does not beat pvwatts with the bootstrap interval below zero (model 9.22 W vs 9.78 W, difference interval [-1.65, 0.377] W)",
+      "7 held-out days < 10 (CONFIG minimum)"
+     ],
+     "n_rows": 346,
+     "n_days": 7,
+     "heldout_rows_total": 481,
+     "interval_coverage": {
+      "coverage": 0.9046242774566474,
+      "n_rows": 346,
+      "nominal": 0.9
+     },
+     "state": "ACCUMULATING"
+    },
+    "state": "ACCUMULATING",
+    "t3_probe": {
+     "ok": true,
+     "detail": "forecast source answered for 2026-12-10 at the site's coordinates (24 hourly values)"
+    },
+    "forecast_ok": true,
+    "seconds": 195.5
+   },
+   "error_traceback": null,
+   "score": {
+    "rows": [
+     [
+      "outcome",
+      "accepted",
+      "accept",
+      "accepted",
+      true
+     ],
+     [
+      "tier",
+      "file tier",
+      "T2",
+      "T2",
+      true
+     ],
+     [
+      "tier",
+      "site tier (T3 check)",
+      "T3",
+      "T3",
+      true
+     ],
+     [
+      "mapping",
+      "timestamp",
+      [
+       "measured_on"
+      ],
+      "measured_on",
+      true
+     ],
+     [
+      "mapping",
+      "power",
+      [
+       "ac_power",
+       "dc_power"
+      ],
+      "dc_power__314",
+      true
+     ],
+     [
+      "mapping",
+      "irradiance",
+      [
+       "poa_irradiance"
+      ],
+      "poa_irradiance__313",
+      true
+     ],
+     [
+      "mapping",
+      "ambient_temp",
+      [
+       "ambient_temp"
+      ],
+      "ambient_temp__320",
+      true
+     ],
+     [
+      "mapping",
+      "module_temp",
+      [
+       "module_temp_1",
+       "module_temp_2",
+       "module_temp_3",
+       "module_temp_4",
+       "module_temp_5",
+       "module_temp_6",
+       "module_temp_7",
+       "module_temp_8",
+       "module_temp"
+      ],
+      "module_temp_3__323",
+      true
+     ],
+     [
+      "metadata",
+      "timezone_aware",
+      false,
+      false,
+      true
+     ],
+     [
+      "metadata",
+      "coordinates_in_file",
+      false,
+      false,
+      true
+     ],
+     [
+      "metadata",
+      "capacity_w",
+      1000.0,
+      883.6,
+      true
+     ],
+     [
+      "end_to_end",
+      "upload -> site -> forecast",
+      "site, T3, forecasts",
+      "site=pvdaq_4_32ba5f61, tier=T3, forecasts=True",
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "key": {
+    "name": "pvdaq_4902",
+    "source": "pvdaq:4902 (NIST_Ground_1, Gaithersburg MD)",
+    "split": "held_out",
+    "defect": "none (real file as published)",
+    "format": "csv",
+    "expect": {
+     "outcome": "accept",
+     "tier": "T2",
+     "site_tier": "T3",
+     "mapping": {
+      "timestamp": [
+       "measured_on"
+      ],
+      "power": [
+       "ac_power_inv_14538",
+       "ac_power_meter_1864",
+       "dc_power_inv_14538",
+       "ac_power_other_meter_1864",
+       "shuntpdc_kw_avg",
+       "ac_power_total",
+       "dc_power_total"
+      ],
+      "irradiance": [
+       "irradiance_poa_o_2203",
+       "irradiance_poa_o_2204",
+       "irradiance_poa_o_2206",
+       "irradiance_ghi_o_2202"
+      ],
+      "module_temp": [
+       "temperature_module_o_2206"
+      ],
+      "ambient_temp": [
+       "temperature_ambient_o_2205",
+       "temperature_ambient_o_2206"
+      ]
+     },
+     "metadata": {
+      "resolution_min": 1,
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "capacity_w": 270700.0
+     },
+     "repairs": {},
+     "refusal": null
+    },
+    "note": "a 271 kW ground array with inverter, meter and shunt channels of power"
+   },
+   "record": {
+    "filename": "system_4902.csv",
+    "notes": [
+     "large file (27 MB): read in 1 chunks of up to 200,000 rows",
+     "no plant total in the file: 'ac_power_total' = sum of 2 channels (ac_power_inv_14538, ac_power_meter_1864); 36,040 rows summed, 7,138 left null because a channel was missing (never summed short)"
+    ],
+    "outcome": "accepted",
+    "tier": "T0",
+    "file_tier": "T0",
+    "tier_record": {
+     "tier": "T0",
+     "label": "power only",
+     "measured": {
+      "timestamp": "measured_on",
+      "power": "ac_power_total",
+      "irradiance": null,
+      "module_temp": null,
+      "ambient_temp": null,
+      "wind_speed": null
+     },
+     "why": "the file has a timestamp and power but no usable irradiance column",
+     "next_tier": "T1",
+     "next_needs": "an irradiance column (plane-of-array or GHI, W/m\u00b2)",
+     "capabilities": [
+      {
+       "output": "baselines",
+       "label": "Baselines (persistence, hour-of-day climatology)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "structural_cleaning",
+       "label": "Structural cleaning (timestamps, duplicates, sentinels, units)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "physics_cleaning",
+       "label": "Physics-based cleaning (irradiance limits, performance ratio)",
+       "decision": "refused",
+       "reason": "needs power + irradiance (T1): this file lacks an irradiance column: every physical check of power compares it with irradiance"
+      },
+      {
+       "output": "own_model",
+       "label": "Own performance model",
+       "decision": "refused",
+       "reason": "needs power + irradiance (T1): this file lacks an irradiance column: the performance model maps measured irradiance to power"
+      },
+      {
+       "output": "thermal_term",
+       "label": "Thermal term (temperature in the model)",
+       "decision": "refused",
+       "reason": "needs power + irradiance + temperature / wind (T2): this file lacks a module or ambient temperature column"
+      },
+      {
+       "output": "pvwatts_comparison",
+       "label": "PVWatts physics comparison",
+       "decision": "refused",
+       "reason": "needs power + irradiance (T1): this file lacks an irradiance column: PVWatts turns irradiance into power"
+      },
+      {
+       "output": "intervals",
+       "label": "Prediction intervals",
+       "decision": "refused",
+       "reason": "needs power + irradiance (T1): this file lacks a performance model: intervals are calibrated on its residuals"
+      },
+      {
+       "output": "day_ahead",
+       "label": "Day-ahead forecast",
+       "decision": "refused",
+       "reason": "needs T2 + forecast weather for the site (T3): this file lacks real coordinates and a forecast weather source serving them (a forecast drives the model with forecast irradiance and temperature)"
+      }
+     ],
+     "t3_check": {
+      "coordinates": null,
+      "forecast": null,
+      "decided": true,
+      "detail": "T3 needs T2 first"
+     }
+    },
+    "mapping": {
+     "timestamp": "measured_on",
+     "power": "ac_power_total"
+    },
+    "metadata": {
+     "items": [
+      {
+       "item": "timezone",
+       "value": "naive: read as site local standard time",
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "the timestamps carry no offset and no stated coordinates let the solar-noon test check it",
+       "ask": true,
+       "question": "Which UTC offset (or time zone) do the timestamps use?"
+      },
+      {
+       "item": "resolution",
+       "value": "1 min",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "100% of steps at the dominant interval; 43,178 rows at 1 min > 20,000: averaged to 15-min blocks after the intake, before cleaning and training (training time grows with rows)",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: power",
+       "value": "W",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'ac_power_total' read as W",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "channels: ac_power",
+       "value": "ac_power_total",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "no plant total in the file: 'ac_power_total' = sum of 2 channels (ac_power_inv_14538, ac_power_meter_1864); 36,040 rows summed, 7,138 left null because a channel was missing (never summed short)",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "capacity",
+       "value": 42776.8,
+       "confidence": "medium",
+       "source": "fitted",
+       "evidence": "proposed from the data: 95% quantile of positive daylight power (AC or DC as measured); a proposal that needs confirmation: with no irradiance it cannot be checked (range 41,739 to 42,862 W)",
+       "ask": true,
+       "question": "Confirm the plant's rated capacity (W)."
+      },
+      {
+       "item": "coordinates",
+       "value": null,
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "not stated in the file",
+       "ask": true,
+       "question": "Where is the plant (latitude, longitude)? Needed for forecast weather (T3); nothing is assumed meanwhile."
+      }
+     ],
+     "columns": [
+      {
+       "canonical": "timestamp",
+       "column": "measured_on",
+       "score": 0.9996,
+       "tie": false,
+       "source": "named",
+       "confident": true,
+       "question": ""
+      },
+      {
+       "canonical": "power",
+       "column": "ac_power_total",
+       "score": 0.0644,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'ac_power_total' the power column? (physics score 0.06)"
+      }
+     ],
+     "questions": [
+      {
+       "item": "timezone",
+       "value": "naive: read as site local standard time",
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "the timestamps carry no offset and no stated coordinates let the solar-noon test check it",
+       "ask": true,
+       "question": "Which UTC offset (or time zone) do the timestamps use?"
+      },
+      {
+       "item": "capacity",
+       "value": 42776.8,
+       "confidence": "medium",
+       "source": "fitted",
+       "evidence": "proposed from the data: 95% quantile of positive daylight power (AC or DC as measured); a proposal that needs confirmation: with no irradiance it cannot be checked (range 41,739 to 42,862 W)",
+       "ask": true,
+       "question": "Confirm the plant's rated capacity (W)."
+      },
+      {
+       "item": "coordinates",
+       "value": null,
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "not stated in the file",
+       "ask": true,
+       "question": "Where is the plant (latitude, longitude)? Needed for forecast weather (T3); nothing is assumed meanwhile."
+      },
+      {
+       "canonical": "power",
+       "column": "ac_power_total",
+       "score": 0.0644,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'ac_power_total' the power column? (physics score 0.06)"
+      }
+     ]
+    },
+    "metadata_scored": {
+     "resolution_min": 1,
+     "timezone_aware": false,
+     "coordinates_in_file": false,
+     "capacity_w": 42776.8,
+     "units": {
+      "timestamp": "datetime",
+      "power": "W"
+     },
+     "channels_aggregated": true,
+     "utc_offset_h": null,
+     "first_timestamp": "2016-06-01 00:00:00"
+    },
+    "repairs": [
+     {
+      "defect": "Repeated header row mid-file",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Decimal comma instead of point",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Daylight-saving discontinuity",
+      "outcome": "not testable"
+     },
+     {
+      "defect": "Clock offset or wrong timezone",
+      "outcome": "not testable"
+     },
+     {
+      "defect": "Cumulative energy where power is expected",
+      "outcome": "not testable"
+     },
+     {
+      "defect": "Sign flip on a subset",
+      "outcome": "not testable"
+     },
+     {
+      "defect": "Mixed power or irradiance scale",
+      "outcome": "not testable"
+     },
+     {
+      "defect": "Whole column on the wrong scale",
+      "outcome": "not testable"
+     },
+     {
+      "defect": "Module and ambient temperature swapped",
+      "outcome": "none found"
+     }
+    ],
+    "power_only": true,
+    "resampled": {
+     "from_minutes": 1.0,
+     "to_minutes": 15,
+     "rows_before": 43178,
+     "rows_after": 2880,
+     "min_samples_per_block": 8,
+     "why": "43,178 rows at 1 min > 20,000: averaged to 15-min blocks after the intake, before cleaning and training (training time grows with rows)"
+    },
+    "site_id": "pvdaq_4902_9cc0e159",
+    "model_rung": "none (T0: baselines only)",
+    "model_version": "1.0.0",
+    "validation": {
+     "comparators": {
+      "persistence_step": {
+       "mae_w": 17.684591219511816,
+       "n_rows": 205,
+       "n_days": 4,
+       "mae_ci_w": [
+        12.154269814814748,
+        21.414820105819587
+       ]
+      },
+      "persistence_day": {
+       "mae_w": 50.34361704994237,
+       "n_rows": 205,
+       "n_days": 4,
+       "mae_ci_w": [
+        37.27229371069286,
+        67.74671329365073
+       ]
+      },
+      "climatology_hour": {
+       "mae_w": 479.85878593759986,
+       "n_rows": 205,
+       "n_days": 4,
+       "mae_ci_w": [
+        118.78410048792605,
+        960.4807194145858
+       ]
+      }
+     },
+     "n_rows": 205,
+     "n_days": 4,
+     "rule": "T0: baselines only (no irradiance, so no performance model and no PVWatts)",
+     "passes": false,
+     "failed": [
+      "T0: no irradiance column, so no performance model can be trained or validated"
+     ],
+     "state": "ACCUMULATING"
+    },
+    "state": "ACCUMULATING",
+    "t3_probe": null,
+    "forecast_ok": true,
+    "seconds": 14.1
+   },
+   "error_traceback": null,
+   "score": {
+    "rows": [
+     [
+      "outcome",
+      "accepted",
+      "accept",
+      "accepted",
+      true
+     ],
+     [
+      "tier",
+      "file tier",
+      "T2",
+      "T0",
+      false
+     ],
+     [
+      "tier",
+      "site tier (T3 check)",
+      "T3",
+      "T0",
+      false
+     ],
+     [
+      "mapping",
+      "timestamp",
+      [
+       "measured_on"
+      ],
+      "measured_on",
+      true
+     ],
+     [
+      "mapping",
+      "power",
+      [
+       "ac_power_inv_14538",
+       "ac_power_meter_1864",
+       "dc_power_inv_14538",
+       "ac_power_other_meter_1864",
+       "shuntpdc_kw_avg",
+       "ac_power_total",
+       "dc_power_total"
+      ],
+      "ac_power_total",
+      true
+     ],
+     [
+      "mapping",
+      "irradiance",
+      [
+       "irradiance_poa_o_2203",
+       "irradiance_poa_o_2204",
+       "irradiance_poa_o_2206",
+       "irradiance_ghi_o_2202"
+      ],
+      null,
+      false
+     ],
+     [
+      "mapping",
+      "module_temp",
+      [
+       "temperature_module_o_2206"
+      ],
+      null,
+      false
+     ],
+     [
+      "mapping",
+      "ambient_temp",
+      [
+       "temperature_ambient_o_2205",
+       "temperature_ambient_o_2206"
+      ],
+      null,
+      false
+     ],
+     [
+      "metadata",
+      "resolution_min",
+      1,
+      1,
+      true
+     ],
+     [
+      "metadata",
+      "timezone_aware",
+      false,
+      false,
+      true
+     ],
+     [
+      "metadata",
+      "coordinates_in_file",
+      false,
+      false,
+      true
+     ],
+     [
+      "metadata",
+      "capacity_w",
+      270700.0,
+      42776.8,
+      false
+     ],
+     [
+      "end_to_end",
+      "upload -> site -> forecast",
+      "site, T3, forecasts",
+      "site=pvdaq_4902_9cc0e159, tier=T0, forecasts=True",
+      false
+     ]
+    ]
+   }
+  },
+  {
+   "key": {
+    "name": "pvdaq_1418",
+    "source": "pvdaq:1418 (Clark County-NV - Desert Breeze, Las Vegas NV)",
+    "split": "held_out",
+    "defect": "none (real file as published)",
+    "format": "csv",
+    "expect": {
+     "outcome": "accept",
+     "tier": "T2",
+     "site_tier": "T3",
+     "mapping": {
+      "timestamp": [
+       "measured_on"
+      ],
+      "power": [
+       "ac_power",
+       "ac_power_1_kwac",
+       "ac_power_2_kwac",
+       "ac_power_3_kwac",
+       "ac_power_total",
+       "dc_power_total"
+      ],
+      "irradiance": [
+       "poa_irradiance_sun"
+      ],
+      "module_temp": [
+       "module_temp_f_temp2"
+      ],
+      "ambient_temp": [
+       "ambient_temp_f_tempf"
+      ],
+      "wind_speed": [
+       "wind_speed_mph_windspeed"
+      ]
+     },
+     "metadata": {
+      "resolution_min": 15,
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "units": {
+       "ambient_temp": "\u00b0F",
+       "module_temp": "\u00b0F",
+       "wind_speed": "mph"
+      },
+      "capacity_w": 42000.0
+     },
+     "repairs": {},
+     "refusal": null
+    },
+    "note": ""
+   },
+   "record": {
+    "filename": "system_1418.csv",
+    "notes": [],
+    "outcome": "accepted",
+    "tier": "T1",
+    "file_tier": "T1",
+    "tier_record": {
+     "tier": "T1",
+     "label": "power + irradiance",
+     "measured": {
+      "timestamp": "measured_on",
+      "power": "ac_power__5048",
+      "irradiance": "poa_irradiance_sun__4785",
+      "module_temp": null,
+      "ambient_temp": null,
+      "wind_speed": null
+     },
+     "why": "the file has power and irradiance but no usable temperature or wind column",
+     "next_tier": "T2",
+     "next_needs": "a module temperature, ambient temperature or wind speed column",
+     "capabilities": [
+      {
+       "output": "baselines",
+       "label": "Baselines (persistence, hour-of-day climatology)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "structural_cleaning",
+       "label": "Structural cleaning (timestamps, duplicates, sentinels, units)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "physics_cleaning",
+       "label": "Physics-based cleaning (irradiance limits, performance ratio)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "own_model",
+       "label": "Own performance model",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "thermal_term",
+       "label": "Thermal term (temperature in the model)",
+       "decision": "refused",
+       "reason": "needs power + irradiance + temperature / wind (T2): this file lacks a module or ambient temperature column"
+      },
+      {
+       "output": "pvwatts_comparison",
+       "label": "PVWatts physics comparison",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "intervals",
+       "label": "Prediction intervals",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "day_ahead",
+       "label": "Day-ahead forecast",
+       "decision": "refused",
+       "reason": "needs T2 + forecast weather for the site (T3): this file lacks real coordinates and a forecast weather source serving them (a forecast drives the model with forecast irradiance and temperature)"
+      }
+     ],
+     "t3_check": {
+      "coordinates": null,
+      "forecast": null,
+      "decided": true,
+      "detail": "T3 needs T2 first"
+     }
+    },
+    "mapping": {
+     "timestamp": "measured_on",
+     "power": "ac_power__5048",
+     "irradiance": "poa_irradiance_sun__4785"
+    },
+    "metadata": {
+     "items": [
+      {
+       "item": "timezone",
+       "value": "naive: read as site local standard time",
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "the timestamps carry no offset and no stated coordinates let the solar-noon test check it",
+       "ask": true,
+       "question": "Which UTC offset (or time zone) do the timestamps use?"
+      },
+      {
+       "item": "resolution",
+       "value": "15 min",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "100% of steps at the dominant interval",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: power",
+       "value": "W",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'ac_power__5048' read as W",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: irradiance",
+       "value": "W/m\u00b2",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'poa_irradiance_sun__4785' read as W/m\u00b2",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "capacity",
+       "value": 41577.6,
+       "confidence": "medium",
+       "source": "fitted",
+       "evidence": "proposed from the data: 95% quantile of P / G x 1000 over sunlit rows (range 40,983 to 41,956 W)",
+       "ask": true,
+       "question": "Confirm the plant's rated capacity (W)."
+      },
+      {
+       "item": "coordinates",
+       "value": null,
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "not stated in the file",
+       "ask": true,
+       "question": "Where is the plant (latitude, longitude)? Needed for forecast weather (T3); nothing is assumed meanwhile."
+      }
+     ],
+     "columns": [
+      {
+       "canonical": "timestamp",
+       "column": "measured_on",
+       "score": 0.9993,
+       "tie": false,
+       "source": "named",
+       "confident": true,
+       "question": ""
+      },
+      {
+       "canonical": "power",
+       "column": "ac_power__5048",
+       "score": 0.8001,
+       "tie": false,
+       "source": "named",
+       "confident": true,
+       "question": ""
+      },
+      {
+       "canonical": "irradiance",
+       "column": "poa_irradiance_sun__4785",
+       "score": 0.8001,
+       "tie": false,
+       "source": "unlabelled",
+       "confident": true,
+       "question": ""
+      }
+     ],
+     "questions": [
+      {
+       "item": "timezone",
+       "value": "naive: read as site local standard time",
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "the timestamps carry no offset and no stated coordinates let the solar-noon test check it",
+       "ask": true,
+       "question": "Which UTC offset (or time zone) do the timestamps use?"
+      },
+      {
+       "item": "capacity",
+       "value": 41577.6,
+       "confidence": "medium",
+       "source": "fitted",
+       "evidence": "proposed from the data: 95% quantile of P / G x 1000 over sunlit rows (range 40,983 to 41,956 W)",
+       "ask": true,
+       "question": "Confirm the plant's rated capacity (W)."
+      },
+      {
+       "item": "coordinates",
+       "value": null,
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "not stated in the file",
+       "ask": true,
+       "question": "Where is the plant (latitude, longitude)? Needed for forecast weather (T3); nothing is assumed meanwhile."
+      }
+     ]
+    },
+    "metadata_scored": {
+     "resolution_min": 15,
+     "timezone_aware": false,
+     "coordinates_in_file": false,
+     "capacity_w": 41577.6,
+     "units": {
+      "timestamp": "datetime",
+      "power": "W",
+      "irradiance": "W/m\u00b2"
+     },
+     "channels_aggregated": false,
+     "utc_offset_h": null,
+     "first_timestamp": "2017-09-01 06:00:00"
+    },
+    "repairs": [
+     {
+      "defect": "Repeated header row mid-file",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Decimal comma instead of point",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Daylight-saving discontinuity",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Clock offset or wrong timezone",
+      "outcome": "not testable"
+     },
+     {
+      "defect": "Cumulative energy where power is expected",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Sign flip on a subset",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Mixed power or irradiance scale",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Whole column on the wrong scale",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Module and ambient temperature swapped",
+      "outcome": "none found"
+     }
+    ],
+    "power_only": false,
+    "resampled": null,
+    "site_id": "pvdaq_1418_ed60bf12",
+    "model_rung": "full feature set (no temperature inputs in file)",
+    "model_version": "1.0.0",
+    "validation": {
+     "site_id": "pvdaq_1418_ed60bf12",
+     "model": "conditional_env",
+     "model_version": "1.0.0",
+     "rule": "VALIDATED when the hold-out has >= 10 days and >= 200 paired rows, and the model's MAE is below PVWatts and every baseline with the day-block bootstrap 95 % interval of the difference wholly below zero (2000 resamples)",
+     "comparators": {
+      "expected_w": {
+       "mae_w": 1620.6913045760032,
+       "n_rows": 231,
+       "n_days": 6,
+       "mae_ci_w": [
+        1392.0760517258575,
+        1908.2510068721988
+       ]
+      },
+      "pvwatts": {
+       "mae_w": 3291.1359108703805,
+       "n_rows": 231,
+       "n_days": 6,
+       "mae_ci_w": [
+        3085.1215276516727,
+        3486.477783464094
+       ],
+       "model_minus_this_ci_w": [
+        -1904.4915069560927,
+        -1265.095418852252
+       ],
+       "model_beats": true,
+       "significant": true
+      },
+      "persistence_step": {
+       "mae_w": 1794.3720207792207,
+       "n_rows": 231,
+       "n_days": 6,
+       "mae_ci_w": [
+        1519.7128992229982,
+        2091.664496746152
+       ],
+       "model_minus_this_ci_w": [
+        -510.40883299745997,
+        235.860448788408
+       ],
+       "model_beats": true,
+       "significant": false
+      },
+      "persistence_day": {
+       "mae_w": 1327.560380952381,
+       "n_rows": 231,
+       "n_days": 6,
+       "mae_ci_w": [
+        703.7196037862951,
+        1982.6781100215696
+       ],
+       "model_minus_this_ci_w": [
+        -425.44420993151994,
+        1071.8301153023922
+       ],
+       "model_beats": false,
+       "significant": false
+      },
+      "climatology_hour": {
+       "mae_w": 2679.5507462523046,
+       "n_rows": 231,
+       "n_days": 6,
+       "mae_ci_w": [
+        2104.803370087774,
+        3138.7580081752753
+       ],
+       "model_minus_this_ci_w": [
+        -1721.4002300569518,
+        -220.29858406407868
+       ],
+       "model_beats": true,
+       "significant": true
+      }
+     },
+     "passes": false,
+     "failed": [
+      "model does not beat persistence_step with the bootstrap interval below zero (model 1.62e+03 W vs 1.79e+03 W, difference interval [-510, 236] W)",
+      "model does not beat persistence_day with the bootstrap interval below zero (model 1.62e+03 W vs 1.33e+03 W, difference interval [-425, 1.07e+03] W)",
+      "6 held-out days < 10 (CONFIG minimum)"
+     ],
+     "n_rows": 231,
+     "n_days": 6,
+     "heldout_rows_total": 338,
+     "interval_coverage": {
+      "coverage": 0.922077922077922,
+      "n_rows": 231,
+      "nominal": 0.9
+     },
+     "state": "ACCUMULATING"
+    },
+    "state": "ACCUMULATING",
+    "t3_probe": {
+     "ok": true,
+     "detail": "forecast source answered for 2026-12-10 at the site's coordinates (24 hourly values)"
+    },
+    "forecast_ok": true,
+    "seconds": 81.2
+   },
+   "error_traceback": null,
+   "score": {
+    "rows": [
+     [
+      "outcome",
+      "accepted",
+      "accept",
+      "accepted",
+      true
+     ],
+     [
+      "tier",
+      "file tier",
+      "T2",
+      "T1",
+      false
+     ],
+     [
+      "tier",
+      "site tier (T3 check)",
+      "T3",
+      "T1",
+      false
+     ],
+     [
+      "mapping",
+      "timestamp",
+      [
+       "measured_on"
+      ],
+      "measured_on",
+      true
+     ],
+     [
+      "mapping",
+      "power",
+      [
+       "ac_power",
+       "ac_power_1_kwac",
+       "ac_power_2_kwac",
+       "ac_power_3_kwac",
+       "ac_power_total",
+       "dc_power_total"
+      ],
+      "ac_power__5048",
+      true
+     ],
+     [
+      "mapping",
+      "irradiance",
+      [
+       "poa_irradiance_sun"
+      ],
+      "poa_irradiance_sun__4785",
+      true
+     ],
+     [
+      "mapping",
+      "module_temp",
+      [
+       "module_temp_f_temp2"
+      ],
+      null,
+      false
+     ],
+     [
+      "mapping",
+      "ambient_temp",
+      [
+       "ambient_temp_f_tempf"
+      ],
+      null,
+      false
+     ],
+     [
+      "mapping",
+      "wind_speed",
+      [
+       "wind_speed_mph_windspeed"
+      ],
+      null,
+      false
+     ],
+     [
+      "metadata",
+      "resolution_min",
+      15,
+      15,
+      true
+     ],
+     [
+      "metadata",
+      "timezone_aware",
+      false,
+      false,
+      true
+     ],
+     [
+      "metadata",
+      "coordinates_in_file",
+      false,
+      false,
+      true
+     ],
+     [
+      "metadata",
+      "unit:ambient_temp",
+      "\u00b0F",
+      null,
+      false
+     ],
+     [
+      "metadata",
+      "unit:module_temp",
+      "\u00b0F",
+      null,
+      false
+     ],
+     [
+      "metadata",
+      "unit:wind_speed",
+      "mph",
+      null,
+      false
+     ],
+     [
+      "metadata",
+      "capacity_w",
+      42000.0,
+      41577.6,
+      true
+     ],
+     [
+      "end_to_end",
+      "upload -> site -> forecast",
+      "site, T3, forecasts",
+      "site=pvdaq_1418_ed60bf12, tier=T1, forecasts=True",
+      false
+     ]
+    ]
+   }
+  },
+  {
+   "key": {
+    "name": "pvdaq_1416",
+    "source": "pvdaq:1416 (GSA Sanford Federal Building, Austin TX)",
+    "split": "held_out",
+    "defect": "none (real file as published)",
+    "format": "csv",
+    "expect": {
+     "outcome": "accept",
+     "tier": "T0",
+     "site_tier": "T0",
+     "mapping": {
+      "timestamp": [
+       "measured_on"
+      ],
+      "power": [
+       "real_power_kw",
+       "dc_power",
+       "real_power_pha_kw",
+       "ac_power_total",
+       "dc_power_total"
+      ]
+     },
+     "metadata": {
+      "resolution_min": 0.08333333333333333,
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "capacity_w": 564500.0
+     },
+     "repairs": {},
+     "refusal": null
+    },
+    "note": "no irradiance column (inverter and meter data only): T0; a 5-second record of 707,328 rows"
+   },
+   "record": {
+    "outcome": "error",
+    "error": "ValueError: cannot convert float NaN to integer",
+    "seconds": 83.0
+   },
+   "error_traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\Omkar\\OneDrive\\Documents\\majorproject\\solar-prediction\\scripts\\conformance\\run_suite.py\", line 232, in run_one\n    rec = ingest_upload(path.read_bytes(), path.name, site_hint=name, answers=None, coords_for_t3=coords)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Omkar\\OneDrive\\Documents\\majorproject\\solar-prediction\\src\\ingestion\\pipeline.py\", line 200, in ingest_upload\n    up = analyse(read(data, filename), site_hint)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Omkar\\OneDrive\\Documents\\majorproject\\solar-prediction\\src\\ingestion\\pipeline.py\", line 65, in analyse\n    up.native_resolution = MD.resolution(pd.to_datetime(frame[tcol], errors=\"coerce\", utc=True).dropna())\n                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Omkar\\OneDrive\\Documents\\majorproject\\solar-prediction\\src\\ingestion\\metadata.py\", line 77, in resolution\n    dom = float(round(dom)) if abs(dom - round(dom)) <= tol else round(dom, 3)\n                                         ^^^^^^^^^^\nValueError: cannot convert float NaN to integer\n",
+   "score": {
+    "rows": [
+     [
+      "outcome",
+      "accepted",
+      "accept",
+      "refused: None: ",
+      false
+     ]
+    ]
+   }
+  },
+  {
+   "key": {
+    "name": "pvdaq_1229",
+    "source": "pvdaq:1229 (FSEC - Zero Energy House - Lakeland FL)",
+    "split": "held_out",
+    "defect": "none (real file as published)",
+    "format": "csv",
+    "expect": {
+     "outcome": "accept",
+     "tier": "T2",
+     "site_tier": "T3",
+     "mapping": {
+      "timestamp": [
+       "measured_on"
+      ],
+      "power": [
+       "dc_power"
+      ],
+      "irradiance": [
+       "poa_irradiance",
+       "poa_irradiance_south_array",
+       "poa_irradiance_west_array",
+       "gh_irradiance"
+      ],
+      "module_temp": [
+       "module_temp_south_f",
+       "module_temp_west_f"
+      ],
+      "wind_speed": [
+       "wind_speed_mph"
+      ]
+     },
+     "metadata": {
+      "resolution_min": 15,
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "units": {
+       "module_temp": "\u00b0F",
+       "wind_speed": "mph"
+      },
+      "capacity_w": 4050.0
+     },
+     "repairs": {},
+     "refusal": null
+    },
+    "note": ""
+   },
+   "record": {
+    "filename": "system_1229.csv",
+    "notes": [],
+    "outcome": "accepted",
+    "tier": "T3",
+    "file_tier": "T2",
+    "tier_record": {
+     "tier": "T3",
+     "label": "T2 + forecast weather for the site",
+     "measured": {
+      "timestamp": "measured_on",
+      "power": "dc_power__886",
+      "irradiance": "poa_irradiance__887",
+      "module_temp": null,
+      "ambient_temp": null,
+      "wind_speed": "wind_speed_mph__884"
+     },
+     "why": "T2, with confirmed coordinates and a forecast source serving them",
+     "next_tier": null,
+     "next_needs": "",
+     "capabilities": [
+      {
+       "output": "baselines",
+       "label": "Baselines (persistence, hour-of-day climatology)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "structural_cleaning",
+       "label": "Structural cleaning (timestamps, duplicates, sentinels, units)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "physics_cleaning",
+       "label": "Physics-based cleaning (irradiance limits, performance ratio)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "own_model",
+       "label": "Own performance model",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "thermal_term",
+       "label": "Thermal term (temperature in the model)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "pvwatts_comparison",
+       "label": "PVWatts physics comparison",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "intervals",
+       "label": "Prediction intervals",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "day_ahead",
+       "label": "Day-ahead forecast",
+       "decision": "available",
+       "reason": "a forecast: its error is not measured (no archived forecast for this site's own record)"
+      }
+     ],
+     "t3_check": {
+      "coordinates": true,
+      "forecast": true,
+      "decided": true,
+      "detail": "forecast source answered for 2026-12-10 at the site's coordinates (24 hourly values)"
+     }
+    },
+    "mapping": {
+     "timestamp": "measured_on",
+     "power": "dc_power__886",
+     "irradiance": "poa_irradiance__887",
+     "wind_speed": "wind_speed_mph__884"
+    },
+    "metadata": {
+     "items": [
+      {
+       "item": "timezone",
+       "value": "naive: read as site local standard time",
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "the timestamps carry no offset and no stated coordinates let the solar-noon test check it (the irradiance envelope implies a clock longitude of -9.7\u00b0, a property of the clock, not a place)",
+       "ask": true,
+       "question": "Which UTC offset (or time zone) do the timestamps use?"
+      },
+      {
+       "item": "resolution",
+       "value": "15 min",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "100% of steps at the dominant interval",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: power",
+       "value": "W",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'dc_power__886' read as W",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: irradiance",
+       "value": "W/m\u00b2",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'poa_irradiance__887' read as W/m\u00b2",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: wind_speed",
+       "value": "mph",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "column name indicates mph (observed min 0.4, max 14.94, mean 3.394; bulk 0.4 to 12.7)",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "capacity",
+       "value": 2992.5,
+       "confidence": "medium",
+       "source": "fitted",
+       "evidence": "proposed from the data: 95% quantile of P / G x 1000 over sunlit rows (range 2,964 to 3,011 W)",
+       "ask": true,
+       "question": "Confirm the plant's rated capacity (W)."
+      },
+      {
+       "item": "coordinates",
+       "value": null,
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "not stated in the file; a location fitted from the irradiance envelope is a clock longitude, never used to ask a weather service",
+       "ask": true,
+       "question": "Where is the plant (latitude, longitude)? Needed for forecast weather (T3); nothing is assumed meanwhile."
+      }
+     ],
+     "columns": [
+      {
+       "canonical": "timestamp",
+       "column": "measured_on",
+       "score": 1.0,
+       "tie": false,
+       "source": "named",
+       "confident": true,
+       "question": ""
+      },
+      {
+       "canonical": "power",
+       "column": "dc_power__886",
+       "score": 0.6434,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'dc_power__886' the power column? (physics score 0.64)"
+      },
+      {
+       "canonical": "irradiance",
+       "column": "poa_irradiance__887",
+       "score": 0.6434,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'poa_irradiance__887' the irradiance column? (physics score 0.64)"
+      },
+      {
+       "canonical": "wind_speed",
+       "column": "wind_speed_mph__884",
+       "score": 0.5751,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'wind_speed_mph__884' the wind speed column? (physics score 0.58)"
+      }
+     ],
+     "questions": [
+      {
+       "item": "timezone",
+       "value": "naive: read as site local standard time",
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "the timestamps carry no offset and no stated coordinates let the solar-noon test check it (the irradiance envelope implies a clock longitude of -9.7\u00b0, a property of the clock, not a place)",
+       "ask": true,
+       "question": "Which UTC offset (or time zone) do the timestamps use?"
+      },
+      {
+       "item": "capacity",
+       "value": 2992.5,
+       "confidence": "medium",
+       "source": "fitted",
+       "evidence": "proposed from the data: 95% quantile of P / G x 1000 over sunlit rows (range 2,964 to 3,011 W)",
+       "ask": true,
+       "question": "Confirm the plant's rated capacity (W)."
+      },
+      {
+       "item": "coordinates",
+       "value": null,
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "not stated in the file; a location fitted from the irradiance envelope is a clock longitude, never used to ask a weather service",
+       "ask": true,
+       "question": "Where is the plant (latitude, longitude)? Needed for forecast weather (T3); nothing is assumed meanwhile."
+      },
+      {
+       "canonical": "power",
+       "column": "dc_power__886",
+       "score": 0.6434,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'dc_power__886' the power column? (physics score 0.64)"
+      },
+      {
+       "canonical": "irradiance",
+       "column": "poa_irradiance__887",
+       "score": 0.6434,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'poa_irradiance__887' the irradiance column? (physics score 0.64)"
+      },
+      {
+       "canonical": "wind_speed",
+       "column": "wind_speed_mph__884",
+       "score": 0.5751,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'wind_speed_mph__884' the wind speed column? (physics score 0.58)"
+      }
+     ]
+    },
+    "metadata_scored": {
+     "resolution_min": 15,
+     "timezone_aware": false,
+     "coordinates_in_file": false,
+     "capacity_w": 2992.5,
+     "units": {
+      "timestamp": "datetime",
+      "power": "W",
+      "irradiance": "W/m\u00b2",
+      "wind_speed": "mph"
+     },
+     "channels_aggregated": false,
+     "utc_offset_h": null,
+     "first_timestamp": "2002-01-01 00:00:00"
+    },
+    "repairs": [
+     {
+      "defect": "Repeated header row mid-file",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Decimal comma instead of point",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Daylight-saving discontinuity",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Clock offset or wrong timezone",
+      "outcome": "not testable"
+     },
+     {
+      "defect": "Cumulative energy where power is expected",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Sign flip on a subset",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Mixed power or irradiance scale",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Whole column on the wrong scale",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Module and ambient temperature swapped",
+      "outcome": "none found"
+     }
+    ],
+    "power_only": false,
+    "resampled": null,
+    "site_id": "pvdaq_1229_3123b994",
+    "model_rung": "full feature set (no temperature inputs in file)",
+    "model_version": "1.0.0",
+    "validation": {
+     "site_id": "pvdaq_1229_3123b994",
+     "model": "conditional_env",
+     "model_version": "1.0.0",
+     "rule": "VALIDATED when the hold-out has >= 10 days and >= 200 paired rows, and the model's MAE is below PVWatts and every baseline with the day-block bootstrap 95 % interval of the difference wholly below zero (2000 resamples)",
+     "comparators": {
+      "expected_w": {
+       "mae_w": 64.08789577933359,
+       "n_rows": 315,
+       "n_days": 9,
+       "mae_ci_w": [
+        34.163303939553714,
+        78.7324531149615
+       ]
+      },
+      "pvwatts": {
+       "mae_w": 169.3074331626175,
+       "n_rows": 315,
+       "n_days": 9,
+       "mae_ci_w": [
+        75.64611617141753,
+        239.77823087331527
+       ],
+       "model_minus_this_ci_w": [
+        -165.28799089723242,
+        -37.74343256185449
+       ],
+       "model_beats": true,
+       "significant": true
+      },
+      "persistence_step": {
+       "mae_w": 162.19428571428574,
+       "n_rows": 315,
+       "n_days": 9,
+       "mae_ci_w": [
+        89.54570963995356,
+        193.43299159981635
+       ],
+       "model_minus_this_ci_w": [
+        -130.74634827403642,
+        -45.74365767228284
+       ],
+       "model_beats": true,
+       "significant": true
+      },
+      "persistence_day": {
+       "mae_w": 454.94857142857137,
+       "n_rows": 315,
+       "n_days": 9,
+       "mae_ci_w": [
+        204.09550242763626,
+        697.3085429583216
+       ],
+       "model_minus_this_ci_w": [
+        -644.2701455301133,
+        -147.64523258386672
+       ],
+       "model_beats": true,
+       "significant": true
+      },
+      "climatology_hour": {
+       "mae_w": 534.371829582522,
+       "n_rows": 315,
+       "n_days": 9,
+       "mae_ci_w": [
+        302.4913116365455,
+        699.0422019883978
+       ],
+       "model_minus_this_ci_w": [
+        -651.6498852443528,
+        -246.25403896210764
+       ],
+       "model_beats": true,
+       "significant": true
+      }
+     },
+     "passes": false,
+     "failed": [
+      "9 held-out days < 10 (CONFIG minimum)"
+     ],
+     "n_rows": 315,
+     "n_days": 9,
+     "heldout_rows_total": 345,
+     "interval_coverage": {
+      "coverage": 0.8952380952380953,
+      "n_rows": 315,
+      "nominal": 0.9
+     },
+     "state": "ACCUMULATING"
+    },
+    "state": "ACCUMULATING",
+    "t3_probe": {
+     "ok": true,
+     "detail": "forecast source answered for 2026-12-10 at the site's coordinates (24 hourly values)"
+    },
+    "forecast_ok": true,
+    "seconds": 97.0
+   },
+   "error_traceback": null,
+   "score": {
+    "rows": [
+     [
+      "outcome",
+      "accepted",
+      "accept",
+      "accepted",
+      true
+     ],
+     [
+      "tier",
+      "file tier",
+      "T2",
+      "T2",
+      true
+     ],
+     [
+      "tier",
+      "site tier (T3 check)",
+      "T3",
+      "T3",
+      true
+     ],
+     [
+      "mapping",
+      "timestamp",
+      [
+       "measured_on"
+      ],
+      "measured_on",
+      true
+     ],
+     [
+      "mapping",
+      "power",
+      [
+       "dc_power"
+      ],
+      "dc_power__886",
+      true
+     ],
+     [
+      "mapping",
+      "irradiance",
+      [
+       "poa_irradiance",
+       "poa_irradiance_south_array",
+       "poa_irradiance_west_array",
+       "gh_irradiance"
+      ],
+      "poa_irradiance__887",
+      true
+     ],
+     [
+      "mapping",
+      "module_temp",
+      [
+       "module_temp_south_f",
+       "module_temp_west_f"
+      ],
+      null,
+      false
+     ],
+     [
+      "mapping",
+      "wind_speed",
+      [
+       "wind_speed_mph"
+      ],
+      "wind_speed_mph__884",
+      true
+     ],
+     [
+      "metadata",
+      "resolution_min",
+      15,
+      15,
+      true
+     ],
+     [
+      "metadata",
+      "timezone_aware",
+      false,
+      false,
+      true
+     ],
+     [
+      "metadata",
+      "coordinates_in_file",
+      false,
+      false,
+      true
+     ],
+     [
+      "metadata",
+      "unit:module_temp",
+      "\u00b0F",
+      null,
+      false
+     ],
+     [
+      "metadata",
+      "unit:wind_speed",
+      "mph",
+      "mph",
+      true
+     ],
+     [
+      "metadata",
+      "capacity_w",
+      4050.0,
+      2992.5,
+      true
+     ],
+     [
+      "end_to_end",
+      "upload -> site -> forecast",
+      "site, T3, forecasts",
+      "site=pvdaq_1229_3123b994, tier=T3, forecasts=True",
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "key": {
+    "name": "pvdaq_1256",
+    "source": "pvdaq:1256 (Residential - NOLA -13 - District A South, New Orleans LA)",
+    "split": "held_out",
+    "defect": "none (real file as published)",
+    "format": "csv",
+    "expect": {
+     "outcome": "accept",
+     "tier": "T0",
+     "site_tier": "T0",
+     "mapping": {
+      "timestamp": [
+       "measured_on"
+      ],
+      "power": [
+       "w_avg",
+       "ppv_avg",
+       "power_from_energy_W"
+      ]
+     },
+     "metadata": {
+      "resolution_min": 5,
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "capacity_w": 8820.0
+     },
+     "repairs": {},
+     "refusal": null
+    },
+    "note": "no irradiance column: T0. w_avg is the plant's power (W); wh_sum is its energy"
+   },
+   "record": {
+    "outcome": "error",
+    "error": "KeyError: 'power'",
+    "seconds": 0.3
+   },
+   "error_traceback": "\\pregel\\_runner.py\", line 204, in tick\n    run_with_retry(\n  File \"C:\\Users\\Omkar\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\langgraph\\pregel\\_retry.py\", line 637, in run_with_retry\n    return task.proc.invoke(task.input, config)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Omkar\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\langgraph\\_internal\\_runnable.py\", line 794, in invoke\n    input = context.run(step.invoke, input, config, **kwargs)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Omkar\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\langgraph\\_internal\\_runnable.py\", line 479, in invoke\n    ret = self.func(*args, **kwargs)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Omkar\\OneDrive\\Documents\\majorproject\\solar-prediction\\src\\ingestion\\graph.py\", line 90, in run\n    out = fn(state) or {}\n          ^^^^^^^^^\n  File \"C:\\Users\\Omkar\\OneDrive\\Documents\\majorproject\\solar-prediction\\src\\ingestion\\graph.py\", line 208, in inspect_node\n    annotate_mapping(tentative_canonical(df, m), m)\n  File \"C:\\Users\\Omkar\\OneDrive\\Documents\\majorproject\\solar-prediction\\src\\leakage.py\", line 156, in annotate_mapping\n    found = detect_leakage(df_canonical, POWER)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Omkar\\OneDrive\\Documents\\majorproject\\solar-prediction\\src\\leakage.py\", line 83, in detect_leakage\n    y = pd.to_numeric(df[target], errors=\"coerce\").to_numpy(float)\n                      ~~^^^^^^^^\n  File \"C:\\Users\\Omkar\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\pandas\\core\\frame.py\", line 4102, in __getitem__\n    indexer = self.columns.get_loc(key)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Omkar\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\pandas\\core\\indexes\\base.py\", line 3812, in get_loc\n    raise KeyError(key) from err\nKeyError: 'power'\nDuring task with name 'INSPECT' and id 'b9942d24-fb7b-f6a3-57af-d2f23b41f438'\n",
+   "score": {
+    "rows": [
+     [
+      "outcome",
+      "accepted",
+      "accept",
+      "refused: None: ",
+      false
+     ]
+    ]
+   }
+  },
+  {
+   "key": {
+    "name": "pvdaq_1219",
+    "source": "pvdaq:1219 (Mercury Solar Systems - Array 10, NY)",
+    "split": "held_out",
+    "defect": "none (real file as published)",
+    "format": "csv",
+    "expect": {
+     "outcome": "accept",
+     "tier": "T0",
+     "site_tier": "T0",
+     "mapping": {
+      "timestamp": [
+       "measured_on"
+      ],
+      "power": [
+       "w_avg",
+       "ppv_avg",
+       "power_from_energy_W"
+      ]
+     },
+     "metadata": {
+      "resolution_min": 5,
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "capacity_w": 8192.0
+     },
+     "repairs": {},
+     "refusal": null
+    },
+    "note": "no irradiance column: T0. Timestamps carry seconds (23:03:49): the step is 5 min with jitter"
+   },
+   "record": {
+    "outcome": "error",
+    "error": "KeyError: 'power'",
+    "seconds": 0.2
+   },
+   "error_traceback": "\\pregel\\_runner.py\", line 204, in tick\n    run_with_retry(\n  File \"C:\\Users\\Omkar\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\langgraph\\pregel\\_retry.py\", line 637, in run_with_retry\n    return task.proc.invoke(task.input, config)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Omkar\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\langgraph\\_internal\\_runnable.py\", line 794, in invoke\n    input = context.run(step.invoke, input, config, **kwargs)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Omkar\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\langgraph\\_internal\\_runnable.py\", line 479, in invoke\n    ret = self.func(*args, **kwargs)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Omkar\\OneDrive\\Documents\\majorproject\\solar-prediction\\src\\ingestion\\graph.py\", line 90, in run\n    out = fn(state) or {}\n          ^^^^^^^^^\n  File \"C:\\Users\\Omkar\\OneDrive\\Documents\\majorproject\\solar-prediction\\src\\ingestion\\graph.py\", line 208, in inspect_node\n    annotate_mapping(tentative_canonical(df, m), m)\n  File \"C:\\Users\\Omkar\\OneDrive\\Documents\\majorproject\\solar-prediction\\src\\leakage.py\", line 156, in annotate_mapping\n    found = detect_leakage(df_canonical, POWER)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Omkar\\OneDrive\\Documents\\majorproject\\solar-prediction\\src\\leakage.py\", line 83, in detect_leakage\n    y = pd.to_numeric(df[target], errors=\"coerce\").to_numpy(float)\n                      ~~^^^^^^^^\n  File \"C:\\Users\\Omkar\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\pandas\\core\\frame.py\", line 4102, in __getitem__\n    indexer = self.columns.get_loc(key)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Omkar\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\pandas\\core\\indexes\\base.py\", line 3812, in get_loc\n    raise KeyError(key) from err\nKeyError: 'power'\nDuring task with name 'INSPECT' and id '70f3770b-5e52-8774-aee3-ffc307a4ed3c'\n",
+   "score": {
+    "rows": [
+     [
+      "outcome",
+      "accepted",
+      "accept",
+      "refused: None: ",
+      false
+     ]
+    ]
+   }
+  },
+  {
+   "key": {
+    "name": "pvdaq_1431",
+    "source": "pvdaq:1431 (NREL Windsite PV 1-axis, CO)",
+    "split": "held_out",
+    "defect": "none (real file as published)",
+    "format": "csv",
+    "expect": {
+     "outcome": "accept",
+     "tier": "T2",
+     "site_tier": "T3",
+     "mapping": {
+      "timestamp": [
+       "measured_on"
+      ],
+      "power": [
+       "ac_power"
+      ],
+      "irradiance": [
+       "poa_irradiance"
+      ],
+      "module_temp": [
+       "module_temp"
+      ],
+      "ambient_temp": [
+       "ambient_temp"
+      ]
+     },
+     "metadata": {
+      "resolution_min": 15,
+      "timezone_aware": false,
+      "coordinates_in_file": false,
+      "capacity_w": 1082850.0
+     },
+     "repairs": {},
+     "refusal": null
+    },
+    "note": "a single-axis tracker, 1083 kW"
+   },
+   "record": {
+    "filename": "system_1431.csv",
+    "notes": [],
+    "outcome": "accepted",
+    "tier": "T3",
+    "file_tier": "T2",
+    "tier_record": {
+     "tier": "T3",
+     "label": "T2 + forecast weather for the site",
+     "measured": {
+      "timestamp": "measured_on",
+      "power": "ac_power__5086",
+      "irradiance": "poa_irradiance__5078",
+      "module_temp": "module_temp__5080",
+      "ambient_temp": "ambient_temp__5079",
+      "wind_speed": null
+     },
+     "why": "T2, with confirmed coordinates and a forecast source serving them",
+     "next_tier": null,
+     "next_needs": "",
+     "capabilities": [
+      {
+       "output": "baselines",
+       "label": "Baselines (persistence, hour-of-day climatology)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "structural_cleaning",
+       "label": "Structural cleaning (timestamps, duplicates, sentinels, units)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "physics_cleaning",
+       "label": "Physics-based cleaning (irradiance limits, performance ratio)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "own_model",
+       "label": "Own performance model",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "thermal_term",
+       "label": "Thermal term (temperature in the model)",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "pvwatts_comparison",
+       "label": "PVWatts physics comparison",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "intervals",
+       "label": "Prediction intervals",
+       "decision": "available",
+       "reason": ""
+      },
+      {
+       "output": "day_ahead",
+       "label": "Day-ahead forecast",
+       "decision": "available",
+       "reason": "a forecast: its error is not measured (no archived forecast for this site's own record)"
+      }
+     ],
+     "t3_check": {
+      "coordinates": true,
+      "forecast": true,
+      "decided": true,
+      "detail": "forecast source answered for 2026-12-10 at the site's coordinates (24 hourly values)"
+     }
+    },
+    "mapping": {
+     "timestamp": "measured_on",
+     "power": "ac_power__5086",
+     "irradiance": "poa_irradiance__5078",
+     "module_temp": "module_temp__5080",
+     "ambient_temp": "ambient_temp__5079"
+    },
+    "metadata": {
+     "items": [
+      {
+       "item": "timezone",
+       "value": "naive: read as site local standard time",
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "the timestamps carry no offset and no stated coordinates let the solar-noon test check it",
+       "ask": true,
+       "question": "Which UTC offset (or time zone) do the timestamps use?"
+      },
+      {
+       "item": "resolution",
+       "value": "15 min",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "100% of steps at the dominant interval",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: power",
+       "value": "W",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'ac_power__5086' read as W",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: irradiance",
+       "value": "W/m\u00b2",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'poa_irradiance__5078' read as W/m\u00b2",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: module_temp",
+       "value": "\u00b0C",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'module_temp__5080' read as \u00b0C",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "unit: ambient_temp",
+       "value": "\u00b0C",
+       "confidence": "high",
+       "source": "inferred",
+       "evidence": "'ambient_temp__5079' read as \u00b0C",
+       "ask": false,
+       "question": ""
+      },
+      {
+       "item": "capacity",
+       "value": 839.3,
+       "confidence": "medium",
+       "source": "fitted",
+       "evidence": "proposed from the data: robust fit P = a G + b G (T - 25), capacity = 1000 a; measured module temperature (range 770 to 881 W)",
+       "ask": true,
+       "question": "Confirm the plant's rated capacity (W)."
+      },
+      {
+       "item": "coordinates",
+       "value": null,
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "not stated in the file",
+       "ask": true,
+       "question": "Where is the plant (latitude, longitude)? Needed for forecast weather (T3); nothing is assumed meanwhile."
+      }
+     ],
+     "columns": [
+      {
+       "canonical": "timestamp",
+       "column": "measured_on",
+       "score": 1.0,
+       "tie": false,
+       "source": "named",
+       "confident": true,
+       "question": ""
+      },
+      {
+       "canonical": "power",
+       "column": "ac_power__5086",
+       "score": 0.6994,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'ac_power__5086' the power column? (physics score 0.7)"
+      },
+      {
+       "canonical": "irradiance",
+       "column": "poa_irradiance__5078",
+       "score": 0.6994,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'poa_irradiance__5078' the irradiance column? (physics score 0.7)"
+      },
+      {
+       "canonical": "ambient_temp",
+       "column": "ambient_temp__5079",
+       "score": 0.7384,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'ambient_temp__5079' the ambient temp column? (physics score 0.74)"
+      },
+      {
+       "canonical": "module_temp",
+       "column": "module_temp__5080",
+       "score": 0.6012,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'module_temp__5080' the module temp column? (physics score 0.6)"
+      }
+     ],
+     "questions": [
+      {
+       "item": "timezone",
+       "value": "naive: read as site local standard time",
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "the timestamps carry no offset and no stated coordinates let the solar-noon test check it",
+       "ask": true,
+       "question": "Which UTC offset (or time zone) do the timestamps use?"
+      },
+      {
+       "item": "capacity",
+       "value": 839.3,
+       "confidence": "medium",
+       "source": "fitted",
+       "evidence": "proposed from the data: robust fit P = a G + b G (T - 25), capacity = 1000 a; measured module temperature (range 770 to 881 W)",
+       "ask": true,
+       "question": "Confirm the plant's rated capacity (W)."
+      },
+      {
+       "item": "coordinates",
+       "value": null,
+       "confidence": "low",
+       "source": "absent",
+       "evidence": "not stated in the file",
+       "ask": true,
+       "question": "Where is the plant (latitude, longitude)? Needed for forecast weather (T3); nothing is assumed meanwhile."
+      },
+      {
+       "canonical": "power",
+       "column": "ac_power__5086",
+       "score": 0.6994,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'ac_power__5086' the power column? (physics score 0.7)"
+      },
+      {
+       "canonical": "irradiance",
+       "column": "poa_irradiance__5078",
+       "score": 0.6994,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'poa_irradiance__5078' the irradiance column? (physics score 0.7)"
+      },
+      {
+       "canonical": "ambient_temp",
+       "column": "ambient_temp__5079",
+       "score": 0.7384,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'ambient_temp__5079' the ambient temp column? (physics score 0.74)"
+      },
+      {
+       "canonical": "module_temp",
+       "column": "module_temp__5080",
+       "score": 0.6012,
+       "tie": false,
+       "source": "named",
+       "confident": false,
+       "question": "Is 'module_temp__5080' the module temp column? (physics score 0.6)"
+      }
+     ]
+    },
+    "metadata_scored": {
+     "resolution_min": 15,
+     "timezone_aware": false,
+     "coordinates_in_file": false,
+     "capacity_w": 839.3,
+     "units": {
+      "timestamp": "datetime",
+      "power": "W",
+      "irradiance": "W/m\u00b2",
+      "module_temp": "\u00b0C",
+      "ambient_temp": "\u00b0C"
+     },
+     "channels_aggregated": false,
+     "utc_offset_h": null,
+     "first_timestamp": "2012-07-01 00:00:00"
+    },
+    "repairs": [
+     {
+      "defect": "Repeated header row mid-file",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Decimal comma instead of point",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Daylight-saving discontinuity",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Clock offset or wrong timezone",
+      "outcome": "not testable"
+     },
+     {
+      "defect": "Cumulative energy where power is expected",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Sign flip on a subset",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Mixed power or irradiance scale",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Whole column on the wrong scale",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Mixed temperature units",
+      "outcome": "none found"
+     },
+     {
+      "defect": "Module and ambient temperature swapped",
+      "outcome": "none found"
+     }
+    ],
+    "power_only": false,
+    "resampled": null,
+    "site_id": "pvdaq_1431_d969eac6",
+    "model_rung": "full feature set",
+    "model_version": "1.0.0",
+    "validation": {
+     "site_id": "pvdaq_1431_d969eac6",
+     "model": "conditional_env",
+     "model_version": "1.0.0",
+     "rule": "VALIDATED when the hold-out has >= 10 days and >= 200 paired rows, and the model's MAE is below PVWatts and every baseline with the day-block bootstrap 95 % interval of the difference wholly below zero (2000 resamples)",
+     "comparators": {
+      "expected_w": {
+       "mae_w": 53.35107261693985,
+       "n_rows": 325,
+       "n_days": 10,
+       "mae_ci_w": [
+        41.86202313979314,
+        71.55861009384239
+       ]
+      },
+      "pvwatts": {
+       "mae_w": 62.3273853607092,
+       "n_rows": 325,
+       "n_days": 10,
+       "mae_ci_w": [
+        51.48346013862842,
+        78.96425562047281
+       ],
+       "model_minus_this_ci_w": [
+        -16.849594667630654,
+        -3.4266921745089136
+       ],
+       "model_beats": true,
+       "significant": true
+      },
+      "persistence_step": {
+       "mae_w": 48.30332307692308,
+       "n_rows": 325,
+       "n_days": 10,
+       "mae_ci_w": [
+        40.171615581469894,
+        64.20522972607851
+       ],
+       "model_minus_this_ci_w": [
+        -8.111743804156234,
+        16.302169293734075
+       ],
+       "model_beats": false,
+       "significant": false
+      },
+      "persistence_day": {
+       "mae_w": 117.76845538461538,
+       "n_rows": 325,
+       "n_days": 10,
+       "mae_ci_w": [
+        93.54078014125434,
+        151.10280966900234
+       ],
+       "model_minus_this_ci_w": [
+        -90.45273213626464,
+        -45.49194579392779
+       ],
+       "model_beats": true,
+       "significant": true
+      },
+      "climatology_hour": {
+       "mae_w": 130.91255512691268,
+       "n_rows": 325,
+       "n_days": 10,
+       "mae_ci_w": [
+        115.79535523305972,
+        151.82654441658977
+       ],
+       "model_minus_this_ci_w": [
+        -98.47748531972383,
+        -55.4540931625499
+       ],
+       "model_beats": true,
+       "significant": true
+      }
+     },
+     "passes": false,
+     "failed": [
+      "model does not beat persistence_step with the bootstrap interval below zero (model 53.4 W vs 48.3 W, difference interval [-8.11, 16.3] W)"
+     ],
+     "n_rows": 325,
+     "n_days": 10,
+     "heldout_rows_total": 463,
+     "interval_coverage": {
+      "coverage": 0.9076923076923077,
+      "n_rows": 325,
+      "nominal": 0.9
+     },
+     "state": "ACCUMULATING"
+    },
+    "state": "ACCUMULATING",
+    "t3_probe": {
+     "ok": true,
+     "detail": "forecast source answered for 2026-12-10 at the site's coordinates (24 hourly values)"
+    },
+    "forecast_ok": true,
+    "seconds": 144.0
+   },
+   "error_traceback": null,
+   "score": {
+    "rows": [
+     [
+      "outcome",
+      "accepted",
+      "accept",
+      "accepted",
+      true
+     ],
+     [
+      "tier",
+      "file tier",
+      "T2",
+      "T2",
+      true
+     ],
+     [
+      "tier",
+      "site tier (T3 check)",
+      "T3",
+      "T3",
+      true
+     ],
+     [
+      "mapping",
+      "timestamp",
+      [
+       "measured_on"
+      ],
+      "measured_on",
+      true
+     ],
+     [
+      "mapping",
+      "power",
+      [
+       "ac_power"
+      ],
+      "ac_power__5086",
+      true
+     ],
+     [
+      "mapping",
+      "irradiance",
+      [
+       "poa_irradiance"
+      ],
+      "poa_irradiance__5078",
+      true
+     ],
+     [
+      "mapping",
+      "module_temp",
+      [
+       "module_temp"
+      ],
+      "module_temp__5080",
+      true
+     ],
+     [
+      "mapping",
+      "ambient_temp",
+      [
+       "ambient_temp"
+      ],
+      "ambient_temp__5079",
+      true
+     ],
+     [
+      "metadata",
+      "resolution_min",
+      15,
+      15,
+      true
+     ],
+     [
+      "metadata",
+      "timezone_aware",
+      false,
+      false,
+      true
+     ],
+     [
+      "metadata",
+      "coordinates_in_file",
+      false,
+      false,
+      true
+     ],
+     [
+      "metadata",
+      "capacity_w",
+      1082850.0,
+      839.3,
+      false
+     ],
+     [
+      "end_to_end",
+      "upload -> site -> forecast",
+      "site, T3, forecasts",
+      "site=pvdaq_1431_d969eac6, tier=T3, forecasts=True",
+      true
+     ]
+    ]
+   }
+  }
+ ]
+}

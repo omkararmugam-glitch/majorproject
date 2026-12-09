@@ -52,22 +52,65 @@ SYSTEMS = {
     2:    ("2012-05-01", "2012-06-30", "dev", "Residential 1a, Golden CO"),
     1230: ("2004-04-01", "2004-06-30", "dev", "FSEC - Zero Energy House - Livermore CA"),
     1207: ("2011-05-01", "2011-06-30", "dev", "Campbell Scientific HQ 2-axis tracker, Logan UT"),
-    # the EARLIER held-out set: 1239 retired to development (its refusal was fixed: fix f); 1423 and 4 were scored in
-    # runs 2 and 3, so their results have been seen: reported apart ("held_out_seen"), never as untouched
-    1423: ("2016-04-01", "2016-05-31", "held_out_seen", "RTC-NV-Baseline, Las Vegas NV"),
+    # the EARLIER held-out set (1423, 1239, 4) and the FIRST "fresh" held-out set (4902 ... 1431, code freeze 8417c35):
+    # all DEVELOPMENT files now. Their results were seen and fixes (a)-(e) were made because of them (RECLASSIFIED);
+    # their first-contact results are kept, never deleted (artifacts/conformance/first_contact_before_fixes.json)
+    1423: ("2016-04-01", "2016-05-31", "dev", "RTC-NV-Baseline, Las Vegas NV"),
     1239: ("2013-05-01", "2013-07-31", "dev", "Univ. of Maine - Presque Isle ME"),
-    4:    ("2012-05-01", "2012-07-31", "held_out_seen", "NREL x-Si -1, Golden CO"),
-    # the FRESH held-out set (2026-12-09): chosen from systems.csv (names and places only) and the S3 directory listing
-    # of published months, for spread of climate, size, mount and season; never opened before the code freeze
-    # recorded in artifacts/conformance/freeze.json. 1219 replaces the retired 1239 (both in the cool north-east).
-    4902: ("2016-06-01", "2016-07-31", "held_out", "NIST_Ground_1, Gaithersburg MD"),
-    1418: ("2017-09-01", "2017-10-31", "held_out", "Clark County-NV - Desert Breeze, Las Vegas NV"),
-    1416: ("2016-03-01", "2016-04-30", "held_out", "GSA Sanford Federal Building, Austin TX"),
-    1229: ("2002-01-01", "2002-02-28", "held_out", "FSEC - Zero Energy House - Lakeland FL"),
-    1256: ("2013-03-01", "2013-04-30", "held_out", "Residential - NOLA -13 - District A South, New Orleans LA"),
-    1219: ("2013-10-01", "2013-11-30", "held_out", "Mercury Solar Systems - Array 10, NY"),
-    1431: ("2012-07-01", "2012-08-31", "held_out", "NREL Windsite PV 1-axis, CO"),
+    4:    ("2012-05-01", "2012-07-31", "dev", "NREL x-Si -1, Golden CO"),
+    4902: ("2016-06-01", "2016-07-31", "dev", "NIST_Ground_1, Gaithersburg MD"),
+    1418: ("2017-09-01", "2017-10-31", "dev", "Clark County-NV - Desert Breeze, Las Vegas NV"),
+    1416: ("2016-03-01", "2016-04-30", "dev", "GSA Sanford Federal Building, Austin TX"),
+    1229: ("2002-01-01", "2002-02-28", "dev", "FSEC - Zero Energy House - Lakeland FL"),
+    1256: ("2013-03-01", "2013-04-30", "dev", "Residential - NOLA -13 - District A South, New Orleans LA"),
+    1219: ("2013-10-01", "2013-11-30", "dev", "Mercury Solar Systems - Array 10, NY"),
+    1431: ("2012-07-01", "2012-08-31", "dev", "NREL Windsite PV 1-axis, CO"),
 }
+# the NEW held-out set: chosen and keyed from published metadata only (scripts/conformance/heldout_keys.py --select),
+# its keys committed before the code freeze; each span is two consecutive published months
+SELECTION = ROOT / "artifacts" / "conformance" / "keys" / "held_out_selection.json"
+
+
+def _held_out_selection() -> dict:
+    import calendar
+    if not SELECTION.exists():
+        return {}
+    out = {}
+    for c in json.loads(SELECTION.read_text(encoding="utf-8"))["selected"]:
+        y, m = (int(x) for x in c["span"][1].split("-")[:2])
+        out[int(c["system"])] = (c["span"][0], f"{y}-{m:02d}-{calendar.monthrange(y, m)[1]:02d}", "held_out",
+                                 c["label"])
+    return out
+
+
+SYSTEMS.update({k: v for k, v in _held_out_selection().items() if k not in SYSTEMS})
+
+# every split change, appended to the manifest record's split_history (never rewritten, never deleted)
+_FIRST = ("first contact at the code freeze 8417c35 (run d7213ec, 2026-12-09); fixes (a)-(e) (commits 9a2247b, "
+          "bfaa56b, 38aa9cd, ef8bba0, 4b3e232) were made because of what it showed, so the system can no longer be "
+          "held out: a DEVELOPMENT file from then on; its first-contact result is kept in "
+          "artifacts/conformance/first_contact_before_fixes.json")
+RECLASSIFIED = {
+    **{sid: [{"split": "held_out", "until": "2026-12-09", "why": _FIRST}] for sid in
+       (4902, 1418, 1416, 1229, 1256, 1219, 1431)},
+    1423: [{"split": "held_out_seen", "until": "2026-12-09", "why": "its first-contact result (run d7213ec, held out "
+            "but already seen) is kept with the fresh set's; fixes (a)-(e) were made after it: a DEVELOPMENT file"}],
+    4: [{"split": "held_out_seen", "until": "2026-12-09", "why": "its first-contact result (run d7213ec, held out but "
+         "already seen) is kept with the fresh set's; fixes (a)-(e) were made after it: a DEVELOPMENT file"}],
+}
+
+
+def record_history(manifest: dict) -> None:
+    for sid, entries in RECLASSIFIED.items():
+        rec = manifest.get(str(sid))
+        if rec is None:
+            continue
+        hist = rec.setdefault("split_history", [])
+        for e in entries:
+            if not any(h.get("split") == e["split"] and h.get("why") == e["why"] for h in hist):
+                hist.append(e)
+
+
 METADATA_URL = "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/systems.csv"
 # a second span of a DEVELOPMENT system, for the multi-year case (written as system_<id>_<year>.csv)
 EXTRA_SPANS = {2: [("2013-05-01", "2013-06-30")]}
@@ -192,6 +235,8 @@ def main(argv=None) -> int:
                 raise RuntimeError(f"system {sid}: the main span changed on re-download")
             print(f"system {key}: {rec['rows']:,} rows")
             man_path.write_text(json.dumps(manifest, indent=2, default=str), encoding="utf-8")
+    record_history(manifest)
+    man_path.write_text(json.dumps(manifest, indent=2, default=str), encoding="utf-8")
     TRACKED.parent.mkdir(parents=True, exist_ok=True)
     TRACKED.write_text(json.dumps({"note": "written by scripts/conformance/fetch_public.py; the data files themselves "
                                            "are untracked (data/external/)", "systems": manifest}, indent=2,

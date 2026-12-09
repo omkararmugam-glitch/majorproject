@@ -240,10 +240,19 @@ def run_one(path: Path, name: str, coords: dict | None) -> dict:
     return rec
 
 
+def generated_keys() -> dict:
+    """The NEW held-out set's keys, GENERATED from published metadata (scripts/conformance/heldout_keys.py) and
+    committed before the code freeze; never written by hand."""
+    p = OUT / "keys" / "held_out_selection.json"
+    if not p.exists():
+        return {}
+    return {int(c["system"]): c["key"] for c in json.loads(p.read_text(encoding="utf-8"))["selected"]}
+
+
 def files() -> list[dict]:
     out = []
     man = json.loads((EXT / "pvdaq" / "manifest.json").read_text(encoding="utf-8"))
-    for sid, k in REAL_KEYS.items():
+    for sid, k in {**REAL_KEYS, **{s: g for s, g in generated_keys().items() if s not in REAL_KEYS}}.items():
         m = man.get(str(sid)) or {}
         if not m.get("file"):
             continue

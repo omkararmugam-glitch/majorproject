@@ -303,7 +303,7 @@
         "2016-04-01",
         "2016-05-31"
       ],
-      "split": "held_out_seen",
+      "split": "dev",
       "label": "RTC-NV-Baseline, Las Vegas NV",
       "public_metadata": {
         "system_id": 1423,
@@ -328,6 +328,11 @@
           "split": "held_out",
           "until": "2026-12-09",
           "why": "scored in runs 2 and 3 (results seen; no code was changed because of them): no longer untouched, reported apart from the fresh held-out set"
+        },
+        {
+          "split": "held_out_seen",
+          "until": "2026-12-09",
+          "why": "its first-contact result (run d7213ec, held out but already seen) is kept with the fresh set's; fixes (a)-(e) were made after it: a DEVELOPMENT file"
         }
       ]
     },
@@ -415,7 +420,7 @@
         "2012-05-01",
         "2012-07-31"
       ],
-      "split": "held_out_seen",
+      "split": "dev",
       "label": "NREL x-Si -1, Golden CO",
       "public_metadata": {
         "system_id": 4,
@@ -440,6 +445,11 @@
           "split": "held_out",
           "until": "2026-12-09",
           "why": "scored in runs 2 and 3 (results seen; its key was corrected T0 -> T2, no code was changed because of it): no longer untouched, reported apart from the fresh held-out set"
+        },
+        {
+          "split": "held_out_seen",
+          "until": "2026-12-09",
+          "why": "its first-contact result (run d7213ec, held out but already seen) is kept with the fresh set's; fixes (a)-(e) were made after it: a DEVELOPMENT file"
         }
       ]
     },
@@ -514,7 +524,7 @@
         "2016-06-01",
         "2016-07-31"
       ],
-      "split": "held_out",
+      "split": "dev",
       "label": "NIST_Ground_1, Gaithersburg MD",
       "public_metadata": {
         "system_id": 4902,
@@ -534,7 +544,14 @@
       "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
       "source": "https://data.openei.org/submissions/4568",
       "downloaded_at": "2026-12-08T19:23:33+00:00",
-      "system_metadata_file": "data/external/pvdaq/system_4902_metadata.json"
+      "system_metadata_file": "data/external/pvdaq/system_4902_metadata.json",
+      "split_history": [
+        {
+          "split": "held_out",
+          "until": "2026-12-09",
+          "why": "first contact at the code freeze 8417c35 (run d7213ec, 2026-12-09); fixes (a)-(e) (commits 9a2247b, bfaa56b, 38aa9cd, ef8bba0, 4b3e232) were made because of what it showed, so the system can no longer be held out: a DEVELOPMENT file from then on; its first-contact result is kept in artifacts/conformance/first_contact_before_fixes.json"
+        }
+      ]
     },
     "1418": {
       "file": "data/external/pvdaq/system_1418.csv",
@@ -556,7 +573,7 @@
         "2017-09-01",
         "2017-10-31"
       ],
-      "split": "held_out",
+      "split": "dev",
       "label": "Clark County-NV - Desert Breeze, Las Vegas NV",
       "public_metadata": {
         "system_id": 1418,
@@ -576,7 +593,14 @@
       "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
       "source": "https://data.openei.org/submissions/4568",
       "downloaded_at": "2026-12-08T19:23:41+00:00",
-      "system_metadata_file": "data/external/pvdaq/system_1418_metadata.json"
+      "system_metadata_file": "data/external/pvdaq/system_1418_metadata.json",
+      "split_history": [
+        {
+          "split": "held_out",
+          "until": "2026-12-09",
+          "why": "first contact at the code freeze 8417c35 (run d7213ec, 2026-12-09); fixes (a)-(e) (commits 9a2247b, bfaa56b, 38aa9cd, ef8bba0, 4b3e232) were made because of what it showed, so the system can no longer be held out: a DEVELOPMENT file from then on; its first-contact result is kept in artifacts/conformance/first_contact_before_fixes.json"
+        }
+      ]
     },
     "1416": {
       "file": "data/external/pvdaq/system_1416.csv",
@@ -612,7 +636,7 @@
         "2016-03-01",
         "2016-04-30"
       ],
-      "split": "held_out",
+      "split": "dev",
       "label": "GSA Sanford Federal Building, Austin TX",
       "public_metadata": {
         "system_id": 1416,
@@ -632,7 +656,14 @@
       "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
       "source": "https://data.openei.org/submissions/4568",
       "downloaded_at": "2026-12-08T19:24:08+00:00",
-      "system_metadata_file": "data/external/pvdaq/system_1416_metadata.json"
+      "system_metadata_file": "data/external/pvdaq/system_1416_metadata.json",
+      "split_history": [
+        {
+          "split": "held_out",
+          "until": "2026-12-09",
+          "why": "first contact at the code freeze 8417c35 (run d7213ec, 2026-12-09); fixes (a)-(e) (commits 9a2247b, bfaa56b, 38aa9cd, ef8bba0, 4b3e232) were made because of what it showed, so the system can no longer be held out: a DEVELOPMENT file from then on; its first-contact result is kept in artifacts/conformance/first_contact_before_fixes.json"
+        }
+      ]
     },
     "1229": {
       "file": "data/external/pvdaq/system_1229.csv",
@@ -648,7 +679,7 @@
         "2002-01-01",
         "2002-02-28"
       ],
-      "split": "held_out",
+      "split": "dev",
       "label": "FSEC - Zero Energy House - Lakeland FL",
       "public_metadata": {
         "system_id": 1229,
@@ -668,7 +699,14 @@
       "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
       "source": "https://data.openei.org/submissions/4568",
       "downloaded_at": "2026-12-08T19:24:16+00:00",
-      "system_metadata_file": "data/external/pvdaq/system_1229_metadata.json"
+      "system_metadata_file": "data/external/pvdaq/system_1229_metadata.json",
+      "split_history": [
+        {
+          "split": "held_out",
+          "until": "2026-12-09",
+          "why": "first contact at the code freeze 8417c35 (run d7213ec, 2026-12-09); fixes (a)-(e) (commits 9a2247b, bfaa56b, 38aa9cd, ef8bba0, 4b3e232) were made because of what it showed, so the system can no longer be held out: a DEVELOPMENT file from then on; its first-contact result is kept in artifacts/conformance/first_contact_before_fixes.json"
+        }
+      ]
     },
     "1256": {
       "file": "data/external/pvdaq/system_1256.csv",
@@ -684,7 +722,7 @@
         "2013-03-01",
         "2013-04-30"
       ],
-      "split": "held_out",
+      "split": "dev",
       "label": "Residential - NOLA -13 - District A South, New Orleans LA",
       "public_metadata": {
         "system_id": 1256,
@@ -704,7 +742,14 @@
       "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
       "source": "https://data.openei.org/submissions/4568",
       "downloaded_at": "2026-12-08T19:24:23+00:00",
-      "system_metadata_file": "data/external/pvdaq/system_1256_metadata.json"
+      "system_metadata_file": "data/external/pvdaq/system_1256_metadata.json",
+      "split_history": [
+        {
+          "split": "held_out",
+          "until": "2026-12-09",
+          "why": "first contact at the code freeze 8417c35 (run d7213ec, 2026-12-09); fixes (a)-(e) (commits 9a2247b, bfaa56b, 38aa9cd, ef8bba0, 4b3e232) were made because of what it showed, so the system can no longer be held out: a DEVELOPMENT file from then on; its first-contact result is kept in artifacts/conformance/first_contact_before_fixes.json"
+        }
+      ]
     },
     "1219": {
       "file": "data/external/pvdaq/system_1219.csv",
@@ -734,7 +779,7 @@
         "2013-10-01",
         "2013-11-30"
       ],
-      "split": "held_out",
+      "split": "dev",
       "label": "Mercury Solar Systems - Array 10, NY",
       "public_metadata": {
         "system_id": 1219,
@@ -754,7 +799,14 @@
       "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
       "source": "https://data.openei.org/submissions/4568",
       "downloaded_at": "2026-12-08T19:24:31+00:00",
-      "system_metadata_file": "data/external/pvdaq/system_1219_metadata.json"
+      "system_metadata_file": "data/external/pvdaq/system_1219_metadata.json",
+      "split_history": [
+        {
+          "split": "held_out",
+          "until": "2026-12-09",
+          "why": "first contact at the code freeze 8417c35 (run d7213ec, 2026-12-09); fixes (a)-(e) (commits 9a2247b, bfaa56b, 38aa9cd, ef8bba0, 4b3e232) were made because of what it showed, so the system can no longer be held out: a DEVELOPMENT file from then on; its first-contact result is kept in artifacts/conformance/first_contact_before_fixes.json"
+        }
+      ]
     },
     "1431": {
       "file": "data/external/pvdaq/system_1431.csv",
@@ -770,7 +822,7 @@
         "2012-07-01",
         "2012-08-31"
       ],
-      "split": "held_out",
+      "split": "dev",
       "label": "NREL Windsite PV 1-axis, CO",
       "public_metadata": {
         "system_id": 1431,
@@ -790,7 +842,14 @@
       "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
       "source": "https://data.openei.org/submissions/4568",
       "downloaded_at": "2026-12-08T19:24:39+00:00",
-      "system_metadata_file": "data/external/pvdaq/system_1431_metadata.json"
+      "system_metadata_file": "data/external/pvdaq/system_1431_metadata.json",
+      "split_history": [
+        {
+          "split": "held_out",
+          "until": "2026-12-09",
+          "why": "first contact at the code freeze 8417c35 (run d7213ec, 2026-12-09); fixes (a)-(e) (commits 9a2247b, bfaa56b, 38aa9cd, ef8bba0, 4b3e232) were made because of what it showed, so the system can no longer be held out: a DEVELOPMENT file from then on; its first-contact result is kept in artifacts/conformance/first_contact_before_fixes.json"
+        }
+      ]
     }
   }
 }

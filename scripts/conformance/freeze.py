@@ -41,11 +41,19 @@ def main(argv=None) -> int:
     sys.path.insert(0, str(ROOT))
     from scripts.conformance.fetch_public import SYSTEMS
     held = {sid: v[3] for sid, v in SYSTEMS.items() if v[2] == "held_out"}
+    if OUT.exists():                                  # an earlier freeze is kept beside the new one, never overwritten
+        old = json.loads(OUT.read_text(encoding="utf-8"))
+        keep = OUT.with_name(f"freeze_{old['commit'][:7]}.json")
+        if not keep.exists():
+            keep.write_text(json.dumps(old, indent=2), encoding="utf-8")
+    sel = ROOT / "artifacts" / "conformance" / "keys" / "held_out_selection.json"
     rec = {"commit": _git("rev-parse", "HEAD"), "recorded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "held_out_systems": held,
-           "rule": "the held-out systems were chosen from published names, places and the listing of published months "
-                   "only; their files are downloaded and their answer keys written from their headers and published "
-                   "system records AFTER this commit; no file under src/, app/ or api/ changes before their results "
+           "keys": sel.relative_to(ROOT).as_posix() if sel.exists() else None,
+           "rule": "the held-out systems were chosen, and their answer keys GENERATED, from published metadata only "
+                   "(systems.csv, the system records, the metrics tables and the S3 listing of published months: "
+                   "scripts/conformance/heldout_keys.py), committed at or before this commit; their data files are "
+                   "downloaded and run AFTER it, once; no file under src/, app/ or api/ changes before their results "
                    "are reported (scripts/conformance/freeze.py --verify)"}
     OUT.write_text(json.dumps(rec, indent=2), encoding="utf-8")
     print(f"freeze recorded: {rec['commit'][:7]}, {len(held)} held-out systems")
