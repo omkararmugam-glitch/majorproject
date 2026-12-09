@@ -72,9 +72,11 @@ ALIASES: dict[str, tuple[str, ...]] = {
                  "poa_irradiance", "gti", "global_tilted_irradiance", "plane_of_array_irradiance",
                  "global_horizontal_irradiance", "irradiance_poa", "irradiance_ghi", "g_poa", "gpoa"),
     MODULE_TEMP: ("temp_mid_avg", "tmod", "module_temp", "cell_temp", "tcell", "panel_temp",
-                  "module_temperature", "back_of_module_temp", "bom_temp", "cell_temperature", "temp_module"),
+                  "module_temperature", "back_of_module_temp", "bom_temp", "cell_temperature", "temp_module",
+                  "temperature_module", "temperature_cell", "temperature_backsheet", "backsheet_temp"),
     AMBIENT_TEMP: ("tamb", "ambient_temp", "air_temp", "temperature_2m", "temp_air",
-                   "ambient_temperature", "air_temperature", "temp_ambient", "outdoor_temp"),
+                   "ambient_temperature", "air_temperature", "temp_ambient", "outdoor_temp",
+                   "temperature_ambient", "temperature_air"),
     WIND_SPEED: ("ws", "wind_speed", "wind", "wind_speed_10m", "windspeed"),
 }
 # irradiance aliases that name a specific plane (used to explain an ambiguity to the user)
@@ -122,7 +124,7 @@ def _without_qualifiers(name: Any) -> str:
     return "_".join(kept) if len(kept) < len(toks) else str(name)
 
 
-def alias_match(name: Any) -> Optional[str]:
+def exact_alias(name: Any) -> Optional[str]:
     """Canonical slot whose alias equals the column name (exactly, or after removing a unit suffix, or after removing
     a trailing measurement id / instrument index: ``base_name``, or after dropping a qualifier word such as
     'metered': ``QUALIFIER_TOKENS``)."""
@@ -134,6 +136,65 @@ def alias_match(name: Any) -> Optional[str]:
         if s and s != n and s in _ALIAS_INDEX:
             return _ALIAS_INDEX[s]
     return None
+
+
+def alias_match(name: Any) -> Optional[str]:
+    """``exact_alias``, else the quantity read from the name's tokens (``token_match``)."""
+    return exact_alias(name) or token_match(name)[0]
+
+
+# --------------------------------------------------------------------------- names with unit / instrument tokens
+# Logger and PVDAQ-style names put the quantity FIRST, then a unit, a location or an instrument id, in any order:
+# 'module_temp_f_temp2', 'wind_speed_mph_windspeed', 'module_temp_south_f', 'irradiance_poa_o_2203',
+# 'temperature_module_o_2206', 'ac_power_1_kwac'; or are only a unit and a statistic: 'w_avg', 'kw_mean'.
+UNIT_TOKENS = {"f": "°F", "degf": "°F", "fahrenheit": "°F", "c": "°C", "degc": "°C", "celsius": "°C",
+               "mph": "mph", "ms": "m/s", "mps": "m/s", "kmh": "km/h", "kph": "km/h",
+               "w": "W", "watt": "W", "watts": "W", "wac": "W", "wdc": "W", "kw": "kW", "kwac": "kW", "kwdc": "kW",
+               "kilowatt": "kW", "kilowatts": "kW", "mw": "MW", "wm2": "W/m²", "kwm2": "kW/m²"}
+UNIT_STAT_TOKENS = ("avg", "mean", "inst")
+_POWER_UNITS = ("W", "kW", "MW")
+
+
+def _name_tokens(name: Any) -> list[str]:
+    s = re.sub(r"([a-z])([A-Z])", r"\1_\2", base_name(name))
+    toks = [x.lower() for x in re.split(r"[^0-9A-Za-z]+", s) if x]
+    out, i = [], 0
+    while i < len(toks):                                   # 'w_m2' / 'kw_m2' is one irradiance unit
+        if toks[i] in ("w", "kw") and i + 1 < len(toks) and toks[i + 1] == "m2":
+            out.append(toks[i] + "m2")
+            i += 2
+        else:
+            out.append(toks[i])
+            i += 1
+    return out
+
+
+def _is_id(tok: str) -> bool:
+    """An instrument id / index / location letter, never a quantity word: '2203', 'o', '1', 'temp2'."""
+    return tok.isdigit() or len(tok) == 1 or bool(re.fullmatch(r"[a-z]{0,6}\d+", tok))
+
+
+def token_match(name: Any) -> tuple[Optional[str], Optional[str]]:
+    """(canonical, unit stated by a token) for a name the exact alias match missed, else (None, None).
+
+    The quantity is the LONGEST LEADING run of non-unit words that is an alias: two words or more ('module_temp',
+    'irradiance_poa'), or one word followed only by ids ('irradiance_o_2203'). A single leading word followed by
+    other words ('power_factor', 'time_zone') is not enough. A name made only of a power unit and a statistic word
+    ('w_avg') is power in that unit. The unit is the one unit token in the name (none if several disagree)."""
+    toks = _name_tokens(name)
+    units = {UNIT_TOKENS[t] for t in toks if t in UNIT_TOKENS}
+    unit = next(iter(units)) if len(units) == 1 else None
+    words = [t for t in toks if t not in UNIT_TOKENS]
+    for k in range(len(words), 0, -1):
+        cand = normalize_name("".join(words[:k]))
+        if cand not in _ALIAS_INDEX:
+            continue
+        if k == 1 and not all(_is_id(t) for t in words[1:]):
+            continue
+        return _ALIAS_INDEX[cand], unit
+    if unit in _POWER_UNITS and words and all(t in UNIT_STAT_TOKENS for t in words):
+        return POWER, unit
+    return None, None
 
 
 # --------------------------------------------------------------------------- mapping
@@ -381,6 +442,13 @@ def detect_schema(df: pd.DataFrame, source_name: Optional[str] = None) -> Column
         else:
             m.rejected.append({"column": col, "canonical": canon, "reason": p["reason"], "stats": p["stats"]})
     for canon, cands in candidates.items():
+        # a name matched only by its tokens fills a GAP: beside an exact alias match it does not compete (pvdaq_1418:
+        # the plant's 'ac_power' and three inverter channels 'ac_power_<n>_kwac'; the channels are not the plant)
+        exact = [(c, p) for c, p in cands if exact_alias(c) == canon]
+        if exact and len(exact) < len(cands):
+            m.choices.setdefault("_token_matches_not_used", {"chosen": None, "candidates": []})["candidates"] += [
+                {"field": canon, "column": c} for c, p in cands if exact_alias(c) != canon]
+            candidates[canon] = cands = exact
         if len(cands) == 1:
             col, p = cands[0]
             m.columns[canon] = col

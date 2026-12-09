@@ -80,6 +80,12 @@ def name_hint(canonical: str, name: str) -> Optional[str]:
     for pat, unit in _HINTS.get(canonical, []):
         if re.search(pat, n):
             return unit
+    # a unit TOKEN inside the name ('module_temp_f_temp2', 'wind_speed_mph_windspeed', 'ac_power_1_kwac', 'w_avg'),
+    # taken only when the name's quantity is this field and the unit is one this quantity can be in
+    from src.schema import token_match
+    canon, unit = token_match(name)
+    if canon == canonical and unit in CONVERTERS.get(canonical, {}):
+        return unit
     return None
 
 

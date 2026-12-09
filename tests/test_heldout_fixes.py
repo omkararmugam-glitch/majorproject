@@ -135,3 +135,69 @@ def test_an_amp_or_volt_unit_token_is_never_an_unlabelled_power_or_irradiance():
     assert _states_other_quantity("a_avg__3395") and _states_other_quantity("battery_v_min__82672")
     assert not _states_other_quantity("w_avg__3393") and not _states_other_quantity("dc_power_a1")
 
+
+
+def test_the_1256_shape_is_power_only():
+    from src.ingestion.graph import _auto_mapping
+    from src.schema import IRRADIANCE, POWER
+    df = _day_frame({"a_avg__1": lambda g, n, r: g / 1000 * 30, "ppv_avg__2": lambda g, n, r: 245 + r.normal(0, 1, n),
+                     "w_avg__3": lambda g, n, r: 8.0 * g, "wh_sum__4": lambda g, n, r: 8.0 * g / 12})
+    m = _auto_mapping(df, "x")
+    assert m.columns.get(POWER) == "w_avg__3" and IRRADIANCE not in m.columns
+
+
+# --------------------------------------------------------------------------- c. unit and instrument tokens in names
+@pytest.mark.parametrize("name, canon, unit", [
+    ("module_temp_f_temp2__4793", "module_temp", "°F"),
+    ("ambient_temp_f_tempf__4792", "ambient_temp", "°F"),
+    ("module_temp_south_f__881", "module_temp", "°F"),
+    ("wind_speed_mph_windspeed__4794", "wind_speed", "mph"),
+    ("irradiance_poa_o_2203", "irradiance", None),
+    ("temperature_module_o_2206", "module_temp", None),
+    ("temperature_ambient_o_2205", "ambient_temp", None),
+    ("ac_power_1_kwac__4786", "power", "kW"),
+    ("w_avg__3393", "power", "W"),
+    ("kw_mean", "power", "kW"),
+    ("irradiance_w_m2", "irradiance", "W/m²"),
+    ("tamb_c", "ambient_temp", "°C"),
+    ("ws_ms", "wind_speed", "m/s"),
+])
+def test_quantity_and_unit_are_read_from_tokens(name, canon, unit):
+    from src.schema import alias_match, token_match
+    assert alias_match(name) == canon
+    assert token_match(name)[1] == unit or token_match(name)[0] is None
+
+
+@pytest.mark.parametrize("name", ["power_factor", "time_zone", "a_avg__3395", "wh_sum__3392", "inv1_ac_power",
+                                  "das_temp__4734", "real_power_pha_kw__4750", "dc_current__5088", "col_a",
+                                  "temperature_inverter_inv_14538", "wind_direction_winddirection__4795"])
+def test_names_that_are_not_these_quantities_stay_unmatched(name):
+    from src.schema import alias_match
+    assert alias_match(name) is None
+
+
+def test_unit_tokens_drive_the_conversion():
+    from src.schema import AMBIENT_TEMP, MODULE_TEMP, WIND_SPEED, detect_schema
+    from src.units import apply_conversions
+    df = _day_frame({"poa_irradiance__1": lambda g, n, r: g, "dc_power__2": lambda g, n, r: 5.0 * g,
+                     "module_temp_f_temp2__3": lambda g, n, r: 77 + g / 20,          # 25 °C + up to 27.8 K, in °F
+                     "ambient_temp_f_tempf__4": lambda g, n, r: np.full(n, 68.0),   # 20 °C
+                     "wind_speed_mph_windspeed__5": lambda g, n, r: np.full(n, 10.0)})
+    m = detect_schema(df, "x")
+    assert m.columns[MODULE_TEMP] == "module_temp_f_temp2__3" and m.units[MODULE_TEMP] == "°F"
+    assert m.units[AMBIENT_TEMP] == "°F" and m.units[WIND_SPEED] == "mph"
+    out, _ = apply_conversions(m.rename_to_canonical(df), m)
+    assert out[AMBIENT_TEMP].iloc[0] == pytest.approx(20.0)
+    assert out[WIND_SPEED].iloc[0] == pytest.approx(4.4704)
+
+
+def test_token_matched_channels_do_not_compete_with_the_plant_total():
+    """pvdaq_1418 shape: the plant's 'ac_power' beside three inverter channels named 'ac_power_<n>_kwac'."""
+    from src.schema import POWER, detect_schema
+    df = _day_frame({"ac_power__1": lambda g, n, r: 9.0 * g, "ac_power_1_kwac__2": lambda g, n, r: 0.003 * g,
+                     "ac_power_2_kwac__3": lambda g, n, r: 0.003 * g, "ac_power_3_kwac__4": lambda g, n, r: 0.003 * g,
+                     "poa_irradiance__5": lambda g, n, r: g})
+    m = detect_schema(df, "x")
+    assert m.columns.get(POWER) == "ac_power__1" and POWER not in m.ambiguities
+    assert len(m.choices["_token_matches_not_used"]["candidates"]) == 3
+
