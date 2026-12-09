@@ -1,0 +1,1208 @@
+{
+ "selected": [
+  {
+   "system": 3,
+   "label": "Residential 1b, Golden, CO",
+   "span": [
+    "2010-04-01",
+    "2010-05-01"
+   ],
+   "span_bytes": 5718711,
+   "attrs": {
+    "size": "<5 kW",
+    "climate": "B",
+    "naming": "id suffix",
+    "resolution": "proxy: medium",
+    "tier": "T2",
+    "place": "39.5,-105.0"
+   },
+   "key": {
+    "tier": "T2",
+    "mapping": {
+     "timestamp": [
+      "measured_on"
+     ],
+     "power": [
+      "dc_power__353",
+      "ac_power_total",
+      "dc_power_total"
+     ],
+     "irradiance": [
+      "poa_irradiance__352"
+     ],
+     "module_temp": [
+      "das_temp__357",
+      "module_temp_1__356"
+     ]
+    },
+    "metadata": {
+     "timezone_aware": false,
+     "coordinates_in_file": false
+    },
+    "published": {
+     "capacity_kw": 2.72,
+     "climate": "Bsk",
+     "inverters": 1,
+     "power_channels": 1
+    },
+    "note": "key GENERATED from the published metadata (scripts/conformance/heldout_keys.py)"
+   }
+  },
+  {
+   "system": 1275,
+   "label": "Commercial - NOLA, ",
+   "span": [
+    "2012-11-01",
+    "2012-12-01"
+   ],
+   "span_bytes": 291829,
+   "attrs": {
+    "size": "5-50 kW",
+    "climate": "C",
+    "naming": "unit in name",
+    "resolution": "proxy: coarse",
+    "tier": "T0",
+    "place": "30.0,-90.0"
+   },
+   "key": {
+    "tier": "T0",
+    "mapping": {
+     "timestamp": [
+      "measured_on"
+     ],
+     "power": [
+      "ac_power_metered_kw__3023",
+      "ac_power_total",
+      "dc_power_total"
+     ]
+    },
+    "metadata": {
+     "timezone_aware": false,
+     "coordinates_in_file": false,
+     "units": {
+      "power": "kW"
+     }
+    },
+    "published": {
+     "capacity_kw": 25.6,
+     "climate": "Cfa",
+     "inverters": 1,
+     "power_channels": 1
+    },
+    "note": "key GENERATED from the published metadata (scripts/conformance/heldout_keys.py)"
+   }
+  },
+  {
+   "system": 4901,
+   "label": "NIST_Canopy_1, Gaithersburg MD",
+   "span": [
+    "2017-04-01",
+    "2017-05-01"
+   ],
+   "span_bytes": 56579718,
+   "attrs": {
+    "size": "50-500 kW",
+    "climate": "C",
+    "naming": "instrument id",
+    "resolution": "proxy: medium",
+    "tier": "T2",
+    "place": "39.0,-77.0"
+   },
+   "key": {
+    "tier": "T2",
+    "mapping": {
+     "timestamp": [
+      "measured_on"
+     ],
+     "power": [
+      "ac_power_inv_14537",
+      "ac_power_meter_1863_5",
+      "dc_power_inv_14537",
+      "ac_power_total",
+      "dc_power_total"
+     ],
+     "irradiance": [
+      "irradiance_poa_o_2198",
+      "irradiance_poa_o_2199"
+     ],
+     "module_temp": [
+      "rtd_c_avg_10__82590",
+      "rtd_c_avg_1__82581",
+      "rtd_c_avg_2__82582",
+      "rtd_c_avg_3__82583",
+      "rtd_c_avg_4__82584",
+      "rtd_c_avg_5__82585",
+      "rtd_c_avg_6__82586",
+      "rtd_c_avg_7__82587",
+      "rtd_c_avg_8__82588",
+      "rtd_c_avg_9__82589",
+      "temperature_module_o_2201"
+     ],
+     "ambient_temp": [
+      "temperature_ambient_o_2200",
+      "temperature_ambient_o_2201"
+     ]
+    },
+    "metadata": {
+     "timezone_aware": false,
+     "coordinates_in_file": false,
+     "units": {
+      "power": "kW"
+     }
+    },
+    "published": {
+     "capacity_kw": 242.5,
+     "climate": "Cfa",
+     "inverters": 1,
+     "power_channels": 3
+    },
+    "note": "key GENERATED from the published metadata (scripts/conformance/heldout_keys.py)"
+   }
+  },
+  {
+   "system": 34,
+   "label": "[34] Andre Agassi Preparatory Academy - Building A, ",
+   "span": [
+    "2018-06-01",
+    "2018-07-01"
+   ],
+   "span_bytes": 698816,
+   "attrs": {
+    "size": "50-500 kW",
+    "climate": "B",
+    "naming": "unit in name",
+    "resolution": "proxy: coarse",
+    "tier": "T2",
+    "place": "36.0,-115.0"
+   },
+   "key": {
+    "tier": "T2",
+    "mapping": {
+     "timestamp": [
+      "measured_on"
+     ],
+     "power": [
+      "ac_power_hw__2695",
+      "dc_power_hw__2694",
+      "ac_power_total",
+      "dc_power_total"
+     ],
+     "irradiance": [
+      "poa_irradiance__2679"
+     ],
+     "module_temp": [
+      "module_temp_f__2689"
+     ],
+     "ambient_temp": [
+      "ambient_temp_f__2688"
+     ],
+     "wind_speed": [
+      "wind_speed_mph__2691"
+     ]
+    },
+    "metadata": {
+     "timezone_aware": false,
+     "coordinates_in_file": false,
+     "units": {
+      "wind_speed": "mph"
+     }
+    },
+    "published": {
+     "capacity_kw": 146.64,
+     "climate": "Bwh",
+     "inverters": 1,
+     "power_channels": 2
+    },
+    "note": "key GENERATED from the published metadata (scripts/conformance/heldout_keys.py)"
+   }
+  },
+  {
+   "system": 1214,
+   "label": "[1214] Mercury Solar Systems - Array 1A, ",
+   "span": [
+    "2011-09-01",
+    "2011-10-01"
+   ],
+   "span_bytes": 813380,
+   "attrs": {
+    "size": "<5 kW",
+    "climate": "C",
+    "naming": "id suffix",
+    "resolution": "proxy: coarse",
+    "tier": "T0",
+    "place": "41.0,-73.5"
+   },
+   "key": {
+    "tier": "T0",
+    "mapping": {
+     "timestamp": [
+      "measured_on"
+     ],
+     "power": [
+      "w_avg__3183",
+      "ac_power_total",
+      "dc_power_total"
+     ]
+    },
+    "metadata": {
+     "timezone_aware": false,
+     "coordinates_in_file": false
+    },
+    "published": {
+     "capacity_kw": 4.4,
+     "climate": "Cfa",
+     "inverters": 1,
+     "power_channels": 1
+    },
+    "note": "key GENERATED from the published metadata (scripts/conformance/heldout_keys.py)"
+   }
+  },
+  {
+   "system": 1332,
+   "label": "NREL Parking Garage, Golden, CO",
+   "span": [
+    "2016-07-01",
+    "2016-08-01"
+   ],
+   "span_bytes": 67326944,
+   "attrs": {
+    "size": ">=500 kW",
+    "climate": "B",
+    "naming": "id suffix",
+    "resolution": "proxy: medium",
+    "tier": "T0",
+    "place": "39.5,-105.0"
+   },
+   "key": {
+    "tier": "T0",
+    "mapping": {
+     "timestamp": [
+      "measured_on"
+     ],
+     "power": [
+      "dc_power__2655",
+      "inv1_ac_power__2642",
+      "inv1_dc_power__2643",
+      "inv2_ac_power__2646",
+      "inv2_dc_power__2647",
+      "inv3_ac_power__2650",
+      "inv3_dc_power__2651",
+      "inv_total_ac_power__2654",
+      "meter1_ac_power__2639",
+      "meter2_ac_power__2640",
+      "meter3_ac_power__2641",
+      "metered_ac_power__2638",
+      "ac_power_total",
+      "dc_power_total"
+     ]
+    },
+    "metadata": {
+     "timezone_aware": false,
+     "coordinates_in_file": false
+    },
+    "published": {
+     "capacity_kw": 1153.488,
+     "climate": "Bsk",
+     "inverters": 2,
+     "power_channels": 12
+    },
+    "note": "key GENERATED from the published metadata (scripts/conformance/heldout_keys.py)"
+   }
+  },
+  {
+   "system": 1200,
+   "label": "[1200] Distributed Sun - BWI Hilton, ",
+   "span": [
+    "2018-03-01",
+    "2018-04-01"
+   ],
+   "span_bytes": 859999,
+   "attrs": {
+    "size": "50-500 kW",
+    "climate": "C",
+    "naming": "unit in name",
+    "resolution": "proxy: coarse",
+    "tier": "T2",
+    "place": "39.0,-76.5"
+   },
+   "key": {
+    "tier": "T2",
+    "mapping": {
+     "timestamp": [
+      "measured_on"
+     ],
+     "power": [
+      "ac_power__2751",
+      "ac_power_metered_kw__4197",
+      "dc_power__2752",
+      "inv1_ac_power__2757",
+      "inv1_dc_power__2758",
+      "inv2_ac_power__2762",
+      "inv2_dc_power__2763",
+      "inv3_ac_power__2767",
+      "inv3_dc_power__2768",
+      "inv4_ac_power__2772",
+      "inv4_dc_power__2773",
+      "inv5_ac_power__2777",
+      "inv5_dc_power__2778",
+      "inv6_ac_power__2782",
+      "inv6_dc_power__2783",
+      "ac_power_total",
+      "dc_power_total"
+     ],
+     "irradiance": [
+      "poa_irradiance__2753"
+     ],
+     "module_temp": [
+      "module_temp_f__2755"
+     ],
+     "ambient_temp": [
+      "ambient_temp_f__2754"
+     ],
+     "wind_speed": [
+      "wind_speed_mph__2756"
+     ]
+    },
+    "metadata": {
+     "timezone_aware": false,
+     "coordinates_in_file": false,
+     "units": {
+      "wind_speed": "mph"
+     }
+    },
+    "published": {
+     "capacity_kw": 51.84,
+     "climate": "Cfa",
+     "inverters": 1,
+     "power_channels": 15
+    },
+    "note": "key GENERATED from the published metadata (scripts/conformance/heldout_keys.py)"
+   }
+  },
+  {
+   "system": 1231,
+   "label": "[1231] FSEC - Zero Energy House - New Smyrna Beach, ",
+   "span": [
+    "2003-09-01",
+    "2003-10-01"
+   ],
+   "span_bytes": 311658,
+   "attrs": {
+    "size": "<5 kW",
+    "climate": "C",
+    "naming": "unit in name",
+    "resolution": "proxy: coarse",
+    "tier": "T2",
+    "place": "29.0,-81.0"
+   },
+   "key": {
+    "tier": "T2",
+    "mapping": {
+     "timestamp": [
+      "measured_on"
+     ],
+     "power": [
+      "ac_power__896",
+      "ac_power_total",
+      "dc_power_total"
+     ],
+     "irradiance": [
+      "gh_irradiance__894",
+      "poa_irradiance__893"
+     ],
+     "ambient_temp": [
+      "ambient_temp_f__895"
+     ]
+    },
+    "metadata": {
+     "timezone_aware": false,
+     "coordinates_in_file": false
+    },
+    "published": {
+     "capacity_kw": 3.36,
+     "climate": "Cfa",
+     "inverters": 1,
+     "power_channels": 1
+    },
+    "note": "key GENERATED from the published metadata (scripts/conformance/heldout_keys.py)"
+   }
+  },
+  {
+   "system": 1201,
+   "label": "[1201] Distributed Sun - 5 Executive Campus, ",
+   "span": [
+    "2011-06-01",
+    "2011-07-01"
+   ],
+   "span_bytes": 2504330,
+   "attrs": {
+    "size": "50-500 kW",
+    "climate": "C",
+    "naming": "id suffix",
+    "resolution": "proxy: coarse",
+    "tier": "T2",
+    "place": "40.0,-75.0"
+   },
+   "key": {
+    "tier": "T2",
+    "mapping": {
+     "timestamp": [
+      "measured_on"
+     ],
+     "power": [
+      "ac_power_hw__2801",
+      "dc_power_hw__2800",
+      "ac_power_total",
+      "dc_power_total"
+     ],
+     "irradiance": [
+      "poa_irradiance__2789"
+     ],
+     "module_temp": [
+      "module_temp_k__2791"
+     ],
+     "ambient_temp": [
+      "ambient_temp_k__2790"
+     ],
+     "wind_speed": [
+      "wind_speed__2792"
+     ]
+    },
+    "metadata": {
+     "timezone_aware": false,
+     "coordinates_in_file": false
+    },
+    "published": {
+     "capacity_kw": 140.14,
+     "climate": "Cfa",
+     "inverters": 1,
+     "power_channels": 2
+    },
+    "note": "key GENERATED from the published metadata (scripts/conformance/heldout_keys.py)"
+   }
+  },
+  {
+   "system": 1203,
+   "label": "[1203] Distributed Sun - EJ DeSeta, ",
+   "span": [
+    "2011-09-01",
+    "2011-10-01"
+   ],
+   "span_bytes": 4570806,
+   "attrs": {
+    "size": "50-500 kW",
+    "climate": "C",
+    "naming": "unit in name",
+    "resolution": "proxy: coarse",
+    "tier": "T2",
+    "place": "39.5,-75.5"
+   },
+   "key": {
+    "tier": "T2",
+    "mapping": {
+     "timestamp": [
+      "measured_on"
+     ],
+     "power": [
+      "ac_inverter_power__2911",
+      "ac_meter_1_power_kw__2909",
+      "ac_meter_2_power_kw__2910",
+      "ac_power__2889",
+      "dc_power__2890",
+      "inv1_ac_power_hw__2895",
+      "inv1_dc_power_hw__2896",
+      "inv2_ac_power_hw__2902",
+      "inv2_dc_power_hw__2903",
+      "ac_power_total",
+      "dc_power_total"
+     ],
+     "irradiance": [
+      "gh_irradiance__2893"
+     ],
+     "module_temp": [
+      "module_temp_f__2894"
+     ],
+     "ambient_temp": [
+      "ambient_temp_f__2891"
+     ]
+    },
+    "metadata": {
+     "timezone_aware": false,
+     "coordinates_in_file": false
+    },
+    "published": {
+     "capacity_kw": 197.47,
+     "climate": "Cfa",
+     "inverters": 1,
+     "power_channels": 9
+    },
+    "note": "key GENERATED from the published metadata (scripts/conformance/heldout_keys.py)"
+   }
+  },
+  {
+   "system": 1204,
+   "label": "[1204] Distributed Sun - The Wharf, ",
+   "span": [
+    "2015-03-01",
+    "2015-04-01"
+   ],
+   "span_bytes": 3689811,
+   "attrs": {
+    "size": "50-500 kW",
+    "climate": "C",
+    "naming": "unit in name",
+    "resolution": "proxy: coarse",
+    "tier": "T2",
+    "place": "40.0,-75.5"
+   },
+   "key": {
+    "tier": "T2",
+    "mapping": {
+     "timestamp": [
+      "measured_on"
+     ],
+     "power": [
+      "ac_power__2952",
+      "dc_power__2953",
+      "inv1_ac_power__2916",
+      "inv1_dc_power__2917",
+      "inv2_ac_power__2920",
+      "inv2_dc_power__2921",
+      "inv3_ac_power__2924",
+      "inv3_dc_power__2925",
+      "inv4_ac_power__2928",
+      "inv4_dc_power__2929",
+      "inv5_ac_power__2932",
+      "inv5_dc_power__2933",
+      "inv6_ac_power__2936",
+      "inv6_dc_power__2937",
+      "inv7_ac_power__2940",
+      "inv7_dc_power__2941",
+      "inv8_ac_power__2944",
+      "inv8_dc_power__2945",
+      "inv9_ac_power__2948",
+      "inv9_dc_power__2949",
+      "ac_power_total",
+      "dc_power_total"
+     ],
+     "irradiance": [
+      "poa_irradiance__2912"
+     ],
+     "module_temp": [
+      "module_temp__2914"
+     ],
+     "ambient_temp": [
+      "ambient_temp__2913"
+     ],
+     "wind_speed": [
+      "wind_speed_mph__2915"
+     ]
+    },
+    "metadata": {
+     "timezone_aware": false,
+     "coordinates_in_file": false,
+     "units": {
+      "wind_speed": "mph"
+     }
+    },
+    "published": {
+     "capacity_kw": 78.645,
+     "climate": "Cfa",
+     "inverters": 1,
+     "power_channels": 20
+    },
+    "note": "key GENERATED from the published metadata (scripts/conformance/heldout_keys.py)"
+   }
+  },
+  {
+   "system": 1221,
+   "label": "[1221] Mercury Solar Systems - Array 11, ",
+   "span": [
+    "2013-04-01",
+    "2013-05-01"
+   ],
+   "span_bytes": 809566,
+   "attrs": {
+    "size": "5-50 kW",
+    "climate": "C",
+    "naming": "id suffix",
+    "resolution": "proxy: coarse",
+    "tier": "T0",
+    "place": "41.0,-73.5"
+   },
+   "key": {
+    "tier": "T0",
+    "mapping": {
+     "timestamp": [
+      "measured_on"
+     ],
+     "power": [
+      "w_avg__3296",
+      "ac_power_total",
+      "dc_power_total"
+     ]
+    },
+    "metadata": {
+     "timezone_aware": false,
+     "coordinates_in_file": false
+    },
+    "published": {
+     "capacity_kw": 8.28,
+     "climate": "Cfa",
+     "inverters": 1,
+     "power_channels": 1
+    },
+    "note": "key GENERATED from the published metadata (scripts/conformance/heldout_keys.py)"
+   }
+  }
+ ],
+ "not_selected": [
+  {
+   "system": 1302,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1296,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1343,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1330,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1339,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1349,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1351,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1352,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1309,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1317,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1356,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1354,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1353,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1358,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1361,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1301,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1228,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1348,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1369,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1347,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1355,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1329,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1324,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1306,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1308,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1310,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1326,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1336,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1342,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1321,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1295,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1222,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1299,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1303,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1307,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1218,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1224,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1344,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1316,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1319,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1331,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1318,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1322,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1305,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1297,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1300,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1312,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1216,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1220,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1350,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1357,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1335,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1337,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1311,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1360,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1362,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1323,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1363,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1334,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1325,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1340,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1328,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1368,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1298,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1314,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1345,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1338,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1304,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1226,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1364,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1346,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1315,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1320,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 1359,
+   "why": "no AC/DC power channel in a power unit"
+  },
+  {
+   "system": 1294,
+   "why": "no published capacity (System.power)"
+  },
+  {
+   "system": 4903,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 50,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 33,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 51,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1208,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1432,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1289,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1430,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 36,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1249,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1259,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1274,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1277,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1276,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 35,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1270,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1272,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1253,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1269,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1264,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1263,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1278,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1367,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1258,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1265,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1283,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1248,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1252,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1254,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1246,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1217,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1223,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1268,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1271,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1420,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1284,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 10,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1245,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1261,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1262,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1260,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1267,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1202,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1250,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1257,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1255,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1273,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1266,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1225,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1433,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1244,
+   "why": "not needed: the greedy spread was complete"
+  },
+  {
+   "system": 1419,
+   "why": "not needed: the greedy spread was complete"
+  }
+ ],
+ "coverage": {
+  "size": [
+   "5-50 kW",
+   "50-500 kW",
+   "<5 kW",
+   ">=500 kW"
+  ],
+  "climate": [
+   "B",
+   "C"
+  ],
+  "naming": [
+   "id suffix",
+   "instrument id",
+   "unit in name"
+  ],
+  "resolution": [
+   "proxy: coarse",
+   "proxy: medium"
+  ],
+  "tier": [
+   "T0",
+   "T2"
+  ],
+  "place": [
+   "29.0,-81.0",
+   "30.0,-90.0",
+   "36.0,-115.0",
+   "39.0,-76.5",
+   "39.0,-77.0",
+   "39.5,-105.0",
+   "39.5,-75.5",
+   "40.0,-75.0",
+   "40.0,-75.5",
+   "41.0,-73.5"
+  ]
+ },
+ "rules": "Choose untouched PVDAQ systems for a held-out set, from published metadata and the S3 listing alone.\n\nCalled by ``heldout_keys.py --select N``. Nothing here opens a data file: the attributes used are\n  size        System.power (kW)                      buckets: < 5, 5-50, 50-500, >= 500 kW\n  climate     Site.climate_type (Koppen)             its first letter: A tropical, B arid, C temperate, D continental\n  naming      the metrics' standard_name pattern     'id suffix' (name__1234), 'unit in name' (a _f / _mph / _kw\n                                                     token), 'instrument id' (name_o_1234), 'short' (w_avg, a_avg)\n  resolution  bytes per channel per day (S3 listing) buckets: a proxy for the logging step, stated as a proxy\n  place       Site latitude/longitude (0.5 degree    so one site cannot fill the set\n              cells; the name's stem if none)\nGreedy: each pick maximises the sum over attributes of 1 / (1 + times its value was already picked), so every value\nis covered first and picks then keep spreading (ties: the lower system id). Duplicate rows in systems.csv are read\nonce. A system already used\nanywhere in this project (scripts/conformance/fetch_public.py SYSTEMS, EXTRA_SPANS) is never a candidate.\n",
+ "generated_at": "2026-12-09T19:37:53+00:00"
+}
