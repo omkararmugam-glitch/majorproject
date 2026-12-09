@@ -150,7 +150,9 @@ def test_an_already_exists_condition_surfaces_as_an_error_not_a_refusal(monkeypa
     assert ds["steps"]["train"]["status"] == "error"
     tone, title, lines = U.outcome(ds)
     assert tone == "error" and "Refused" not in title and "not a refusal" in title
-    assert lines[0].startswith("FileExistsError")
+    # explained (src.errors.explain, fix e): the stage first, then the exception, never a traceback
+    assert lines[0].startswith("Internal error while running the Train step: FileExistsError")
+    assert "Traceback" not in lines[0]
     assert U.current_state(ds)[0] == "6. Train: error (not a refusal)"
 
 

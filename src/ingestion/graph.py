@@ -83,11 +83,29 @@ class IngestState(TypedDict, total=False):
     resampled: Optional[dict]
 
 
+class NodeFailure(Exception):
+    """An exception inside one node, carrying the node's name (``run`` turns it into an error RESULT)."""
+
+    def __init__(self, node: str, exc: BaseException, trace: list):
+        super().__init__(f"{node}: {type(exc).__name__}: {exc}")
+        self.node, self.exc, self.trace = node, exc, trace
+
+
+NODE_STAGE = {"INSPECT": "inspecting the columns (mapping, units, leakage)", "PLAN": "planning the checks",
+              "EXECUTE": "running the cleaning checks", "ASSESS": "assessing the cleaning result",
+              "ADAPT": "adapting the checks", "REPORT": "writing the cleaning report"}
+
+
 def _node(name):
     def deco(fn):
         def run(state: IngestState) -> dict:
             t = time.perf_counter()
-            out = fn(state) or {}
+            try:
+                out = fn(state) or {}
+            except NodeFailure:
+                raise
+            except Exception as exc:  # noqa: BLE001  (named, then turned into an error result by run())
+                raise NodeFailure(name, exc, list(state.get("trace", []))) from exc
             step = {"node": name, "latency_s": round(time.perf_counter() - t, 3), **out.pop("_step", {})}
             out["trace"] = list(state.get("trace", [])) + [step]
             return out
@@ -552,9 +570,34 @@ def run(raw: pd.DataFrame, name: str, site_id: Optional[str] = None,
     ``disabled_repairs``: repair ids to revert (src.cleaning.repair); the ladder treats each as failed."""
     global _GRAPH
     _GRAPH = _GRAPH or build()
-    return _GRAPH.invoke({"raw": raw, "name": name, "site_id": site_id, "attempt": 0, "trace": [],
-                          "confirmed_mapping": confirmed_mapping.to_dict() if confirmed_mapping else None,
-                          "disabled_repairs": sorted(disabled_repairs or ())})
+    try:
+        return _GRAPH.invoke({"raw": raw, "name": name, "site_id": site_id, "attempt": 0, "trace": [],
+                              "confirmed_mapping": confirmed_mapping.to_dict() if confirmed_mapping else None,
+                              "disabled_repairs": sorted(disabled_repairs or ())})
+    except Exception as exc:  # noqa: BLE001  (never a raw traceback for the caller: an error or refusal RESULT)
+        return failure_state(raw, name, exc)
+
+
+def failure_state(raw, name: str, exc: BaseException) -> IngestState:
+    """The final state of a run that raised: ``result.status`` is "error" (an internal error: counted as a failure,
+    never as a refusal) or "refused" (a domain refusal raised inside a node), with a specific reason from
+    ``src.errors.explain``; the traceback is logged and kept in ``refusal["traceback"]``, never displayed."""
+    import logging
+    import traceback as tb
+
+    from src.errors import explain
+    node = exc.node if isinstance(exc, NodeFailure) else None
+    inner = exc.exc if isinstance(exc, NodeFailure) else exc
+    stage = f"{NODE_STAGE.get(node, 'running the ingestion graph')} ({node or 'graph'})"
+    e = explain(inner, stage)
+    text = "".join(tb.format_exception(type(inner), inner, inner.__traceback__))
+    logging.getLogger(__name__).error("ingestion graph failed at %s:\n%s", node or "graph", text)
+    refusal = {"rule": e["rule"], "detail": e["detail"], "count": 0, "action": e["action"], "error": e["error"],
+               "exception": e["exception"], "node": node, "traceback": text}
+    status = "error" if e["error"] else "refused"
+    trace = list(getattr(exc, "trace", []) or []) + [{"node": node or "graph", "failed": e["exception"]}]
+    return {"raw": raw, "name": name, "refusal": refusal, "trace": trace, "status": status,
+            "result": {"status": status, "refusal": refusal, "findings": [], "trace": trace}}
 
 
 def save_trace(state: IngestState, site_dir) -> None:

@@ -62,10 +62,25 @@ def _error(ds: dict, step: str, exc: BaseException, action: str) -> None:
     """A technical failure, NOT a refusal: a file-system state (exists, missing directory, permission), a defect in a
     step, anything but "the data cannot be used". Its own status and its own surface (the error style); it is never
     counted with refusals."""
+    import logging
+    import traceback as tb
+
+    from src.errors import explain
     steps = ds.setdefault("steps", {})
     for later in STEPS[STEPS.index(step) + 1:]:
         steps.pop(later, None)
-    steps[step] = {"status": "error", "error": f"{type(exc).__name__}: {exc}", "action": action}
+    e = explain(exc, f"running the {LABEL[step]} step")            # specific; the traceback goes to the log only
+    logging.getLogger(__name__).error("Data step %s failed:\n%s", step,
+                                      "".join(tb.format_exception(type(exc), exc, exc.__traceback__)))
+    steps[step] = {"status": "error", "error": f"{e['rule']}: {e['detail']}", "action": action}
+
+
+def _error_text(ds: dict, step: str, text: str, action: str) -> None:
+    """An already-explained error (e.g. the ingestion graph's own error result) on a step."""
+    steps = ds.setdefault("steps", {})
+    for later in STEPS[STEPS.index(step) + 1:]:
+        steps.pop(later, None)
+    steps[step] = {"status": "error", "error": text, "action": action}
 
 
 def _ready(ds: dict, step: str) -> bool:
@@ -349,6 +364,11 @@ def _clean(ds: dict) -> None:
         x = r["refusal"]
         _set(ds, "clean", False, rule=x["rule"], rows=f"{x['count']} ({x['detail']})", failures=[],
              action="correct that in the file and upload it again.")
+        return
+    if r["status"] == "error":                    # a node raised: the graph's explained error, never a traceback
+        x = r.get("refusal") or {}
+        _error_text(ds, "clean", f"{x.get('rule')}: {x.get('detail')}",
+                    x.get("action") or "nothing was registered or trained; earlier steps are intact.")
         return
     if r["status"] != "ok":
         # not a refusal: the graph's own ASSESS step says the CHECKS failed ("the checks are not running"), which is

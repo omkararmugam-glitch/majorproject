@@ -282,3 +282,92 @@ def test_an_energy_register_a_thousand_times_the_power_is_not_reliable():
     assert any(c["check"] == "power unit" and c["result"] == "disagree" and "kwh_net__9" in c["why"]
                for c in a["checks"])
 
+
+
+# --------------------------------------------------------------------------- e. no raw traceback; errors are not refusals
+def test_explain_names_the_stage_and_the_missing_field():
+    from src.errors import explain
+    e = explain(KeyError("power"), "checking the columns for leakage")
+    assert e["error"] is True and e["rule"] == "Internal error while checking the columns for leakage"
+    assert "'power'" in e["detail"] and "not a problem found in your file" in e["detail"]
+    assert "Traceback" not in e["detail"] + e["rule"] + e["action"]
+
+
+def test_a_plain_value_error_from_a_library_is_internal_a_domain_refusal_is_not():
+    from src.errors import explain
+    assert explain(ValueError("cannot convert float NaN to integer"), "x")["error"] is True
+
+    class Refused(ValueError):
+        pass
+    Refused.__module__ = "src.cleaning.intake"
+    r = explain(Refused("too few rows"), "cleaning")
+    assert r["error"] is False and "too few rows" in r["detail"]
+
+
+def test_a_failing_node_returns_an_error_result_not_an_exception(monkeypatch):
+    import src.leakage as LK
+    from src.ingestion import graph as G
+
+    def boom(*a, **k):
+        raise KeyError("power")
+    monkeypatch.setattr(LK, "annotate_mapping", boom)
+    monkeypatch.setattr(G, "_GRAPH", None)
+    df = _day_frame({"poa_irradiance__1": lambda g, n, r: g, "dc_power__2": lambda g, n, r: 5.0 * g})
+    st = G.run(df, "boom")
+    r = st["result"]
+    assert r["status"] == "error" and r["refusal"]["error"] is True
+    assert "INSPECT" in r["refusal"]["rule"] or "inspect" in r["refusal"]["rule"].lower()
+    assert "'power'" in r["refusal"]["detail"] and "Traceback" not in r["refusal"]["detail"]
+    assert "Traceback" in r["refusal"]["traceback"]                  # kept for the log, never shown
+    monkeypatch.setattr(G, "_GRAPH", None)
+
+
+def test_an_internal_error_is_counted_as_an_error_never_a_refusal(monkeypatch):
+    import src.leakage as LK
+    from src.ingestion import graph as G
+    from src.ingestion.pipeline import ingest_upload
+
+    def boom(*a, **k):
+        raise KeyError("power")
+    monkeypatch.setattr(LK, "annotate_mapping", boom)
+    monkeypatch.setattr(G, "_GRAPH", None)
+    df = _day_frame({"poa_irradiance__1": lambda g, n, r: g, "dc_power__2": lambda g, n, r: 5.0 * g})
+    rec = ingest_upload(df.to_csv(index=False).encode(), "boom.csv", site_hint="boom", register_site_=False)
+    assert rec["outcome"] == "error" and rec["refusal"]["error"] is True and "Traceback" in rec["traceback"]
+    monkeypatch.setattr(G, "_GRAPH", None)
+
+
+def test_the_reader_turns_an_unexpected_exception_into_an_error(monkeypatch):
+    import src.ingestion.sheets as SH
+    from src.ingestion.pipeline import read
+
+    def boom(*a, **k):
+        raise RuntimeError("disk vanished")
+    monkeypatch.setattr(SH, "choose_table", boom)
+    up = read(b"a,b\n1,2\n", "x.csv")
+    assert up.refusal["error"] is True and "reading the file" in up.refusal["rule"]
+
+
+def test_the_data_page_shows_the_explained_error_not_the_exception_repr():
+    from app.components.upload_chain import STEPS, _error
+    ds = {}
+    _error(ds, STEPS[1], KeyError("power"), "earlier steps are intact.")
+    s = ds["steps"][STEPS[1]]
+    assert s["status"] == "error" and "'power'" in s["error"] and "Internal error while" in s["error"]
+    assert "Traceback" not in s["error"]
+
+
+def test_the_error_record_names_what_failed_for_the_report(monkeypatch):
+    import src.leakage as LK
+    from src.ingestion import graph as G
+    from src.ingestion.pipeline import ingest_upload
+
+    def boom(*a, **k):
+        raise KeyError("power")
+    monkeypatch.setattr(LK, "annotate_mapping", boom)
+    monkeypatch.setattr(G, "_GRAPH", None)
+    df = _day_frame({"poa_irradiance__1": lambda g, n, r: g, "dc_power__2": lambda g, n, r: 5.0 * g})
+    rec = ingest_upload(df.to_csv(index=False).encode(), "boom.csv", site_hint="boom", register_site_=False)
+    assert rec["error"].startswith("Internal error while inspecting the columns") and "KeyError" in rec["error"]
+    assert "traceback" not in rec["refusal"]
+    monkeypatch.setattr(G, "_GRAPH", None)

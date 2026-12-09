@@ -45,7 +45,22 @@ def read(data: bytes, filename: str, sheet: Optional[str] = None) -> Upload:
         up.refusal = {"rule": "Unreadable file", "detail": str(exc), "stage": "read"}
     except NoSheetMaps as exc:
         up.refusal = {"rule": "No table maps", "detail": str(exc), "stage": "read"}
+    except Exception as exc:  # noqa: BLE001  (no raw traceback: an explained error, never a refusal)
+        up.refusal = _explained(exc, "reading the file", "read")
     return up
+
+
+def _explained(exc: BaseException, stage: str, where: str) -> dict:
+    """``src.errors.explain`` as an Upload refusal record, with the traceback logged and kept (never displayed)."""
+    import logging
+    import traceback as tb
+
+    from src.errors import explain
+    e = explain(exc, stage)
+    text = "".join(tb.format_exception(type(exc), exc, exc.__traceback__))
+    logging.getLogger(__name__).error("upload failed while %s:\n%s", stage, text)
+    return {"rule": e["rule"], "detail": e["detail"], "action": e["action"], "stage": where, "error": e["error"],
+            "exception": e["exception"], "traceback": text}
 
 
 # --------------------------------------------------------------------------- 2. the graph, tier, metadata
@@ -59,22 +74,28 @@ def analyse(up: Upload, name: str, disabled_repairs=(), confirmed_mapping=None) 
     frame = up.choice.frame
     st = run(frame, name, disabled_repairs=disabled_repairs, confirmed_mapping=confirmed_mapping)
     up.state = st
-    m = st.get("mapping")
-    tcol = m.source(TIMESTAMP) if m is not None and TIMESTAMP in m.columns else None
-    if tcol is not None and tcol in frame:
-        up.native_resolution = MD.resolution(pd.to_datetime(frame[tcol], errors="coerce", utc=True).dropna())
     res = st.get("result") or {}
-    if res.get("status") == "refused":
+    if res.get("status") in ("refused", "error"):
         r = res.get("refusal") or {}
         up.refusal = {"rule": r.get("rule"), "detail": r.get("detail", ""), "count": r.get("count"), "stage": "graph"}
+        for k in ("error", "action", "exception", "traceback", "node"):
+            if r.get(k) is not None:
+                up.refusal[k] = r[k]
         return up
     if res.get("status") not in ("ok", None):
         up.refusal = {"rule": "Checks did not run", "detail": str(res.get("status")), "stage": "graph",
                       "error": True}
         return up
-    dropped = tuple(c for c in (st["intake"].dropped_features if st.get("intake") else []))
-    up.tier = classify(m.columns, dropped=dropped)
-    up.metadata = MD.infer(st, up.choice.summary())
+    try:
+        m = st.get("mapping")
+        tcol = m.source(TIMESTAMP) if m is not None and TIMESTAMP in m.columns else None
+        if tcol is not None and tcol in frame:
+            up.native_resolution = MD.resolution(pd.to_datetime(frame[tcol], errors="coerce", utc=True).dropna())
+        dropped = tuple(c for c in (st["intake"].dropped_features if st.get("intake") else []))
+        up.tier = classify(m.columns, dropped=dropped)
+        up.metadata = MD.infer(st, up.choice.summary())
+    except Exception as exc:  # noqa: BLE001  (no raw traceback: an explained error, never a refusal)
+        up.refusal = _explained(exc, "classifying the tier and inferring the metadata", "metadata")
     return up
 
 
@@ -199,11 +220,15 @@ def ingest_upload(data: bytes, filename: str, *, site_hint: str, answers: Option
     """Upload -> site -> forecast, recorded for scoring. ``coords_for_t3``: coordinates a person would enter when asked
     (the suite passes the PUBLISHED coordinates of a public system, recorded as such), applied only after the site is
     registered and used only for the T3 check; never to clean or fit anything."""
-    from src.ingestion.identity import dataset_identity, derive_identity
     up = analyse(read(data, filename), site_hint)
     rec: dict = {"filename": filename, "notes": list(getattr(up.choice, "notes", []) or [])}
     if up.refusal:
-        rec.update(outcome="error" if up.refusal.get("error") else "refused", refusal=up.refusal)
+        ref = {k: v for k, v in up.refusal.items() if k != "traceback"}
+        rec.update(outcome="error" if up.refusal.get("error") else "refused", refusal=ref)
+        if up.refusal.get("error"):          # the report's error table: what failed, where (never a refusal)
+            rec["error"] = f"{ref.get('rule')}: {ref.get('exception') or ref.get('detail')}"
+        if up.refusal.get("traceback"):
+            rec["traceback"] = up.refusal["traceback"]          # for the log and the results file, never shown
         if up.state:
             rec["mapping"] = dict(up.state["mapping"].columns) if up.state.get("mapping") is not None else {}
             rec["repairs"] = _best_repairs((up.state.get("result") or {}).get("repairs"))
@@ -217,7 +242,23 @@ def ingest_upload(data: bytes, filename: str, *, site_hint: str, answers: Option
                resampled=st["result"].get("resampled"))
     if not register_site_:
         return rec
+    try:
+        return _register_and_check(rec, up, data, site_hint, coords_for_t3)
+    except Exception as exc:  # noqa: BLE001  (an internal error after acceptance: counted as a failure, not a refusal)
+        r = _explained(exc, "registering, training and validating the site", "register")
+        rec.update(outcome="error" if r["error"] else "refused",
+                   refusal={k: v for k, v in r.items() if k != "traceback"}, traceback=r["traceback"])
+        if r["error"]:
+            rec["error"] = f"{r['rule']}: {r['exception']}"
+        return rec
+
+
+def _register_and_check(rec: dict, up: Upload, data: bytes, site_hint: str, coords_for_t3: Optional[dict]) -> dict:
     import hashlib
+
+    from src.ingestion.identity import dataset_identity, derive_identity
+    st = up.state
+    m = st["mapping"]
     did = dataset_identity(hashlib.sha256(data).hexdigest(), up.choice.chosen.sheet, m)
     ident = derive_identity(up.choice.frame, site_hint, dataset_id=did)
     sid = ident["site_id"]
