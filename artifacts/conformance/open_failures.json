@@ -1,0 +1,27 @@
+{
+  "written": "2026-12-10, after the single held-out run (freeze 87d7d3c, results.json generated_at 2026-12-09T21:48:02+00:00); diagnosis only: no code was changed and nothing was re-run",
+  "how": "each cause was found by reading the file's record in results.json (error_traceback, mapping, metadata_scored), the published metrics record (data/external/pvdaq/published/<id>_metrics.json), and for the channel cause by calling src.ingestion.channels.aggregate on the downloaded file",
+  "failures": [
+    {"file": "pvdaq_4901", "split": "held_out", "check": "outcome: refused ('Mixed units in one column')",
+     "cause": "the channel step built 'ac_power_total' as the sum of 'ac_power_inv_14537' (instantaneous AC power, kW) and 'ac_power_meter_1863', which is a register that only rises (median 11:00-13:00 value 54,559 on 2017-04-01 and 54,808 on 2017-04-09), not a power. Adding the two put the plant total on two scales, which the mixed-units rule then refused. The refusal is a symptom; the defect is in channel grouping (src/ingestion/channels.py aggregate): a monotonic register and a redundant meter of the same plant are summed with the inverter",
+     "evidence": "src.ingestion.channels.aggregate(system_4901.csv): channels=['ac_power_inv_14537', 'ac_power_meter_1863'], action 'summed'"},
+    {"file": "pvdaq_4902", "split": "dev", "check": "outcome: refused ('Mixed units in one column')",
+     "cause": "same defect as pvdaq_4901: 'ac_power_total' = 'ac_power_inv_14538' + 'ac_power_meter_1864', and 'ac_power_meter_1864' is monotonic (40957.0 first, 42774.0 last). At first contact (d7213ec) this file was accepted at T0 only because its irradiance was not mapped; fix (c) mapped it, which exposed this defect",
+     "evidence": "src.ingestion.channels.aggregate(system_4902.csv)"},
+    {"file": "pvdaq_1332", "split": "held_out", "check": "outcome: internal error (counted as an error, not a refusal)",
+     "cause": "the site's model record stores power_bounds as [0.0, None] when no capacity is known (src/models.py writes None for a missing upper bound), and src/predict.py power_bounds() calls float(None) on it during validation replay",
+     "evidence": "results.json pvdaq_1332 error_traceback: src/predict.py line 221 power_bounds, TypeError: float() argument must be a string or a real number, not 'NoneType'"},
+    {"file": "pvdaq_34", "split": "held_out", "check": "metadata: capacity_w (got 1055.2 W, published 146,640 W)",
+     "cause": "the power channel 'dc_power_hw__2694' is logged in hectowatts (published sensor_name 'dc_power_hW', units W after calc_scale 100.0). The code has no hectowatt unit and reads the values as W, so the estimate is 100x low; read as hW it would be 105,520 W, which is 28% below the published value. Fix (d)'s checks did not catch it because the irradiance scale and the power distribution are self-consistent at 1/100 scale",
+     "evidence": "data/external/pvdaq/published/34_metrics.json; results.json pvdaq_34 metadata_scored capacity_w 1055.2, units power 'W'"},
+    {"file": "pvdaq_1201", "split": "held_out", "check": "metadata: capacity_w (declined: 'cannot estimate reliably, please enter capacity')",
+     "cause": "same hectowatt unit as pvdaq_34 ('dc_power_hw__2800'). Fix (d) declined to show a number because the power-unit check disagreed (power_factor__2799 is 0.00189 x the chosen power). The data-only range 798 to 840 W is 100x low for the same reason. Declining was the intended behaviour; the scorer counts a declined capacity as not correct",
+     "evidence": "results.json pvdaq_1201 metadata_scored capacity_declined"},
+    {"file": "pvdaq_1275", "split": "held_out", "check": "metadata: capacity_w (got 16,819 W, published 25,600 W, -34%)",
+     "cause": "the unit was read correctly (kW, from the name 'ac_power_metered_kw__3023'). The data-only estimate is 34% below the published nameplate, outside the +-30% band. Not traced further: this is a T0 file (power only), where capacity comes from the power distribution alone, and the published value is DC nameplate while the file measures metered AC power in November",
+     "evidence": "results.json pvdaq_1275 metadata_scored"},
+    {"file": "pvdaq_1200", "split": "held_out", "check": "tier T0 (key T2), mapping irradiance/module_temp/ambient_temp/wind_speed None",
+     "cause": "a KEY fault, not a code fault: the downloaded span (2018-03) has 6 columns and none of the keyed irradiance, temperature or wind channels; PVDAQ's metrics table lists every channel the system ever logged. T0 is the right answer for this file. The score is reported as it ran and not corrected",
+     "evidence": "artifacts/conformance/held_out_key_audit.json (scripts/conformance/audit_keys.py)"}
+  ]
+}

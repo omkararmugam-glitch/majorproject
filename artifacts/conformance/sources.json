@@ -850,6 +850,444 @@
           "why": "first contact at the code freeze 8417c35 (run d7213ec, 2026-12-09); fixes (a)-(e) (commits 9a2247b, bfaa56b, 38aa9cd, ef8bba0, 4b3e232) were made because of what it showed, so the system can no longer be held out: a DEVELOPMENT file from then on; its first-contact result is kept in artifacts/conformance/first_contact_before_fixes.json"
         }
       ]
+    },
+    "3": {
+      "file": "data/external/pvdaq/system_3.csv",
+      "rows": 87594,
+      "columns": 9,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "b6bcef413589b9afad84d1a5624f457ca136d9fa4c702df65baf43c4c4752baa",
+      "bytes": 5709471,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=3/year=2010/month=4/day=1/system_3__date_<YYYY_MM_DD>.csv",
+      "system_id": 3,
+      "span": [
+        "2010-04-01",
+        "2010-05-31"
+      ],
+      "split": "held_out",
+      "label": "Residential 1b, Golden, CO",
+      "public_metadata": {
+        "system_id": 3,
+        "system_public_name": "Residential 1b",
+        "site_id": 1,
+        "site_public_name": "Residential 1",
+        "site_location": "Golden, CO",
+        "site_latitude": 39.7214,
+        "site_longitude": -105.0972,
+        "site_elevation": 1675.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-09T20:43:03+00:00",
+      "system_metadata_file": "data/external/pvdaq/system_3_metadata.json"
+    },
+    "1275": {
+      "file": "data/external/pvdaq/system_1275.csv",
+      "rows": 5856,
+      "columns": 5,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "293e524c216813772cf89a9d85010f53770d9add84d324afa36968236d1c985e",
+      "bytes": 286909,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1275/year=2012/month=11/day=1/system_1275__date_<YYYY_MM_DD>.csv",
+      "system_id": 1275,
+      "span": [
+        "2012-11-01",
+        "2012-12-31"
+      ],
+      "split": "held_out",
+      "label": "Commercial - NOLA, ",
+      "public_metadata": {
+        "system_id": 1275,
+        "system_public_name": "Commercial - NOLA",
+        "site_id": 1263,
+        "site_public_name": "Commercial - NOLA",
+        "site_location": null,
+        "site_latitude": 29.9649,
+        "site_longitude": -90.069,
+        "site_elevation": 10.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-09T20:43:11+00:00",
+      "system_metadata_file": "data/external/pvdaq/system_1275_metadata.json"
+    },
+    "4901": {
+      "file": "data/external/pvdaq/system_4901.csv",
+      "rows": 87817,
+      "columns": 102,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "fbd5710039b674d49c0fea14d14764daefbfb9a1a7d54d366b2dc7cc67c7140a",
+      "bytes": 56433438,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=4901/year=2017/month=4/day=1/system_4901__date_<YYYY_MM_DD>.csv",
+      "system_id": 4901,
+      "span": [
+        "2017-04-01",
+        "2017-05-31"
+      ],
+      "split": "held_out",
+      "label": "NIST_Canopy_1, Gaithersburg MD",
+      "public_metadata": {
+        "system_id": 4901,
+        "system_public_name": "NIST_Canopy_1",
+        "site_id": 3196,
+        "site_public_name": "s_NIST_C1",
+        "site_location": "Gaithersburg MD",
+        "site_latitude": 39.1385,
+        "site_longitude": -77.2155,
+        "site_elevation": 137.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-09T20:43:30+00:00",
+      "system_metadata_file": "data/external/pvdaq/system_4901_metadata.json"
+    },
+    "34": {
+      "file": "data/external/pvdaq/system_34.csv",
+      "rows": 5831,
+      "columns": 17,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "cbe7967ef83cb685de56a3f5b9467bd6951f600de2d6e16779f7783bfbc062bd",
+      "bytes": 679376,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=34/year=2018/month=6/day=1/system_34__date_<YYYY_MM_DD>.csv",
+      "system_id": 34,
+      "span": [
+        "2018-06-01",
+        "2018-07-31"
+      ],
+      "split": "held_out",
+      "label": "[34] Andre Agassi Preparatory Academy - Building A, ",
+      "public_metadata": {
+        "system_id": 34,
+        "system_public_name": "[34] Andre Agassi Preparatory Academy - Building A",
+        "site_id": 40,
+        "site_public_name": "[34] Andre Agassi Preparatory Academy - Building A",
+        "site_location": null,
+        "site_latitude": 36.1952,
+        "site_longitude": -115.1582,
+        "site_elevation": 620.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-09T20:43:38+00:00",
+      "system_metadata_file": "data/external/pvdaq/system_34_metadata.json"
+    },
+    "1214": {
+      "file": "data/external/pvdaq/system_1214.csv",
+      "rows": 17285,
+      "columns": 6,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "56b9750c5067146189fdcf19742efa6d6ad73c29530bd7f303246f7cb08cfd00",
+      "bytes": 809000,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1214/year=2011/month=9/day=1/system_1214__date_<YYYY_MM_DD>.csv",
+      "system_id": 1214,
+      "span": [
+        "2011-09-01",
+        "2011-10-31"
+      ],
+      "split": "held_out",
+      "label": "[1214] Mercury Solar Systems - Array 1A, ",
+      "public_metadata": {
+        "system_id": 1214,
+        "system_public_name": "[1214] Mercury Solar Systems - Array 1A",
+        "site_id": 1206,
+        "site_public_name": "[1214] Mercury Solar Systems - Array 1A",
+        "site_location": null,
+        "site_latitude": 40.995,
+        "site_longitude": -73.668,
+        "site_elevation": 75.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-09T20:43:46+00:00",
+      "system_metadata_file": "data/external/pvdaq/system_1214_metadata.json"
+    },
+    "1332": {
+      "file": "data/external/pvdaq/system_1332.csv",
+      "rows": 343542,
+      "columns": 24,
+      "days_requested": 62,
+      "days_missing": [
+        "2016-07-17 (columns differ from the first day)",
+        "2016-07-19 (columns differ from the first day)"
+      ],
+      "sha256": "3c5d338b52ddb2fc8f8d0ef57f06e16b284e543db76ce6a9b24454acdc0fb256",
+      "bytes": 65325511,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1332/year=2016/month=7/day=1/system_1332__date_<YYYY_MM_DD>.csv",
+      "system_id": 1332,
+      "span": [
+        "2016-07-01",
+        "2016-08-31"
+      ],
+      "split": "held_out",
+      "label": "NREL Parking Garage, Golden, CO",
+      "public_metadata": {
+        "system_id": 1332,
+        "system_public_name": "NREL Parking Garage",
+        "site_id": 5,
+        "site_public_name": "NREL Parking Garage",
+        "site_location": "Golden, CO",
+        "site_latitude": 39.7388,
+        "site_longitude": -105.1732,
+        "site_elevation": 1770.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-09T20:44:06+00:00",
+      "system_metadata_file": "data/external/pvdaq/system_1332_metadata.json"
+    },
+    "1200": {
+      "file": "data/external/pvdaq/system_1200.csv",
+      "rows": 17568,
+      "columns": 6,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "bb3d54a76b52f5c171ccc3ce361608aaa8b181cd69030979da1c97d2b8e5091c",
+      "bytes": 853939,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1200/year=2018/month=3/day=1/system_1200__date_<YYYY_MM_DD>.csv",
+      "system_id": 1200,
+      "span": [
+        "2018-03-01",
+        "2018-04-30"
+      ],
+      "split": "held_out",
+      "label": "[1200] Distributed Sun - BWI Hilton, ",
+      "public_metadata": {
+        "system_id": 1200,
+        "system_public_name": "[1200] Distributed Sun - BWI Hilton",
+        "site_id": 1197,
+        "site_public_name": "[1200] Distributed Sun - BWI Hilton",
+        "site_location": null,
+        "site_latitude": 39.1958,
+        "site_longitude": -76.6808,
+        "site_elevation": 155.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-09T20:44:15+00:00",
+      "system_metadata_file": "data/external/pvdaq/system_1200_metadata.json"
+    },
+    "1231": {
+      "file": "data/external/pvdaq/system_1231.csv",
+      "rows": 5856,
+      "columns": 6,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "b728bc6e5cea6b0420e24ec5d4279126d5696cb60bfceec4957a9cc8fe12a79f",
+      "bytes": 305958,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1231/year=2003/month=9/day=1/system_1231__date_<YYYY_MM_DD>.csv",
+      "system_id": 1231,
+      "span": [
+        "2003-09-01",
+        "2003-10-31"
+      ],
+      "split": "held_out",
+      "label": "[1231] FSEC - Zero Energy House - New Smyrna Beach, ",
+      "public_metadata": {
+        "system_id": 1231,
+        "system_public_name": "[1231] FSEC - Zero Energy House - New Smyrna Beach",
+        "site_id": 1221,
+        "site_public_name": "[1231] FSEC - Zero Energy House - New Smyrna Beach",
+        "site_location": null,
+        "site_latitude": 29.0258,
+        "site_longitude": -80.9274,
+        "site_elevation": 2.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-09T20:44:22+00:00",
+      "system_metadata_file": "data/external/pvdaq/system_1231_metadata.json"
+    },
+    "1201": {
+      "file": "data/external/pvdaq/system_1201.csv",
+      "rows": 28320,
+      "columns": 15,
+      "days_requested": 61,
+      "days_missing": [
+        "2011-07-30 (columns differ from the first day)",
+        "2011-07-31 (columns differ from the first day)"
+      ],
+      "sha256": "ec89d2584026f1e0c754ded361f9a9ee1d2ef72dc11bd7b38d0f55e6c9f97929",
+      "bytes": 2420732,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1201/year=2011/month=6/day=1/system_1201__date_<YYYY_MM_DD>.csv",
+      "system_id": 1201,
+      "span": [
+        "2011-06-01",
+        "2011-07-31"
+      ],
+      "split": "held_out",
+      "label": "[1201] Distributed Sun - 5 Executive Campus, ",
+      "public_metadata": {
+        "system_id": 1201,
+        "system_public_name": "[1201] Distributed Sun - 5 Executive Campus",
+        "site_id": 1199,
+        "site_public_name": "[1201] Distributed Sun - 5 Executive Campus",
+        "site_location": null,
+        "site_latitude": 39.9283,
+        "site_longitude": -75.0481,
+        "site_elevation": 18.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-09T20:44:32+00:00",
+      "system_metadata_file": "data/external/pvdaq/system_1201_metadata.json"
+    },
+    "1203": {
+      "file": "data/external/pvdaq/system_1203.csv",
+      "rows": 29275,
+      "columns": 25,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "bc00ea475cca15a854edbb1eb7135fa7c4ec53bb56a6b1cdde12ef86ae23d7e3",
+      "bytes": 4539786,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1203/year=2011/month=9/day=1/system_1203__date_<YYYY_MM_DD>.csv",
+      "system_id": 1203,
+      "span": [
+        "2011-09-01",
+        "2011-10-31"
+      ],
+      "split": "held_out",
+      "label": "[1203] Distributed Sun - EJ DeSeta, ",
+      "public_metadata": {
+        "system_id": 1203,
+        "system_public_name": "[1203] Distributed Sun - EJ DeSeta",
+        "site_id": 1201,
+        "site_public_name": "[1203] Distributed Sun - EJ DeSeta",
+        "site_location": null,
+        "site_latitude": 39.7325,
+        "site_longitude": -75.5511,
+        "site_elevation": 4.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-09T20:44:44+00:00",
+      "system_metadata_file": "data/external/pvdaq/system_1203_metadata.json"
+    },
+    "1204": {
+      "file": "data/external/pvdaq/system_1204.csv",
+      "rows": 8781,
+      "columns": 38,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "72d448853db76641c23fb26c69f22a388af9e22086782909a2079579bf06d469",
+      "bytes": 3643431,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1204/year=2015/month=3/day=1/system_1204__date_<YYYY_MM_DD>.csv",
+      "system_id": 1204,
+      "span": [
+        "2015-03-01",
+        "2015-04-30"
+      ],
+      "split": "held_out",
+      "label": "[1204] Distributed Sun - The Wharf, ",
+      "public_metadata": {
+        "system_id": 1204,
+        "system_public_name": "[1204] Distributed Sun - The Wharf",
+        "site_id": 1202,
+        "site_public_name": "[1204] Distributed Sun - The Wharf",
+        "site_location": null,
+        "site_latitude": 39.8256,
+        "site_longitude": -75.3828,
+        "site_elevation": 10.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-09T20:44:54+00:00",
+      "system_metadata_file": "data/external/pvdaq/system_1204_metadata.json"
+    },
+    "1221": {
+      "file": "data/external/pvdaq/system_1221.csv",
+      "rows": 17569,
+      "columns": 6,
+      "days_requested": 61,
+      "days_missing": [],
+      "sha256": "771fef57917ea740d470e7ae4dbdffb7c4c5a35b4b3ca03aa5f49393a714ddeb",
+      "bytes": 805186,
+      "url_pattern": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/csv/pvdata/system_id=1221/year=2013/month=4/day=1/system_1221__date_<YYYY_MM_DD>.csv",
+      "system_id": 1221,
+      "span": [
+        "2013-04-01",
+        "2013-05-31"
+      ],
+      "split": "held_out",
+      "label": "[1221] Mercury Solar Systems - Array 11, ",
+      "public_metadata": {
+        "system_id": 1221,
+        "system_public_name": "[1221] Mercury Solar Systems - Array 11",
+        "site_id": 1212,
+        "site_public_name": "[1221] Mercury Solar Systems - Array 11",
+        "site_location": null,
+        "site_latitude": 40.995,
+        "site_longitude": -73.668,
+        "site_elevation": 75.0
+      },
+      "licence": {
+        "name": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "stated_at": "https://data.openei.org/submissions/4568"
+      },
+      "attribution": "NREL PVDAQ public datasets, Open Energy Data Initiative (OEDI), U.S. Department of Energy / National Renewable Energy Laboratory",
+      "source": "https://data.openei.org/submissions/4568",
+      "downloaded_at": "2026-12-09T20:45:01+00:00",
+      "system_metadata_file": "data/external/pvdaq/system_1221_metadata.json"
     }
   }
 }
