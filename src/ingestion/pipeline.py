@@ -174,7 +174,8 @@ def scored_metadata(up: Upload) -> dict:
     nr = up.native_resolution or {}
     if nr.get("minutes"):
         from src.config import CFG
-        out["resolution_min"] = (round(nr["minutes"]) if nr["share"] >= CFG.RESOLUTION_REGULAR_SHARE
+        out["resolution_min"] = ((round(nr["minutes"]) if nr["minutes"] >= 1 else round(nr["minutes"], 4))
+                                 if nr["share"] >= CFG.RESOLUTION_REGULAR_SHARE
                                  else "irregular")
     tz = md.get("timezone") if md is not None else None
     out["timezone_aware"] = bool(tz is not None and tz.value == "in the data")

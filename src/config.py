@@ -345,6 +345,7 @@ class Settings:
     RESOLUTION_JITTER: float = 0.02            # a step within 2 % (at least 1 s) of the dominant one is that interval
     LARGE_RECORD_ROWS: int = 20_000            # a record above this many rows, sampled faster than TRAIN_BLOCK_MINUTES,
     TRAIN_BLOCK_MINUTES: int = 15              # is averaged to blocks of this length AFTER cleaning, before training
+    SUBMINUTE_BLOCK_MINUTES: int = 1           # a shorter record sampled faster than 1 min is averaged to 1-min blocks
     CHANNEL_TOTAL_RTOL: float = 0.05           # a stated total agrees with its channels' sum within this (median)
     # Remote-site validation (src/ingestion/validation.py): ACCUMULATING -> VALIDATED only on this evidence, measured on
     # the site's OWN whole-day hold-out. The model must beat PVWatts AND every baseline, and the day-block bootstrap

@@ -68,16 +68,25 @@ def resolution(t) -> dict:
     if d.empty:
         return {"minutes": None, "share": 0.0, "kind": "unknown (fewer than two distinct timestamps)",
                 "standard": False}
-    # logger jitter (5.00 / 5.02 / 5.03 min) is one interval: steps within RESOLUTION_JITTER of the mode count as it
-    vc = d.round(1).value_counts()
+    # logger jitter (5.00 / 5.02 / 5.03 min) is one interval: steps within RESOLUTION_JITTER of the mode count as it.
+    # The mode is read on a grid fine enough for the step: 0.1 min for minute-scale steps, 1 s below a minute (a 5-s
+    # step rounded to 0.1 min would be 6 s, and no step would then lie near the mode)
+    sub_minute = float(d.median()) < 1.0
+    vc = ((d * 60).round() / 60 if sub_minute else d.round(1)).value_counts()
     mode = float(vc.index[0])
     tol = max(CFG.RESOLUTION_JITTER * mode, 1 / 60)
     near = (d - mode).abs() <= tol
+    if not near.any():                        # never NaN: the mode itself is a step size the file shows
+        near = (d - mode).abs() <= (d - mode).abs().min()
     dom = float(d[near].median())
-    dom = float(round(dom)) if abs(dom - round(dom)) <= tol else round(dom, 3)
+    if dom >= 1.0:
+        dom = float(round(dom)) if abs(dom - round(dom)) <= tol else round(dom, 3)
+    else:
+        dom = round(dom * 60) / 60            # a whole number of seconds
     share = float(near.mean())
     regular = share >= CFG.RESOLUTION_REGULAR_SHARE
-    kind = f"{dom:g} min" if regular else f"irregular (most common {dom:g} min, {share:.0%} of steps)"
+    label = f"{dom * 60:g} s" if dom < 1.0 else f"{dom:g} min"
+    kind = label if regular else f"irregular (most common {label}, {share:.0%} of steps)"
     return {"minutes": dom, "share": share, "kind": kind, "standard": regular and round(dom) in STANDARD_STEPS
             and abs(dom - round(dom)) < 1e-6}
 

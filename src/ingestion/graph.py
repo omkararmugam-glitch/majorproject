@@ -239,8 +239,12 @@ def block_average(can: pd.DataFrame, minutes: Optional[float]) -> tuple[pd.DataF
     samples are present (otherwise NaN: never a mean of a few readings standing for the block). Numeric columns only;
     a non-numeric column takes the block's first value. Each block is its own past and future: nothing crosses one."""
     blk = CFG.TRAIN_BLOCK_MINUTES
-    if not minutes or minutes >= blk or len(can) <= CFG.LARGE_RECORD_ROWS:
+    large = len(can) > CFG.LARGE_RECORD_ROWS
+    sub_minute = bool(minutes) and minutes < CFG.SUBMINUTE_BLOCK_MINUTES
+    if not minutes or minutes >= blk or not (large or sub_minute):
         return can, None
+    if not large:                     # a short sub-minute record (5-s, 10-s logging): 1-min means, still a fine step
+        blk = CFG.SUBMINUTE_BLOCK_MINUTES
     t = pd.to_datetime(can[TIMESTAMP])
     key = t.dt.floor(f"{blk}min")
     num = [c for c in can.columns if c != TIMESTAMP and pd.api.types.is_numeric_dtype(can[c])
@@ -257,8 +261,10 @@ def block_average(can: pd.DataFrame, minutes: Optional[float]) -> tuple[pd.DataF
     out = out[[TIMESTAMP] + [c for c in can.columns if c != TIMESTAMP]]
     rec = {"from_minutes": float(minutes), "to_minutes": blk, "rows_before": int(len(can)), "rows_after": int(len(out)),
            "min_samples_per_block": need,
-           "why": f"{len(can):,} rows at {minutes:g} min > {CFG.LARGE_RECORD_ROWS:,}: averaged to {blk}-min blocks "
-                  "after the intake, before cleaning and training (training time grows with rows)"}
+           "why": (f"{len(can):,} rows at {minutes:g} min > {CFG.LARGE_RECORD_ROWS:,}" if large else
+                   f"sub-minute sampling ({minutes * 60:.0f} s)") + f": averaged to {blk}-min blocks "
+                  "after the intake, before cleaning and training (training time grows with rows; a sub-minute "
+                  "step is finer than any forecast or weather input, and is averaged in every case)"}
     return out, rec
 
 

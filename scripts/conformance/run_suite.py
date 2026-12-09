@@ -208,6 +208,8 @@ def score_file(k: dict, rec: dict) -> dict:
             continue
         elif item == "resolution_min" and want == "irregular":
             ok = got == "irregular"
+        elif item == "resolution_min" and isinstance(want, (int, float)) and isinstance(got, (int, float)):
+            ok = abs(got - want) * 60 < 0.5          # the same step to the second (5/60 min vs a rounded 0.0833)
         elif item == "first_timestamp":
             ok = got is not None and str(got)[:16] == str(want)[:16]
         else:
