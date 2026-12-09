@@ -1,14 +1,20 @@
 {
-  "commit": "8417c3590212fe3a657843424444ddbc392f4dc1",
-  "recorded_at": "2026-12-08T19:23:09+00:00",
+  "commit": "87d7d3c8e295098489f8dda65533f90e5712028f",
+  "recorded_at": "2026-12-09T20:18:24+00:00",
   "held_out_systems": {
-    "4902": "NIST_Ground_1, Gaithersburg MD",
-    "1418": "Clark County-NV - Desert Breeze, Las Vegas NV",
-    "1416": "GSA Sanford Federal Building, Austin TX",
-    "1229": "FSEC - Zero Energy House - Lakeland FL",
-    "1256": "Residential - NOLA -13 - District A South, New Orleans LA",
-    "1219": "Mercury Solar Systems - Array 10, NY",
-    "1431": "NREL Windsite PV 1-axis, CO"
+    "3": "Residential 1b, Golden, CO",
+    "1275": "Commercial - NOLA, ",
+    "4901": "NIST_Canopy_1, Gaithersburg MD",
+    "34": "[34] Andre Agassi Preparatory Academy - Building A, ",
+    "1214": "[1214] Mercury Solar Systems - Array 1A, ",
+    "1332": "NREL Parking Garage, Golden, CO",
+    "1200": "[1200] Distributed Sun - BWI Hilton, ",
+    "1231": "[1231] FSEC - Zero Energy House - New Smyrna Beach, ",
+    "1201": "[1201] Distributed Sun - 5 Executive Campus, ",
+    "1203": "[1203] Distributed Sun - EJ DeSeta, ",
+    "1204": "[1204] Distributed Sun - The Wharf, ",
+    "1221": "[1221] Mercury Solar Systems - Array 11, "
   },
-  "rule": "the held-out systems were chosen from published names, places and the listing of published months only; their files are downloaded and their answer keys written from their headers and published system records AFTER this commit; no file under src/, app/ or api/ changes before their results are reported (scripts/conformance/freeze.py --verify)"
+  "keys": "artifacts/conformance/keys/held_out_selection.json",
+  "rule": "the held-out systems were chosen, and their answer keys GENERATED, from published metadata only (systems.csv, the system records, the metrics tables and the S3 listing of published months: scripts/conformance/heldout_keys.py), committed at or before this commit; their data files are downloaded and run AFTER it, once; no file under src/, app/ or api/ changes before their results are reported (scripts/conformance/freeze.py --verify)"
 }
