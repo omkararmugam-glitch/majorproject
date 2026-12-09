@@ -261,6 +261,10 @@ class ColumnMapping:
     def rename_to_canonical(self, df: pd.DataFrame) -> pd.DataFrame:
         """Rename mapped source columns to canonical names (values untouched; no unit conversion)."""
         inv = {src: canon for canon, src in self.columns.items()}
+        if len(inv) < len(self.columns):          # one source in two slots: the rename would silently drop one slot
+            dup = {s: [c for c, x in self.columns.items() if x == s] for s in inv if
+                   sum(x == s for x in self.columns.values()) > 1}
+            raise ValueError(f"one source column fills several slots {dup}: a mapping assigns each column once")
         targets = set(inv.values())
         clash = [c for c in df.columns if c in targets and c not in inv]
         if clash:

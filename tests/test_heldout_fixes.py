@@ -75,3 +75,63 @@ def test_minute_records_below_the_row_limit_are_untouched():
     out, rec = block_average(can, 1.0)
     assert rec is None and out is can
 
+
+# --------------------------------------------------------------------------- b. one column, one slot
+def _day_frame(cols: dict, days: int = 6, step_min: int = 5) -> pd.DataFrame:
+    t = pd.date_range("2016-05-01", periods=days * 24 * 60 // step_min, freq=f"{step_min}min")
+    h = t.hour + t.minute / 60
+    sun = np.clip(np.sin((h - 6) / 12 * np.pi), 0, None)
+    rng = np.random.default_rng(1)
+    g = 1000 * sun * rng.uniform(0.6, 1.0, len(t))
+    out = {"measured_on": t.strftime("%Y-%m-%d %H:%M:%S")}
+    for name, f in cols.items():
+        out[name] = f(g, len(t), rng)
+    return pd.DataFrame(out)
+
+
+def test_one_column_never_fills_two_slots():
+    from src.ingestion.graph import _auto_mapping
+    df = _day_frame({"sig": lambda g, n, r: 5.0 * g})                    # one unlabelled signal: power OR irradiance
+    m = _auto_mapping(df, "x")
+    srcs = [c for k, c in m.columns.items()]
+    assert len(srcs) == len(set(srcs)), m.columns
+
+
+def test_a_power_scored_against_itself_does_not_win_irradiance():
+    """1256 shape: a current (A), a voltage (V), the power (W), the energy (Wh): before the fix 'a_avg' took power AND
+    irradiance, the rename dropped 'power', and the leakage annotation raised KeyError 'power'."""
+    from src.ingestion.graph import _auto_mapping
+    from src.profiler import tentative_canonical
+    from src.schema import POWER
+    df = _day_frame({"a_avg__1": lambda g, n, r: g / 1000 * 30, "ppv_avg__2": lambda g, n, r: 245 + r.normal(0, 1, n),
+                     "w_avg__3": lambda g, n, r: 8.0 * g, "wh_sum__4": lambda g, n, r: 8.0 * g / 12})
+    m = _auto_mapping(df, "x")
+    srcs = list(m.columns.values())
+    assert len(srcs) == len(set(srcs)), m.columns
+    assert POWER in m.columns and POWER in tentative_canonical(df, m).columns
+
+
+def test_a_column_named_as_power_is_never_an_unlabelled_irradiance():
+    from src.ingestion.mapping_check import candidates
+    from src.schema import IRRADIANCE, detect_schema
+    df = _day_frame({"dc_power__1": lambda g, n, r: 500.0 * g, "real_power_pha_kw__2": lambda g, n, r: 0.16 * g})
+    m = detect_schema(df, "x")
+    c = candidates(df, m).get(IRRADIANCE, ([], ""))[0]
+    assert "real_power_pha_kw__2" not in c
+
+
+def test_inspect_with_the_1256_shape_runs_to_a_power_column():
+    from src.ingestion.graph import run
+    df = _day_frame({"a_avg__1": lambda g, n, r: g / 1000 * 30, "ppv_avg__2": lambda g, n, r: 245 + r.normal(0, 1, n),
+                     "w_avg__3": lambda g, n, r: 8.0 * g, "wh_sum__4": lambda g, n, r: 8.0 * g / 12})
+    st = run(df, "shape_1256")
+    m = st.get("mapping")
+    assert m is not None and "power" in m.columns
+    assert len(set(m.columns.values())) == len(m.columns)
+
+
+def test_an_amp_or_volt_unit_token_is_never_an_unlabelled_power_or_irradiance():
+    from src.ingestion.mapping_check import _states_other_quantity
+    assert _states_other_quantity("a_avg__3395") and _states_other_quantity("battery_v_min__82672")
+    assert not _states_other_quantity("w_avg__3393") and not _states_other_quantity("dc_power_a1")
+

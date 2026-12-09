@@ -240,20 +240,29 @@ def _file_location(df: pd.DataFrame) -> Optional[tuple[float, float]]:
 OTHER_QUANTITY_TOKENS = {"current", "currents", "amps", "amp", "voltage", "volt", "volts", "vdc", "vac", "idc", "iac",
                          "temp", "temperature", "humidity", "rh", "pressure", "direction", "freq", "frequency",
                          "status", "fault", "pf", "factor", "count"}
+# a bare unit token for amperes / volts directly before a statistic word ('a_avg', 'battery_v_min'): a current or a
+# voltage, never power or irradiance (pvdaq_1256 / 1219: 'a_avg' was taken as irradiance). Alone ('col_a') it is no unit.
+UNIT_OTHER_TOKENS = {"a", "v", "ma", "mv", "kv"}
+STAT_TOKENS = {"avg", "mean", "min", "max", "sum", "inst", "std", "sd"}
 
 
 def _states_other_quantity(name: str) -> bool:
     import re
-    toks = re.split(r"[^a-z]+", re.sub(r"([a-z])([A-Z])", r"\1_\2", str(name)).lower())
-    return bool(set(toks) & OTHER_QUANTITY_TOKENS)
+    toks = [x for x in re.split(r"[^a-z0-9]+", re.sub(r"([a-z])([A-Z])", r"\1_\2", str(name)).lower()) if x]
+    if set(toks) & OTHER_QUANTITY_TOKENS:
+        return True
+    return any(a in UNIT_OTHER_TOKENS and b in STAT_TOKENS for a, b in zip(toks, toks[1:]))
 
 
-def _unlabelled(df: pd.DataFrame, taken: set) -> list[str]:
+def _unlabelled(df: pd.DataFrame, taken: set, canon: Optional[str] = None) -> list[str]:
+    from src.ingestion.graph import states_power
     out = []
     for c in df.columns:
         c = str(c)
         n = normalize_name(c)
         if c in taken or alias_match(c) is not None or any(w in n for w in ENERGY_WORDS)                 or _states_other_quantity(c):
+            continue
+        if canon == IRRADIANCE and states_power(c):   # 'real_power_pha_kw' says power: never irradiance (pvdaq_1416)
             continue
         s = pd.to_numeric(df[c], errors="coerce")
         if s.notna().mean() >= CFG.INTAKE_NUMERIC_SHARE and s.nunique() > 1:
@@ -271,7 +280,7 @@ def candidates(df: pd.DataFrame, m: ColumnMapping) -> dict[str, tuple[list[str],
         if named:
             out[canon] = ([str(c) for c in named], "named")
         elif canon in REQUIRED and canon != TIMESTAMP:
-            out[canon] = (_unlabelled(df, taken), "unlabelled")
+            out[canon] = (_unlabelled(df, taken, canon), "unlabelled")
     return out
 
 
@@ -306,7 +315,8 @@ def verify(df: pd.DataFrame, m: ColumnMapping) -> dict:
     gv = {c: conv(IRRADIANCE, c) for c in gcs}
     p_scores = []
     for pc in pcs:
-        tries = ([Score(pc, 0.0, power_tests(pv[pc], gv[gc])) for gc in gcs]
+        # never against itself: a column 'explains' itself perfectly (pvdaq_1256: a current won power AND irradiance)
+        tries = ([Score(pc, 0.0, power_tests(pv[pc], gv[gc])) for gc in gcs if gc != pc]
                  or [Score(pc, 0.0, power_tests(pv[pc], None))])
         for s in tries:
             s.score = _combine(s.tests)
@@ -315,6 +325,8 @@ def verify(df: pd.DataFrame, m: ColumnMapping) -> dict:
     p_best = max(p_scores, key=lambda s: s.score).column if p_scores else None
     g_scores = []
     for gc in gcs:
+        if gc == p_best:                      # one column, one slot: the power column is not also the irradiance
+            continue
         s = Score(gc, 0.0, irradiance_tests(gv[gc], pv.get(p_best), t, loc))
         s.score = _combine(s.tests)
         g_scores.append(s)
@@ -383,6 +395,12 @@ def apply(df: pd.DataFrame, m: ColumnMapping, v: dict) -> list[str]:
     for canon, d in v["fields"].items():
         col = d["chosen"]
         if col is None:
+            continue
+        other = next((k for k, c in m.columns.items() if c == col and k != canon), None)
+        if other is not None:                 # one column, one slot: the first field keeps it
+            m.choices[canon] = {"chosen": None, "candidates": [s["column"] for s in d["scores"]],
+                                "why": f"'{col}' already fills {other}; a column fills one slot", "scores": d["scores"],
+                                "tie": False, "tied": [], "source": d["source"]}
             continue
         current = m.columns.get(canon)
         if canon in m.ambiguities or current != col:
