@@ -201,6 +201,8 @@ def score_file(k: dict, rec: dict) -> dict:
         got = md.get(item)
         if item == "capacity_w":
             ok = got is not None and abs(got - want) <= CAPACITY_RTOL * want
+            if got is None and md.get("capacity_declined"):   # not a wrong number, but not the right one either
+                got = "declined (asked the person): " + md["capacity_declined"][:200]
         elif item == "units":
             for f, u in want.items():
                 rows.append(("metadata", f"unit:{f}", u, (md.get("units") or {}).get(f),

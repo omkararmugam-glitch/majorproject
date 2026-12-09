@@ -91,6 +91,134 @@ def resolution(t) -> dict:
             and abs(dom - round(dom)) < 1e-6}
 
 
+_POWER_FACTOR = {"W": 1.0, "kW": 1.0e3, "MW": 1.0e6}
+
+
+def capacity_assessment(state: dict, capv: Optional[float], capci) -> dict:
+    """Whether a proposed capacity may be SHOWN as a number: four checks, each 'agree', 'disagree' or 'not checked'.
+
+    range             the proposal's own range (day bootstrap / gamma bounds), high / low <= CAPACITY_RANGE_MAX_RATIO;
+                      no range at all (too few days to resample) is a disagreement: nothing says how sure it is
+    irradiance scale  the daylight 99th percentile of irradiance lies in CAPACITY_IRR_P99_W (a sunny-day W/m² scale):
+                      a capacity is power per kW/m², so a wrong irradiance scale makes it wrong by the same factor
+    power unit        (a) the 99.9th percentile of power over the capacity lies in CAPACITY_OBSERVED_RATIO, and (b) no
+                      other power column of the file, each in the unit its name states (W when unstated), sits
+                      CAPACITY_UNIT_CLASH times the chosen one: the W / kW reading is then in doubt (pvdaq_1431)
+    inverters         the chosen power is not ONE channel of several (inv1_ac_power beside inv2_..., not summed)
+    Returns {"reliable", "confidence", "range", "checks"}."""
+    checks = []
+    can = state.get("canonical")
+    fixed = state.get("fixed")
+    m = state.get("mapping")
+
+    def add(check, result, why):
+        checks.append({"check": check, "result": result, "why": why})
+
+    rng = [float(capci[0]), float(capci[1])] if capci and None not in capci and capci[0] > 0 else None
+    if capv is None:
+        add("range", "disagree", "no proposal")
+    elif rng is None:
+        add("range", "disagree", "no range: too few days to resample, so nothing says how sure the estimate is")
+    else:
+        ratio = rng[1] / rng[0]
+        add("range", "agree" if ratio <= CFG.CAPACITY_RANGE_MAX_RATIO else "disagree",
+            f"range {rng[0]:,.0f} to {rng[1]:,.0f} W: high / low {ratio:.2f} (limit {CFG.CAPACITY_RANGE_MAX_RATIO})")
+    if can is not None and "irradiance" in can:
+        g = pd.to_numeric(can["irradiance"], errors="coerce")
+        g = g[g > CFG.NIGHT_IRRADIANCE_W]
+        if len(g):
+            p99 = float(g.quantile(0.99))
+            lo, hi = CFG.CAPACITY_IRR_P99_W
+            add("irradiance scale", "agree" if lo <= p99 <= hi else "disagree",
+                f"daylight 99th percentile {p99:,.0f} W/m² (expected {lo:,.0f} to {hi:,.0f})")
+        else:
+            add("irradiance scale", "disagree", "no daylight irradiance")
+    else:
+        add("irradiance scale", "not checked", "no irradiance column (tier T0)")
+    unit_why, clash = [], False
+    if capv and can is not None and "power" in can:
+        p = pd.to_numeric(can["power"], errors="coerce").dropna()
+        if len(p):
+            r = float(p.quantile(0.999)) / float(capv)
+            lo, hi = CFG.CAPACITY_OBSERVED_RATIO
+            clash |= not (lo <= r <= hi)
+            unit_why.append(f"99.9th percentile of power / capacity = {r:.2f} (expected {lo} to {hi})")
+    src = m.source("power") if m is not None and hasattr(m, "source") else None
+    if fixed is not None and src in getattr(fixed, "columns", []):
+        from src.ingestion.graph import states_power
+        from src.schema import POWER, alias_match
+        from src.units import name_hint
+        f0 = _POWER_FACTOR.get((getattr(m, "units", {}) or {}).get("power") or "W", 1.0)
+        mine = pd.to_numeric(fixed[src], errors="coerce") * f0
+        top = mine > 0.05 * mine.max() if mine.notna().any() else mine.notna()
+        from src.ingestion.graph import power_from_energy
+        tcol = m.source(TIMESTAMP)
+        for c in fixed.columns:
+            if c == src or c == tcol:
+                continue
+            if states_power(c) or alias_match(c) == POWER:
+                other = pd.to_numeric(fixed[c], errors="coerce") * _POWER_FACTOR.get(name_hint(POWER, c) or "W", 1.0)
+                what = f"'{c}'"
+            elif tcol in fixed.columns and pd.api.types.is_numeric_dtype(fixed[c]):
+                # an energy register whose name states Wh / kWh: its mean power dE/dt, in W (pvdaq_1431: 'ac_power'
+                # logged in kW beside 'kwh_net' in kWh, with no other power column)
+                der, _ = power_from_energy(fixed[[tcol, c]], tcol)
+                if der is None:
+                    continue
+                other = der["power_from_energy_W"]
+                what = f"the power derived from energy column '{c}' (dE/dt)"
+            else:
+                continue
+            both = top & (other > 0)
+            if both.sum() < 10:
+                continue
+            ratio = float((other[both] / mine[both]).median())
+            lo, hi = CFG.CAPACITY_UNIT_CLASH
+            if lo <= ratio <= hi or lo <= 1 / ratio <= hi:
+                clash = True
+                unit_why.append(f"{what} is {ratio:,.4g} x the chosen power '{src}' in watts: one of them is not "
+                                "in the unit read")
+    add("power unit", "disagree" if clash else "agree" if unit_why else "not checked",
+        "; ".join(unit_why) or "nothing to compare with")
+    if fixed is not None and src:
+        from src.ingestion.channels import _is_power_quantity, _quantity_and_token
+        qt = _quantity_and_token(str(src))
+        sib = [c for c in fixed.columns if c != src and qt and (_quantity_and_token(str(c)) or ("",))[0] == qt[0]]
+        if qt and _is_power_quantity(qt[0]) and sib:
+            add("inverters", "disagree", f"the chosen power '{src}' is one of {len(sib) + 1} '{qt[0]}' channels: a "
+                                         "capacity from it is one channel's, not the plant's")
+        else:
+            add("inverters", "agree", "the chosen power is not one channel of several")
+    reliable = capv is not None and not any(c["result"] == "disagree" for c in checks)
+    conf = LOW
+    if reliable:
+        conf = HIGH if (rng and rng[1] / rng[0] <= CFG.CAPACITY_RANGE_HIGH_RATIO
+                        and all(c["result"] == "agree" for c in checks)) else MEDIUM
+    return {"reliable": reliable, "confidence": conf, "range": rng, "checks": checks}
+
+
+def capacity_item(state: dict, capv: Optional[float], method: str, capci) -> Item:
+    """The capacity metadata item: a number with its range and confidence when every check agrees, otherwise NO number
+    ('cannot estimate reliably, please enter capacity', with what disagreed and the range the data alone give).
+    Always a question: an inferred capacity is never accepted without a person's confirmation."""
+    if capv is None:
+        return Item("capacity", None, LOW, "absent", "the data could not propose one", ask=True,
+                    question="What is the plant's rated capacity (W)?")
+    a = capacity_assessment(state, capv, capci)
+    rng = a["range"]
+    span = f"{rng[0]:,.0f} to {rng[1]:,.0f} W" if rng else "no range"
+    if not a["reliable"]:
+        why = "; ".join(f"{c['check']}: {c['why']}" for c in a["checks"] if c["result"] == "disagree")
+        return Item("capacity", None, LOW, "unreliable",
+                    f"cannot estimate reliably, please enter capacity ({why}). The data alone suggest {span} "
+                    f"({method}); that is not shown as the plant's capacity.", ask=True,
+                    question="What is the plant's rated capacity (W)? The data could not estimate it reliably.")
+    ok = "; ".join(f"{c['check']}: {c['result']}" for c in a["checks"])
+    return Item("capacity", round(float(capv), 1), a["confidence"], "fitted",
+                f"proposed from the data: {method} (range {span}; confidence {a['confidence']}; checks: {ok})",
+                ask=True, question="Confirm the plant's rated capacity (W).")
+
+
 def infer(state: dict, choice_summary: Optional[dict] = None) -> MetadataRecord:
     """The metadata record of one ingestion (``src.ingestion.graph`` final state)."""
     rec = MetadataRecord()
@@ -160,19 +288,13 @@ def infer(state: dict, choice_summary: Optional[dict] = None) -> MetadataRecord:
                               question=("The plant total disagrees with the sum of its channels: which is the plant's "
                                         "power?") if g["action"] == "total kept (disagrees)" else ""))
 
-    # ---- capacity: always a proposal
+    # ---- capacity: always a proposal, shown as a number only when its checks agree (capacity_item)
     cap = ladders.get("capacity")
     capv = getattr(cap, "value", None) if cap is not None else (state.get("capacity_proposal") or {}).get("value")
     method = (getattr(cap, "method", "") or getattr(cap, "rung", "")) if cap is not None else \
         (state.get("capacity_proposal") or {}).get("method", "")
     capci = getattr(cap, "ci", None) if cap is not None else (state.get("capacity_proposal") or {}).get("ci")
-    rng = (f" (range {capci[0]:,.0f} to {capci[1]:,.0f} W)" if capci and None not in capci else
-           " (no range: too few days to resample)")
-    rec.items.append(Item("capacity", None if capv is None else round(float(capv), 1), MEDIUM if capv else LOW,
-                          "fitted" if capv else "absent", f"proposed from the data: {method}{rng}" if capv else
-                          "the data could not propose one", ask=True,
-                          question="Confirm the plant's rated capacity (W)." if capv else
-                          "What is the plant's rated capacity (W)?"))
+    rec.items.append(capacity_item(state, capv, method, capci))
 
     # ---- coordinates
     lv = getattr(loc, "value", None) if loc is not None else None

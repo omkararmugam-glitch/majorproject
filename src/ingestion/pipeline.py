@@ -183,6 +183,8 @@ def scored_metadata(up: Upload) -> dict:
     out["coordinates_in_file"] = bool(co is not None and co.source == "read")
     cap = md.get("capacity") if md is not None else None
     out["capacity_w"] = cap.value if cap is not None else None
+    if cap is not None and cap.source == "unreliable":      # no number shown: the checks disagreed (person asked)
+        out["capacity_declined"] = cap.evidence
     out["units"] = dict(m.units) if m is not None else {}
     out["channels_aggregated"] = bool(any(g.get("action") == "summed" for g in
                                           (up.choice.channels or {}).get("groups", [])))

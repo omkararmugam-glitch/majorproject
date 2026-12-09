@@ -201,3 +201,84 @@ def test_token_matched_channels_do_not_compete_with_the_plant_total():
     assert m.columns.get(POWER) == "ac_power__1" and POWER not in m.ambiguities
     assert len(m.choices["_token_matches_not_used"]["candidates"]) == 3
 
+
+# --------------------------------------------------------------------------- d. capacity: a range, a confidence, checks
+def _cap_state(power_w, irr=None, extra=None, ci=(950.0, 1050.0), cols=None):
+    """A minimal ingestion state for metadata.capacity_assessment (canonical + fixed frames, mapping, the rung)."""
+    from types import SimpleNamespace
+    n = len(power_w)
+    t = pd.date_range("2016-05-01 10:00", periods=n, freq="5min")
+    can = pd.DataFrame({"timestamp": t, "power": power_w})
+    if irr is not None:
+        can["irradiance"] = irr
+    fixed = pd.DataFrame({"measured_on": t, "p_src": power_w, **(extra or {})})
+    m = SimpleNamespace(columns={"timestamp": "measured_on", "power": cols or "p_src"}, units={"power": "W"},
+                        source=lambda c: {"timestamp": "measured_on", "power": cols or "p_src"}.get(c))
+    rung = SimpleNamespace(value=1000.0, ci=list(ci) if ci else None, method="test", rung="test", level=2)
+    return {"canonical": can, "fixed": fixed, "mapping": m, "ladders": {"capacity": rung}}
+
+
+def test_capacity_with_agreeing_checks_is_a_range_with_a_confidence():
+    from src.ingestion.metadata import capacity_assessment
+    g = np.linspace(100, 1000, 300)
+    a = capacity_assessment(_cap_state(g * 0.95, irr=g), 1000.0, [950.0, 1050.0])
+    assert a["reliable"] and a["range"] == [950.0, 1050.0] and a["confidence"] in ("high", "medium")
+    assert all(c["result"] != "disagree" for c in a["checks"])
+
+
+def test_a_wide_range_is_not_reliable():
+    from src.ingestion.metadata import capacity_assessment
+    g = np.linspace(100, 1000, 300)
+    a = capacity_assessment(_cap_state(g, irr=g), 1000.0, [600.0, 1500.0])
+    assert not a["reliable"] and any(c["check"] == "range" and c["result"] == "disagree" for c in a["checks"])
+
+
+def test_an_implausible_irradiance_scale_is_not_reliable():
+    from src.ingestion.metadata import capacity_assessment
+    g = np.linspace(1, 120, 300)                                   # a peak of 120 W/m²: not a sunny-day scale
+    a = capacity_assessment(_cap_state(g * 8, irr=g), 1000.0, [950.0, 1050.0])
+    assert not a["reliable"] and any(c["check"] == "irradiance scale" and c["result"] == "disagree"
+                                     for c in a["checks"])
+
+
+def test_a_power_column_a_thousand_times_another_is_not_reliable():
+    """pvdaq_1431 shape: 'ac_power' logged in kW beside 'dc_power' in W: the chosen unit is in doubt."""
+    from src.ingestion.metadata import capacity_assessment
+    g = np.linspace(100, 1000, 300)
+    st = _cap_state(g * 0.9, irr=g, extra={"dc_power__9": g * 0.9 * 1000})
+    a = capacity_assessment(st, 1000.0, [950.0, 1050.0])
+    assert not a["reliable"] and any(c["check"] == "power unit" and c["result"] == "disagree" for c in a["checks"])
+
+
+def test_one_inverter_channel_of_several_is_not_reliable():
+    from src.ingestion.metadata import capacity_assessment
+    g = np.linspace(100, 1000, 300)
+    st = _cap_state(g, irr=g, extra={"inv2_ac_power__8": g, "inv3_ac_power__9": g}, cols="inv1_ac_power__7")
+    st["fixed"]["inv1_ac_power__7"] = g
+    a = capacity_assessment(st, 1000.0, [950.0, 1050.0])
+    assert not a["reliable"] and any(c["check"] == "inverters" and c["result"] == "disagree" for c in a["checks"])
+
+
+def test_the_metadata_item_says_cannot_estimate_and_asks():
+    from src.ingestion.metadata import capacity_item
+    g = np.linspace(100, 1000, 300)
+    it = capacity_item(_cap_state(g, irr=g), 1000.0, "test", [600.0, 1500.0])
+    assert it.value is None and it.ask and "cannot estimate reliably, please enter capacity" in it.evidence
+    assert "600" in it.evidence and "1,500" in it.evidence
+    ok = capacity_item(_cap_state(g * 0.95, irr=g), 1000.0, "test", [950.0, 1050.0])
+    assert ok.value == 1000.0 and ok.ask and "950 to 1,050 W" in ok.evidence
+
+
+
+def test_an_energy_register_a_thousand_times_the_power_is_not_reliable():
+    """pvdaq_1431 shape: 'ac_power' logged in kW (read as W) beside a cumulative 'kwh_net' register."""
+    from src.ingestion.metadata import capacity_assessment
+    g = np.linspace(100, 1000, 300)
+    p_kw = g * 0.9 / 1000.0                                   # the plant's power in kW, read as W
+    kwh = np.cumsum(p_kw * 5 / 60)                            # the same energy, cumulative, in kWh
+    st = _cap_state(p_kw, irr=g, extra={"kwh_net__9": kwh})
+    a = capacity_assessment(st, 0.9, [0.85, 0.95])
+    assert not a["reliable"]
+    assert any(c["check"] == "power unit" and c["result"] == "disagree" and "kwh_net__9" in c["why"]
+               for c in a["checks"])
+

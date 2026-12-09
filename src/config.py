@@ -346,6 +346,12 @@ class Settings:
     LARGE_RECORD_ROWS: int = 20_000            # a record above this many rows, sampled faster than TRAIN_BLOCK_MINUTES,
     TRAIN_BLOCK_MINUTES: int = 15              # is averaged to blocks of this length AFTER cleaning, before training
     SUBMINUTE_BLOCK_MINUTES: int = 1           # a shorter record sampled faster than 1 min is averaged to 1-min blocks
+    # capacity inference: the checks a proposed capacity must pass before it is SHOWN as a number (still confirmed)
+    CAPACITY_RANGE_MAX_RATIO: float = 1.5      # its range (high / low) wider than this: not reliable
+    CAPACITY_RANGE_HIGH_RATIO: float = 1.2     # at most this, with every check agreeing: confidence high
+    CAPACITY_IRR_P99_W: tuple = (400.0, 1600.0)   # the daylight 99th percentile of irradiance on a sunny-day scale
+    CAPACITY_OBSERVED_RATIO: tuple = (0.2, 1.5)   # the 99.9th percentile of power / capacity within this
+    CAPACITY_UNIT_CLASH: tuple = (300.0, 3000.0)  # another power column this many times the chosen one (or 1/x)
     CHANNEL_TOTAL_RTOL: float = 0.05           # a stated total agrees with its channels' sum within this (median)
     # Remote-site validation (src/ingestion/validation.py): ACCUMULATING -> VALIDATED only on this evidence, measured on
     # the site's OWN whole-day hold-out. The model must beat PVWatts AND every baseline, and the day-block bootstrap

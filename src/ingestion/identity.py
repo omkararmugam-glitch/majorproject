@@ -19,7 +19,6 @@ from typing import Any, Optional
 
 import pandas as pd
 
-from src.schema import normalize_name
 
 # identifier-like column names, best first: the plant, then the array, then the module or device
 ID_WORDS = (("site", "plant", "station", "location", "system"), ("array", "string", "inverter"),
@@ -115,7 +114,7 @@ def derive_identity(raw: pd.DataFrame, source_name: str, exists=None, dataset_id
     if n > 1:
         prov = {**prov, "method": prov["method"] + f"; '{base}' was taken, so '_{n}' was appended"}
     if dataset_id:
-        prov = {**prov, "method": prov["method"] + f"; suffix = first 8 hex of the dataset identity"}
+        prov = {**prov, "method": prov["method"] + "; suffix = first 8 hex of the dataset identity"}
     return {"site_id": sid, "name": name, "provenance": prov, "existing": False, "dataset_identity": dataset_id}
 
 
@@ -144,6 +143,12 @@ def field_provenance(state: dict, identity: dict, model_rung: Optional[str] = No
 
     cap = lad["capacity"]
     from_rung("rated_capacity_w", "capacity", cap.value, cap.ci)
+    if out["rated_capacity_w"]["value"] is not None:      # inferred: never accepted until a person confirms it
+        from src.ingestion.metadata import capacity_assessment
+        a = capacity_assessment(state, cap.value, cap.ci)
+        out["rated_capacity_w"].update(confirmed=False, reliable=a["reliable"], assessment=a["checks"],
+                                       shown="as a proposal with its range" if a["reliable"] else
+                                       "not shown: cannot estimate reliably, the person is asked to enter it")
     gam = lad["temperature coefficient"]
     thermal = state["result"].get("thermal_term") is not None
     from_rung("temp_coefficient", "temperature coefficient", gam.value if thermal else None, gam.ci)
