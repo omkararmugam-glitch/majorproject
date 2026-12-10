@@ -3,7 +3,7 @@
     python scripts/build/gen_requirements.py            # write both files
     python scripts/build/gen_requirements.py --check    # exit 1 if either file differs from what would be written
 
-requirements.txt: one pin per distribution the code IMPORTS (found by scanning every .py file in src/, app/, api/,
+requirements.txt: one pin per distribution the code IMPORTS (found by scanning every .py file in src/, app/, api/, reports/,
 gridmind_rag/, scripts/ and tests/ with ast, including string-named dynamic imports such as _optional("xgboost")), plus the few the code needs without importing them (RUNTIME_ONLY,
 each with its reason). The version is the one installed in this environment, except where a saved run record says
 a different version produced the recorded results (RECORDED_OVERRIDES, each with its evidence).
@@ -22,7 +22,7 @@ from packaging.markers import default_environment
 from packaging.requirements import Requirement
 
 ROOT = Path(__file__).resolve().parents[2]
-SCAN = ("src", "app", "api", "gridmind_rag", "scripts", "tests")
+SCAN = ("src", "app", "api", "gridmind_rag", "reports", "scripts", "tests")
 # calls that import a module named by a string literal (src/models.py loads xgboost / lightgbm this way)
 DYNAMIC_IMPORTS = {"import_module", "_optional", "__import__", "find_spec", "importorskip"}
 

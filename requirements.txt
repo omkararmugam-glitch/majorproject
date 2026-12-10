@@ -8,6 +8,7 @@
 altair==6.3.0
 faiss-cpu==1.16.0
 fastapi==0.120.4
+fpdf2==2.9.0
 google-genai==2.22.0
 httpx==0.28.1
 huggingface-hub==1.33.0
@@ -27,6 +28,7 @@ pvanalytics==0.2.2    # QC routines: QCRad limits, consistency, clipping, stale 
 pvlib==0.16.1
 pyarrow==17.0.0
 pydantic==2.14.4
+pypdf==7.2.0
 pytest==8.3.3
 pyyaml==6.0.3
 rank-bm25==0.2.2
