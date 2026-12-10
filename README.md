@@ -641,6 +641,78 @@ Ask is the default page. Live chat needs `GEMINI_API_KEY`; cached questions cost
 "Cached answers only" (on the Ask page) is off by default; switch it on while grading blind. While it is on, a
 banner with the switch says so before any question is asked.
 
+## Reports
+
+The Data, Sites and Forecast pages each have **Download PDF / HTML / JSON** at the top right (`reports/`,
+`app/components/report_download.py`). A report is a read-only view of results the app has already stored for the
+selected site and its current run (model version). It is built only when you click a button, and it never fetches
+weather, calls an LLM, or writes anything. The HTML is self-contained (inline CSS, figures as base64 PNG). The PDF
+(fpdf2, pure Python) has the same content. The JSON is the report's content as data. Files are named
+`<site>_<kind>_<YYYYMMDD-HHMM>.<ext>`, with the time in site-local time.
+
+Every report has the same header: title, site, generated time (site local, with the UTC offset), app commit, dataset
+file, SHA-256 and dataset identity. Every cover repeats the app's caveats unchanged:
+
+- the site state (UNVALIDATED / ACCUMULATING / VALIDATED) and its reason, as a banner when the site is not VALIDATED;
+- the capability tier (T0–T3);
+- whether the location was read from the file or inferred;
+- the timezone used;
+- the A8 note.
+
+- **Data quality & cleaning report**:
+  - the dataset summary;
+  - the site settings, each tagged with its provenance;
+  - the column mapping (physics score, tie, unit, conversion);
+  - repairs by type, with row counts, test statistics and example days;
+  - the quarantine summary by reason (count and % of rows) and its first 20 rows;
+  - gaps and the per-month coverage;
+  - BSRN / pvanalytics and the app's own QC checks and flags;
+  - per-channel statistics for all kept rows and for accepted rows;
+  - the EDA figures, drawn by the same `src.eda` functions;
+  - the provenance-tag legend;
+  - what was not repaired, and why;
+  - the verdict and tier.
+
+  The page also offers the **cleaned data CSV** (every kept row with its `quality_flag` and `provenance`) and the
+  **quarantine CSV**.
+- **Site status report**:
+  - identity and settings with their provenance;
+  - state and tier with the exact reason;
+  - what the site can and cannot claim;
+  - validation metrics, only where stored: MAE against PVWatts and the baselines, nMAE, 95 % intervals, row coverage,
+    and day/week coverage of the 90 % interval, each with its n and period;
+  - progress toward VALIDATED;
+  - model versions and their frozen library versions;
+  - recent archived forecasts and logged predictions;
+  - refusals and the quarantine summary.
+- **Forecast report**:
+  - Replay or Live, as the page shows it: mode, period, and the weather source (measured or forecast);
+  - daily kWh, peak kW and its time;
+  - the 90 % interval: level, method and what it was calibrated on.
+
+  Replay adds MAE, RMSE, bias, nMAE, and error by hour and by clear/cloudy regime over the page's window, beside the
+  site's stored held-out baseline comparison. Live prints "no outcome yet; tier-3 error not measured" and shows no
+  interval. The page also offers a **predictions CSV**: timestamp (site local, ISO with offset), `predicted_kw`,
+  `lower_90_kw`, `upper_90_kw`, `mode`, `model_version` and `tier`.
+
+**Intentionally not included.** The reports leave out these items:
+
+- **Any figure the app has not stored.** A missing value is printed as "not recorded" or "not measured" with the
+  app's reason. It is never filled in.
+- **The file's values before repair.** The app does not keep them.
+- **A clear-sky persistence baseline.** The app does not compute one.
+- **An interval or expected error in Live mode.** Tier-3 error has never been measured.
+- **A chart on the Forecast report.** The Forecast page shows none.
+- **A8 refusals.** The page shows them but does not store them.
+- **API keys, environment values and local file paths.** These are removed from every file.
+
+A table embeds at most 200 rows and says how many it omits. The full table is the CSV.
+
+```bash
+python -m pytest tests/test_reports.py -q
+python scripts/reports/smoke.py PATH/TO/solar_site_upload_with_location.csv --out OUT_DIR   # a site that file registered
+```
+
 ## HTTP API (FastAPI)
 
 ```bash
