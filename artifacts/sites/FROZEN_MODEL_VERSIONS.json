@@ -1,0 +1,228 @@
+{
+ "site_id": "hit_2010",
+ "source": "artifacts/sites/hit_2010/*.joblib and their sidecar JSON; written by scripts/build/frozen_model_versions.py (no model or sidecar changed)",
+ "models": {
+  "conditional_env.joblib": {
+   "sha256": "e90c545ffdc6070df4e931168fe31c9da073c0f02a1c3c0b93c276ce3c6ebf68",
+   "bytes": 548906,
+   "sklearn_in_pickle": [
+    "1.5.2"
+   ],
+   "libraries_in_pickle": [
+    "joblib",
+    "numpy",
+    "sklearn"
+   ],
+   "sidecar_library_versions": {
+    "python": "3.12.10",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "sklearn": "1.5.2",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.5.0",
+    "joblib": "1.4.2"
+   }
+  },
+  "conditional_env_solar.joblib": {
+   "sha256": "59a8887e84fdd2f466b20410e68575f0b2468adcda39f51d0f73a0d0e653d17f",
+   "bytes": 851183,
+   "sklearn_in_pickle": [],
+   "libraries_in_pickle": [
+    "xgboost"
+   ],
+   "sidecar_library_versions": {
+    "python": "3.12.10",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "sklearn": "1.5.2",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.5.0",
+    "joblib": "1.4.2"
+   }
+  },
+  "conditional_env_time.joblib": {
+   "sha256": "b9a11dcd7ee9040a8354c2895b91365bd68ca7b69f5fcb7d38200580518c69d3",
+   "bytes": 550858,
+   "sklearn_in_pickle": [
+    "1.5.2"
+   ],
+   "libraries_in_pickle": [
+    "joblib",
+    "numpy",
+    "sklearn"
+   ],
+   "sidecar_library_versions": {
+    "python": "3.12.10",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "sklearn": "1.5.2",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.5.0",
+    "joblib": "1.4.2"
+   }
+  },
+  "conditional_env_time_physics.joblib": {
+   "sha256": "d5dd89a44e5495dd19f9e813f43db5539ce233e8a00af65f901cb0fc394bbe76",
+   "bytes": 27497901,
+   "sklearn_in_pickle": [
+    "1.5.2"
+   ],
+   "libraries_in_pickle": [
+    "joblib",
+    "sklearn"
+   ],
+   "sidecar_library_versions": {
+    "python": "3.12.10",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "sklearn": "1.5.2",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.5.0",
+    "joblib": "1.4.2"
+   }
+  },
+  "conditional_env_time_solar.joblib": {
+   "sha256": "6f9bae710bf7d9a46085afce7f00aa44a96da3ff295053f8af8baef02507db7c",
+   "bytes": 549450,
+   "sklearn_in_pickle": [
+    "1.5.2"
+   ],
+   "libraries_in_pickle": [
+    "joblib",
+    "numpy",
+    "sklearn"
+   ],
+   "sidecar_library_versions": {
+    "python": "3.12.10",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "sklearn": "1.5.2",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.5.0",
+    "joblib": "1.4.2"
+   }
+  },
+  "forecast_h10.joblib": {
+   "sha256": "249e9724f2dc2dcc379def5c37541ffca010d1dd8681047fdf3f74c89f03a0a8",
+   "bytes": 17884557,
+   "sklearn_in_pickle": [
+    "1.5.2"
+   ],
+   "libraries_in_pickle": [
+    "joblib",
+    "sklearn"
+   ],
+   "sidecar_library_versions": {
+    "python": "3.12.10",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "sklearn": "1.5.2",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.5.0",
+    "joblib": "1.4.2"
+   }
+  },
+  "forecast_h10_solar.joblib": {
+   "sha256": "b272c7378d316574b4075f342eb8684972288e52f59786f64435f56c288db17b",
+   "bytes": 1953,
+   "sklearn_in_pickle": [
+    "1.5.2"
+   ],
+   "libraries_in_pickle": [
+    "joblib",
+    "numpy",
+    "sklearn"
+   ],
+   "sidecar_library_versions": {
+    "python": "3.12.10",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "sklearn": "1.5.2",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.5.0",
+    "joblib": "1.4.2"
+   }
+  },
+  "forecast_h30.joblib": {
+   "sha256": "f4bf1b492e9069082d1a84c1195a14877f1d0895fb027940d8aae0cdaee8f943",
+   "bytes": 19176237,
+   "sklearn_in_pickle": [
+    "1.5.2"
+   ],
+   "libraries_in_pickle": [
+    "joblib",
+    "sklearn"
+   ],
+   "sidecar_library_versions": {
+    "python": "3.12.10",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "sklearn": "1.5.2",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.5.0",
+    "joblib": "1.4.2"
+   }
+  },
+  "forecast_h30_solar.joblib": {
+   "sha256": "edf7f7f3fced1ac78631e1286a7a8711b6d494068b0a3fc63116a7b346c94cbc",
+   "bytes": 1953,
+   "sklearn_in_pickle": [
+    "1.5.2"
+   ],
+   "libraries_in_pickle": [
+    "joblib",
+    "numpy",
+    "sklearn"
+   ],
+   "sidecar_library_versions": {
+    "python": "3.12.10",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "sklearn": "1.5.2",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.5.0",
+    "joblib": "1.4.2"
+   }
+  },
+  "forecast_h60.joblib": {
+   "sha256": "3ed3015cb4fd6821b9f8db763550bbdb0eac2d123a7e34b9e264e0a963cb48a5",
+   "bytes": 15990237,
+   "sklearn_in_pickle": [
+    "1.5.2"
+   ],
+   "libraries_in_pickle": [
+    "joblib",
+    "sklearn"
+   ],
+   "sidecar_library_versions": {
+    "python": "3.12.10",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "sklearn": "1.5.2",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.5.0",
+    "joblib": "1.4.2"
+   }
+  },
+  "forecast_h60_solar.joblib": {
+   "sha256": "44e0af96f0a503cbe13010289c08927d98645c0f63a701eaea586842d839091a",
+   "bytes": 17730781,
+   "sklearn_in_pickle": [
+    "1.5.2"
+   ],
+   "libraries_in_pickle": [
+    "joblib",
+    "sklearn"
+   ],
+   "sidecar_library_versions": {
+    "python": "3.12.10",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "sklearn": "1.5.2",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.5.0",
+    "joblib": "1.4.2"
+   }
+  }
+ }
+}

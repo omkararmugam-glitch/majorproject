@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.config import CFG
+from src.config import CFG, PROJECT_ROOT
 from src.schema import ColumnMapping, detect_schema, to_canonical
 
 CLEAN_MD5_2010 = "efb0ff7d55f23b4dc0f4fcf956421916"
@@ -37,12 +37,23 @@ def test_2010_leakage_is_exactly_the_four_electrical_columns_with_rules(bundled)
     assert all("nulls" in v["rules"] for v in leak.values())
 
 
-def test_clean_parquet_is_byte_identical_to_the_pre_refactor_file(cleaned, bundled, tmp_path):
+def test_clean_parquet_content_is_identical_to_the_pre_refactor_file(cleaned, bundled, tmp_path):
+    """The CONTENT hash is the check. The file hash is informational: pyarrow stamps its version into the parquet
+    (created_by), so the bytes change with pyarrow while the data does not (docs/PYTHON_3_14_MIGRATION.md)."""
+    import json
+    import warnings
+
+    from src.cleaning.equivalence import content_sha256
     df, report = cleaned
     df = df.drop(columns=["provenance"])          # the read-time origin tag is not part of the cleaner's output
     p = tmp_path / "clean.parquet"
     bundled[1].rename_to_source(df).to_parquet(p, index=False)
-    assert hashlib.md5(p.read_bytes()).hexdigest() == CLEAN_MD5_2010
+    eq_file = PROJECT_ROOT / "artifacts" / "cleaning" / "equivalence_after_move.json"
+    eq = json.loads(eq_file.read_text(encoding="utf-8"))
+    assert content_sha256(pd.read_parquet(p)) == eq["layer_content_sha256"]
+    if hashlib.md5(p.read_bytes()).hexdigest() != CLEAN_MD5_2010:
+        warnings.warn("informational: the clean parquet's FILE md5 differs from the pre-refactor file (expected when "
+                      "pyarrow is not 17.0.0); its content hash matches", stacklevel=1)
     fc = report.flagged_counts
     assert (fc["null_target"], fc["ratio_high"], fc["ratio_low"], fc["temp_inversion_midday"],
             fc["any_flag_total"]) == (171, 277, 162, 16, 626)

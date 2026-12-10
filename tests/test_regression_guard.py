@@ -26,9 +26,25 @@ def guard():
 def test_recleaning_the_2010_record_matches_the_record(guard, capsys):
     assert guard.main() == 0, capsys.readouterr().out
     out = capsys.readouterr().out
-    for name in ("file SHA-256", "content SHA-256", "quarantined: total", "hit_2010 model MAE (W)",
-                 "hit_2010 PVWatts MAE (W)"):
+    for name in ("content SHA-256", "quarantined: total", "hit_2010 model MAE (W)", "hit_2010 PVWatts MAE (W)"):
         assert f"PASS  {name}" in out
+    assert "INFO  file SHA-256" in out                 # informational: changes with pyarrow, never fails the guard
+
+
+def test_a_different_parquet_file_hash_is_informational_only(guard, monkeypatch, capsys):
+    """pyarrow stamps its version into the file: a file-hash difference alone must not fail the guard."""
+    real = guard._json
+
+    def other_writer(rel):
+        d = real(rel)
+        if rel.endswith("equivalence_after_move.json"):
+            d = {**d, "layer_file_sha256": "0" * 64}
+        return d
+
+    monkeypatch.setattr(guard, "_json", other_writer)
+    assert guard.main() == 0
+    out = capsys.readouterr().out
+    assert "INFO  file SHA-256" in out and "differs" in out and "PASS  content SHA-256" in out
 
 
 def test_any_difference_fails_loudly(guard, monkeypatch, capsys):

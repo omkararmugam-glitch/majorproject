@@ -692,8 +692,18 @@ with no historical data. Dashboard: **Extension → Estimate a site**. API: `POS
 
 ## Running
 
+**Python 3.12 is the reference interpreter** (3.12.10: `.python-version`; `pyproject.toml` requires
+`>=3.12,<3.13`). Every recorded result was produced on it. Python 3.14 was evaluated and **rejected**: the frozen
+models (scikit-learn 1.5.2 pickles) cannot be loaded by the scikit-learn that 3.14 needs, the parquet file hash
+changes with pyarrow, and ruptures has no 3.14 release. See [docs/PYTHON_3_14_MIGRATION.md](docs/PYTHON_3_14_MIGRATION.md).
+
+`requirements.txt` (one pin per distribution the code imports) and `requirements.lock` (with every transitive
+dependency) are generated from the working 3.12 environment by `scripts/build/gen_requirements.py`; do not edit them
+by hand. `tests/test_frozen_model_versions.py` fails, naming the difference, when the installed libraries are not the
+ones the frozen models were saved with. Open doubts are listed in [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).
+
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.lock     # exact environment (or requirements.txt for the direct pins)
 python scripts/run_pipeline.py clean      # raw -> data/processed/{clean_dataset.parquet, cleaning_report.json}
 python scripts/run_checkpoint.py 1        # cleaning summary + assertions
 python -m pytest -q

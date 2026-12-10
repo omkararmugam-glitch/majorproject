@@ -30,6 +30,7 @@ artifacts/*
 !artifacts/sites/
 artifacts/sites/*
 !artifacts/sites/MOVE_SHA256.json
+!artifacts/sites/FROZEN_MODEL_VERSIONS.json
 !artifacts/sites/hit_2010/
 artifacts/sites/hit_2010/*
 !artifacts/sites/hit_2010/model_comparison.md

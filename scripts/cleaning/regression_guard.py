@@ -1,8 +1,9 @@
 """Regression guard for the 2010 HIT record: re-clean it from the raw workbook and compare with what is recorded.
 
 Checks, each against a committed file (never a number typed here):
-  * file and content SHA-256 of the re-cleaned parquet == artifacts/cleaning/equivalence_after_move.json
-    (and == the committed data/processed/clean_dataset.parquet);
+  * content SHA-256 of the re-cleaned record == artifacts/cleaning/equivalence_after_move.json; the parquet FILE
+    SHA-256 (against the same record and the committed data/processed/clean_dataset.parquet) is printed as INFO and
+    never fails the guard: pyarrow stamps its version into the file, so it changes with pyarrow, not with the data;
   * rows x columns == the same file;
   * quarantine counts by reason == artifacts/cleaning/audit.json (measured_2010_record.quarantined_by_reason);
   * hit_2010's recorded held-out MAE: the committed conditional_env_time model and the PVWatts chain, re-scored on
@@ -65,13 +66,15 @@ def run() -> list[dict]:
 
     checks: list[dict] = []
 
-    def add(name, expected, got, source, ok=None):
+    def add(name, expected, got, source, ok=None, info=False):
         checks.append({"check": name, "expected": expected, "got": got, "source": source,
-                       "ok": bool(expected == got) if ok is None else bool(ok)})
+                       "ok": bool(expected == got) if ok is None else bool(ok), "info": info})
 
-    add("file SHA-256", eq["layer_file_sha256"], file_sha256(tmp), "equivalence_after_move.json")
+    # INFORMATIONAL: the parquet writer stamps its own version into the file (created_by), so the file hash changes
+    # with pyarrow while the data does not (docs/PYTHON_3_14_MIGRATION.md). The content SHA-256 below is the check.
+    add("file SHA-256", eq["layer_file_sha256"], file_sha256(tmp), "equivalence_after_move.json", info=True)
     add("file SHA-256 == committed parquet", file_sha256(CFG.CLEAN_PARQUET), file_sha256(tmp),
-        "data/processed/clean_dataset.parquet")
+        "data/processed/clean_dataset.parquet", info=True)
     add("content SHA-256", eq["layer_content_sha256"], content_sha256(fresh), "equivalence_after_move.json")
     add("rows", eq["rows"], len(fresh), "equivalence_after_move.json")
     add("columns", eq["columns"], len(fresh.columns), "equivalence_after_move.json")
@@ -115,13 +118,18 @@ def main() -> int:
         e, g = c["expected"], c["got"]
         if isinstance(e, float) or isinstance(g, float):
             e, g = f"{e:.12g}", f"{g:.12g}"
+        if c.get("info"):
+            print(f"INFO  {c['check']:<{w}}  expected {e}  got {g}  [{c['source']}] "
+                  f"({'matches' if c['ok'] else 'differs'}; informational: changes with the pyarrow version)")
+            continue
         print(f"{'PASS' if c['ok'] else 'FAIL'}  {c['check']:<{w}}  expected {e}  got {g}  [{c['source']}]")
-    bad = [c for c in checks if not c["ok"]]
+    bad = [c for c in checks if not c["ok"] and not c.get("info")]
     if bad:
         print(f"\nREGRESSION: {len(bad)} of {len(checks)} checks differ from the record. Do not commit.",
               file=sys.stderr)
         return 1
-    print(f"\nall {len(checks)} checks match the record")
+    n_info = sum(1 for c in checks if c.get("info"))
+    print(f"\nall {len(checks) - n_info} checks match the record ({n_info} informational)")
     return 0
 
 

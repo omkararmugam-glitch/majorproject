@@ -1,0 +1,7 @@
+# Minimal project metadata: the interpreter range only. Dependencies are pinned in requirements.txt /
+# requirements.lock (generated from the working environment by scripts/build/gen_requirements.py).
+[project]
+name = "solar-prediction"
+version = "0.0.0"
+description = "Solar PV performance modelling, cleaning and forecasting with a grounded knowledge assistant"
+requires-python = ">=3.12,<3.13"

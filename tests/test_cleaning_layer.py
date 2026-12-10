@@ -17,10 +17,16 @@ def archive(monkeypatch, tmp_path):
 
 
 # --------------------------------------------------------------------------- one implementation
-def test_the_2010_cleaner_output_is_byte_identical_to_the_committed_artifact():
+def test_the_2010_cleaner_output_content_is_identical_to_the_committed_artifact():
+    """Content hash is the check; the parquet FILE hash is informational (it changes with the pyarrow version)."""
+    import warnings
+
     from src.cleaning.equivalence import rerun_frozen
     r = rerun_frozen("hit_2010")                                       # the raw workbook through the moved cleaner
-    assert r["identical_bytes"] and r["identical_content"] and r["rows"] == 18581
+    assert r["identical_content"] and r["rows"] == 18581
+    if not r["identical_bytes"]:
+        warnings.warn("informational: the re-cleaned parquet's FILE sha256 differs from the committed artifact "
+                      "(expected when pyarrow is not 17.0.0); its content hash matches", stacklevel=1)
 
 
 def test_src_clean_is_an_alias_with_no_rules():
@@ -41,7 +47,7 @@ def test_no_cleaning_rule_references_a_model_output():
 
 # --------------------------------------------------------------------------- provenance
 def test_training_accepts_measured_only_and_never_predicted():
-    from src.cleaning.provenance import Provenance, ProvenanceError, tag
+    from src.cleaning.provenance import Provenance, ProvenanceError
     from src.features import build_conditional_matrix, build_forecast_matrix
     from src.clean import load_clean
     df = load_clean()
@@ -200,7 +206,6 @@ def test_day_ahead_returns_a8_when_the_target_hour_is_quarantined():
 
     class Bad(ForecastProvider):
         def raw(self, start, end):
-            hf = super().raw.__wrapped__ if False else None
             e = pd.date_range(pd.Timestamp(start) - pd.Timedelta(hours=5.5), periods=4, freq="h").floor("h")
             return pd.DataFrame({CFG.TIME_COL: e - pd.Timedelta(minutes=30) + pd.Timedelta(hours=5.5),
                                  "interval_end_utc": e, "shortwave_radiation": 9999.0, "diffuse_radiation": 100.0,
