@@ -333,7 +333,7 @@ class Settings:
     # [0, 1]; a field's score is the product of its tests that could run.
     MAPPING_TIE_MARGIN: float = 0.05           # top two candidates of a REQUIRED field closer than this: ask a person
     MAPPING_MIN_SCORE: float = 0.5             # an unlabelled column scoring below this is not a candidate at all
-    # Works on any dataset (src/ingestion/sheets.py, channels.py, metadata.py, tiers.py, power_only.py). Stated
+    # Handles diverse solar plant datasets, with documented limits (src/ingestion/sheets.py, channels.py, metadata.py, tiers.py, power_only.py). Stated
     # choices about method, the same for every file; none was fitted to a dataset.
     SNIFF_LINES: int = 2000                    # a CSV's header, units row and sheet score are read from its first lines
     LARGE_FILE_BYTES: int = 10_000_000         # a CSV larger than this is read in chunks

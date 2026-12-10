@@ -1,4 +1,4 @@
-"""Any dataset: readers, channel aggregation, capability tiers, metadata inference, T0 cleaning, validation baselines.
+"""Diverse datasets: readers, channel aggregation, capability tiers, metadata inference, T0 cleaning, validation baselines.
 
 Small in-memory files only; the conformance suite (scripts/conformance) is the end-to-end proof on real files."""
 from __future__ import annotations

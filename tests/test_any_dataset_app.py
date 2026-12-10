@@ -1,4 +1,4 @@
-"""Any dataset on the existing pages: a power-only upload is accepted at T0 (never refused, never given a number its tier
+"""Diverse datasets on the existing pages: a power-only upload is accepted at T0 (never refused, never given a number its tier
 does not support), a corrupt file is refused with its reason, Sites shows the tier and state, and Evaluation carries the
 conformance results collapsed. No page or navigation entry is added."""
 import shutil

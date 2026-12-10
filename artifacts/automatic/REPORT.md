@@ -1,4 +1,4 @@
-# Automatic ingestion: any dataset, end to end
+# Automatic ingestion: diverse solar plant datasets, end to end (documented limits: docs/ANY_DATASET.md)
 
 Branch `automatic-ingestion`. Base: `ui-fix` at `b95aaba`, not bare `prediction-v2`. `ui-fix` sits 15 commits on top of the
 `prediction-v2` closeout (`22579ab`, an ancestor) and already carries four pieces this work needs: the per-site namespace,

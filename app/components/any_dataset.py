@@ -1,4 +1,4 @@
-"""Any dataset, on the existing pages: the detected tier and why, the mapping with its confidence, the questions the
+"""Diverse solar plant datasets (with documented limits), on the existing pages: the detected tier and why, the mapping with its confidence, the questions the
 system is not confident about, the downloads (cleaned data and cleaning log), and the site's tier badge and state.
 
 No new page and no navigation entry: Data draws ``upload_panel`` beside its "How this was derived" fold, Sites draws

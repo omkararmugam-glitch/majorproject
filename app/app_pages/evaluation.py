@@ -97,7 +97,7 @@ def conformance() -> None:
     recomputed or typed here. Absent files say "not measured" and how to produce them."""
     from pathlib import Path
     root = Path(__file__).resolve().parents[2] / "artifacts" / "conformance"
-    with st.expander("Conformance: does ingestion work on any dataset?", expanded=False):
+    with st.expander("Conformance: diverse solar plant datasets, with documented limits", expanded=False):
         summ_file = root / "summary.json"
         if not summ_file.exists():
             st.markdown("Not measured: the suite has not been run here. Run `python scripts/conformance/fetch_public.py`, "
