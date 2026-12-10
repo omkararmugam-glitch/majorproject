@@ -50,6 +50,7 @@ __pycache__/
 !artifacts/cleaning/
 !artifacts/live_sites/
 !artifacts/automatic/
+!artifacts/python314/
 !artifacts/corpus_probe/
 !artifacts/production/
 artifacts/production/pytest.xml

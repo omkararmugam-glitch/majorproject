@@ -1,0 +1,138 @@
+{
+ "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+ "checks": [
+  {
+   "check": "file SHA-256",
+   "expected": "2d3141b60aadecde86fa3a71f77bd91fead43ed725f95038156294a11d673a44",
+   "got": "2d3141b60aadecde86fa3a71f77bd91fead43ed725f95038156294a11d673a44",
+   "source": "equivalence_after_move.json",
+   "ok": true
+  },
+  {
+   "check": "file SHA-256 == committed parquet",
+   "expected": "2d3141b60aadecde86fa3a71f77bd91fead43ed725f95038156294a11d673a44",
+   "got": "2d3141b60aadecde86fa3a71f77bd91fead43ed725f95038156294a11d673a44",
+   "source": "data/processed/clean_dataset.parquet",
+   "ok": true
+  },
+  {
+   "check": "content SHA-256",
+   "expected": "5de66331761ada4eca680f8680b11ecfd03c13becd4e8b965454c3b850405c86",
+   "got": "5de66331761ada4eca680f8680b11ecfd03c13becd4e8b965454c3b850405c86",
+   "source": "equivalence_after_move.json",
+   "ok": true
+  },
+  {
+   "check": "rows",
+   "expected": 18581,
+   "got": 18581,
+   "source": "equivalence_after_move.json",
+   "ok": true
+  },
+  {
+   "check": "columns",
+   "expected": 16,
+   "got": 16,
+   "source": "equivalence_after_move.json",
+   "ok": true
+  },
+  {
+   "check": "quarantined: null_target",
+   "expected": 171,
+   "got": 171,
+   "source": "audit.json",
+   "ok": true
+  },
+  {
+   "check": "quarantined: ratio_high",
+   "expected": 277,
+   "got": 277,
+   "source": "audit.json",
+   "ok": true
+  },
+  {
+   "check": "quarantined: ratio_low",
+   "expected": 162,
+   "got": 162,
+   "source": "audit.json",
+   "ok": true
+  },
+  {
+   "check": "quarantined: temp_inversion_midday",
+   "expected": 16,
+   "got": 16,
+   "source": "audit.json",
+   "ok": true
+  },
+  {
+   "check": "quarantined: total",
+   "expected": 626,
+   "got": 626,
+   "source": "audit.json",
+   "ok": true
+  },
+  {
+   "check": "held-out rows (n)",
+   "expected": 2727,
+   "got": 2727,
+   "source": "conditional_env_time.json",
+   "ok": true
+  },
+  {
+   "check": "hit_2010 model MAE (W)",
+   "expected": 4.681848878315647,
+   "got": 4.681848878315647,
+   "source": "conditional_env_time.json",
+   "ok": true
+  },
+  {
+   "check": "hit_2010 PVWatts MAE (W)",
+   "expected": 8.08386115638735,
+   "got": 8.08386115638735,
+   "source": "pvwatts_physics.json",
+   "ok": true
+  },
+  {
+   "check": "model beats PVWatts",
+   "expected": true,
+   "got": true,
+   "source": "both",
+   "ok": true
+  },
+  {
+   "check": "stated rows",
+   "expected": 18581,
+   "got": 18581,
+   "source": "request",
+   "ok": true
+  },
+  {
+   "check": "stated columns",
+   "expected": 16,
+   "got": 16,
+   "source": "request",
+   "ok": true
+  },
+  {
+   "check": "stated quarantined",
+   "expected": 626,
+   "got": 626,
+   "source": "request",
+   "ok": true
+  },
+  {
+   "check": "stated model MAE (2 dp)",
+   "expected": 4.68,
+   "got": 4.68,
+   "source": "request",
+   "ok": true
+  },
+  {
+   "check": "stated PVWatts MAE (2 dp)",
+   "expected": 8.08,
+   "got": 8.08,
+   "source": "request",
+   "ok": true
+  }
+ ]
+}

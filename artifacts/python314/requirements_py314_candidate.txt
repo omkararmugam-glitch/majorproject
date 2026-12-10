@@ -1,0 +1,31 @@
+# CANDIDATE for Python 3.14.6, NOT in use (docs/PYTHON_3_14_MIGRATION.md): requirements.txt with the smallest 3.14-wheel upgrades; ruptures has no 3.14 release
+numpy==2.4.6
+pandas==2.3.3
+pyarrow==22.0.0
+openpyxl==3.1.5
+scipy==1.17.1
+scikit-learn==1.7.2
+xgboost==3.4.1
+lightgbm==4.5.0
+joblib==1.4.2
+matplotlib==3.10.5
+pytest==8.3.3
+pvlib==0.16.1
+pvanalytics==0.2.2      # QC routines (pvlib org): QCRad limits, consistency, clipping, stale values, daytime
+ruptures==1.1.10        # pvanalytics data-shift detection
+streamlit==1.65.0
+altair==6.3.0
+# Part B — knowledge base & retrieval (local models: BAAI/bge-small-en-v1.5, BAAI/bge-reranker-base)
+pdfplumber==0.11.10
+rank-bm25==0.2.2
+sentence-transformers==5.7.0
+transformers==5.16.1
+torch==2.9.0             # CPU build
+huggingface-hub==1.33.0
+# Part B — orchestration (Phase 6)
+langgraph==1.2.20
+langchain-core==1.8.4   # installed by langgraph; pinned for reproducibility
+# HTTP service layer (api/)
+fastapi==0.120.4
+uvicorn[standard]==0.41.0
+httpx==0.28.1            # FastAPI's TestClient (tests/test_api.py)

@@ -1,0 +1,164 @@
+{
+ "numpy": {
+  "pin": "2.4.6",
+  "pick": "2.4.6",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "pandas": {
+  "pin": "2.2.3",
+  "pick": "2.3.3",
+  "why": "no wheel for 2.2.3 on this interpreter; smallest newer wheel",
+  "major_change": false
+ },
+ "pyarrow": {
+  "pin": "17.0.0",
+  "pick": "22.0.0",
+  "why": "no wheel for 17.0.0 on this interpreter; smallest newer wheel",
+  "major_change": true
+ },
+ "openpyxl": {
+  "pin": "3.1.5",
+  "pick": "3.1.5",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "scipy": {
+  "pin": "1.17.1",
+  "pick": "1.17.1",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "scikit-learn": {
+  "pin": "1.5.2",
+  "pick": "1.7.2",
+  "why": "no wheel for 1.5.2 on this interpreter; smallest newer wheel",
+  "major_change": false
+ },
+ "xgboost": {
+  "pin": "3.4.1",
+  "pick": "3.4.1",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "lightgbm": {
+  "pin": "4.5.0",
+  "pick": "4.5.0",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "joblib": {
+  "pin": "1.4.2",
+  "pick": "1.4.2",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "matplotlib": {
+  "pin": "3.9.2",
+  "pick": "3.10.5",
+  "why": "no wheel for 3.9.2 on this interpreter; smallest newer wheel",
+  "major_change": false
+ },
+ "pytest": {
+  "pin": "8.3.3",
+  "pick": "8.3.3",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "pvlib": {
+  "pin": "0.16.1",
+  "pick": "0.16.1",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "pvanalytics": {
+  "pin": "0.2.2",
+  "pick": "0.2.2",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "ruptures": {
+  "pin": "1.1.10",
+  "pick": null,
+  "why": "NO wheel for this interpreter",
+  "major_change": false
+ },
+ "streamlit": {
+  "pin": "1.65.0",
+  "pick": "1.65.0",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "altair": {
+  "pin": "6.3.0",
+  "pick": "6.3.0",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "pdfplumber": {
+  "pin": "0.11.10",
+  "pick": "0.11.10",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "rank-bm25": {
+  "pin": "0.2.2",
+  "pick": "0.2.2",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "sentence-transformers": {
+  "pin": "5.7.0",
+  "pick": "5.7.0",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "transformers": {
+  "pin": "5.16.1",
+  "pick": "5.16.1",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "torch": {
+  "pin": "2.6.0",
+  "pick": "2.9.0",
+  "why": "no wheel for 2.6.0 on this interpreter; smallest newer wheel",
+  "major_change": false
+ },
+ "huggingface-hub": {
+  "pin": "1.33.0",
+  "pick": "1.33.0",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "langgraph": {
+  "pin": "1.2.20",
+  "pick": "1.2.20",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "langchain-core": {
+  "pin": "1.8.4",
+  "pick": "1.8.4",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "fastapi": {
+  "pin": "0.120.4",
+  "pick": "0.120.4",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "uvicorn": {
+  "pin": "0.41.0",
+  "pick": "0.41.0",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ },
+ "httpx": {
+  "pin": "0.28.1",
+  "pick": "0.28.1",
+  "why": "same version (cp314 or pure-Python wheel exists)",
+  "major_change": false
+ }
+}

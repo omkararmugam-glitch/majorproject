@@ -1,0 +1,366 @@
+{
+ "rows": [
+  {
+   "package": "annotated-doc",
+   "py312": "0.0.5",
+   "py314": "0.0.7",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "anyio",
+   "py312": "4.15.1",
+   "py314": "4.16.0",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "charset-normalizer",
+   "py312": "3.5.2",
+   "py314": "3.5.3",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "click",
+   "py312": "8.5.0",
+   "py314": "8.5.1",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "contourpy",
+   "py312": "1.3.3",
+   "py314": "1.4.0",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "cryptography",
+   "py312": "50.0.2",
+   "py314": "51.0.1",
+   "major_change": true,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "filelock",
+   "py312": "4.2.9",
+   "py314": "4.4.2",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "fonttools",
+   "py312": "4.66.1",
+   "py314": "4.69.1",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "google-auth",
+   "py312": "2.62.1",
+   "py314": "2.63.4",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "hf-xet",
+   "py312": "1.8.0",
+   "py314": "1.8.2",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "httpcore2",
+   "py312": "2.13.1",
+   "py314": "2.18.1",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "httptools",
+   "py312": "0.8.0",
+   "py314": "0.9.0",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "httpx2",
+   "py312": "2.13.1",
+   "py314": "2.18.1",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "idna",
+   "py312": "3.20",
+   "py314": "3.21",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "iniconfig",
+   "py312": "2.3.0",
+   "py314": "2.3.1",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "langgraph-sdk",
+   "py312": "0.4.14",
+   "py314": "0.4.15",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "langsmith",
+   "py312": "0.16.0",
+   "py314": "0.16.10",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "markdown-it-py",
+   "py312": "4.2.0",
+   "py314": "4.3.0",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "matplotlib",
+   "py312": "3.9.2",
+   "py314": "3.10.5",
+   "major_change": false,
+   "direct": true,
+   "unpinned_import": false
+  },
+  {
+   "package": "narwhals",
+   "py312": "2.26.0",
+   "py314": "2.31.0",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "pandas",
+   "py312": "2.2.3",
+   "py314": "2.3.3",
+   "major_change": false,
+   "direct": true,
+   "unpinned_import": false
+  },
+  {
+   "package": "pluggy",
+   "py312": "1.6.0",
+   "py314": "1.7.0",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "protobuf",
+   "py312": "7.36.2",
+   "py314": "7.37.0",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "pyarrow",
+   "py312": "17.0.0",
+   "py314": "22.0.0",
+   "major_change": true,
+   "direct": true,
+   "unpinned_import": false
+  },
+  {
+   "package": "python-dateutil",
+   "py312": "2.9.0.post0",
+   "py314": "4.0.0",
+   "major_change": true,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "python-dotenv",
+   "py312": "1.2.3",
+   "py314": "1.2.4",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "python-multipart",
+   "py312": "0.0.20",
+   "py314": "0.0.34",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "pytz",
+   "py312": "2026.5",
+   "py314": "2026.6",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "pyyaml",
+   "py312": "6.0.3",
+   "py314": "6.0.4",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "regex",
+   "py312": "2026.11.8",
+   "py314": "2026.12.8",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "scikit-learn",
+   "py312": "1.5.2",
+   "py314": "1.7.2",
+   "major_change": false,
+   "direct": true,
+   "unpinned_import": false
+  },
+  {
+   "package": "sympy",
+   "py312": "1.13.1",
+   "py314": "1.14.0",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "threadpoolctl",
+   "py312": "3.7.0",
+   "py314": "3.8.0",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "torch",
+   "py312": "2.6.0+cpu",
+   "py314": "2.9.0",
+   "major_change": false,
+   "direct": true,
+   "unpinned_import": false
+  },
+  {
+   "package": "truststore",
+   "py312": "0.10.4",
+   "py314": "0.10.5",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "typer",
+   "py312": "0.28.0",
+   "py314": "0.29.3",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "typing-inspection",
+   "py312": "0.4.4",
+   "py314": "0.4.5",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "tzdata",
+   "py312": "2026.5",
+   "py314": "2026.6",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "uuid-utils",
+   "py312": "0.19.0",
+   "py314": "0.20.0",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "wrapt",
+   "py312": "2.5.0",
+   "py314": "2.6.0.dev1",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  },
+  {
+   "package": "zstandard",
+   "py312": "0.25.0",
+   "py314": "0.26.0",
+   "major_change": false,
+   "direct": false,
+   "unpinned_import": false
+  }
+ ],
+ "direct_missing_in_314": [
+  "ruptures"
+ ],
+ "n312": 291,
+ "n314": 136,
+ "same": 95,
+ "direct_same": [
+  "altair",
+  "faiss-cpu",
+  "fastapi",
+  "google-genai",
+  "httpx",
+  "huggingface-hub",
+  "joblib",
+  "langchain-core",
+  "langgraph",
+  "lightgbm",
+  "numpy",
+  "openpyxl",
+  "pdfplumber",
+  "psycopg",
+  "psycopg-binary",
+  "pvanalytics",
+  "pvlib",
+  "pytest",
+  "rank-bm25",
+  "scipy",
+  "sentence-transformers",
+  "sqlalchemy",
+  "streamlit",
+  "transformers",
+  "uvicorn",
+  "xgboost"
+ ]
+}

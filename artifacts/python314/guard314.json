@@ -1,0 +1,145 @@
+{
+ "python": "3.14.6 (tags/v3.14.6:c63aec6, Jun 10 2026, 10:26:10) [MSC v.1944 64 bit (AMD64)]",
+ "checks": [
+  {
+   "check": "file SHA-256",
+   "expected": "2d3141b60aadecde86fa3a71f77bd91fead43ed725f95038156294a11d673a44",
+   "got": "8f48b80730ebc9c756c4bf6138a6785cfc0856fea106b66d180b3f961db619d9",
+   "source": "equivalence_after_move.json",
+   "ok": false
+  },
+  {
+   "check": "file SHA-256 == committed parquet",
+   "expected": "2d3141b60aadecde86fa3a71f77bd91fead43ed725f95038156294a11d673a44",
+   "got": "8f48b80730ebc9c756c4bf6138a6785cfc0856fea106b66d180b3f961db619d9",
+   "source": "data/processed/clean_dataset.parquet",
+   "ok": false
+  },
+  {
+   "check": "content SHA-256",
+   "expected": "5de66331761ada4eca680f8680b11ecfd03c13becd4e8b965454c3b850405c86",
+   "got": "5de66331761ada4eca680f8680b11ecfd03c13becd4e8b965454c3b850405c86",
+   "source": "equivalence_after_move.json",
+   "ok": true
+  },
+  {
+   "check": "rows",
+   "expected": 18581,
+   "got": 18581,
+   "source": "equivalence_after_move.json",
+   "ok": true
+  },
+  {
+   "check": "columns",
+   "expected": 16,
+   "got": 16,
+   "source": "equivalence_after_move.json",
+   "ok": true
+  },
+  {
+   "check": "quarantined: null_target",
+   "expected": 171,
+   "got": 171,
+   "source": "audit.json",
+   "ok": true
+  },
+  {
+   "check": "quarantined: ratio_high",
+   "expected": 277,
+   "got": 277,
+   "source": "audit.json",
+   "ok": true
+  },
+  {
+   "check": "quarantined: ratio_low",
+   "expected": 162,
+   "got": 162,
+   "source": "audit.json",
+   "ok": true
+  },
+  {
+   "check": "quarantined: temp_inversion_midday",
+   "expected": 16,
+   "got": 16,
+   "source": "audit.json",
+   "ok": true
+  },
+  {
+   "check": "quarantined: total",
+   "expected": 626,
+   "got": 626,
+   "source": "audit.json",
+   "ok": true
+  },
+  {
+   "check": "frozen model loads",
+   "expected": true,
+   "got": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'",
+   "source": "conditional_env_time.joblib",
+   "ok": false
+  },
+  {
+   "check": "held-out rows (n)",
+   "expected": 2727,
+   "got": 2727,
+   "source": "conditional_env_time.json",
+   "ok": true
+  },
+  {
+   "check": "hit_2010 model MAE (W)",
+   "expected": 4.681848878315647,
+   "got": NaN,
+   "source": "conditional_env_time.json",
+   "ok": false
+  },
+  {
+   "check": "hit_2010 PVWatts MAE (W)",
+   "expected": 8.08386115638735,
+   "got": 8.08386115638735,
+   "source": "pvwatts_physics.json",
+   "ok": true
+  },
+  {
+   "check": "model beats PVWatts",
+   "expected": true,
+   "got": false,
+   "source": "both",
+   "ok": false
+  },
+  {
+   "check": "stated rows",
+   "expected": 18581,
+   "got": 18581,
+   "source": "request",
+   "ok": true
+  },
+  {
+   "check": "stated columns",
+   "expected": 16,
+   "got": 16,
+   "source": "request",
+   "ok": true
+  },
+  {
+   "check": "stated quarantined",
+   "expected": 626,
+   "got": 626,
+   "source": "request",
+   "ok": true
+  },
+  {
+   "check": "stated model MAE (2 dp)",
+   "expected": 4.68,
+   "got": NaN,
+   "source": "request",
+   "ok": false
+  },
+  {
+   "check": "stated PVWatts MAE (2 dp)",
+   "expected": 8.08,
+   "got": 8.08,
+   "source": "request",
+   "ok": true
+  }
+ ]
+}

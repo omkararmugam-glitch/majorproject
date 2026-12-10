@@ -1,0 +1,326 @@
+{
+ "tests.test_activity::test_ask_writes_history_and_reopens_without_running": {
+  "cause": "D",
+  "message": "assert (0 == 1)\n +  where 0 = len([])"
+ },
+ "tests.test_api::test_prediction_endpoints_return_a_valid_prediction_result[/predict/conditional-body0]": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_api::test_prediction_endpoints_return_a_valid_prediction_result[/predict/dayahead-body4]": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_api::test_read_endpoints_and_openapi": {
+  "cause": "D",
+  "message": "assert (False)"
+ },
+ "tests.test_api::test_hard_ood_is_a_200_with_literal_nulls": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_api::test_hard_ood_gives_no_number_in_every_endpoint": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_api::test_soft_ood_returns_a_number_flagged_extrapolated": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_api::test_day_profile_energy_carries_its_exclusion_as_a_field": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_api::test_ask_returns_the_whole_glass_box_from_one_response": {
+  "cause": "A",
+  "message": "OSError: [WinError 4551] An Application Control policy has blocked this file. Error loading \"C:\\Users\\Omkar\\venvs\\solar-py314\\Lib\\site-packages\\torch\\lib\\c10.dll\" or one of its dependencies.\nDuring task with name 'rag' and id 'ee2c6c42-6a29-b62b-2eba-784539dd7eae'"
+ },
+ "tests.test_api::test_abstention_is_a_200_with_its_code": {
+  "cause": "A",
+  "message": "OSError: [WinError 4551] An Application Control policy has blocked this file. Error loading \"C:\\Users\\Omkar\\venvs\\solar-py314\\Lib\\site-packages\\torch\\lib\\c10.dll\" or one of its dependencies.\nDuring task with name 'rag' and id 'dba870ab-9865-41d6-993f-7e75b1e17627'"
+ },
+ "tests.test_api::test_ask_refuses_cleanly_when_the_budget_is_exhausted_and_still_serves_cached_questions": {
+  "cause": "A",
+  "message": "OSError: [WinError 4551] An Application Control policy has blocked this file. Error loading \"C:\\Users\\Omkar\\venvs\\solar-py314\\Lib\\site-packages\\torch\\lib\\c10.dll\" or one of its dependencies.\nDuring task with name 'rag' and id '86398a7b-6c0c-9254-89e0-3c3c6873f78e'"
+ },
+ "tests.test_api::test_ask_writes_nothing_to_the_evaluation_folder": {
+  "cause": "A",
+  "message": "OSError: [WinError 4551] An Application Control policy has blocked this file. Error loading \"C:\\Users\\Omkar\\venvs\\solar-py314\\Lib\\site-packages\\torch\\lib\\c10.dll\" or one of its dependencies.\nDuring task with name 'rag' and id '94339f84-1b45-d171-a635-2309042bffa5'"
+ },
+ "tests.test_api::test_app_is_not_in_debug_and_src_pipeline_files_are_byte_identical_to_the_run_commit": {
+  "cause": "D",
+  "message": "AssertionError: assert ['M src/absta...tion.py', ...] == []\n  \n  Left contains 73 more items, first extra item: 'M src/abstain.py'\n  Use -v to get more diff"
+ },
+ "tests.test_app::test_answer_has_badged_sentences_evidence_beneath_and_a_trace_drawer": {
+  "cause": "D",
+  "message": "AssertionError: assert ('failure' == 'ok'\n  \n  - ok\n  + failure)"
+ },
+ "tests.test_app::test_abstention_is_a_slate_card_never_an_error": {
+  "cause": "D",
+  "message": "TypeError: 'NoneType' object is not subscriptable"
+ },
+ "tests.test_app::test_hard_out_of_domain_shows_no_number_none_or_nan": {
+  "cause": "D",
+  "message": "AssertionError: assert 'TOOL_ERROR' == 'A1_OUT_OF_DISTRIBUTION'\n  \n  - A1_OUT_OF_DISTRIBUTION\n  + TOOL_ERROR"
+ },
+ "tests.test_app::test_every_example_is_served_from_the_cache[Look up a fact]": {
+  "cause": "D",
+  "message": "AssertionError: assert (not ElementList() and 'failure' == 'ok'\n +  where ElementList() = AppTest(\\n    _script_path='C:\\\\Users\\\\Omkar\\\\OneDrive\\\\Documents\\\\majorproject\\\\solar-prediction\\\\app\\\\main.py',\\n    d...       0: ChatInput(key='question', placeholder='Ask a question (cached answers only)')"
+ },
+ "tests.test_app::test_every_example_is_served_from_the_cache[Run the performance model:]": {
+  "cause": "D",
+  "message": "AssertionError: assert (not ElementList() and 'tool_error' == 'ok'\n +  where ElementList() = AppTest(\\n    _script_path='C:\\\\Users\\\\Omkar\\\\OneDrive\\\\Documents\\\\majorproject\\\\solar-prediction\\\\app\\\\main.py',\\n    d...       0: ChatInput(key='question', placeholder='Ask a question (cached answers only"
+ },
+ "tests.test_app::test_every_example_is_served_from_the_cache[Performance model, explained]": {
+  "cause": "D",
+  "message": "AssertionError: assert (not ElementList() and 'failure' == 'ok'\n +  where ElementList() = AppTest(\\n    _script_path='C:\\\\Users\\\\Omkar\\\\OneDrive\\\\Documents\\\\majorproject\\\\solar-prediction\\\\app\\\\main.py',\\n    d...       0: ChatInput(key='question', placeholder='Ask a question (cached answers only)')"
+ },
+ "tests.test_app::test_every_example_is_served_from_the_cache[Query the data]": {
+  "cause": "D",
+  "message": "AssertionError: assert (not ElementList() and 'failure' == 'ok'\n +  where ElementList() = AppTest(\\n    _script_path='C:\\\\Users\\\\Omkar\\\\OneDrive\\\\Documents\\\\majorproject\\\\solar-prediction\\\\app\\\\main.py',\\n    d...       0: ChatInput(key='question', placeholder='Ask a question (cached answers only)')"
+ },
+ "tests.test_app::test_every_example_is_served_from_the_cache[Not covered]": {
+  "cause": "D",
+  "message": "AssertionError: assert (not ElementList() and 'failure' == 'ok'\n +  where ElementList() = AppTest(\\n    _script_path='C:\\\\Users\\\\Omkar\\\\OneDrive\\\\Documents\\\\majorproject\\\\solar-prediction\\\\app\\\\main.py',\\n    d...       0: ChatInput(key='question', placeholder='Ask a question (cached answers only)')"
+ },
+ "tests.test_app::test_every_example_is_served_from_the_cache[False premise]": {
+  "cause": "D",
+  "message": "AssertionError: assert (not ElementList() and 'failure' == 'ok'\n +  where ElementList() = AppTest(\\n    _script_path='C:\\\\Users\\\\Omkar\\\\OneDrive\\\\Documents\\\\majorproject\\\\solar-prediction\\\\app\\\\main.py',\\n    d...       0: ChatInput(key='question', placeholder='Ask a question (cached answers only)')"
+ },
+ "tests.test_app::test_every_example_is_served_from_the_cache[Performance model outside its domain]": {
+  "cause": "D",
+  "message": "AssertionError: assert (not ElementList() and 'tool_error' == 'ok'\n +  where ElementList() = AppTest(\\n    _script_path='C:\\\\Users\\\\Omkar\\\\OneDrive\\\\Documents\\\\majorproject\\\\solar-prediction\\\\app\\\\main.py',\\n    d...       0: ChatInput(key='question', placeholder='Ask a question (cached answers only"
+ },
+ "tests.test_app::test_upload_registers_the_site_it_describes_with_no_form": {
+  "cause": "D",
+  "message": "assert 'days replayed' in '**Tier T2** \u00b7 power + irradiance + temperature / wind. The file has power, irradiance and ambient temp, module temp, ...wn hold-out only; none borrowed from any other site</div><div class=\"flag\">No API key: cached answers only</div></div>'\n +  where '**Tier T2** \u00b7 power + "
+ },
+ "tests.test_app::test_knowledge_probe_reports_nothing_above_threshold": {
+  "cause": "D",
+  "message": "assert (not ElementList() and 'Nothing relevant enough was retrieved' in '<div class=\"meta\"><span class=\"num\">12</span> documents indexed \u00b7 <span class=\"num\">1,654</span> chunks \u00b7 corpus <spa...\"strip\"><div class=\"v\">12 docs \u00b7 v1.0.0 \u00b7 300 calls</div><div class=\"flag\">No API key: cached answers only"
+ },
+ "tests.test_cleaning_layer::test_the_2010_cleaner_output_is_byte_identical_to_the_committed_artifact": {
+  "cause": "D",
+  "message": "assert (False)"
+ },
+ "tests.test_cleaning_layer::test_day_ahead_returns_a8_when_the_target_hour_is_quarantined": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_dayahead::test_dayahead_contract_in_domain": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_dayahead::test_dayahead_below_domain_is_hard_ood": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_dayahead::test_dayahead_weather_failure_returns_result": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_dayahead::test_day_profile_energy_carries_exclusion": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_dayahead::test_every_result_carries_weather_source": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_forecast_physics_working::test_replay_rows_carry_actual_residual_and_a_status_judged_at_alpha": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_forecast_physics_working::test_an_out_of_domain_row_has_no_number_at_all": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_forecast_physics_working::test_a7_rows_show_the_point_value_an_empty_interval_and_the_ess_on_hover": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_forecast_physics_working::test_the_what_if_is_never_written_to_the_archive": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_forecast_physics_working::test_forecast_page_renders_the_replay_header_with_alpha_once_and_the_zone": {
+  "cause": "B",
+  "message": "assert (not ElementList() and not [{'error': \"AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\", 'step': 'Forecast page'}])\n +  where ElementList() = AppTest(\\n    _script_path='C:\\\\Users\\\\Omkar\\\\OneDrive\\\\Documents\\\\majorproject\\\\solar-prediction\\\\ap"
+ },
+ "tests.test_forecast_physics_working::test_the_single_diode_fit_converges_from_the_records_own_iv_columns": {
+  "cause": "B",
+  "message": "failed on setup with \"AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\""
+ },
+ "tests.test_forecast_physics_working::test_every_model_is_scored_on_the_same_rows": {
+  "cause": "B",
+  "message": "failed on setup with \"AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\""
+ },
+ "tests.test_forecast_physics_working::test_the_iam_is_named_and_its_effect_reported_with_and_without": {
+  "cause": "B",
+  "message": "failed on setup with \"AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\""
+ },
+ "tests.test_forecast_physics_working::test_clear_sky_detection_is_the_published_method_and_stratifies_coverage": {
+  "cause": "B",
+  "message": "failed on setup with \"AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\""
+ },
+ "tests.test_fully_automatic::test_replay_writes_nothing_to_the_forecast_archive_or_the_evaluation": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_fully_automatic::test_no_explanation_is_verified_against_the_refused_candidate_causes": {
+  "cause": "A",
+  "message": "OSError: [WinError 4551] An Application Control policy has blocked this file. Error loading \"C:\\Users\\Omkar\\venvs\\solar-py314\\Lib\\site-packages\\torch\\lib\\c10.dll\" or one of its dependencies."
+ },
+ "tests.test_fully_automatic::test_mapping_replay_and_windows_run_with_the_llm_unreachable": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_no_explanation::test_refuted_when_the_ledger_verifies_a_cause_and_the_considered_claims_are_recorded": {
+  "cause": "A",
+  "message": "OSError: [WinError 4551] An Application Control policy has blocked this file. Error loading \"C:\\Users\\Omkar\\venvs\\solar-py314\\Lib\\site-packages\\torch\\lib\\c10.dll\" or one of its dependencies."
+ },
+ "tests.test_no_explanation::test_an_unsupported_cause_leaves_the_clause_supported": {
+  "cause": "A",
+  "message": "OSError: [WinError 4551] An Application Control policy has blocked this file. Error loading \"C:\\Users\\Omkar\\venvs\\solar-py314\\Lib\\site-packages\\torch\\lib\\c10.dll\" or one of its dependencies."
+ },
+ "tests.test_phase5::test_real_nli_detects_a_direct_contradiction_but_not_a_sound_premise": {
+  "cause": "A",
+  "message": "OSError: [WinError 4551] An Application Control policy has blocked this file. Error loading \"C:\\Users\\Omkar\\venvs\\solar-py314\\Lib\\site-packages\\torch\\lib\\c10.dll\" or one of its dependencies."
+ },
+ "tests.test_physics::test_domain_rule_matches_trained_models": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_predict::test_expected_mae_three_states_without_raising": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_production::test_an_event_is_cited_as_coincidence_and_a_causal_claim_is_refused": {
+  "cause": "A",
+  "message": "OSError: [WinError 4551] An Application Control policy has blocked this file. Error loading \"C:\\Users\\Omkar\\venvs\\solar-py314\\Lib\\site-packages\\torch\\lib\\c10.dll\" or one of its dependencies."
+ },
+ "tests.test_rag::test_chunks_respect_token_budget_keep_headings_and_never_split_sentences": {
+  "cause": "A",
+  "message": "OSError: [WinError 4551] An Application Control policy has blocked this file. Error loading \"C:\\Users\\Omkar\\venvs\\solar-py314\\Lib\\site-packages\\torch\\lib\\c10.dll\" or one of its dependencies."
+ },
+ "tests.test_registry::test_the_frozen_evaluation_site_is_one_registered_site_among_others": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_regression_guard::test_recleaning_the_2010_record_matches_the_record": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_regression_guard::test_any_difference_fails_loudly": {
+  "cause": "B",
+  "message": "AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'"
+ },
+ "tests.test_schema::test_clean_parquet_is_byte_identical_to_the_pre_refactor_file": {
+  "cause": "D",
+  "message": "AssertionError: assert '1432a0978a17...7cf776fb696f0' == 'efb0ff7d55f2...4fcf956421916'\n  \n  - efb0ff7d55f23b4dc0f4fcf956421916\n  + 1432a0978a175e45a397cf776fb696f0"
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-nothing-empty-light]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-nothing-empty-dark]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-nothing-populated-light]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-nothing-populated-dark]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-nothing-version_boundary-light]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-nothing-version_boundary-dark]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-mid_chain-empty-light]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-mid_chain-empty-dark]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-mid_chain-populated-light]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-mid_chain-populated-dark]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-mid_chain-version_boundary-light]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-mid_chain-version_boundary-dark]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-refused-empty-light]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-refused-empty-dark]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-refused-populated-light]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-refused-populated-dark]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-refused-version_boundary-light]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-refused-version_boundary-dark]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-completed-empty-light]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-completed-empty-dark]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-completed-populated-light]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-completed-populated-dark]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-completed-version_boundary-light]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-trained-completed-version_boundary-dark]": {
+  "cause": "B",
+  "message": "AssertionError: forecast: caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute '__pyx_unpickle_CyHalfSquaredError'\nassert not {'forecast': [\"caught by the failure net in Forecast page: AttributeError: module 'sklearn._loss._loss' has no attribute "
+ },
+ "tests.test_smoke_matrix::test_every_page_renders_under[validated-present-reduced-nothing-empty-light]": {
+  "cause": "D",
+  "message": "AssertionError: models: harness: RuntimeError: AppTest script run timed out after 300(s)\nassert not {'models': ['harness: RuntimeError: AppTest script run timed out after 300(s)']}"
+ },
+ "tests.test_verify::test_misattributed_doc_number_is_rejected_and_correct_quote_passes": {
+  "cause": "A",
+  "message": "OSError: [WinError 4551] An Application Control policy has blocked this file. Error loading \"C:\\Users\\Omkar\\venvs\\solar-py314\\Lib\\site-packages\\torch\\lib\\c10.dll\" or one of its dependencies."
+ }
+}
