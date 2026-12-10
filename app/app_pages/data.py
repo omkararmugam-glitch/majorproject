@@ -80,4 +80,8 @@ def render() -> None:
     U.render(ds, prelude=prelude)
 
 
+from app.components import report_download  # noqa: E402
+
+_reports = report_download.top_right()          # filled once the page ran: the report reads what it showed
 render()
+report_download.page_buttons("data", _reports)

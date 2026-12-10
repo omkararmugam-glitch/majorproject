@@ -390,6 +390,9 @@ def live(sid: str) -> None:
     if prof.attrs.get("error"):
         ui.notice(prof.attrs["error"], "refused", "refused", "No forecast for this day")
         return
+    st.session_state[f"fc_live_profile@{sid}"] = {     # what the report downloads read (never refetched there)
+        "day": str(day), "profile": prof.copy(), "weather_source": prof.attrs.get("weather_source"),
+        "model_name": prof.attrs.get("model_name")}
     # no interval column either: the interval was calibrated on tier-1 (measured) weather, and showing it beside a
     # tier-3 forecast would imply an error figure that has never been measured on this record
     cols = [{"key": "time", "label": "Timestamp"}, {"key": "tier", "label": "Weather tier"},

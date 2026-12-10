@@ -260,4 +260,8 @@ def render() -> None:
     ui.provenance_footer(site=sid, model=artifacts.model_version(sid), computed=artifacts.now())
 
 
+from app.components import report_download  # noqa: E402
+
+_reports = report_download.top_right()          # filled once the page ran: the report reads what it showed
 render()
+report_download.page_buttons("sites", _reports)

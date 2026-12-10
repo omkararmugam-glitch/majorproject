@@ -59,6 +59,8 @@ def replay(sid: str) -> None:
         cloud = w1.slider("Cloud: irradiance reduced by", 0, 90, 0, step=5, format="%d %%", key=f"fc_cloud@{sid}")
         dtemp = w2.slider("Temperature shift (ambient and cell)", -15, 15, 0, step=1, format="%+d °C",
                           key=f"fc_dtemp@{sid}")
+    st.session_state[f"fc_report@{sid}"] = {"mode": "Replay", "start": str(start), "end": str(end),   # for the report
+                                            "filter": filt, "cloud": cloud, "dtemp": dtemp}
     df = S.build(sid, start, end, cloud / 100.0, float(dtemp))
     df = S.apply_filter(df, filt, S.peak_hours(sid, str(E.model_version(sid)))).reset_index(drop=True)
     hyp = df.attrs.get("hypothetical")
@@ -135,4 +137,8 @@ def render() -> None:
     replay(sid)
 
 
+from app.components import report_download  # noqa: E402
+
+_reports = report_download.top_right()          # filled once the page ran: the report reads what it showed
 render()
+report_download.page_buttons("forecast", _reports)
