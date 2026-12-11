@@ -12,6 +12,8 @@ data/knowledge_base/*
 !data/knowledge/
 !data/knowledge_poisoned/
 !data/eval_rag/
+!data/eval_agent/
+!data/redteam_agent/
 # GridMind RAG results: real runs are tracked; mock (no-network) runs never are
 results/rag/mock/
 # DRAFT checks on unreviewed reference questions are not results
