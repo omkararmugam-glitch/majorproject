@@ -74,7 +74,10 @@ class India(Collector):
                     if doc_type == "draft_regulation" and (
                         _SKIP_LABEL.search(lab)
                         or not re.search(
-                            r"draft|explanatory|memorandum|regulation|amendment|statement of reasons|notification", lab, re.I
+                            r"draft|explanatory|memorandum|regulation|amendment|statement of reasons|"
+                            r"notification",
+                            lab,
+                            re.I,
                         )
                     ):
                         self.skip(item, f"not a regulation text ({lab[:60] or 'unlabelled link'})")

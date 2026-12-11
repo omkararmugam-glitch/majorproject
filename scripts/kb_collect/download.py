@@ -2,7 +2,8 @@
 
 A seed document already on disk is hashed in place, never re-downloaded. A failed download (robots disallow, block,
 challenge page, not found, too large) marks the row ``skipped:download_<reason>`` and is listed in skipped.csv; a
-transient network error leaves the row a candidate so the next run tries again.
+transient failure (network error, unreachable robots.txt, rate limit, HTTP 5xx) leaves the row a candidate so the
+next run tries again.
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ def download(limit: int | None = None, workers: int = 8) -> dict:
     (cache_dir() / "docs").mkdir(parents=True, exist_ok=True)
     stats = {"downloaded": 0, "skipped": 0, "transient": 0, "local": 0}
     skips: list[dict] = []
+    changed: dict[str, dict] = {}
     lock = threading.Lock()
     done_since_save = [0]
 
@@ -70,7 +72,7 @@ def download(limit: int | None = None, workers: int = 8) -> dict:
                 elif outcome == "ok":
                     r["sha256"], r["status"] = sha256_file(doc_path(r["id"])), "downloaded"
                     stats["downloaded"] += 1
-                elif outcome.startswith("transient"):
+                elif outcome.startswith(("transient", "robots_unreachable", "rate_limited", "http_5")):
                     stats["transient"] += 1
                 else:
                     r["status"] = f"skipped:download_{outcome.split(' ')[0]}"
@@ -85,20 +87,24 @@ def download(limit: int | None = None, workers: int = 8) -> dict:
                         }
                     )
                     stats["skipped"] += 1
+                changed[r["id"]] = r
                 done_since_save[0] += 1
                 if done_since_save[0] >= 25:
-                    _save(rows, skips)
+                    _save(changed, skips)
                     done_since_save[0] = 0
-    _save(rows, skips)
+    _save(changed, skips)
     return {**stats, "attempted": len(order)}
 
 
-def _save(rows: list[dict], skips: list[dict]) -> None:
+def _save(changed: dict[str, dict], skips: list[dict]) -> None:
+    """Write back only the rows this run changed: rows another process (a collector, a build) updated are kept."""
     with M.LOCK:
-        cur = {r["id"]: r for r in M.read()}  # rows a collector added meanwhile are kept
-        for r in rows:
-            cur[r["id"]] = r
+        cur = {r["id"]: r for r in M.read()}
+        for rid, r in changed.items():
+            if rid in cur:
+                cur[rid].update({k: r[k] for k in ("status", "sha256", "notes")})
         M.write(list(cur.values()))
+        changed.clear()
         if skips:
             M.add_skipped(skips)
             skips.clear()
