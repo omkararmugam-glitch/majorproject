@@ -1,0 +1,33 @@
+# Manual rollback: Actions -> rollback -> Run workflow -> tag (a commit sha CD pushed; GHCR keeps the last 5).
+name: rollback
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: image tag to run (a commit sha from the deploy history)
+        required: true
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: roll back over SSH
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DIR: ${{ vars.DEPLOY_PATH || '/opt/solar' }}
+          TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^[A-Za-z0-9._-]{1,128}$ ]] || { echo "::error::invalid tag"; exit 1; }
+          scripts/deploy/remote.sh deploy "ghcr.io/${GITHUB_REPOSITORY,,}:$TAG"

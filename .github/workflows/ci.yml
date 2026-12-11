@@ -1,0 +1,106 @@
+# Required checks on every pull request (see docs/DEPLOYMENT.md "Branch protection"):
+#   lint      ruff (F, E9) on the files the PR changes + secret scan on every tracked file   (scripts/gate.py)
+#   tests     the full pytest suite; fails only on failures not documented in tests/known_failures.json
+#   container docker build + compose stack + smoke test (/health, /ready, websocket, the nine pages)
+# tests and container need the runtime bundle (models + data git does not track): a release asset whose
+# sha256 must match deploy/runtime-bundle.sha256. Set the repository variable RUNTIME_BUNDLE_TAG to its release tag.
+name: ci
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version-file: .python-version}
+      - run: pip install ruff==0.17.6
+      - name: ruff on changed files, secret scan on all tracked files
+        run: |
+          base="${{ github.event.pull_request.base.sha || 'HEAD~1' }}"
+          git diff -z --name-only --diff-filter=d "$base"...HEAD -- '*.py' \
+            | xargs -0 -r python -m ruff check --isolated --line-length 120 --select F,E9
+          python -c "import subprocess, sys; from scripts.gridmind.check import scan_secrets; \
+          f = subprocess.run(['git', 'ls-files'], capture_output=True, text=True).stdout.split(); \
+          p = scan_secrets(f); print(len(f), 'files scanned,', len(p), 'finding(s)'); print(*p, sep='\n'); sys.exit(bool(p))"
+
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: download and verify the runtime bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ vars.RUNTIME_BUNDLE_TAG }}
+        run: |
+          [ -n "$TAG" ] || { echo "::error::repository variable RUNTIME_BUNDLE_TAG is not set (docs/DEPLOYMENT.md)"; exit 1; }
+          gh release download "$TAG" --pattern runtime-bundle.tar.gz
+          sha256sum -c deploy/runtime-bundle.sha256
+      - uses: actions/upload-artifact@v4
+        with: {name: runtime-bundle, path: runtime-bundle.tar.gz, retention-days: 1, compression-level: 0}
+
+  tests:
+    needs: bundle
+    # Windows + 3.12.10 is the reference environment the lock and suite were generated on
+    # (tests/test_requirements_generated.py fails by design anywhere else). The Linux image is covered by `container`.
+    runs-on: windows-latest
+    timeout-minutes: 150
+    defaults:
+      run: {shell: bash}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version-file: .python-version, cache: pip, cache-dependency-path: requirements.lock}
+      - uses: actions/download-artifact@v4
+        with: {name: runtime-bundle}
+      - run: tar --force-local --skip-old-files -xzf runtime-bundle.tar.gz && rm runtime-bundle.tar.gz
+      - run: pip install -r requirements.lock
+      - name: full suite
+        env: {GRIDMIND_MOCK: "true", HF_HOME: /tmp/hf}
+        run: python -m pytest -q -p no:cacheprovider --junitxml=report.xml || true
+      - name: verdict (known failures allowed, anything else fails)
+        run: python scripts/ci/check_junit.py report.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: junit, path: report.xml}
+
+  container:
+    needs: bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: runtime-bundle}
+      - uses: docker/setup-buildx-action@v3
+      - name: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: solar-prediction:local
+          build-args: |
+            GIT_COMMIT=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: start the stack
+        run: |
+          docker compose --profile seed run --rm seed
+          docker compose up -d
+          for _ in $(seq 1 60); do curl -sf localhost/api/v1/ready >/dev/null && break; sleep 5; done
+          docker image ls solar-prediction:local
+      - name: smoke test
+        run: BASE=http://localhost scripts/deploy/smoke.sh
+      - name: logs on failure
+        if: failure()
+        run: docker compose logs --tail 200

@@ -1,0 +1,10 @@
+# Changes under these paths need the owner's review (enable "Require review from Code Owners" in branch protection).
+# Replace the handle if the GitHub account differs from the git user name.
+/api/                    @Omkararmugam
+/Dockerfile              @Omkararmugam
+/.dockerignore           @Omkararmugam
+/docker-compose*.yml     @Omkararmugam
+/.github/                @Omkararmugam
+/deploy/                 @Omkararmugam
+/scripts/deploy/         @Omkararmugam
+/scripts/ci/             @Omkararmugam
