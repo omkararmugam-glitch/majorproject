@@ -62,3 +62,11 @@ artifacts/production/pytest.xml
 # public files and the synthetic files stay untracked under data/external/ (scripts/conformance/fetch_public.py,
 # make_synthetic.py recreate them)
 !artifacts/conformance/
+
+# server-only proxy auth
+deploy/caddy/auth.d/*.caddy
+# deployment env files hold secrets; only the *.example templates are tracked
+deploy/*.env
+# runtime bundle (release asset, not git)
+runtime-bundle*.tar.gz
+backups/

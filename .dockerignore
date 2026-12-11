@@ -1,0 +1,20 @@
+# Allowlist: the build context is code only. Everything else (.env, data/, artifacts/, PDFs, tests, caches,
+# docs, scripts, the git history) never reaches the image. Models and data arrive as volumes at run time.
+*
+!Dockerfile
+!requirements.lock
+!pyproject.toml
+!.streamlit/config.toml
+!configs/
+!results/
+!src/
+!gridmind_rag/
+!reports/
+!api/
+!app/
+**/__pycache__
+**/*.pyc
+**/*.pdf
+**/.env
+**/.env.*
+.streamlit/secrets.toml

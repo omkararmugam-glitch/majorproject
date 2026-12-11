@@ -1,0 +1,16 @@
+# Production override: run the image CD pushed to GHCR (never build on the server), keep docs off by default.
+#   SOLAR_IMAGE=ghcr.io/<owner>/solar-prediction:<sha> docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# scripts/deploy/deploy.sh sets SOLAR_IMAGE and runs exactly this.
+services:
+  api:
+    build: !reset null
+    pull_policy: missing
+    environment:
+      SOLAR_API_ENVIRONMENT: ${SOLAR_API_ENVIRONMENT:-production}
+      SOLAR_API_DOCS_ENABLED: ${SOLAR_API_DOCS_ENABLED:-false}
+  app:
+    build: !reset null
+    pull_policy: missing
+  seed:
+    build: !reset null
+    pull_policy: missing

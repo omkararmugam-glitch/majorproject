@@ -1,0 +1,112 @@
+# Local run:   docker compose up --build            (after seeding once: see docs/DEPLOYMENT.md "First run")
+# Staging:     docker compose --env-file deploy/staging.env up -d   (separate project name, volumes and port)
+# Production:  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d   (scripts/deploy/deploy.sh)
+#
+# Database: SQLite on the `db` volume, not Postgres. The audit found one writer path per store (the activity log
+# and the RAG audit log), low write rates (one row per page action / question), a single host, and sqlite3's
+# file locking with a 5 s busy timeout already in the code; moving to Postgres would mean rewriting the
+# teammates' activity store. The RAG audit log can switch to Postgres alone via GRIDMIND_AUDIT_DB_URL.
+name: ${COMPOSE_PROJECT_NAME:-solar}
+
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "5"}
+
+x-solar: &solar
+  image: ${SOLAR_IMAGE:-solar-prediction:local}
+  build:
+    context: .
+    args:
+      GIT_COMMIT: ${GIT_COMMIT:-unknown}
+      BUILD_DATE: ${BUILD_DATE:-unknown}
+  env_file:
+    - path: ${SOLAR_ENV_FILE:-.env}
+      required: false
+  restart: unless-stopped
+  logging: *logging
+  volumes:
+    - artifacts:/app/artifacts:ro          # frozen reports, evaluation, results: read-only in both services
+    - site_artifacts:/app/artifacts/sites  # site registry + frozen models (hashes checked by /ready); uploads add sites
+    - forecast_archive:/app/artifacts/live_sites
+    - app_data:/app/data                   # indexes, knowledge base, caches written by the pipeline
+    - db:/data/db                          # activity.db, rag_audit.db
+    - cache:/data/cache                    # Hugging Face models (HF_HOME)
+
+services:
+  api:
+    <<: *solar
+    environment:
+      SOLAR_API_ENVIRONMENT: ${SOLAR_API_ENVIRONMENT:-development}
+      FORWARDED_ALLOW_IPS: "*"   # only the proxy can reach this port (not published), so trust its X-Forwarded-For
+    deploy:
+      resources:
+        limits: {cpus: "2", memory: 3g}
+
+  app:
+    <<: *solar
+    command: ["streamlit", "run", "app/main.py", "--server.address=0.0.0.0", "--server.port=8501",
+              "--server.runOnSave=false", "--server.fileWatcherType=none"]
+    environment:
+      SOLAR_API_URL: http://api:8000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    deploy:
+      resources:
+        limits: {cpus: "2", memory: 3g}
+
+  proxy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    logging: *logging
+    depends_on: [api, app]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/caddy/auth.d:/etc/caddy/auth.d:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 256m}
+
+  # One-off: unpack the runtime bundle into empty volumes. Never overwrites a file that exists, so re-running it
+  # cannot touch registered sites, the forecast archive or the databases.
+  #   docker compose --profile seed run --rm seed
+  seed:
+    <<: *solar
+    profiles: [seed]
+    restart: "no"
+    user: root
+    healthcheck: {disable: true}
+    volumes:
+      - artifacts:/app/artifacts
+      - site_artifacts:/app/artifacts/sites
+      - forecast_archive:/app/artifacts/live_sites
+      - app_data:/app/data
+      - db:/data/db
+      - cache:/data/cache
+      - ${SOLAR_BUNDLE:-./runtime-bundle.tar.gz}:/bundle.tar.gz:ro
+    command: ["sh", "-c", "tar --skip-old-files -xzf /bundle.tar.gz -C /app && chown -R 10001:10001 /app/artifacts /app/data /data && echo seeded"]
+
+volumes:
+  artifacts:
+  site_artifacts:
+  forecast_archive:
+  app_data:
+  db:
+  cache:
+  caddy_data:
+  caddy_config:

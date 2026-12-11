@@ -1,0 +1,22 @@
+# One public address: /api/* and the API docs go to FastAPI, everything else (including Streamlit's websocket at
+# /_stcore/stream, which reverse_proxy upgrades transparently) goes to Streamlit.
+# SITE_ADDRESS=":80" serves plain HTTP; a DNS name (e.g. "solar.example.org") makes Caddy fetch and renew a
+# Let's Encrypt certificate automatically (ports 80 and 443 must reach the server).
+{$SITE_ADDRESS::80} {
+	encode gzip
+	# Optional access control: drop a *.caddy file with a basic_auth block into deploy/caddy/auth.d/ on the server
+	# (see docs/DEPLOYMENT.md). No file = no auth.
+	import /etc/caddy/auth.d/*.caddy
+
+	@api path /api/* /docs /docs/* /redoc /openapi.json
+	handle @api {
+		reverse_proxy api:8000
+	}
+	handle {
+		reverse_proxy app:8501
+	}
+	log {
+		output stdout
+		format console
+	}
+}
