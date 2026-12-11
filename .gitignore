@@ -75,3 +75,5 @@ backups/
 
 # knowledge base: the manifest lock is transient (kb/manifest.csv, skipped.csv, state/ and status.json are tracked)
 kb/*.lock
+# DRAFT retrieval checks of the scaled corpus on unreviewed questions are not results (same rule as reference/draft)
+results/rag/kb_scale/draft/
