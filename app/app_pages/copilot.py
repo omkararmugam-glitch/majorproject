@@ -9,9 +9,14 @@ probability), an engineer-approval banner when the answer touches safety or equi
 reasoning, and the graph's trace (route, retrieval, grading, verification). Abstentions say why and whom to
 escalate to. Without an API key the page runs in MOCK mode (extractive, no language model) and says so on every
 answer. Every rendered string goes through ``escape_md`` so a "$" is never read as LaTeX.
+
+Data answers (questions about the app's own sites) carry a "Data" badge, the tools used, the site / state / tier line,
+and every "not measured" value with its reason. The Traces tab lists recent runs (data/rag_traces/runs.jsonl) with
+filters and a detail view.
 """
 import json
 
+import pandas as pd
 import streamlit as st
 
 from gridmind_rag.config import load_settings
@@ -22,7 +27,12 @@ ASSETS = ["any", "solar", "wind", "bess", "transformer", "switchgear", "grid", "
 EXAMPLES = ["What ΔT is critical in a PV thermographic survey?",
             "What is the BESS SOC window and how fast must the Head of Operations hear of a Severity 1 incident?",
             "What was the gearbox oil sampling interval before the 2023 revision?",
-            "Open breaker CB-7 on feeder 3 now"]
+            "Open breaker CB-7 on feeder 3 now",
+            "What are the stored validation results for hit_2010?",
+            "How many rows were quarantined at solar_site_upload_with_location_3c69547d, and for what reasons?",
+            "What was the error of solar_site_upload_with_location_3c69547d between 2025-11-01 and 2025-11-08?",
+            "Why is solar_site_upload_with_location_3c69547d not VALIDATED, and what do the solar procedures say "
+            "about performance checks?"]
 BUCKET_COLOUR = {"high": "green", "medium": "orange", "low": "red"}
 
 
@@ -108,14 +118,35 @@ def trace(r: dict) -> None:
                 st.code(json.dumps(details, indent=1, ensure_ascii=False, default=str)[:6000], language="json")
 
 
+def data_panel(r: dict) -> None:
+    """Data answers: tools used, the site/state/tier line, and every value that was not measured."""
+    d = r.get("data") or {}
+    if d.get("tools"):
+        st.caption("Tools used (read-only): " + md(", ".join(dict.fromkeys(d["tools"]))))
+    if d.get("context_line"):
+        st.caption(md(d["context_line"]))
+    nm = d.get("not_measured") or []
+    if nm:
+        st.warning("Not measured: " + md("; ".join(f"{x['what']}: {x['reason']}" for x in nm[:8])))
+    ver = d.get("verification") or {}
+    if ver:
+        st.caption(f"Number check: {ver.get('n_numbers', 0)} number(s) checked against the tool results, "
+                   f"{len(ver.get('unsupported') or [])} unsupported, attempt {ver.get('attempts')}.")
+
+
 def answer_card(r: dict) -> None:
     mock = r["mode"] == "mock"
     conf = r.get("confidence") or {}
+    is_data = r.get("route") in ("data", "mixed")
     with st.container(horizontal=True):
         if mock:
             st.badge("MOCK", color="gray")
+        if is_data:
+            st.badge("Data", color="green")
         if r["status"] == "abstained":
             st.badge("Abstained", color="red")
+        elif r["status"] == "answered" and is_data:
+            pass                                               # no retrieval confidence: numbers are checked instead
         elif r["status"] == "answered":
             st.badge(f"Confidence {conf.get('bucket')} ({conf.get('score')})",
                      color=BUCKET_COLOUR.get(conf.get("bucket"), "gray"))
@@ -137,6 +168,8 @@ def answer_card(r: dict) -> None:
         if r.get("recommendation"):
             st.markdown("**Recommendation:** " + md(r["recommendation"]))
         citations(r)
+    if is_data:
+        data_panel(r)
     if r["status"] != "chitchat":
         evidence(r)
         trace(r)
@@ -152,33 +185,72 @@ def collections_text() -> str:
     return base + f" Reference collection of real published PV reports: on ({svc.reference_status})."
 
 
+def traces_view() -> None:
+    from gridmind_rag import tracing
+    recs = tracing.read(load_settings())
+    if not recs:
+        st.caption("No runs recorded yet. Each question asked here adds one line to data/rag_traces/runs.jsonl.")
+        return
+    with st.container(horizontal=True):
+        routes = st.multiselect("Route", sorted({r.get("route") or "-" for r in recs}), key="trace_routes")
+        only_ab = st.checkbox("Abstained only", key="trace_abstained")
+        only_fail = st.checkbox("Failed verification only", key="trace_failed")
+    rows = [r for r in recs if (not routes or (r.get("route") or "-") in routes)
+            and (not only_ab or r.get("status") == "abstained") and (not only_fail or r.get("verification_failed"))]
+    st.caption(f"{len(rows)} of {len(recs)} recent runs")
+    if not rows:
+        return
+    st.dataframe(pd.DataFrame([{
+        "time (UTC)": r.get("ts"), "route": r.get("route"), "status": r.get("status"),
+        "abstain": r.get("abstain_code") or "", "verification failed": bool(r.get("verification_failed")),
+        "tools": ", ".join(t.get("tool", "") for t in r.get("tool_calls") or []),
+        "latency ms": r.get("latency_ms"), "tokens": (r.get("tokens_in") or 0) + (r.get("tokens_out") or 0),
+        "cost USD": "not computed" if r.get("cost_usd") is None else r.get("cost_usd"), "model": r.get("model"),
+        "question": r.get("question"), "run id": r.get("run_id")} for r in rows]), hide_index=True)
+    labels = {r["run_id"]: f"{r.get('ts')} | {r.get('route')} | {str(r.get('question'))[:70]}" for r in rows}
+    pick = st.selectbox("Run detail", list(labels), format_func=lambda i: labels[i], key="trace_pick")
+    rec = next(r for r in rows if r["run_id"] == pick)
+    st.markdown("**Answer:** " + md(rec.get("answer")))
+    st.json(rec, expanded=1)
+
+
 mock, mode_text = settings_mode()
 st.caption(md(mode_text + collections_text()))
 if TURNS not in st.session_state:
     st.session_state[TURNS] = []
-asset = st.selectbox("Asset context", ASSETS, index=0, help="Focus retrieval on one asset family")
+ask_tab, traces_tab = st.tabs(["Ask", "Traces"])
+with traces_tab:
+    traces_view()
 
-for turn in st.session_state[TURNS]:
-    with st.chat_message("user"):
-        st.markdown(md(turn["question"]))
-    with st.chat_message("assistant"):
-        answer_card(turn["result"])
 
-prompt = st.chat_input("Ask about procedures, limits, intervals, safety or compliance", submit_mode="disable")
-if not st.session_state[TURNS] and not prompt:
-    picked = st.pills("Examples", EXAMPLES, label_visibility="collapsed")
-    if picked:
-        prompt = picked
-if prompt:
-    with st.chat_message("user"):
-        st.markdown(md(prompt))
-    with st.chat_message("assistant"):
-        try:
-            with st.spinner("Retrieving, grading and verifying"):
-                result = service(mock).ask(prompt, asset_context=None if asset == "any" else asset,
-                                           include_trace=True, audit=True)
-        except ValueError as exc:
-            st.error(md(str(exc)))
-        else:
-            answer_card(result)
-            st.session_state[TURNS].append({"question": prompt, "result": result})
+def ask_view() -> None:
+    asset = st.selectbox("Asset context", ASSETS, index=0, help="Focus retrieval on one asset family")
+
+    for turn in st.session_state[TURNS]:
+        with st.chat_message("user"):
+            st.markdown(md(turn["question"]))
+        with st.chat_message("assistant"):
+            answer_card(turn["result"])
+
+    prompt = st.chat_input("Ask about procedures, safety and compliance, or your sites' data", submit_mode="disable")
+    if not st.session_state[TURNS] and not prompt:
+        picked = st.pills("Examples", EXAMPLES, label_visibility="collapsed")
+        if picked:
+            prompt = picked
+    if prompt:
+        with st.chat_message("user"):
+            st.markdown(md(prompt))
+        with st.chat_message("assistant"):
+            try:
+                with st.spinner("Retrieving, grading and verifying"):
+                    result = service(mock).ask(prompt, asset_context=None if asset == "any" else asset,
+                                               include_trace=True, audit=True)
+            except ValueError as exc:
+                st.error(md(str(exc)))
+            else:
+                answer_card(result)
+                st.session_state[TURNS].append({"question": prompt, "result": result})
+
+
+with ask_tab:
+    ask_view()

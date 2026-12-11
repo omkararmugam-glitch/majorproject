@@ -93,6 +93,9 @@ class RagService:
             except OSError as exc:                       # a trace that cannot be saved must not lose the answer
                 log.warning("trace not saved: %s", type(exc).__name__)
                 result["trace_saved"] = False
+            from gridmind_rag import tracing  # one JSONL line per run (data/rag_traces/runs.jsonl)
+            if not tracing.append(tracing.build(result, trace, self.settings), self.settings):
+                result["run_logged"] = False
         if audit:
             from gridmind_rag import audit as audit_log
             result["audit_logged"] = audit_log.record(self.settings, result, request_id)
