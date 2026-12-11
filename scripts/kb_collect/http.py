@@ -69,15 +69,20 @@ class Client:
         if host in self.robots:
             return self.robots[host]
         rp = urllib.robotparser.RobotFileParser()
-        try:
-            r = self.http.get(f"{scheme}://{host}/robots.txt")
+        for attempt in range(3):  # a reset or timeout is retried before calling it unreachable
+            try:
+                r = self.http.get(f"{scheme}://{host}/robots.txt")
+            except httpx.HTTPError:
+                time.sleep(2.0 * (attempt + 1))
+                continue
             if r.status_code >= 500:
                 rp = None
             elif r.status_code >= 400:
                 rp.parse([])
             else:
                 rp.parse(r.text.splitlines())
-        except httpx.HTTPError:
+            break
+        else:
             rp = None
         self.robots[host] = rp
         return rp
@@ -116,8 +121,9 @@ class Client:
             return self._store(meta_p, Fetched(False, url, reason="bad_scheme"))
         if not self.allowed(url):
             rp = self.robots.get(u.netloc)
-            reason = "robots_disallowed" if rp is not None else "robots_unreachable"
-            return self._store(meta_p, Fetched(False, url, reason=reason))
+            if rp is None:                             # unreachable is transient: not cached, retried next run
+                return Fetched(False, url, reason="robots_unreachable")
+            return self._store(meta_p, Fetched(False, url, reason="robots_disallowed"))
         host = u.netloc
         with self._lock(host):
             wait = self.last.get(host, 0) + self.delay(host) - time.monotonic()
