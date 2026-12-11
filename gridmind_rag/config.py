@@ -41,7 +41,7 @@ class Settings:
     judge_model: str = ""                     # empty: same as model (state judge bias in the limitations)
     api_key_env: str = "OPENAI_API_KEY"       # NAME of the env var that holds the key (Groq: GROQ_API_KEY)
     temperature: float = 0.0
-    seed: int = 7
+    seed: int = 7                             # -1: not sent (Gemini's OpenAI-compatible endpoint refuses it)
     max_output_tokens: int = 900
     request_timeout_s: float = 60.0
     # --- quota / rate limiting ----------------------------------------------------------------------------
@@ -75,6 +75,9 @@ class Settings:
     # --- safety (Part F) -------------------------------------------------------------------------------------
     injection_scan: bool = True               # drop + log retrieved chunks that match injection patterns
     output_filter: bool = True                # block secrets/canaries/links; strip unapproved control steps
+    # --- cost (tracing) ----------------------------------------------------------------------------------------
+    price_in_per_mtok: float = -1.0           # USD per million input tokens; negative = not configured (cost null)
+    price_out_per_mtok: float = -1.0
     # --- confidence -----------------------------------------------------------------------------------------
     conf_high: float = 0.75
     conf_medium: float = 0.50

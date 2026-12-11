@@ -10,6 +10,10 @@ endpoint, a local server ... via ``base_url``), built on httpx.
 * Failures never raise: the response carries ``error`` so the graph can fall back or abstain.
 * The API key is read from the environment variable NAMED by ``Settings.api_key_env`` at call time. It is sent only
   in the Authorization header and is never logged, cached, traced or included in an error message.
+* Tool calling (``tools=``): OpenAI-style function definitions are sent with the request and the reply's
+  ``tool_calls`` are parsed into ``LLMResponse.data = {"tool_calls": [{"name", "arguments"}]}`` (arguments decoded
+  from JSON; an undecodable string is kept as ``{"_unparsed": ...}`` so validation refuses it). The tool list is part
+  of the cache key.
 * Mock mode (``Settings.mock``): no network, no cache, no quota. The caller passes ``mock=`` (a zero-argument
   function returning the response text); the response is marked ``mock=True`` so every output can be labelled.
 """
@@ -77,6 +81,25 @@ def parse_json(text: str) -> Any:
         if s >= 0 and e > s:
             return json.loads(t[s:e + 1])
         raise
+
+
+def parse_tool_calls(calls) -> list[dict]:
+    """OpenAI-style ``tool_calls`` -> [{"name", "arguments"}]. Arguments arrive as a JSON string (or a dict)."""
+    out = []
+    for c in calls or []:
+        fn = (c or {}).get("function") or {}
+        raw = fn.get("arguments")
+        if isinstance(raw, dict):
+            args = raw
+        else:
+            try:
+                args = json.loads(raw or "{}")
+            except (json.JSONDecodeError, TypeError):
+                args = {"_unparsed": str(raw)[:200]}
+            if not isinstance(args, dict):
+                args = {"_unparsed": str(raw)[:200]}
+        out.append({"name": str(fn.get("name") or "")[:80], "arguments": args})
+    return out
 
 
 class QuotaExhausted(RuntimeError):
@@ -150,14 +173,17 @@ class LLMClient:
         self.limiter = RateLimiter(settings)
         self.sleep = sleep
 
-    def cache_key(self, model: str, messages: list[dict], max_tokens: int, json_mode: bool) -> str:
-        return sha256_text(json.dumps({"base_url": self.s.base_url, "model": model, "messages": messages,
-                                       "temperature": self.s.temperature, "seed": self.s.seed,
-                                       "max_tokens": max_tokens, "json_mode": json_mode}, sort_keys=True,
-                                      ensure_ascii=False))
+    def cache_key(self, model: str, messages: list[dict], max_tokens: int, json_mode: bool,
+                  tools: list | None = None) -> str:
+        blob = {"base_url": self.s.base_url, "model": model, "messages": messages, "temperature": self.s.temperature,
+                "seed": self.s.seed, "max_tokens": max_tokens, "json_mode": json_mode}
+        if tools is not None:                     # absent for every earlier call, so their cache keys are unchanged
+            blob["tools"] = tools
+        return sha256_text(json.dumps(blob, sort_keys=True, ensure_ascii=False))
 
     def chat(self, messages: list[dict], *, purpose: str, json_mode: bool = False, model: str | None = None,
-             max_tokens: int | None = None, mock: Callable[[], str] | None = None) -> LLMResponse:
+             max_tokens: int | None = None, mock: Callable[[], str] | None = None,
+             tools: list | None = None) -> LLMResponse:
         model = model or self.s.model
         max_tokens = max_tokens or self.s.max_output_tokens
         prompt_text = "\n".join(m["content"] for m in messages)
@@ -165,9 +191,9 @@ class LLMClient:
             text = mock() if mock else "{}"
             res = LLMResponse(text=text, model=f"mock:{model}", purpose=purpose, mock=True,
                               tokens_in=estimate_tokens(prompt_text), tokens_out=estimate_tokens(text))
-            return self._finish_json(res, json_mode)
+            return self._finish_json(res, json_mode or tools is not None)
 
-        key = self.cache_key(model, messages, max_tokens, json_mode)
+        key = self.cache_key(model, messages, max_tokens, json_mode, tools)
         path = self.s.cache_dir / "llm" / key[:2] / f"{key}.json"
         hit = read_json(path)
         if hit is not None:
@@ -178,10 +204,14 @@ class LLMClient:
         if not api_key:
             return LLMResponse(model=model, purpose=purpose, key=key,
                                error=f"no_api_key: set the environment variable {self.s.api_key_env} or use --mock")
-        payload = {"model": model, "messages": messages, "temperature": self.s.temperature, "seed": self.s.seed,
-                   "max_tokens": max_tokens}
+        payload = {"model": model, "messages": messages, "temperature": self.s.temperature, "max_tokens": max_tokens}
+        if self.s.seed >= 0:                      # GRIDMIND_SEED=-1 omits it (Gemini's endpoint refuses "seed")
+            payload["seed"] = self.s.seed
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
+        if tools is not None:
+            payload["tools"] = tools
+            payload["tool_choice"] = "auto"
         url = self.s.base_url.rstrip("/") + "/chat/completions"
         headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
         t0 = time.perf_counter()
@@ -204,8 +234,9 @@ class LLMClient:
                 break
             if status == 200:
                 try:
-                    text = body["choices"][0]["message"]["content"] or ""
-                except (KeyError, IndexError, TypeError):
+                    message = body["choices"][0]["message"]
+                    text = message.get("content") or ""
+                except (KeyError, IndexError, TypeError, AttributeError):
                     last_err = "bad_response_shape"
                     break
                 usage = body.get("usage") or {}
@@ -213,7 +244,10 @@ class LLMClient:
                                   tokens_in=int(usage.get("prompt_tokens") or estimate_tokens(prompt_text)),
                                   tokens_out=int(usage.get("completion_tokens") or estimate_tokens(text)),
                                   latency_s=time.perf_counter() - t0, api_attempts=attempts)
-                res = self._finish_json(res, json_mode)
+                if tools is not None:
+                    res.data = {"tool_calls": parse_tool_calls(message.get("tool_calls"))}
+                else:
+                    res = self._finish_json(res, json_mode)
                 if res.ok:
                     d = asdict(res)
                     for k in ("cached", "latency_s", "api_attempts", "purpose"):
@@ -236,6 +270,8 @@ class LLMClient:
                     self.sleep(self.s.backoff_s * (2 ** attempt))
                     continue
                 break
+            if isinstance(body, list) and body and isinstance(body[0], dict):   # Gemini wraps errors in a list
+                body = body[0]
             msg = body.get("error", {}) if isinstance(body, dict) else {}
             msg = msg.get("message", "") if isinstance(msg, dict) else str(msg)
             last_err = f"http_{status}: {scrub(str(msg))[:200]}"
@@ -270,10 +306,12 @@ class CallBudget:
         return max(0, self.max_calls - self.used)
 
     def call(self, client: LLMClient, messages: list[dict], *, purpose: str, json_mode: bool = False,
-             mock: Callable[[], str] | None = None, model: str | None = None) -> LLMResponse | None:
+             mock: Callable[[], str] | None = None, model: str | None = None,
+             tools: list | None = None) -> LLMResponse | None:
         if self.remaining <= 0:
             return None
-        res = client.chat(messages, purpose=purpose, json_mode=json_mode, mock=mock, model=model)
+        kw = {"tools": tools} if tools is not None else {}      # older/fake clients without tool support still work
+        res = client.chat(messages, purpose=purpose, json_mode=json_mode, mock=mock, model=model, **kw)
         self.calls.append(res.summary())
         return res
 
