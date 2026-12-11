@@ -179,6 +179,42 @@ else:
         ui.notice("No item is flagged by the automatic support check.", tone="ok", glyph="ok")
     source(ev, "full notes in data/eval_rag/review_report.md")
 
+# -------------------------------------------------------------------------------------------- knowledge base
+st.subheader("Knowledge base (scaled reference corpus)", anchor=False)
+kb = R.kb_status()
+if not kb.ok:                       # a build status, not a measurement: "not built yet", never a number
+    kb_action = ("run `python -m scripts.kb_collect collect`, `... download`, then `python -m gridmind_rag.kb build` "
+                 "and `python -m gridmind_rag.kb report`.")
+    if kb.status == "error":
+        ui.error_state("Knowledge base: the status file cannot be read", f"{kb.path}: {kb.message}.", kb_action)
+    else:
+        ui.empty_state("Knowledge base: not built yet", f"No status file yet ({kb.path}).", kb_action)
+else:
+    k = kb.data
+    n = k["documents_accepted_real_unique"]
+    ui.tiles([ui.metric_tile("Documents (real, unique)", f"{n}", f"target {k['target']}",
+                             "ok" if k["target_met"] else "caution"),
+              ui.metric_tile("Chunks", f"{k['chunks'] if k['chunks'] is not None else '—'}",
+                             f"index of {k['index_documents'] or 0} documents"),
+              ui.metric_tile("Synthetic (never counted)", f"{k['synthetic_rows']}", "procedures collection"),
+              ui.metric_tile("Skipped", f"{k['skipped_total']}", "every one with a reason")])
+    st.caption(escape_md(f"Last build {k['index_built_at'] or 'not built'} · corpus hash "
+                         f"{(k['corpus_hash'] or '—')[:16]} · embedder {k['embedder'] or '—'} · report generated "
+                         f"{k.get('generated_at', '—')}"))
+    cols = st.columns(2)
+    for col, (title, key) in zip(cols * 3, [("By publisher", "by_publisher"), ("By domain", "by_domain"),
+                                            ("By year", "by_year"), ("By tier", "by_tier"),
+                                            ("By licence", "by_licence"), ("By region", "by_region")], strict=False):
+        with col:
+            st.markdown(escape_md(f"**{title}**"))
+            ui.data_table(pd.DataFrame([{"Value": str(a), "Documents": b} for a, b in k[key].items()]))
+    st.markdown(escape_md("**Skipped, by stage and reason**"))
+    ui.data_table(pd.DataFrame([{"Stage: reason": a, "Items": b} for a, b in k["skipped_by_reason"].items()]),
+                  wide=["Stage: reason"])
+    with st.expander(f"Skipped list ({len(k['skipped_rows'])} items)"):
+        ui.data_table(pd.DataFrame(k["skipped_rows"]), wide=["title", "reason"])
+    source(kb, "counts from kb/manifest.csv; full report in docs/KB_REPORT.md")
+
 mocks = R.mock_runs(RES)
 if mocks:
     ui.note(f"MOCK runs present ({', '.join(mocks)}): pipeline tests with a deterministic mock model, not results; "

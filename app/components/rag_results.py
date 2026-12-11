@@ -168,6 +168,23 @@ def redteam(results_dir: Path) -> Loaded:
     return g
 
 
+def kb_status(kb_dir: Path | None = None) -> Loaded:
+    """The scaled knowledge base: kb/status.json (written by ``python -m gridmind_rag.kb report``) plus the skipped
+    list (kb/skipped.csv)."""
+    import csv
+    if kb_dir is None:
+        from gridmind_rag.config import PROJECT_ROOT
+        kb_dir = PROJECT_ROOT / "kb"
+    got = _json(Path(kb_dir) / "status.json")
+    if got.ok:
+        sk = Path(kb_dir) / "skipped.csv"
+        got.data["skipped_rows"] = []
+        if sk.exists():
+            with open(sk, encoding="utf-8", newline="") as fh:
+                got.data["skipped_rows"] = list(csv.DictReader(fh))
+    return got
+
+
 def mock_runs(results_dir: Path) -> list[str]:
     """Ids of mock runs present (shown only as a MOCK note, never as results)."""
     d = results_dir / "mock"
