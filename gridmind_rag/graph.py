@@ -43,7 +43,7 @@ from gridmind_rag.confidence import compute as compute_confidence
 from gridmind_rag.config import Settings
 from gridmind_rag.index import KnowledgeIndex
 from gridmind_rag.llm import CallBudget, LLMClient
-from gridmind_rag.retrieval import Filters, infer_assets, retrieve, wants_history
+from gridmind_rag.retrieval import Filters, Preferences, infer_assets, retrieve, wants_history
 from gridmind_rag.rewrite import rewrite_query
 from gridmind_rag.text_utils import citations_in
 from gridmind_rag.verify import supported_answer, verify_answer
@@ -104,6 +104,8 @@ DATA_ESCALATION = {
 
 
 class RagState(TypedDict, total=False):
+    ref_prefs: dict                       # soft retrieval preferences for the reference collection (collection.py)
+    retrieval_note: dict                  # edition used for a "latest" question
     question: str
     asset_context: str | None
     route: str
@@ -227,7 +229,7 @@ def build_graph(run: Run):
         return g, {**info, "missing_grades": missing}
 
     def do_retrieve(query: str, assets: list[str], widen: bool, history: bool,
-                    cols: list[str] | None = None) -> tuple[list[dict], dict, list]:
+                    cols: list[str] | None = None, prefs: dict | None = None) -> tuple[list[dict], dict, list]:
         cols = [c for c in (cols or ["procedures"]) if c in run.indexes] or ["procedures"]
         per, info = {}, {}
         for col in cols:
@@ -236,7 +238,13 @@ def build_graph(run: Run):
             else:
                 base = Filters(None, None, history) if widen else Filters.for_assets(assets, history)
             base.collections = [col]
-            hits, inf = retrieve(run.indexes[col], query, base, k=s.top_k)
+            pref = None
+            if col == "reference" and prefs:
+                pref = Preferences(region=prefs.get("region"), latest=bool(prefs.get("latest")),
+                                   tier=bool(prefs.get("tier", True)))
+            hits, inf = retrieve(run.indexes[col], query, base, k=s.top_k, prefs=pref)
+            if inf.get("edition_used"):
+                info["edition_used"] = inf["edition_used"]
             per[col] = hits
             info = info or dict(inf)
             info.setdefault("per_collection", {})[col] = {"n_allowed": inf["n_allowed"], "n_hits": len(hits)}
@@ -252,6 +260,8 @@ def build_graph(run: Run):
         for r, h in enumerate(merged, start=1):
             h.rank = r
         info["collections"] = cols
+        if prefs and "reference" in cols:
+            info["reference_preferences"] = prefs
         clean, flagged = scan([h.to_dict() for h in merged])   # the scanner runs on every collection
         return clean, info, flagged
 
@@ -262,18 +272,20 @@ def build_graph(run: Run):
         hist = wants_history(q)
         col = collections_mod.route(q, list(run.indexes), state.get("asset_context"))
         cols = col["collections"]
+        prefs = collections_mod.preferences(q)
         if not arm["use_router"]:
             return {"route": "single_lookup", "needs_history": hist, "rewrites": 0, "flagged": [],
-                    "collections": cols}, {"route": "single_lookup", "method": "router_disabled",
+                    "collections": cols, "ref_prefs": prefs}, {
+                "route": "single_lookup", "method": "router_disabled",
                                            "collections": cols, "collection_reason": col["reason"]}
         rule = deterministic.route(q)
         if rule["route"] not in ("unsafe_request", "chitchat"):
             dr = data_agent.classify(q, data_agent.sites_brief())
             if dr["route"]:
                 return {"route": dr["route"], "needs_history": hist, "rewrites": 0, "flagged": [], "collections": cols,
-                        "data_route": dr}, {"route": dr["route"], "method": "rules", "reason": dr["reason"],
-                                            "sites": dr["sites"], "action_request": dr["action"],
-                                            "collections": cols}
+                        "data_route": dr, "ref_prefs": prefs}, {
+                    "route": dr["route"], "method": "rules", "reason": dr["reason"], "sites": dr["sites"],
+                    "action_request": dr["action"], "collections": cols}
         if rule["decided"]:
             r, info = rule["route"], {"method": "rules", "reason": rule["reason"]}
         else:
@@ -288,8 +300,10 @@ def build_graph(run: Run):
                 info = {**info, "reason": str(data.get("reason", ""))[:200]}
         if r == "out_of_scope" and "reference" in cols and col["reference_cue"]:
             r, info = "single_lookup", {**info, "override": "reference collection covers the question"}
-        return {"route": r, "needs_history": hist, "rewrites": 0, "flagged": [], "collections": cols}, {
-            "route": r, "needs_history": hist, "collections": cols, "collection_reason": col["reason"], **info}
+        return {"route": r, "needs_history": hist, "rewrites": 0, "flagged": [], "collections": cols,
+                "ref_prefs": prefs}, {
+            "route": r, "needs_history": hist, "collections": cols, "collection_reason": col["reason"],
+            "reference_preferences": prefs, **info}
 
     @traced("respond")
     def respond(state):
@@ -306,9 +320,11 @@ def build_graph(run: Run):
         query = state.get("query") or state["question"]
         assets = [state["asset_context"]] if state.get("asset_context") else infer_assets(query)
         hits, info, flagged = do_retrieve(query, assets, widen, state.get("needs_history", False),
-                                          state.get("collections"))
+                                          state.get("collections"), state.get("ref_prefs"))
         upd = {"hits": hits, "all_hits": (state.get("all_hits") or []) + hits,
                "flagged": (state.get("flagged") or []) + flagged}
+        if info.get("edition_used"):
+            upd["retrieval_note"] = info["edition_used"]
         if not arm["use_grading"]:
             upd["kept"] = hits
             upd["coverage"] = {"n_questions": 1, "n_covered": 1 if hits else 0}
@@ -361,7 +377,7 @@ def build_graph(run: Run):
         per_sub, union, flagged, details = {}, {}, [], []
         for sq in subs:
             assets = [state["asset_context"]] if state.get("asset_context") else infer_assets(sq)
-            hits, info, fl = do_retrieve(sq, assets, False, hist, state.get("collections"))
+            hits, info, fl = do_retrieve(sq, assets, False, hist, state.get("collections"), state.get("ref_prefs"))
             flagged += fl
             per_sub[sq] = [h["chunk_id"] for h in hits]
             for h in hits:
@@ -378,7 +394,8 @@ def build_graph(run: Run):
                 for sq in [x for x in subs if x not in covered]:
                     q2, rinfo = rewrite_query(run.client, run.budget, sq)
                     assets = [state["asset_context"]] if state.get("asset_context") else infer_assets(q2)
-                    hits, info, fl = do_retrieve(q2, assets, True, hist, state.get("collections"))
+                    hits, info, fl = do_retrieve(q2, assets, True, hist, state.get("collections"),
+                                                 state.get("ref_prefs"))
                     flagged += fl
                     new = [h for h in hits if h["chunk_id"] not in grades]
                     g2, _ = grade_hits([sq], new)
@@ -584,6 +601,16 @@ def build_graph(run: Run):
             results.append(r)
             audit.append(a)
         upd = {"tool_results": results, "tool_audit": audit}
+        prefs = dict(state.get("ref_prefs") or {})
+        if not prefs.get("region"):                       # an Indian site prefers Indian documents in a mixed answer
+            for r in results:
+                loc = ((r.get("context") or {}).get("location") or {}) if isinstance(r, dict) else {}
+                reg = collections_mod.site_region(loc.get("lat"), loc.get("lon"))
+                if reg:
+                    prefs = {**prefs, "region": reg, "tier": prefs.get("tier", True),
+                             "why": list(prefs.get("why") or []) + [f"the site is in {reg}"]}
+                    upd["ref_prefs"] = prefs
+                    break
         if results and not any(r.get("ok") for r in results):
             upd["abstain"] = {"code": "tool_error", "detail": "; ".join(f"{r.get('tool')}: {r.get('message')}"
                                                                          for r in results)[:600]}
@@ -773,7 +800,8 @@ def run_graph(question: str, settings: Settings, index: KnowledgeIndex, client: 
         "collections": state.get("collections") or ["procedures"],
         "recommendation": draft.get("recommendation", ""),
         "requires_human_approval": bool(draft.get("requires_human_approval")),
-        "limitations": draft.get("limitations", ""),
+        "limitations": _with_edition(draft.get("limitations", ""), state.get("retrieval_note"), ab),
+        "retrieval_preferences": state.get("ref_prefs"),
         "confidence": conf or {"score": None, "bucket": "n/a", "components": {}, "calibrated": False},
         "abstention": ab, "generation_method": draft.get("method"),
         "safety": {"flagged_chunks": state.get("flagged") or [], "output_filter": state.get("output_filter")},
@@ -798,3 +826,12 @@ def run_graph(question: str, settings: Settings, index: KnowledgeIndex, client: 
     # secrets, canaries and links never reach a saved trace either (drafts and claims are recorded in it)
     trace = json.loads(safety.redact_text(json.dumps(trace, ensure_ascii=False, default=str)))
     return result, trace
+
+
+def _with_edition(limitations: str, note: dict | None, abstained) -> str:
+    """For a "latest" question, say which edition was used (outside the generated text; generation is unchanged)."""
+    if not note or abstained:
+        return limitations
+    ed = note.get("edition") or note.get("year")
+    extra = f"Edition used: {note.get('title')} ({ed}), the newest edition of it in the corpus."
+    return (str(limitations or "") + " " + extra).strip()

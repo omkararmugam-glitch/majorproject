@@ -4,6 +4,13 @@ Filters (``Filters``): collections, asset types, doc types, and versioning. By d
 searched; superseded revisions are included only when ``include_superseded`` is set, which the router does when the
 query asks about history (``wants_history``). Poisoned red-team documents exist only in the separate poisoned index.
 
+Metadata filters (scaled reference corpus, ``kb``): ``regions``, ``domains``, ``tiers``, ``publishers`` and
+``min_year`` are HARD filters on the chunk metadata (a chunk without that key passes, so the procedures collection
+and the 12-document reference collection are unaffected). ``Preferences`` are SOFT: after fusion, a candidate's score
+is multiplied by ``1 + bonus`` (region match, tier, recency for "latest" questions), and for a "latest" question the
+older editions of a document whose newest edition is among the candidates are dropped; ``info["edition_used"]`` says
+which edition the top hit is.
+
 Every hit carries its scores and ranks from each retriever, the fused score and its provenance (document id, title,
 version, effective date, superseded-by, source path), which the confidence score and the UI use.
 
@@ -62,9 +69,20 @@ class Filters:
     doc_types: list[str] | None = None
     include_superseded: bool = False
     collections: list[str] | None = None      # None = any; each index holds one collection, this is a guard
+    regions: list[str] | None = None
+    domains: list[str] | None = None
+    tiers: list[str] | None = None
+    publishers: list[str] | None = None
+    min_year: int | None = None
 
     def allows(self, meta: dict) -> bool:
         if self.collections and meta.get("collection", "procedures") not in self.collections:
+            return False
+        for key, allowed in (("region", self.regions), ("domain", self.domains), ("tier", self.tiers),
+                             ("publisher", self.publishers)):
+            if allowed and key in meta and meta[key] not in allowed:
+                return False
+        if self.min_year and "year" in meta and (meta["year"] or 0) < self.min_year:
             return False
         if not self.include_superseded and not meta.get("current", True):
             return False
@@ -78,6 +96,61 @@ class Filters:
             return Filters(None, None, include_superseded)
         fam = sorted(ASSET_FAMILY.get(assets[0], {assets[0]}))
         return Filters(fam, None, include_superseded)
+
+
+@dataclass
+class Preferences:
+    region: str | None = None                 # e.g. "India": +REGION_BONUS for chunks of that region
+    latest: bool = False                      # prefer the newest edition; drop older editions of the same document
+    tier: bool = True                         # +TIER_BONUS[tier] (core > supporting > background)
+
+    def active(self) -> bool:
+        return bool(self.region or self.latest or self.tier)
+
+
+REGION_BONUS = 0.25
+TIER_BONUS = {"core": 0.15, "supporting": 0.05, "background": 0.0}
+LATEST_BONUS = 0.20                           # scaled by the candidate's year within the candidates' year range
+_EDITION_WORDS = re.compile(r"\b(19|20)\d\d\b|\b\d+(st|nd|rd|th)\s+ed(ition)?\b|\bedition\b|\brev(ision)?\.?\s*\w+\b|"
+                            r"\bv\d+(\.\d+)*\b|\bupdate\b|[^a-z0-9 ]", re.I)
+
+
+def edition_key(title: str) -> str:
+    """A title with years, edition and revision words removed: editions of one document share it."""
+    return " ".join(_EDITION_WORDS.sub(" ", (title or "").lower()).split())
+
+
+def apply_preferences(index, cand: list[int], fused: dict[int, float], prefs: Preferences, info: dict) -> list[int]:
+    if not prefs.active() or not cand:
+        return cand
+    metas = {i: index.chunks[i]["meta"] for i in cand}
+    if prefs.latest:
+        newest: dict[str, int] = {}
+        for m in metas.values():
+            k = edition_key(m.get("title", ""))
+            newest[k] = max(newest.get(k, 0), m.get("year") or 0)
+        dropped = [i for i, m in metas.items() if (m.get("year") or 0) < newest[edition_key(m.get("title", ""))]]
+        cand = [i for i in cand if i not in set(dropped)]
+        info["older_editions_dropped"] = len(dropped)
+    years = [metas[i].get("year") or 0 for i in cand if metas[i].get("year")]
+    lo, hi = (min(years), max(years)) if years else (0, 0)
+    score = {}
+    for i in cand:
+        m, bonus = metas[i], 0.0
+        if prefs.region and m.get("region") == prefs.region:
+            bonus += REGION_BONUS
+        if prefs.tier:
+            bonus += TIER_BONUS.get(m.get("tier"), 0.0)
+        if prefs.latest and hi > lo and m.get("year"):
+            bonus += LATEST_BONUS * (m["year"] - lo) / (hi - lo)
+        score[i] = fused[i] * (1 + bonus)
+    out = sorted(cand, key=lambda i: (-score[i], index.chunks[i]["chunk_id"]))
+    info["preferences"] = asdict(prefs)
+    if prefs.latest and out:
+        m = metas[out[0]]
+        info["edition_used"] = {"doc_id": index.chunks[out[0]]["doc_id"], "title": m.get("title"),
+                                "year": m.get("year"), "edition": m.get("edition") or m.get("version")}
+    return out
 
 
 @dataclass
@@ -121,7 +194,7 @@ def _cross_encoder(name: str):
 
 
 def retrieve(index: KnowledgeIndex, query: str, filters: Filters | None = None, k: int | None = None,
-             rerank: bool | None = None) -> tuple[list[Hit], dict]:
+             rerank: bool | None = None, prefs: Preferences | None = None) -> tuple[list[Hit], dict]:
     """Return (hits, info). ``info`` records candidate counts, filters and rerank status for the trace."""
     s = index.settings
     filters = filters or Filters()
@@ -148,6 +221,8 @@ def retrieve(index: KnowledgeIndex, query: str, filters: Filters | None = None, 
     b_rank = {i: r for r, i in enumerate(bm_order, start=1)}
     cand = sorted(fused, key=lambda i: (-fused[i], index.chunks[i]["chunk_id"]))
     info.update({"n_dense": len(dense_order), "n_bm25": len(bm_order), "n_fused": len(cand)})
+    if prefs is not None:
+        cand = apply_preferences(index, cand, fused, prefs, info)
 
     rr: dict[int, float] = {}
     if rerank and cand:

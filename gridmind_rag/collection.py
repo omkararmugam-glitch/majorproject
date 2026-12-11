@@ -18,6 +18,12 @@ Rules (first match wins):
 5. otherwise a solar/PV question with no cue -> both (the reference reports are solar-only).
 6. anything else -> ``procedures``.
 
+Preferences (``preferences``, scaled reference corpus only): an India cue in the question (``INDIA_CUES``) or a
+Copilot site located in India prefers ``region = India`` documents; a "latest / newest / current edition" question
+prefers the newest edition and reports which one was used; core documents are preferred over supporting and
+background ones. They re-rank, never filter, so a question with no India document still gets an answer or abstains as
+before.
+
 Results of two collections are never pooled in one evaluation; within one ANSWER the router may combine them, and
 every citation says which collection it came from.
 """
@@ -39,7 +45,16 @@ REFERENCE_CUES = re.compile(
     r"perc|perovskite|tandem|bifacial|letid|light-induced|potential-induced|pid|uv-induced|snail trail|"
     r"temperature coefficient|noct|irradiance|ghi|dni|dhi|pyranometer|pyrheliometer|clear-sky|clearness|"
     r"performance ratio|performance loss rate|plr|soiling (?:loss|rate|ratio)|soiling losses|availability loss|"
-    r"loss factors?|performance model(?:l?ing)?|uncertainty|india(?:n)?|delhi|outdoor testing)\b", re.I)
+    r"loss factors?|performance model(?:l?ing)?|uncertainty|india(?:n)?|delhi|outdoor testing|cerc|"
+    r"grid code|deviation settlement)\b", re.I)
+INDIA_CUES = re.compile(r"\b(india(?:n)?|cerc|cea|mnre|nise|seci|rldc|sldc|nldc|grid-india|posoco|iegc|"
+                        r"deviation settlement|dsm regulations?|state (?:electricity )?regulatory commission|"
+                        r"kerc|merc|rerc|tnerc|derc|rajasthan|gujarat|karnataka|tamil nadu|maharashtra|delhi|"
+                        r"jaipur)\b", re.I)
+LATEST_CUES = re.compile(r"\b(latest|newest|most recent|current (?:edition|version|revision)|up[- ]to[- ]date|"
+                         r"recent edition)\b", re.I)
+# India's bounding box (approximate): a Copilot site inside it prefers Indian documents
+INDIA_BOX = (6.0, 37.5, 68.0, 97.5)
 PROCEDURE_CUES = re.compile(
     r"\b(sop|procedure|our procedure|site procedure|permit|lockout|lock-out|tagout|isolat\w*|switching|"
     r"authorised person|control engineer|shift|escalat\w*|incident|severity|alarm|trip|interval|work order|cmms|"
@@ -51,6 +66,29 @@ PROCEDURE_CUES = re.compile(
 SOLAR_TECH = re.compile(
     r"\b(pv|photovoltaic|solar|perovskite|topcon|heterojunction|hjt|perc|tandem|bifacial|letid|pid|uvid|"
     r"wafer|c-si|cdte|cigs|irradiance|pyranometer|soiling|module temperature)\b", re.I)
+
+
+def site_region(lat, lon) -> str | None:
+    try:
+        la, lo = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    return "India" if INDIA_BOX[0] <= la <= INDIA_BOX[1] and INDIA_BOX[2] <= lo <= INDIA_BOX[3] else None
+
+
+def preferences(question: str, region: str | None = None) -> dict:
+    """Soft retrieval preferences for the reference collection: {"region", "latest", "tier", "why"}."""
+    q = question or ""
+    why = []
+    reg = None
+    if INDIA_CUES.search(q):
+        reg, _ = "India", why.append("India cue in the question")
+    elif region:
+        reg, _ = region, why.append(f"the site is in {region}")
+    latest = bool(LATEST_CUES.search(q))
+    if latest:
+        why.append("asks for the latest edition")
+    return {"region": reg, "latest": latest, "tier": True, "why": why}
 
 
 def available(settings, reference_ready: bool) -> list[str]:
