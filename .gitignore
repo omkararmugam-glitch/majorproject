@@ -72,3 +72,6 @@ deploy/*.env
 # runtime bundle (release asset, not git)
 runtime-bundle*.tar.gz
 backups/
+
+# knowledge base: the manifest lock is transient (kb/manifest.csv, skipped.csv, state/ and status.json are tracked)
+kb/*.lock
