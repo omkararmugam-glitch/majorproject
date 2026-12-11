@@ -37,7 +37,7 @@ if not any(isinstance(f, _QuietWatcher) for f in _watch_log.filters):
     _watch_log.addFilter(_QuietWatcher())
 
 from app import theme  # noqa: E402
-from app.components import agent, artifacts, failure, pipeline, ui  # noqa: E402
+from app.components import agent, artifacts, backend, failure, pipeline, ui  # noqa: E402
 
 st.set_page_config(page_title="Solar PV assistant", layout="wide")
 theme.inject_css()
@@ -65,7 +65,7 @@ with st.sidebar, failure.guard("Sidebar status", "The sidebar status could not b
     q = agent.quota()
     ui.status_line(" · ".join([f"{c['docs']} docs" if c["docs"] else "corpus not built",
                                artifacts.model_version(sid).split(",")[0], f"{q['left']} calls"]),
-                   [*pipeline.site_flags(sid), *agent.status_flags(q)])
+                   [*pipeline.site_flags(sid), *agent.status_flags(q), *backend.status_flags()])
 
 st.title(page.title, anchor=False)
 with failure.guard(f"{page.title} page", f"The {page.title} page could not be shown"):
