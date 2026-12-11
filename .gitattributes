@@ -1,0 +1,4 @@
+# Run on Linux (CI, containers, the server): keep LF even in a Windows checkout.
+*.sh text eol=lf
+Dockerfile text eol=lf
+deploy/caddy/Caddyfile text eol=lf
