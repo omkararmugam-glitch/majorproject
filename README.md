@@ -719,11 +719,20 @@ python scripts/reports/smoke.py PATH/TO/solar_site_upload_with_location.csv --ou
 uvicorn api.main:app --reload            # from the project root; http://127.0.0.1:8000/docs
 ```
 
-**Unauthenticated and intended for localhost.** uvicorn binds 127.0.0.1 by default; do not pass
-`--host 0.0.0.0` or expose the service on a network. There is no authentication.
+**Unauthenticated.** Run directly, uvicorn binds 127.0.0.1; do not pass `--host 0.0.0.0` on a shared network.
+In the container stack (`docker compose up --build`, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) the API binds
+0.0.0.0 only inside the private compose network; the one public address is the Caddy proxy, and a shared server
+must put a password on it (`deploy/caddy/auth.d/`) before the address is handed out.
 
-The API is additive: `api/` imports and calls `src/` and changes nothing in it. The dashboard does not use the
-API; the two run side by side, so a stopped API cannot break the demo.
+Every route is served under `/api/v1/...`; the unversioned paths below still work and are marked deprecated in
+the OpenAPI document. `/ready` (models with their frozen hashes, database, writable volumes, build and commit) and
+`/metrics` (Prometheus text) are for operations. Errors are JSON with a `request_id` (also the `X-Request-ID`
+header) and never a stack trace; bodies over `SOLAR_API_MAX_BODY_BYTES` get 413; `SOLAR_API_RATE_LIMIT_PER_MINUTE`
+limits each client; CORS origins come from `SOLAR_API_CORS_ORIGINS` (all settings: `api/settings.py`).
+
+The API is additive: `api/` imports and calls `src/` and changes nothing in it. The dashboard does not call the
+API for results; the two run side by side, so a stopped API cannot break the demo. When `SOLAR_API_URL` is set
+(the container stack sets it), the sidebar status line says so if the backend is unreachable or not ready.
 
 | Method | Path | What it returns |
 |---|---|---|
