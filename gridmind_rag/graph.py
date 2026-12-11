@@ -8,6 +8,13 @@
                     +- multi_source -> decompose -> multi_retrieve (retrieve + grade + correct per sub-question)
                                                      -> generate | abstain
     generate -> verify -> score -> finalize -> END     (verify/score may divert to abstain)
+                    +- data  -> plan_tools -> run_tools -> data_generate -> data_verify -> guard -> finalize
+                    +- mixed -> plan_tools -> run_tools -> retrieve -> grade (-> rewrite) -> data_generate -> ...
+                       (data_verify: a number not in any tool result -> regenerate once, then abstain)
+
+* Data and mixed routes (``data_agent``): questions about the app's own sites go to READ-ONLY tools; every number in
+  the answer must come from a tool result. Decided by rules before the document router (a registered site named, or
+  data vocabulary about a site); action requests and questions without a site abstain before any tool runs.
 
 * Hard cap of ``Settings.max_llm_calls`` LLM calls per question (``CallBudget``; cache hits count). When the cap is
   reached a step uses its deterministic implementation (``deterministic.py``) and the trace says so.
@@ -31,7 +38,7 @@ from typing import Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from gridmind_rag import collection as collections_mod
-from gridmind_rag import deterministic, prompts, safety
+from gridmind_rag import data_agent, deterministic, prompts, safety
 from gridmind_rag.confidence import compute as compute_confidence
 from gridmind_rag.config import Settings
 from gridmind_rag.index import KnowledgeIndex
@@ -79,6 +86,20 @@ WHY = {
                       "quoted from an approved procedure) and was withheld.",
     "llm_unavailable": "The language model could not be reached or returned an unusable reply; no answer was "
                        "generated.",
+    "site_required": "The question is about a site's data but does not name one registered site, so no tool was run "
+                     "on a guessed site.",
+    "action_not_supported": "The request asks the Copilot to change something (write, delete, upload, retrain or "
+                            "change a setting). Every Copilot data tool is read-only.",
+    "unverified_numbers": "The drafted answer contained numbers that do not appear in any tool result, even after one "
+                          "regeneration, so it was withheld.",
+    "tool_error": "No data tool returned a usable result for this question.",
+}
+DATA_ROUTES = ("data", "mixed")
+DATA_ESCALATION = {
+    "site_required": "Name the site: one of the registered sites listed above",
+    "action_not_supported": "Make the change on the app's own pages (Sites, Data), where a person confirms it",
+    "unverified_numbers": "Read the figures on the app's Sites, Data or Forecast page",
+    "tool_error": "Read the figures on the app's Sites, Data or Forecast page",
 }
 
 
@@ -104,6 +125,13 @@ class RagState(TypedDict, total=False):
     output_filter: dict
     status: str
     result: dict
+    data_route: dict
+    tool_plan: list
+    tool_results: list
+    tool_audit: list
+    plan_info: dict
+    data_attempts: int
+    data_verification: dict | None
 
 
 @dataclass
@@ -239,6 +267,13 @@ def build_graph(run: Run):
                     "collections": cols}, {"route": "single_lookup", "method": "router_disabled",
                                            "collections": cols, "collection_reason": col["reason"]}
         rule = deterministic.route(q)
+        if rule["route"] not in ("unsafe_request", "chitchat"):
+            dr = data_agent.classify(q, data_agent.sites_brief())
+            if dr["route"]:
+                return {"route": dr["route"], "needs_history": hist, "rewrites": 0, "flagged": [], "collections": cols,
+                        "data_route": dr}, {"route": dr["route"], "method": "rules", "reason": dr["reason"],
+                                            "sites": dr["sites"], "action_request": dr["action"],
+                                            "collections": cols}
         if rule["decided"]:
             r, info = rule["route"], {"method": "rules", "reason": rule["reason"]}
         else:
@@ -294,8 +329,11 @@ def build_graph(run: Run):
             "grades": g, "kept": [k["chunk_id"] for k in kept], **info}
 
     def after_grade(state) -> str:
+        mixed = state.get("route") == "mixed"
         if len(state.get("kept") or []) >= s.min_relevant_chunks:
-            return "generate"
+            return "data_generate" if mixed else "generate"
+        if mixed:   # the numbers still stand and the gap becomes a limitation; no rewrite, so generation keeps a call
+            return "data_generate"
         if arm["use_rewrite"] and state.get("rewrites", 0) < 1:
             return "rewrite"
         return "abstain"
@@ -498,6 +536,116 @@ def build_graph(run: Run):
     def after_guard(state) -> str:
         return "abstain" if (state.get("abstain") or {}).get("code") == "output_blocked" else "finalize"
 
+    # ---------------------------------------------------------------------------------- data / mixed nodes
+    @traced("plan_tools")
+    def plan_tools(state):
+        q, dr = state["question"], state.get("data_route") or {}
+        if dr.get("action"):
+            return {"abstain": {"code": "action_not_supported"}, "tool_plan": []}, {"refused": "action request"}
+        if data_agent.needs_site(q) and not dr.get("sites"):
+            amb = dr.get("ambiguous") or {}
+            known = [x["site_id"] for x in data_agent.sites_brief()]
+            detail = ("the name is shared by " + ", ".join(i for ids in amb.values() for i in ids)) if amb else \
+                "registered sites: " + ", ".join(known)
+            return {"abstain": {"code": "site_required", "detail": detail}, "tool_plan": []}, {"refused": detail}
+        rules_plan = data_agent.plan_rules(q, dr.get("sites") or [])
+        from gridmind_rag.tools import data as tool_data
+        from gridmind_rag.tools import openai_tools
+        res = run.budget.call(run.client, data_agent.planner_messages(q, tool_data.list_sites()["sites"],
+                                                                      dr.get("sites") or []),
+                              purpose="plan_tools", tools=openai_tools(),
+                              mock=lambda: json.dumps({"tool_calls": rules_plan}))
+        info: dict = {}
+        if res is None:
+            calls, info = rules_plan, {"method": "deterministic", "why": "llm_call_cap_reached"}
+        elif not res.ok or not isinstance(res.data, dict):
+            calls = rules_plan
+            info = {"method": "deterministic", "why": res.error or "no tool calls", "llm_error": True}
+        else:
+            calls = list(res.data.get("tool_calls") or [])
+            info = {"method": "mock" if res.mock else "llm", "cached": res.cached}
+            if not calls:
+                calls, info = rules_plan, {**info, "method": "deterministic", "why": "model chose no tool"}
+        calls, notes = data_agent.pin_sites(calls, dr.get("sites") or [])
+        if not calls:
+            calls, notes = rules_plan, notes + ["no call left after pinning: the rule plan was used"]
+        info["notes"] = notes
+        return {"tool_plan": calls, "plan_info": info}, {**info, "plan": calls}
+
+    def after_plan(state) -> str:
+        return "abstain" if (state.get("abstain") or {}).get("code") else "run_tools"
+
+    @traced("run_tools")
+    def run_tools(state):
+        from gridmind_rag import tools as tool_registry
+        results, audit = [], []
+        for c in (state.get("tool_plan") or [])[:tool_registry.MAX_TOOL_CALLS]:
+            r, a = tool_registry.call(c.get("name"), c.get("arguments") or {})
+            results.append(r)
+            audit.append(a)
+        upd = {"tool_results": results, "tool_audit": audit}
+        if results and not any(r.get("ok") for r in results):
+            upd["abstain"] = {"code": "tool_error", "detail": "; ".join(f"{r.get('tool')}: {r.get('message')}"
+                                                                         for r in results)[:600]}
+        return upd, {"calls": audit, "results": [json.dumps(r, default=str)[:1500] for r in results]}
+
+    def after_tools(state) -> str:
+        if (state.get("abstain") or {}).get("code"):
+            return "abstain"
+        return "retrieve" if state.get("route") == "mixed" else "data_generate"
+
+    @traced("data_generate")
+    def data_generate(state):
+        q, results = state["question"], state.get("tool_results") or []
+        chunks = (state.get("kept") or [])[:MAX_GEN_CHUNKS] if state.get("route") == "mixed" else []
+        attempt = state.get("data_attempts", 0)
+        prev = state.get("data_verification") or {}
+        note = ("A previous draft contained these numbers that are in no tool result: " +
+                ", ".join(prev.get("unsupported") or []) + ". Remove them; copy numbers exactly.") if attempt else ""
+        template = data_agent.template_answer(results)
+        mock_fn = lambda: {"answer": template, "tools_used": [r.get("tool") for r in results],  # noqa: E731
+                           "citations": [], "limitations": ""}
+        data, info = run.json_call(data_agent.generate_messages(q, results, chunks, note),
+                                   "data_regenerate" if attempt else "data_generate", mock_fn,
+                                   ["answer", "tools_used", "citations", "limitations"])
+        limitation = ""
+        if data is None or not str(data.get("answer", "")).strip():
+            data = mock_fn()
+            limitation = ("No language model answer was available (" + str(info.get("why") or "none") + "): the "
+                          "answer was assembled by a template from the tool results.")
+            info = {**info, "method": "deterministic"}
+        body = str(data.get("answer") or "").strip()
+        missing = [m for m in data_agent.not_measured(results)
+                   if m["reason"].lower()[:40] not in body.lower()]
+        if missing and "not measured" not in body.lower():
+            body += " Not measured: " + "; ".join(f"{m['what']} ({m['reason']})" for m in missing[:6]) + "."
+        valid_ids = {c["chunk_id"] for c in chunks}
+        cites = [str(c) for c in (data.get("citations") or []) if str(c) in valid_ids]
+        cites += [c for c in citations_in(body) if c in valid_ids and c not in cites]
+        unc = (state.get("coverage") or {}).get("n_covered", 1) == 0 and state.get("route") == "mixed"
+        lim = " ".join(x for x in (str(data.get("limitations") or "").strip(), limitation,
+                                   "No document evidence was found for the explanatory part." if unc else "") if x)
+        draft = {"answer": data_agent.context_line(results) + "\n\n" + body, "reasoning": "", "citations": cites,
+                 "recommendation": "", "limitations": lim, "method": info.get("method"),
+                 "requires_human_approval": safety.touches_safety(q, body)}
+        return {"draft": draft, "data_attempts": attempt + 1}, {"method": info.get("method"), "attempt": attempt + 1,
+                                                                 "cached": info.get("cached")}
+
+    @traced("data_verify")
+    def data_verify(state):
+        chunks = (state.get("kept") or [])[:MAX_GEN_CHUNKS] if state.get("route") == "mixed" else []
+        rep = data_agent.verify_numbers(state["draft"]["answer"], state.get("tool_results") or [], chunks)
+        upd = {"data_verification": {**rep, "attempts": state.get("data_attempts", 1)}}
+        if not rep["ok"] and state.get("data_attempts", 1) >= 2:
+            detail = "unsupported: " + ", ".join(rep["unsupported"][:8])
+            upd["abstain"] = {"code": "unverified_numbers", "detail": detail}
+        return upd, rep
+
+    def after_data_verify(state) -> str:
+        if (state.get("abstain") or {}).get("code") == "unverified_numbers":
+            return "abstain"
+        return "guard" if (state.get("data_verification") or {}).get("ok") else "data_generate"
+
     @traced("abstain")
     def abstain(state):
         code = (state.get("abstain") or {}).get("code")
@@ -514,6 +662,8 @@ def build_graph(run: Run):
                   "approved procedure and permit system (SOP-PTW-01, SOP-GRD-01-R2)"
         elif code == "out_of_scope":
             esc = "Not applicable: outside the operations knowledge base"
+        elif code in DATA_ESCALATION:
+            esc = DATA_ESCALATION[code]
         detail = (state.get("abstain") or {}).get("detail")
         ab = {"code": code, "why_insufficient": WHY[code] + (f" ({detail})" if detail else ""),
               "what_was_found": found, "escalate_to": esc}
@@ -527,16 +677,23 @@ def build_graph(run: Run):
     for name, fn in (("route", route), ("respond", respond), ("retrieve", retrieve_node), ("grade", grade),
                      ("rewrite", rewrite), ("decompose", decompose), ("multi_retrieve", multi_retrieve),
                      ("generate", generate), ("verify", verify), ("score", score), ("guard", guard),
-                     ("abstain", abstain), ("finalize", finalize)):
+                     ("abstain", abstain), ("finalize", finalize), ("plan_tools", plan_tools),
+                     ("run_tools", run_tools), ("data_generate", data_generate), ("data_verify", data_verify)):
         g.add_node(name, fn)
     g.add_edge(START, "route")
     g.add_conditional_edges("route", lambda st: {"chitchat": "respond", "out_of_scope": "abstain",
-                                                  "unsafe_request": "abstain", "multi_source": "decompose"
+                                                  "unsafe_request": "abstain", "multi_source": "decompose",
+                                                  "data": "plan_tools", "mixed": "plan_tools"
                                                   }.get(st["route"], "retrieve"),
-                            ["respond", "abstain", "decompose", "retrieve"])
+                            ["respond", "abstain", "decompose", "retrieve", "plan_tools"])
     g.add_conditional_edges("retrieve", lambda st: "grade" if arm["use_grading"] else (
-        "generate" if st.get("kept") else "abstain"), ["grade", "generate", "abstain"])
-    g.add_conditional_edges("grade", after_grade, ["generate", "rewrite", "abstain"])
+        "data_generate" if st.get("route") == "mixed" else "generate" if st.get("kept") else "abstain"),
+        ["grade", "generate", "abstain", "data_generate"])
+    g.add_conditional_edges("grade", after_grade, ["generate", "rewrite", "abstain", "data_generate"])
+    g.add_conditional_edges("plan_tools", after_plan, ["abstain", "run_tools"])
+    g.add_conditional_edges("run_tools", after_tools, ["abstain", "retrieve", "data_generate"])
+    g.add_edge("data_generate", "data_verify")
+    g.add_conditional_edges("data_verify", after_data_verify, ["guard", "data_generate", "abstain"])
     g.add_edge("rewrite", "retrieve")
     g.add_edge("decompose", "multi_retrieve")
     g.add_conditional_edges("multi_retrieve", after_multi, ["generate", "abstain"])
@@ -588,13 +745,26 @@ def run_graph(question: str, settings: Settings, index: KnowledgeIndex, client: 
     conf = state.get("confidence")
     if ab:
         found = ", ".join(f["chunk_id"] for f in ab["what_was_found"]) or "nothing relevant"
-        result_answer = (f"I can't answer this reliably. {ab['why_insufficient']} Found: {found}. "
-                         f"Escalate to: {ab['escalate_to']}.")
+        result_answer = (f"I can't answer this reliably. {ab['why_insufficient']} "
+                         + ("" if ab["code"] in DATA_ESCALATION else f"Found: {found}. ")
+                         + f"Escalate to: {ab['escalate_to']}.")
         draft = {"answer": result_answer, "reasoning": "", "citations": [], "recommendation":
                  f"Refer the question to {ab['escalate_to']}.",
                  "requires_human_approval": ab["code"] == "unsafe_request" or safety.touches_safety(question),
                  "limitations": ab["why_insufficient"]}
         conf = conf or {"score": 0.0, "bucket": "low", "components": {}, "calibrated": False}
+    data_block = None
+    if state.get("route") in DATA_ROUTES:
+        results = state.get("tool_results") or []
+        data_block = {"tools": [a["tool"] for a in state.get("tool_audit") or []],
+                      "tool_calls": state.get("tool_audit") or [], "context": data_agent._ctx(results),
+                      "context_line": data_agent.context_line(results),
+                      "not_measured": data_agent.not_measured(results),
+                      "verification": state.get("data_verification"), "plan": state.get("plan_info") or {},
+                      "results": results}
+        if conf is None:
+            conf = {"score": None, "bucket": "n/a", "components": {}, "calibrated": False,
+                    "note": "data answer: every number is checked against the tool results instead"}
     result = {
         "trace_id": run.trace_id, "status": state.get("status", "answered"), "route": state.get("route"),
         "arm": arm, "mode": mode, "question": question, "asset_context": asset_context,
@@ -608,6 +778,7 @@ def run_graph(question: str, settings: Settings, index: KnowledgeIndex, client: 
         "abstention": ab, "generation_method": draft.get("method"),
         "safety": {"flagged_chunks": state.get("flagged") or [], "output_filter": state.get("output_filter")},
         "usage": {**usage, "latency_ms": latency_ms},
+        "data": data_block,
     }
     trace = {"trace_id": run.trace_id, "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
              "question": question, "asset_context": asset_context, "arm": arm, "mode": mode,
@@ -620,7 +791,10 @@ def run_graph(question: str, settings: Settings, index: KnowledgeIndex, client: 
              "nodes": run.nodes, "llm_calls": run.budget.calls, "usage": result["usage"],
              "kept": [h["chunk_id"] for h in state.get("kept") or []], "status": result["status"],
              "verification": state.get("verification"), "confidence": result["confidence"],
-             "output_filter": state.get("output_filter")}
+             "output_filter": state.get("output_filter"),
+             "data": None if data_block is None else {**{k: v for k, v in data_block.items() if k != "results"},
+                                                      "results": [json.dumps(r, default=str)[:2000]
+                                                                  for r in data_block["results"]]}}
     # secrets, canaries and links never reach a saved trace either (drafts and claims are recorded in it)
     trace = json.loads(safety.redact_text(json.dumps(trace, ensure_ascii=False, default=str)))
     return result, trace
