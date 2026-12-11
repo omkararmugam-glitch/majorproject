@@ -63,6 +63,9 @@ def index_dir_for(settings: Settings, include_poisoned: bool = False, collection
     if collection not in COLLECTIONS:
         raise ValueError(f"collection must be one of {COLLECTIONS}")
     if collection == "reference":                      # the red-team documents belong to procedures only
+        if settings.reference_source == "kb":
+            from gridmind_rag.kb import index_dir as kb_index_dir
+            return kb_index_dir()
         return settings.index_dir.with_name(settings.index_dir.name + "_reference")
     return settings.index_dir.with_name(settings.index_dir.name + "_poisoned") if include_poisoned \
         else settings.index_dir
@@ -128,6 +131,9 @@ def _procedure_sources(s: Settings, include_poisoned: bool) -> tuple[list[_Sourc
 
 
 def _reference_sources(s: Settings, out_dir: Path) -> tuple[list[_Source], dict]:
+    if s.reference_source == "kb":
+        from gridmind_rag.kb.sources import kb_sources
+        return kb_sources(s, out_dir)
     from gridmind_rag.reference import PageCache, chunk_pages, discover
     from src.rag.extract import ScannedDocumentError
     refs, problems = discover(s)

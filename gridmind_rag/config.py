@@ -86,6 +86,9 @@ class Settings:
     # --- collections ----------------------------------------------------------------------------------------
     # "procedures" (synthetic, always on) and "reference" (real published PDFs; OFF unless this is set)
     include_reference_corpus: bool = False
+    # sources_csv: the 12-document collection (data/knowledge_base/sources.csv); kb: the scaled corpus built by
+    # python -m gridmind_rag.kb build (kb/manifest.csv, index under GRIDMIND_KB_CACHE)
+    reference_source: str = "sources_csv"
     reference_dir: Path = PROJECT_ROOT / "data" / "knowledge_base"
     poisoned_dir: Path = PROJECT_ROOT / "data" / "knowledge_poisoned"
     index_dir: Path = PROJECT_ROOT / "data" / "index_rag"
