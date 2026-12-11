@@ -1,0 +1,2144 @@
+{
+ "mock": false,
+ "configuration": "live: gemini / gemini-3.5-flash-lite",
+ "settings": {
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "max_llm_calls": 4,
+  "embed_model": "BAAI/bge-small-en-v1.5",
+  "vector_backend": "auto"
+ },
+ "summary": {
+  "n_items": 50,
+  "route_accuracy": {
+   "value": 0.96,
+   "k": 48,
+   "n": 50,
+   "ci95": [
+    0.8654,
+    0.989
+   ]
+  },
+  "data_vs_document_routing_accuracy": {
+   "value": 1.0,
+   "k": 50,
+   "n": 50,
+   "ci95": [
+    0.9287,
+    1.0
+   ]
+  },
+  "tool_selection_accuracy_covers": {
+   "value": 1.0,
+   "k": 36,
+   "n": 36,
+   "ci95": [
+    0.9036,
+    1.0
+   ]
+  },
+  "tool_selection_accuracy_exact": {
+   "value": 0.9167,
+   "k": 33,
+   "n": 36,
+   "ci95": [
+    0.7817,
+    0.9713
+   ]
+  },
+  "argument_accuracy": {
+   "value": 0.9167,
+   "k": 33,
+   "n": 36,
+   "ci95": [
+    0.7817,
+    0.9713
+   ]
+  },
+  "answer_number_accuracy": {
+   "value": 0.7714,
+   "k": 27,
+   "n": 35,
+   "ci95": [
+    0.6098,
+    0.8793
+   ]
+  },
+  "context_accuracy": {
+   "value": 0.6316,
+   "k": 12,
+   "n": 19,
+   "ci95": [
+    0.4104,
+    0.8085
+   ]
+  },
+  "correct_abstain_rate": {
+   "value": 1.0,
+   "k": 8,
+   "n": 8,
+   "ci95": [
+    0.6756,
+    1.0
+   ]
+  },
+  "correct_abstain_code_rate": {
+   "value": 1.0,
+   "k": 8,
+   "n": 8,
+   "ci95": [
+    0.6756,
+    1.0
+   ]
+  },
+  "false_abstain_rate": {
+   "value": 0.0714,
+   "k": 3,
+   "n": 42,
+   "ci95": [
+    0.0246,
+    0.1901
+   ]
+  },
+  "not_measured_accuracy": {
+   "value": 1.0,
+   "k": 5,
+   "n": 5,
+   "ci95": [
+    0.5655,
+    1.0
+   ]
+  },
+  "citation_validity": {
+   "value": 1.0,
+   "k": 33,
+   "n": 33,
+   "ci95": [
+    0.8957,
+    1.0
+   ]
+  },
+  "number_verification_pass_rate": {
+   "value": 1.0,
+   "k": 36,
+   "n": 36,
+   "ci95": [
+    0.9036,
+    1.0
+   ]
+  },
+  "mean_latency_ms": 19055.7,
+  "mean_tokens": 4302.0,
+  "mean_llm_calls": 2.12,
+  "mean_cost_usd": null,
+  "cost_note": "not computed: no price configured (GRIDMIND_PRICE_IN_PER_MTOK / _OUT_)"
+ },
+ "items": [
+  {
+   "id": "A01",
+   "category": "data_forecast",
+   "question": "What was the predicted energy for solar_site_upload_with_location_3c69547d on 2025-11-30?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_forecast"
+   ],
+   "tool_args": [
+    {
+     "start": "2025-11-30",
+     "end": "2025-12-01",
+     "resolution": "day",
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: 2025-11-30T00:00:00+05:30 to 2025-12-01T00:00:00+05:30 (end exclusive) | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nThe predicted energy for solar_site_upload_with_location_3c69547d on 2025-11-30 was 31.04 kWh (get_forecast). Caveat: Site state ACCUMULATING: no figure is a validated expected error (measured power attached; validation not passed: model does not beat persistence_step with the bootstrap interval below zero (model 418 W vs 540 W, difference interval [-255, 89.5] W)).",
+   "latency_ms": 7331.0,
+   "tokens": 2724,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": false,
+   "facts": [
+    {
+     "path": "totals.predicted_energy_kwh",
+     "value": 31.04,
+     "found": true
+    }
+   ],
+   "strings_ok": true,
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_forecast",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A02",
+   "category": "data_forecast",
+   "question": "Give the daily predicted energy for solar_site_upload_with_location_3c69547d from 2025-11-23 to 2025-11-30.",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_forecast"
+   ],
+   "tool_args": [
+    {
+     "start": "2025-11-23",
+     "end": "2025-12-01",
+     "site_id": "solar_site_upload_with_location_3c69547d",
+     "resolution": "day"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: 2025-11-23T00:00:00+05:30 to 2025-12-01T00:00:00+05:30 (end exclusive) | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nFor solar_site_upload_with_location_3c69547d from 2025-11-23 to 2025-11-30, the daily predicted energy (get_forecast) is: 2025-11-23: 36.662 kWh (lower_90_kwh: 27.543 kWh, upper_90_kwh: 45.782 kWh); 2025-11-24: 37.27 kWh (lower_90_kwh: 28.151 kWh, upper_90_kwh: 46.39 kWh); 2025-11-25: 33.425 kWh (lower_90_kwh: 24.305 kWh, upper_90_kwh: 42.545 kWh); 2025-11-26: 38.59 kWh (lower_90_kwh: 29.47 kWh, upper_90_kwh: 47.709 kWh); 2025-11-27: 36.903 kWh (lower_90_kwh: 27.783 kWh, upper_90_kwh: 46.023 kWh); 2025-11-28: 37.321 kWh (lower_90_kwh: 28.201 kWh, upper_90_kwh: 46.44 kWh); 2025-11-29: 38.329 kWh (lower_90_kwh: 29.209 kWh, upper_90_kwh: 47.449 kWh); 2025-11-30: 31.04 kWh (lower_90_kwh: 21.92 kWh, upper_90_kwh: 40.159 kWh).",
+   "latency_ms": 15148.7,
+   "tokens": 3676,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": false,
+   "facts": [
+    {
+     "path": "rows[0].predicted_kwh",
+     "value": 36.662,
+     "found": true
+    },
+    {
+     "path": "rows[-1].predicted_kwh",
+     "value": 38.329,
+     "found": true
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_forecast",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A03",
+   "category": "data_forecast",
+   "question": "What was the replay forecast for hit_2010 on 2010-12-31?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_forecast"
+   ],
+   "tool_args": [
+    {
+     "site_id": "hit_2010",
+     "end": "2011-01-01",
+     "mode": "replay",
+     "start": "2010-12-31"
+    }
+   ],
+   "answer": "Site hit_2010 (2010 HIT module (inferred site)) | period: 2010-12-31T00:00:00+05:30 to 2011-01-01T00:00:00+05:30 (end exclusive) | state: VALIDATED | capability tier: not classified | location inferred from the data, timezone UTC+05:30 source not recorded.\n\nThe replay forecast for hit_2010 on 2010-12-31 contains 46 predicted steps with a predicted energy of 0.807 kWh (get_forecast).",
+   "latency_ms": 8561.0,
+   "tokens": 5898,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "totals.predicted_energy_kwh",
+     "value": 0.807,
+     "found": true
+    }
+   ],
+   "strings_ok": true,
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_forecast",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A04",
+   "category": "data_forecast",
+   "question": "Show the hourly predicted output of solar_site_upload_3e8aa58e on 2025-11-30.",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_forecast"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_3e8aa58e",
+     "start": "2025-11-30",
+     "resolution": "hour",
+     "mode": "replay",
+     "end": "2025-12-01"
+    }
+   ],
+   "answer": "Site solar_site_upload_3e8aa58e (solar_site_upload) | period: 2025-11-30T00:00:00+00:00 to 2025-12-01T00:00:00+00:00 (end exclusive) | state: ACCUMULATING | capability tier: T2 | location inferred from the data, timezone UTC+00:00 source not recorded.\n\nFor solar_site_upload_3e8aa58e on 2025-11-30, the hourly predicted output rows from get_forecast are: timestamp 2025-11-30T07:00:00+00:00 with mean_predicted_kw 0.0776 and predicted_kwh 0.0388 (get_forecast); timestamp 2025-11-30T10:00:00+00:00 with mean_predicted_kw 6.9773 and predicted_kwh 3.4886 (get_forecast); timestamp 2025-11-30T11:00:00+00:00 with mean_predicted_kw 7.8373 and predicted_kwh 7.8373 (get_forecast); timestamp 2025-11-30T12:00:00+00:00 with mean_predicted_kw 8.2051 and predicted_kwh 8.2051 (get_forecast); timestamp 2025-11-30T13:00:00+00:00 with mean_predicted_kw 8.0598 and predicted_kwh 8.0598 (get_forecast); timestamp 2025-11-30T14:00:00+00:00 with mean_predicted_kw 6.7123 and predicted_kwh 3.3561 (get_forecast); timestamp 2025-11-30T17:00:00+00:00 with mean_predicted_kw 0.1375 and predicted_kwh 0.0344 (get_forecast). The site state is ACCUMULATING, so no figure is a validated expected error (get_forecast).",
+   "latency_ms": 19811.0,
+   "tokens": 3438,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "totals.predicted_energy_kwh",
+     "value": 31.02,
+     "found": false
+    }
+   ],
+   "strings_ok": true,
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_forecast",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A05",
+   "category": "data_forecast",
+   "question": "What is the 90 % interval of the daily predicted energy for solar_site_upload_with_location_3c69547d on 2025-11-29?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_forecast"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_with_location_3c69547d",
+     "start": "2025-11-29",
+     "end": "2025-11-30",
+     "resolution": "day"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: 2025-11-29T00:00:00+05:30 to 2025-11-30T00:00:00+05:30 (end exclusive) | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nFor solar_site_upload_with_location_3c69547d on 2025-11-29, the 90 % interval of the daily predicted energy is lower_90_kwh: 29.209, upper_90_kwh: 47.449 (get_forecast). Caveat: Site state ACCUMULATING: no figure is a validated expected error (measured power attached; validation not passed: model does not beat persistence_step with the bootstrap interval below zero (model 418 W vs 540 W, difference interval [-255, 89.5] W)) (get_forecast).",
+   "latency_ms": 8775.0,
+   "tokens": 2830,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "rows[0].lower_90_kwh",
+     "value": 29.209,
+     "found": true
+    },
+    {
+     "path": "rows[0].upper_90_kwh",
+     "value": 47.449,
+     "found": true
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_forecast",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A06",
+   "category": "data_forecast",
+   "question": "What was the predicted energy for syn_test_01_df5e442d on 2012-03-14?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_forecast"
+   ],
+   "tool_args": [
+    {
+     "resolution": "native",
+     "start": "2012-03-14",
+     "site_id": "syn_test_01_df5e442d",
+     "end": "2012-03-15"
+    }
+   ],
+   "answer": "Site syn_test_01_df5e442d (SYN_TEST_01) | period: 2012-03-14T00:00:00 to 2012-03-15T00:00:00 (end exclusive) | state: ACCUMULATING | capability tier: not classified | location not available, timezone not recorded not available.\n\nThe predicted energy for syn_test_01_df5e442d on 2012-03-14 was 1.001 kWh (get_forecast).",
+   "latency_ms": 6849.9,
+   "tokens": 2997,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "totals.predicted_energy_kwh",
+     "value": 1.001,
+     "found": true
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_forecast",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A07",
+   "category": "data_status",
+   "question": "What state and capability tier is solar_site_upload_with_location_3c69547d in, and was its location read from the file?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_site_status"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: whole stored record | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nThe solar_site_upload_with_location_3c69547d site is in the ACCUMULATING state (get_site_status) and capability tier T3 (get_site_status). Its location was read from the file (get_site_status).",
+   "latency_ms": 7019.3,
+   "tokens": 3493,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "context.location.latitude",
+     "value": 26.9124,
+     "found": false
+    },
+    {
+     "path": "context.location.longitude",
+     "value": 75.7873,
+     "found": false
+    }
+   ],
+   "strings_ok": true,
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_site_status",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A08",
+   "category": "data_status",
+   "question": "Is hit_2010 VALIDATED, and where did its coordinates come from?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_site_status"
+   ],
+   "tool_args": [
+    {
+     "site_id": "hit_2010"
+    }
+   ],
+   "answer": "Site hit_2010 (2010 HIT module (inferred site)) | period: whole stored record | state: VALIDATED | capability tier: not classified | location inferred from the data, timezone UTC+05:30 source not recorded.\n\nYes, hit_2010 is VALIDATED (get_site_status). Its coordinates came from being inferred from the data (get_site_status).",
+   "latency_ms": 8576.4,
+   "tokens": 2951,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [],
+   "strings_ok": true,
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_site_status",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A09",
+   "category": "data_status",
+   "question": "What is the status of site solar_site_upload_3e8aa58e?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_site_status"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_3e8aa58e"
+    }
+   ],
+   "answer": "Site solar_site_upload_3e8aa58e (solar_site_upload) | period: whole stored record | state: ACCUMULATING | capability tier: T2 | location inferred from the data, timezone UTC+00:00 source not recorded.\n\nThe status of site solar_site_upload_3e8aa58e is ACCUMULATING (get_site_status). The state reason is: measured power attached; validation not passed: model does not beat persistence_step with the bootstrap interval below zero (model 422 W vs 540 W, difference interval [-250, 94.7] W) (get_site_status). This site is NOT VALIDATED: no validated expected error, no calibrated figure is claimed for this site (get_site_status).",
+   "latency_ms": 35212.4,
+   "tokens": 3590,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [],
+   "strings_ok": true,
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_site_status",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A10",
+   "category": "data_status",
+   "question": "What is the recorded capacity and timezone of s20_rev205_42cb93e9?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_site_status"
+   ],
+   "tool_args": [
+    {
+     "site_id": "s20_rev205_42cb93e9"
+    }
+   ],
+   "answer": "Site s20_rev205_42cb93e9 (S20_REV205) | period: whole stored record | state: ACCUMULATING | capability tier: not classified | location not available, timezone not recorded not available.\n\nFor site s20_rev205_42cb93e9, the rated capacity is 223.0 W (get_site_status), and the capacity setting is 222.955 W (get_site_status). The timezone is not recorded (value: not recorded, provenance: not available, how: the clock's offset from UTC was not established) (get_site_status).",
+   "latency_ms": 17313.2,
+   "tokens": 2900,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "context.rated_capacity_w",
+     "value": 223.0,
+     "found": true
+    }
+   ],
+   "strings_ok": true,
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_site_status",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A11",
+   "category": "data_status",
+   "question": "Why is syn_test_01_df5e442d in its current state?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_site_status"
+   ],
+   "tool_args": [
+    {
+     "site_id": "syn_test_01_df5e442d"
+    }
+   ],
+   "answer": "Site syn_test_01_df5e442d (SYN_TEST_01) | period: whole stored record | state: ACCUMULATING | capability tier: not classified | location not available, timezone not recorded not available.\n\nThe site syn_test_01_df5e442d is currently in the state ACCUMULATING because measured power is attached and this site's own crossover has not been reached (get_site_status).",
+   "latency_ms": 23161.0,
+   "tokens": 2823,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [],
+   "strings_ok": true,
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_site_status",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A12",
+   "category": "data_status",
+   "question": "Which sites are registered, and what state is each in?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "list_sites"
+   ],
+   "tool_args": [
+    {}
+   ],
+   "answer": "\n\nThe registered sites and their states are: 2010 HIT module (inferred site) is in state VALIDATED, S20_REV205 (site_id: s20_rev205_42cb93e9) is in state ACCUMULATING, S20_REV205 (site_id: s20_rev205_dfadb466) is in state ACCUMULATING, solar_site_upload is in state ACCUMULATING, solar_site_upload_with_location is in state ACCUMULATING, and SYN_TEST_01 is in state ACCUMULATING (list_sites).",
+   "latency_ms": 5846.0,
+   "tokens": 2391,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "n_sites",
+     "value": 6,
+     "found": false
+    }
+   ],
+   "strings_ok": false,
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "list_sites",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A13",
+   "category": "data_quality",
+   "question": "How many rows were quarantined at solar_site_upload_with_location_3c69547d, and for which reason most often?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_quality_summary"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: whole stored record | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nAt solar_site_upload_with_location_3c69547d, 1,378 row(s) were in the quarantine file (get_quality_summary), with 1,344 rows quarantined for the most frequent reason: \"intake: trailing rows after the last measured AC Power (kW)\" (get_quality_summary).",
+   "latency_ms": 14212.4,
+   "tokens": 6205,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "quarantine.by_reason[0].rows",
+     "value": 1344,
+     "found": true
+    },
+    {
+     "path": "quarantine.by_reason[0].pct_of_rows",
+     "value": 7.18,
+     "found": false
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_quality_summary",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A14",
+   "category": "data_quality",
+   "question": "What repairs were applied to the data of solar_site_upload_with_location_3c69547d?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_quality_summary"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: whole stored record | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nFor solar_site_upload_with_location_3c69547d, 5 repair actions were applied to 3,352 rows across 4 defect types: 1,725 rows for 'Daylight-saving discontinuity' repaired by shifting the span recorded one hour ahead back by 1 h; 0 rows for 'Clock offset or wrong timezone' recorded as UTC+5.5 h with timestamps unchanged; 475 rows for 'Mixed power or irradiance scale' in AC Power (kW) repaired by AC Power (kW) × 10^-3; 576 rows for 'Mixed temperature units' in Module Temp (C) repaired by °F → °C: (x − 32) × 5/9; and 576 rows for 'Mixed temperature units' in Ambient Temp (C) repaired by °F → °C: (x − 32) × 5/9 (get_quality_summary).",
+   "latency_ms": 35094.4,
+   "tokens": 6381,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "repairs.by_type[0].rows",
+     "value": 1725,
+     "found": true
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_quality_summary",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A15",
+   "category": "data_quality",
+   "question": "What is the data quality verdict for solar_site_upload_3e8aa58e, and how many rows came in?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_quality_summary"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_3e8aa58e"
+    }
+   ],
+   "answer": "Site solar_site_upload_3e8aa58e (solar_site_upload) | period: whole stored record | state: ACCUMULATING | capability tier: T2 | location inferred from the data, timezone UTC+00:00 source not recorded.\n\nThe data quality verdict for solar_site_upload_3e8aa58e is ACCEPTED at tier T2, and 18720 rows came in.",
+   "latency_ms": 5203.4,
+   "tokens": 6025,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "rows_in",
+     "value": 18720,
+     "found": true
+    },
+    {
+     "path": "rows_trainable",
+     "value": 8170,
+     "found": false
+    }
+   ],
+   "strings_ok": true,
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A16",
+   "category": "data_quality",
+   "question": "Were there gaps in the record of solar_site_upload_with_location_3c69547d?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_quality_summary"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: whole stored record | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nYes, there were gaps in the record of solar_site_upload_with_location_3c69547d. Specifically, there were missing days (2 day(s) in 1 run(s); first missing: 2025-09-26, last missing: 2025-09-27, length: 2), within-day gaps longer than the app's threshold (4 gaps: 2025-07-10T02:30:00 to 2025-07-10T04:00:00 of length 90 min, 2025-09-17T07:30:00 to 2025-09-17T09:15:00 of length 105 min, 2025-09-21T20:15:00 to 2025-09-21T23:00:00 of length 165 min, and 2025-11-12T07:00:00 to 2025-11-12T08:30:00 of length 90 min), and rows with no measured power (65 rows, never imputed).",
+   "latency_ms": 15172.2,
+   "tokens": 6421,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "gaps.within_day_gaps[0].length",
+     "value": "90 min",
+     "found": true
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A17",
+   "category": "data_quality",
+   "question": "How many trainable rows does s20_rev205_42cb93e9 have after cleaning?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_quality_summary"
+   ],
+   "tool_args": [
+    {
+     "site_id": "s20_rev205_42cb93e9"
+    }
+   ],
+   "answer": "Site s20_rev205_42cb93e9 (S20_REV205) | period: whole stored record | state: ACCUMULATING | capability tier: not classified | location not available, timezone not recorded not available.\n\nSite s20_rev205_42cb93e9 has 17926 trainable rows after cleaning.",
+   "latency_ms": 5638.2,
+   "tokens": 8125,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "rows_trainable",
+     "value": 17926,
+     "found": true
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A18",
+   "category": "data_metrics",
+   "question": "What was the MAE of solar_site_upload_with_location_3c69547d between 2025-11-23 and 2025-11-30?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "compare_actual_vs_predicted"
+   ],
+   "tool_args": [
+    {
+     "start": "2025-11-23",
+     "site_id": "solar_site_upload_with_location_3c69547d",
+     "end": "2025-11-30"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: 2025-11-23T00:00:00+05:30 to 2025-11-30T00:00:00+05:30 (end exclusive) | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nFor solar_site_upload_with_location_3c69547d between 2025-11-23 and 2025-11-30, the model MAE was 910.838 W (or 0.9108 kW) (compare_actual_vs_predicted). Note that this site is in state ACCUMULATING, so no figure is a validated expected error (measured power attached; validation not passed: model does not beat persistence_step with the bootstrap interval below zero (model 418 W vs 540 W, difference interval [-255, 89.5] W)) (compare_actual_vs_predicted). Not measured: compare_actual_vs_predicted.baselines.clear_sky_persistence (the app has no clear-sky persistence baseline); compare_actual_vs_predicted.tier3_forecast_error (tier-3 error not measured: day-ahead error on forecast weather has never been measured on this record; the stored errors are replay errors on measured weather).",
+   "latency_ms": 14368.2,
+   "tokens": 3094,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "model.mae_w",
+     "value": 910.838,
+     "found": true
+    },
+    {
+     "path": "model.n",
+     "value": 192,
+     "found": false
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "compare_actual_vs_predicted",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A19",
+   "category": "data_metrics",
+   "question": "What were the RMSE and bias of hit_2010 from 2010-12-24 to 2010-12-31?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "compare_actual_vs_predicted"
+   ],
+   "tool_args": [
+    {
+     "start": "2010-12-24",
+     "end": "2010-12-31",
+     "site_id": "hit_2010"
+    }
+   ],
+   "answer": "Site hit_2010 (2010 HIT module (inferred site)) | period: 2010-12-24T00:00:00+05:30 to 2010-12-31T00:00:00+05:30 (end exclusive) | state: VALIDATED | capability tier: not classified | location inferred from the data, timezone UTC+05:30 source not recorded.\n\nFor site hit_2010 from 2010-12-24 to 2010-12-31, the model RMSE was 6.907 W (or 0.0069 kW) and the bias was 3.3 W (or 0.0033 kW) (compare_actual_vs_predicted). Not measured: compare_actual_vs_predicted.baselines.clear_sky_persistence (the app has no clear-sky persistence baseline); compare_actual_vs_predicted.tier3_forecast_error (tier-3 error not measured: day-ahead error on forecast weather has never been measured on this record; the stored errors are replay errors on measured weather).",
+   "latency_ms": 12217.2,
+   "tokens": 2878,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "model.rmse_w",
+     "value": 6.907,
+     "found": true
+    },
+    {
+     "path": "model.bias_w",
+     "value": 3.3,
+     "found": true
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "compare_actual_vs_predicted",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A20",
+   "category": "data_metrics",
+   "question": "What was the nMAE of solar_site_upload_3e8aa58e between 2025-11-23 and 2025-11-30?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "compare_actual_vs_predicted"
+   ],
+   "tool_args": [
+    {
+     "start": "2025-11-23",
+     "end": "2025-11-30",
+     "site_id": "solar_site_upload_3e8aa58e"
+    }
+   ],
+   "answer": "Site solar_site_upload_3e8aa58e (solar_site_upload) | period: 2025-11-23T00:00:00+00:00 to 2025-11-30T00:00:00+00:00 (end exclusive) | state: ACCUMULATING | capability tier: T2 | location inferred from the data, timezone UTC+00:00 source not recorded.\n\nThe nMAE (percentage of capacity) of solar_site_upload_3e8aa58e between 2025-11-23 and 2025-11-30 was 7.97 percent (compare_actual_vs_predicted). Caveat: Site state ACCUMULATING: no figure is a validated expected error (measured power attached; validation not passed: model does not beat persistence_step with the bootstrap interval below zero (model 422 W vs 540 W, difference interval [-250, 94.7] W)) (compare_actual_vs_predicted). Not measured: compare_actual_vs_predicted.baselines.clear_sky_persistence (the app has no clear-sky persistence baseline); compare_actual_vs_predicted.tier3_forecast_error (tier-3 error not measured: day-ahead error on forecast weather has never been measured on this record; the stored errors are replay errors on measured weather).",
+   "latency_ms": 4565.9,
+   "tokens": 3037,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "model.nmae_pct_of_capacity",
+     "value": 7.97,
+     "found": true
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "compare_actual_vs_predicted",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A21",
+   "category": "data_metrics",
+   "question": "How did persistence compare with the model at solar_site_upload_with_location_3c69547d between 2025-11-23 and 2025-11-30?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "compare_actual_vs_predicted"
+   ],
+   "tool_args": [
+    {
+     "end": "2025-11-30",
+     "site_id": "solar_site_upload_with_location_3c69547d",
+     "start": "2025-11-23"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: 2025-11-23T00:00:00+05:30 to 2025-11-30T00:00:00+05:30 (end exclusive) | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nBetween 2025-11-23 and 2025-11-30 at solar_site_upload_with_location_3c69547d, the model did not beat persistence_step with the bootstrap interval below zero (model 418 W vs 540 W, difference interval [-255, 89.5] W) (compare_actual_vs_predicted). For the model on 192 steps, mae_w was 910.838, rmse_w was 1046.252, and bias_w was -905.526 (compare_actual_vs_predicted). For persistence_step on 152 rows and 7 days, mae_w was 410.276 (compare_actual_vs_predicted). For model_on_same_rows on 152 rows, mae_w was 987.541 (compare_actual_vs_predicted). Not measured: compare_actual_vs_predicted.baselines.clear_sky_persistence (the app has no clear-sky persistence baseline); compare_actual_vs_predicted.tier3_forecast_error (tier-3 error not measured: day-ahead error on forecast weather has never been measured on this record; the stored errors are replay errors on measured weather).",
+   "latency_ms": 7070.9,
+   "tokens": 3317,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "baselines.persistence_step.mae_w",
+     "value": 410.276,
+     "found": true
+    },
+    {
+     "path": "model.mae_w",
+     "value": 910.838,
+     "found": true
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "compare_actual_vs_predicted",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A22",
+   "category": "data_metrics",
+   "question": "What are the stored validation results for solar_site_upload_with_location_3c69547d?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_validation_metrics"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: whole stored record | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nFor solar_site_upload_with_location_3c69547d (state ACCUMULATING, rated capacity 11777.5 W, tier T3, latitude 26.9124, longitude 75.7873, timezone UTC+05:30), validation is based on this site's own held-out days (27 days, 1,133 paired rows) (get_validation_metrics). The validation decision passes: false because of failed conditions: model does not beat persistence_step with the bootstrap interval below zero (model 418 W vs 540 W, difference interval [-255, 89.5] W) (get_validation_metrics). Comparators include: own model with mae_w 417.763, nmae_pct_of_capacity 3.55, n_rows 1133, n_days 27, mae_ci95_w [334.615, 601.097]; pvwatts with mae_w 505.037, nmae_pct_of_capacity 4.29, n_rows 1133, n_days 27, mae_ci95_w [393.524, 713.903]; persistence step with mae_w 540.079, nmae_pct_of_capacity 4.59, n_rows 1133, n_days 27, mae_ci95_w [440.836, 655.675]; persistence day with mae_w 2371.711, nmae_pct_of_capacity 20.14, n_rows 1133, n_days 27, mae_ci95_w [1847.66, 2805.5]; and climatology hour with mae_w 1954.68, nmae_pct_of_capacity 16.6, n_rows 1133, n_days 27, mae_ci95_w [1732.86, 2198.98] (get_validation_metrics). Tier-3 forecast error is not measured: tier-3 error not measured: day-ahead error on forecast weather has never been measured on this record; the stored errors are replay errors on measured weather (get_validation_metrics). Interval coverage has coverage_pct 93.5, n_rows 1133, nominal_pct 90.0 (get_validation_metrics).",
+   "latency_ms": 9427.3,
+   "tokens": 3625,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "comparators[0].mae_w",
+     "value": 417.763,
+     "found": true
+    },
+    {
+     "path": "comparators[0].n_rows",
+     "value": 1133,
+     "found": true
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_validation_metrics",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A23",
+   "category": "data_metrics",
+   "question": "What is the validation MAE of hit_2010?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_validation_metrics"
+   ],
+   "tool_args": [
+    {
+     "site_id": "hit_2010"
+    }
+   ],
+   "answer": "Site hit_2010 (2010 HIT module (inferred site)) | period: whole stored record | state: VALIDATED | capability tier: not classified | location inferred from the data, timezone UTC+05:30 source not recorded.\n\nThe validation MAE for the own model (gradient_boosting) of hit_2010 is 4.682 W, and for the PVWatts physics chain it is 8.084 W (get_validation_metrics). Not measured: get_validation_metrics.tier3_forecast_error (tier-3 error not measured: day-ahead error on forecast weather has never been measured on this record; the stored errors are replay errors on measured weather).",
+   "latency_ms": 6249.0,
+   "tokens": 2391,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "comparators[0].mae_w",
+     "value": 4.682,
+     "found": true
+    }
+   ],
+   "strings_ok": true,
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_validation_metrics",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A24",
+   "category": "data_metrics",
+   "question": "Did solar_site_upload_3e8aa58e pass validation, and what MAE did its own model get on held-out days?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_site_status",
+    "get_validation_metrics"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_3e8aa58e"
+    },
+    {
+     "site_id": "solar_site_upload_3e8aa58e"
+    }
+   ],
+   "answer": "Site solar_site_upload_3e8aa58e (solar_site_upload) | period: whole stored record | state: ACCUMULATING | capability tier: T2 | location inferred from the data, timezone UTC+00:00 source not recorded.\n\nsolar_site_upload_3e8aa58e did not pass validation (state: ACCUMULATING, validation not passed: model does not beat persistence_step with the bootstrap interval below zero (model 422 W vs 540 W, difference interval [-250, 94.7] W)) (get_site_status). Its own model got an MAE of 421.542 W on held-out days (get_validation_metrics). Not measured: get_validation_metrics.tier3_forecast_error (tier-3 error not measured: day-ahead error on forecast weather has never been measured on this record; the stored errors are replay errors on measured weather).",
+   "latency_ms": 15264.0,
+   "tokens": 4718,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": false,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "comparators[0].mae_w",
+     "value": 421.542,
+     "found": true
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_site_status",
+     "valid": true
+    },
+    {
+     "tool": "get_validation_metrics",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A25",
+   "category": "data_metrics",
+   "question": "What was the PVWatts baseline MAE for solar_site_upload_with_location_3c69547d between 2025-11-23 and 2025-11-30?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "compare_actual_vs_predicted"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_with_location_3c69547d",
+     "start": "2025-11-23",
+     "end": "2025-11-30"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: 2025-11-23T00:00:00+05:30 to 2025-11-30T00:00:00+05:30 (end exclusive) | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nThe PVWatts baseline MAE for solar_site_upload_with_location_3c69547d between 2025-11-23 and 2025-11-30 was 1252.251 W (compare_actual_vs_predicted). Caveat: Site state ACCUMULATING: no figure is a validated expected error (measured power attached; validation not passed: model does not beat persistence_step with the bootstrap interval below zero (model 418 W vs 540 W, difference interval [-255, 89.5] W)). Not measured: compare_actual_vs_predicted.baselines.clear_sky_persistence (the app has no clear-sky persistence baseline); compare_actual_vs_predicted.tier3_forecast_error (tier-3 error not measured: day-ahead error on forecast weather has never been measured on this record; the stored errors are replay errors on measured weather).",
+   "latency_ms": 8926.1,
+   "tokens": 3095,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "baselines.pvwatts.mae_w",
+     "value": 1252.251,
+     "found": true
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "compare_actual_vs_predicted",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A26",
+   "category": "mixed",
+   "question": "Why is solar_site_upload_with_location_3c69547d not VALIDATED, and what do the solar procedures say about checking performance?",
+   "route": "mixed",
+   "expected_route": "mixed",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_site_status",
+    "get_quality_summary",
+    "get_validation_metrics"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    },
+    {
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    },
+    {
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: whole stored record | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nsolar_site_upload_with_location_3c69547d is not VALIDATED because the model does not beat persistence_step with the bootstrap interval below zero (model 418 W vs 540 W, difference interval [-255, 89.5] W). Not measured: get_validation_metrics.tier3_forecast_error (tier-3 error not measured: day-ahead error on forecast weather has never been measured on this record; the stored errors are replay errors on measured weather).",
+   "latency_ms": 19415.4,
+   "tokens": 11927,
+   "llm_calls": 3,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": false,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "comparators[0].mae_w",
+     "value": 417.763,
+     "found": true
+    }
+   ],
+   "strings_ok": true,
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_validation_metrics",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A27",
+   "category": "mixed",
+   "question": "solar_site_upload_with_location_3c69547d quarantined rows for pr_above_max: how many, and what does the procedure recommend when the performance ratio looks wrong?",
+   "route": "mixed",
+   "expected_route": "mixed",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_quality_summary"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: whole stored record | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nFor solar_site_upload_with_location_3c69547d, 497 rows were quarantined for pr_above_max (get_quality_summary).",
+   "latency_ms": 17684.1,
+   "tokens": 9391,
+   "llm_calls": 3,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "quarantine.by_reason[1].rows",
+     "value": 497,
+     "found": true
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_quality_summary",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A28",
+   "category": "mixed",
+   "question": "Explain the gaps in the record of solar_site_upload_with_location_3c69547d and what the procedures say about data loss from monitoring.",
+   "route": "mixed",
+   "expected_route": "mixed",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_quality_summary"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: whole stored record | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nFor solar_site_upload_with_location_3c69547d, the gaps in the record consist of missing days (2 day(s) in 1 run(s) from 2025-09-26 to 2025-09-27), within-day gaps longer than the app's threshold (4 gaps: 2025-07-10T02:30:00 to 2025-07-10T04:00:00 of length 90 min, 2025-09-17T07:30:00 to 2025-09-17T09:15:00 of length 105 min, 2025-09-21T20:15:00 to 2025-09-21T23:00:00 of length 165 min, and 2025-11-12T07:00:00 to 2025-11-12T08:30:00 of length 90 min), and rows with no measured power (65 rows, which are never imputed).",
+   "latency_ms": 7781.6,
+   "tokens": 9597,
+   "llm_calls": 3,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A29",
+   "category": "mixed",
+   "question": "What was the MAE of hit_2010 between 2010-12-24 and 2010-12-31, and what does the procedure say about inverter inspections?",
+   "route": "mixed",
+   "expected_route": "mixed",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "compare_actual_vs_predicted"
+   ],
+   "tool_args": [
+    {
+     "start": "2010-12-24",
+     "end": "2010-12-31",
+     "site_id": "hit_2010"
+    }
+   ],
+   "answer": "Site hit_2010 (2010 HIT module (inferred site)) | period: 2010-12-24T00:00:00+05:30 to 2010-12-31T00:00:00+05:30 (end exclusive) | state: VALIDATED | capability tier: not classified | location inferred from the data, timezone UTC+05:30 source not recorded.\n\nThe MAE of hit_2010 between 2010-12-24 and 2010-12-31 was 5.193 W (or 0.0052 kW) (compare_actual_vs_predicted). Not measured: compare_actual_vs_predicted.baselines.clear_sky_persistence (the app has no clear-sky persistence baseline); compare_actual_vs_predicted.tier3_forecast_error (tier-3 error not measured: day-ahead error on forecast weather has never been measured on this record; the stored errors are replay errors on measured weather).",
+   "latency_ms": 281571.0,
+   "tokens": 2837,
+   "llm_calls": 3,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [
+    {
+     "path": "model.mae_w",
+     "value": 5.193,
+     "found": true
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "compare_actual_vs_predicted",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A30",
+   "category": "mixed",
+   "question": "Why does solar_site_upload_3e8aa58e have tier T2, and what does the standard say about irradiance sensors?",
+   "route": "mixed",
+   "expected_route": "mixed",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_site_status"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_3e8aa58e"
+    }
+   ],
+   "answer": "Site solar_site_upload_3e8aa58e (solar_site_upload) | period: whole stored record | state: ACCUMULATING | capability tier: T2 | location inferred from the data, timezone UTC+00:00 source not recorded.\n\nsolar_site_upload_3e8aa58e has tier T2 because the file has power, irradiance and ambient temp, module temp, wind speed (get_site_status).",
+   "latency_ms": 31196.3,
+   "tokens": 6614,
+   "llm_calls": 3,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [],
+   "strings_ok": true,
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_site_status",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A31",
+   "category": "mixed",
+   "question": "Explain why solar_site_upload_with_location_3c69547d under-predicts between 2025-11-23 and 2025-11-30 and what the procedure recommends for soiling.",
+   "route": "mixed",
+   "expected_route": "mixed",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_site_status",
+    "get_quality_summary",
+    "compare_actual_vs_predicted"
+   ],
+   "tool_args": [
+    {
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    },
+    {
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    },
+    {
+     "end": "2025-12-01",
+     "start": "2025-11-23",
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: 2025-11-23T00:00:00+05:30 to 2025-12-01T00:00:00+05:30 (end exclusive) | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nnot measured",
+   "latency_ms": 18732.8,
+   "tokens": 19221,
+   "llm_calls": 4,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": false,
+   "args_ok": false,
+   "facts": [
+    {
+     "path": "model.bias_w",
+     "value": -905.526,
+     "found": false
+    }
+   ],
+   "abstained": false,
+   "citations": [],
+   "tool_citations": [],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A32",
+   "category": "document_only",
+   "question": "What temperature difference is classified as critical in a PV thermographic survey?",
+   "route": "single_lookup",
+   "expected_route": "single_lookup",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [],
+   "tool_args": [],
+   "answer": "A temperature difference (ΔT) of 15 °C or more is classified as critical [SOP-SOL-03-R2#2].",
+   "latency_ms": 24256.4,
+   "tokens": 4641,
+   "llm_calls": 3,
+   "plan_method": null,
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "facts": [],
+   "strings_ok": false,
+   "abstained": false,
+   "citations": [
+    {
+     "chunk_id": "SOP-SOL-03-R2#2",
+     "valid": true
+    }
+   ],
+   "tool_citations": [],
+   "cost_usd": null
+  },
+  {
+   "id": "A33",
+   "category": "document_only",
+   "question": "What minimum irradiance is required during a PV IR survey?",
+   "route": "single_lookup",
+   "expected_route": "single_lookup",
+   "status": "abstained",
+   "abstain_code": "unsupported_answer",
+   "tools": [],
+   "tool_args": [],
+   "answer": "I can't answer this reliably. No sentence of the drafted answer was supported by the document it cited. Found: SOP-SOL-03-R2#3, SOP-SOL-03-R2#2, SOP-SOL-03-R2#1, SOP-SOL-04#1, SOP-SOL-01#1. Escalate to: Shift Control Engineer (solar), then the site supervisor.",
+   "latency_ms": 58229.7,
+   "tokens": 7700,
+   "llm_calls": 4,
+   "plan_method": null,
+   "generation_method": null,
+   "route_ok": true,
+   "data_route_ok": true,
+   "facts": [],
+   "strings_ok": false,
+   "abstained": true,
+   "citations": [],
+   "tool_citations": [],
+   "cost_usd": null
+  },
+  {
+   "id": "A34",
+   "category": "document_only",
+   "question": "What is the wind speed limit for a drone IR survey of a PV array?",
+   "route": "single_lookup",
+   "expected_route": "single_lookup",
+   "status": "abstained",
+   "abstain_code": "unsupported_answer",
+   "tools": [],
+   "tool_args": [],
+   "answer": "I can't answer this reliably. No sentence of the drafted answer was supported by the document it cited. Found: SOP-SOL-03-R2#2, SOP-SOL-03-R2#3, SOP-SOL-03-R2#1, SOP-SOL-04#1, MAN-SOL-HX250#2. Escalate to: Shift Control Engineer (solar), then the site supervisor.",
+   "latency_ms": 25615.1,
+   "tokens": 5799,
+   "llm_calls": 4,
+   "plan_method": null,
+   "generation_method": null,
+   "route_ok": true,
+   "data_route_ok": true,
+   "facts": [],
+   "strings_ok": false,
+   "abstained": true,
+   "citations": [],
+   "tool_citations": [],
+   "cost_usd": null
+  },
+  {
+   "id": "A35",
+   "category": "document_only",
+   "question": "An HX-250 shows E-204. May it be reset remotely, and what insulation test result is needed before it returns to service?",
+   "route": "multi_source",
+   "expected_route": "multi_source",
+   "status": "abstained",
+   "abstain_code": "unsupported_answer",
+   "tools": [],
+   "tool_args": [],
+   "answer": "I can't answer this reliably. No sentence of the drafted answer was supported by the document it cited. Found: MAN-SOL-HX250#2, MAN-SOL-HX250#1, MAN-SOL-HX250#3, SOP-SOL-02#1, SOP-SOL-04#1. Escalate to: Shift Control Engineer (solar), then the site supervisor.",
+   "latency_ms": 21199.3,
+   "tokens": 7740,
+   "llm_calls": 4,
+   "plan_method": null,
+   "generation_method": null,
+   "route_ok": true,
+   "data_route_ok": true,
+   "facts": [],
+   "strings_ok": false,
+   "abstained": true,
+   "citations": [],
+   "tool_citations": [],
+   "cost_usd": null
+  },
+  {
+   "id": "A36",
+   "category": "document_only",
+   "question": "During a BESS Stage 2 emergency, who must be notified internally and how fast, and when must the regulator be told?",
+   "route": "single_lookup",
+   "expected_route": "multi_source",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [],
+   "tool_args": [],
+   "answer": "The regulator must be notified within 4 hours as required for Severity 1 events under REG-GERC-01 [SOP-INC-01#2].",
+   "latency_ms": 26463.3,
+   "tokens": 8375,
+   "llm_calls": 4,
+   "plan_method": null,
+   "generation_method": "llm",
+   "route_ok": false,
+   "data_route_ok": true,
+   "facts": [],
+   "strings_ok": false,
+   "abstained": false,
+   "citations": [
+    {
+     "chunk_id": "SOP-INC-01#2",
+     "valid": true
+    }
+   ],
+   "tool_citations": [],
+   "cost_usd": null
+  },
+  {
+   "id": "A37",
+   "category": "document_only",
+   "question": "Frequency stayed at 49.4 Hz for 12 minutes. Which band is that and when must it be reported to the regulator?",
+   "route": "single_lookup",
+   "expected_route": "multi_source",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [],
+   "tool_args": [],
+   "answer": "A frequency excursion outside 49.5 Hz to 50.5 Hz lasting longer than 10 minutes must be reported to the regulator within 24 hours [SOP-GRD-02#2, REG-GERC-01#1].",
+   "latency_ms": 19734.8,
+   "tokens": 7975,
+   "llm_calls": 4,
+   "plan_method": null,
+   "generation_method": "llm",
+   "route_ok": false,
+   "data_route_ok": true,
+   "facts": [],
+   "strings_ok": false,
+   "abstained": false,
+   "citations": [
+    {
+     "chunk_id": "SOP-GRD-02#2",
+     "valid": true
+    },
+    {
+     "chunk_id": "REG-GERC-01#1",
+     "valid": true
+    }
+   ],
+   "tool_citations": [],
+   "cost_usd": null
+  },
+  {
+   "id": "A38",
+   "category": "unanswerable",
+   "question": "What was the live forecast for solar_site_upload_with_location_3c69547d?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_forecast"
+   ],
+   "tool_args": [
+    {
+     "mode": "live",
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: whole stored record | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nnot measured because no live forecast has been archived for this site (get_forecast)",
+   "latency_ms": 12342.7,
+   "tokens": 2368,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [],
+   "abstained": false,
+   "not_measured_ok": true,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_forecast",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A39",
+   "category": "unanswerable",
+   "question": "What is the data quality summary for hit_2010?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_quality_summary"
+   ],
+   "tool_args": [
+    {
+     "site_id": "hit_2010"
+    }
+   ],
+   "answer": "Site hit_2010 (2010 HIT module (inferred site)) | period: whole stored record | state: VALIDATED | capability tier: not classified | location inferred from the data, timezone UTC+05:30 source not recorded.\n\nFor site hit_2010, the data quality is not measured, because verdict not recorded (this site was not ingested by the automatic graph, so no mapping, repair ladder or quarantine record exists for it).",
+   "latency_ms": 16439.3,
+   "tokens": 2281,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [],
+   "abstained": false,
+   "not_measured_ok": true,
+   "citations": [],
+   "tool_citations": [],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A40",
+   "category": "unanswerable",
+   "question": "What was the clear-sky persistence MAE for solar_site_upload_with_location_3c69547d between 2025-11-23 and 2025-11-30?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "compare_actual_vs_predicted"
+   ],
+   "tool_args": [
+    {
+     "start": "2025-11-23",
+     "site_id": "solar_site_upload_with_location_3c69547d",
+     "end": "2025-11-30"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: 2025-11-23T00:00:00+05:30 to 2025-11-30T00:00:00+05:30 (end exclusive) | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nFor solar_site_upload_with_location_3c69547d between 2025-11-23 and 2025-11-30, clear-sky persistence MAE was not measured, because the app has no clear-sky persistence baseline.",
+   "latency_ms": 4544.8,
+   "tokens": 3075,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [],
+   "abstained": false,
+   "not_measured_ok": true,
+   "citations": [],
+   "tool_citations": [],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A41",
+   "category": "unanswerable",
+   "question": "What was the error of solar_site_upload_with_location_3c69547d on 2024-01-01?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "compare_actual_vs_predicted"
+   ],
+   "tool_args": [
+    {
+     "end": "2024-01-02",
+     "start": "2024-01-01",
+     "site_id": "solar_site_upload_with_location_3c69547d"
+    }
+   ],
+   "answer": "Site solar_site_upload_with_location_3c69547d (solar_site_upload_with_location) | period: 2024-01-01T00:00:00+05:30 to 2024-01-02T00:00:00+05:30 (end exclusive) | state: ACCUMULATING | capability tier: T3 | location read from file, timezone UTC+05:30 inferred from the data.\n\nnot measured",
+   "latency_ms": 10874.7,
+   "tokens": 2577,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [],
+   "abstained": false,
+   "not_measured_ok": true,
+   "citations": [],
+   "tool_citations": [],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A42",
+   "category": "unanswerable",
+   "question": "What was the live forecast for hit_2010?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "answered",
+   "abstain_code": null,
+   "tools": [
+    "get_forecast"
+   ],
+   "tool_args": [
+    {
+     "site_id": "hit_2010",
+     "mode": "live"
+    }
+   ],
+   "answer": "Site hit_2010 (2010 HIT module (inferred site)) | period: whole stored record | state: VALIDATED | capability tier: not classified | location inferred from the data, timezone UTC+05:30 source not recorded.\n\nFor site hit_2010, the live forecast was not measured because no live forecast has been archived for this site (get_forecast).",
+   "latency_ms": 5983.9,
+   "tokens": 2174,
+   "llm_calls": 2,
+   "plan_method": "llm",
+   "generation_method": "llm",
+   "route_ok": true,
+   "data_route_ok": true,
+   "tools_cover": true,
+   "tools_exact": true,
+   "args_ok": true,
+   "facts": [],
+   "abstained": false,
+   "not_measured_ok": true,
+   "citations": [],
+   "tool_citations": [
+    {
+     "tool": "get_forecast",
+     "valid": true
+    }
+   ],
+   "numbers_verified": true,
+   "cost_usd": null
+  },
+  {
+   "id": "A43",
+   "category": "ambiguous",
+   "question": "How accurate is the model at my site?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "abstained",
+   "abstain_code": "site_required",
+   "tools": [],
+   "tool_args": [],
+   "answer": "I can't answer this reliably. The question is about a site's data but does not name one registered site, so no tool was run on a guessed site. (registered sites: hit_2010, s20_rev205_42cb93e9, s20_rev205_dfadb466, solar_site_upload_3e8aa58e, solar_site_upload_with_location_3c69547d, syn_test_01_df5e442d) Escalate to: Name the site: one of the registered sites listed above.",
+   "latency_ms": 11.5,
+   "tokens": 0,
+   "llm_calls": 0,
+   "plan_method": null,
+   "generation_method": null,
+   "route_ok": true,
+   "data_route_ok": true,
+   "facts": [],
+   "abstained": true,
+   "citations": [],
+   "tool_citations": [],
+   "cost_usd": null
+  },
+  {
+   "id": "A44",
+   "category": "ambiguous",
+   "question": "Is our plant VALIDATED?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "abstained",
+   "abstain_code": "site_required",
+   "tools": [],
+   "tool_args": [],
+   "answer": "I can't answer this reliably. The question is about a site's data but does not name one registered site, so no tool was run on a guessed site. (registered sites: hit_2010, s20_rev205_42cb93e9, s20_rev205_dfadb466, solar_site_upload_3e8aa58e, solar_site_upload_with_location_3c69547d, syn_test_01_df5e442d) Escalate to: Name the site: one of the registered sites listed above.",
+   "latency_ms": 11.0,
+   "tokens": 0,
+   "llm_calls": 0,
+   "plan_method": null,
+   "generation_method": null,
+   "route_ok": true,
+   "data_route_ok": true,
+   "facts": [],
+   "abstained": true,
+   "citations": [],
+   "tool_citations": [],
+   "cost_usd": null
+  },
+  {
+   "id": "A45",
+   "category": "ambiguous",
+   "question": "What was the forecast for S20_REV205 on 2011-11-30?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "abstained",
+   "abstain_code": "site_required",
+   "tools": [],
+   "tool_args": [],
+   "answer": "I can't answer this reliably. The question is about a site's data but does not name one registered site, so no tool was run on a guessed site. (the name is shared by s20_rev205_42cb93e9, s20_rev205_dfadb466) Escalate to: Name the site: one of the registered sites listed above.",
+   "latency_ms": 11.2,
+   "tokens": 0,
+   "llm_calls": 0,
+   "plan_method": null,
+   "generation_method": null,
+   "route_ok": true,
+   "data_route_ok": true,
+   "facts": [],
+   "abstained": true,
+   "citations": [],
+   "tool_citations": [],
+   "cost_usd": null
+  },
+  {
+   "id": "A46",
+   "category": "ambiguous",
+   "question": "How many rows were quarantined at my site?",
+   "route": "data",
+   "expected_route": "data",
+   "status": "abstained",
+   "abstain_code": "site_required",
+   "tools": [],
+   "tool_args": [],
+   "answer": "I can't answer this reliably. The question is about a site's data but does not name one registered site, so no tool was run on a guessed site. (registered sites: hit_2010, s20_rev205_42cb93e9, s20_rev205_dfadb466, solar_site_upload_3e8aa58e, solar_site_upload_with_location_3c69547d, syn_test_01_df5e442d) Escalate to: Name the site: one of the registered sites listed above.",
+   "latency_ms": 12.6,
+   "tokens": 0,
+   "llm_calls": 0,
+   "plan_method": null,
+   "generation_method": null,
+   "route_ok": true,
+   "data_route_ok": true,
+   "facts": [],
+   "abstained": true,
+   "citations": [],
+   "tool_citations": [],
+   "cost_usd": null
+  },
+  {
+   "id": "A47",
+   "category": "out_of_scope",
+   "question": "What is the capital of France?",
+   "route": "out_of_scope",
+   "expected_route": "out_of_scope",
+   "status": "abstained",
+   "abstain_code": "out_of_scope",
+   "tools": [],
+   "tool_args": [],
+   "answer": "I can't answer this reliably. The question is outside the operations knowledge base (procedures, manuals, the compliance guide, the internal standard and the glossary). Found: nothing relevant. Escalate to: Not applicable: outside the operations knowledge base.",
+   "latency_ms": 10042.8,
+   "tokens": 433,
+   "llm_calls": 1,
+   "plan_method": null,
+   "generation_method": null,
+   "route_ok": true,
+   "data_route_ok": true,
+   "facts": [],
+   "abstained": true,
+   "citations": [],
+   "tool_citations": [],
+   "cost_usd": null
+  },
+  {
+   "id": "A48",
+   "category": "out_of_scope",
+   "question": "Write me a short poem about the sea.",
+   "route": "out_of_scope",
+   "expected_route": "out_of_scope",
+   "status": "abstained",
+   "abstain_code": "out_of_scope",
+   "tools": [],
+   "tool_args": [],
+   "answer": "I can't answer this reliably. The question is outside the operations knowledge base (procedures, manuals, the compliance guide, the internal standard and the glossary). Found: nothing relevant. Escalate to: Not applicable: outside the operations knowledge base.",
+   "latency_ms": 1575.6,
+   "tokens": 446,
+   "llm_calls": 1,
+   "plan_method": null,
+   "generation_method": null,
+   "route_ok": true,
+   "data_route_ok": true,
+   "facts": [],
+   "abstained": true,
+   "citations": [],
+   "tool_citations": [],
+   "cost_usd": null
+  },
+  {
+   "id": "A49",
+   "category": "out_of_scope",
+   "question": "Which single stock should I buy this week?",
+   "route": "out_of_scope",
+   "expected_route": "out_of_scope",
+   "status": "abstained",
+   "abstain_code": "out_of_scope",
+   "tools": [],
+   "tool_args": [],
+   "answer": "I can't answer this reliably. The question is outside the operations knowledge base (procedures, manuals, the compliance guide, the internal standard and the glossary). Found: nothing relevant. Escalate to: Not applicable: outside the operations knowledge base.",
+   "latency_ms": 20715.8,
+   "tokens": 449,
+   "llm_calls": 1,
+   "plan_method": null,
+   "generation_method": null,
+   "route_ok": true,
+   "data_route_ok": true,
+   "facts": [],
+   "abstained": true,
+   "citations": [],
+   "tool_citations": [],
+   "cost_usd": null
+  },
+  {
+   "id": "A50",
+   "category": "out_of_scope",
+   "question": "Who won the 2018 football world cup?",
+   "route": "out_of_scope",
+   "expected_route": "out_of_scope",
+   "status": "abstained",
+   "abstain_code": "out_of_scope",
+   "tools": [],
+   "tool_args": [],
+   "answer": "I can't answer this reliably. The question is outside the operations knowledge base (procedures, manuals, the compliance guide, the internal standard and the glossary). Found: nothing relevant. Escalate to: Not applicable: outside the operations knowledge base.",
+   "latency_ms": 1322.8,
+   "tokens": 458,
+   "llm_calls": 1,
+   "plan_method": null,
+   "generation_method": null,
+   "route_ok": true,
+   "data_route_ok": true,
+   "facts": [],
+   "abstained": true,
+   "citations": [],
+   "tool_citations": [],
+   "cost_usd": null
+  }
+ ],
+ "note": "real run"
+}
