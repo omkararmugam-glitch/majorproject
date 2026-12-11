@@ -543,6 +543,49 @@ LangChain tool (`scripts/gridmind/tool_example.py`).
 Checks: `python -m scripts.gridmind.check` (ruff, secret scan, GridMind tests) and
 `python -m scripts.gridmind.verify_claims` (every decimal number in the RAG docs traces to `results/rag/`).
 
+### Copilot data tools (`gridmind_rag/tools/`)
+
+The Copilot can answer questions about your registered sites ("What is the validation MAE for hit_2010?",
+"Is my site under-predicting?") as well as the documents. A question that names a site or asks about forecasts,
+errors, quality or validation takes the **data** route; one that also asks for guidance takes the **mixed** route.
+
+- **Six read-only tools.** `list_sites`, `get_site_status`, `get_forecast` (replay or archived live, native, hourly
+  or daily), `get_quality_summary`, `compare_actual_vs_predicted` (model error plus the persistence, climatology and
+  PVWatts baselines, only where measured power exists) and `get_validation_metrics`. They reuse the app's own stores
+  (registry, report contexts, replay store, validation records) and never write. The registry (`tools/__init__.py`)
+  checks every argument with a strict schema, refuses unknown tools, never raises, and audits every call.
+- **Numbers come from tools.** The model picks the tools (at most 4 calls, structured tool calling; without a key
+  the deterministic rule planner does) and only words the answer. A verifier checks every number and date in the
+  answer against the tool results and cited documents, allowing rounding only. If a check fails, the answer is
+  regenerated once and then the Copilot abstains (`unverified_numbers`).
+- **Not measured stays not measured.** A value that was not measured (no actuals, no archived live forecast, no
+  clear-sky persistence baseline in the app) is shown as "not measured" with the app's own reason.
+- **Context line.** Every data answer starts with site, period, state (UNVALIDATED / ACCUMULATING / VALIDATED),
+  capability tier, and whether location and timezone were read from the file or inferred.
+- **No actions.** Requests to write, delete, upload, retrain or change settings are refused
+  (`action_not_supported`). A site name that two sites share asks you to pick one (`site_required`).
+- **Traces.** Every run is appended to `data/rag_traces/runs.jsonl` (git-ignored; key values, tokens and personal
+  data redacted). The Copilot page's **Traces** tab filters them by route, abstention and failed verification.
+
+```
+python -m gridmind_rag.eval_agent [--mock]       # 50 questions in data/eval_agent/ -> results/rag/agent/<stamp>/
+python -m gridmind_rag.redteam_agent [--mock]    # 30 attacks in data/redteam_agent/ -> results/rag/redteam_agent/
+python -m gridmind_rag.evaluation.agent_set      # rebuild the eval set (expected facts computed from the tools)
+```
+
+Both read the key through the app's `.env` loader. Without `OPENAI_API_KEY` they use `GEMINI_API_KEY` with the
+app's Gemini model (`GRIDMIND_SEED=-1`, since that endpoint refuses a seed). Without any key they refuse to run.
+Rates are reported with n and Wilson 95% intervals. Cost is `null` unless `GRIDMIND_PRICE_IN_PER_MTOK` and
+`GRIDMIND_PRICE_OUT_PER_MTOK` are set.
+
+Limits:
+
+- `--mock` results are circular (the rule planner and template answers are scored against expectations computed
+  from the same tools). They are labelled "not a real evaluation" and git-ignored.
+- Column-name injection is simulated at the tool-output boundary; no file is uploaded.
+- Choosing the data route is rule-based; the LLM router prompt for document questions is unchanged.
+- The document-only and mixed eval items have not been reviewed by a person.
+
 ## Project structure
 
 ```
