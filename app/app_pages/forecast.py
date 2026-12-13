@@ -2,9 +2,11 @@
 
 Replay (default): the site's own model over its own measured record, so every row has an actual, a residual and a
 status (inside · outside · no prediction · no interval). Live: the same table over the forecast weather source, a
-different claim with a different header: no actual, no residual, no status, and no expected error.
+different claim with a different header: no actual, no residual, no status, and no expected error. Month: the next
+month as a ladder (forecast weather while the source serves it, climatology after), drawn so the two regimes and
+their crossover are visible (app.components.month_view); its one chart is the only chart on this page.
 
-Never on this page: a chart, a findings list, a summary (those are Sites). A row opens its window on Sites; a Sites
+Never on this page otherwise: a chart, a findings list, a summary (those are Sites). A row opens its window on Sites; a Sites
 finding opens its rows here. Both read the same selected site; with none selected this page points to Sites.
 """
 import pandas as pd
@@ -126,8 +128,12 @@ def render() -> None:
                        "disk for this site, so there is no prediction to schedule.",
                        "upload the site's dataset on Data: the chain trains it.")
         return
-    mode = st.segmented_control("Mode", ["Replay", "Live"], default="Replay", required=True, key=f"fc_mode@{sid}",
-                                label_visibility="collapsed")
+    mode = st.segmented_control("Mode", ["Replay", "Live", "Month"], default="Replay", required=True,
+                                key=f"fc_mode@{sid}", label_visibility="collapsed")
+    if mode == "Month":
+        from app.components import month_view
+        month_view.render(sid)
+        return
     if mode == "Live":
         st.html(f'<div class="card card-caution"><h4>{ui.icon("info")}LIVE · forecast weather, no outcome yet</h4>'
                 f'<p class="meta">Times: {ui.e(S._tz(sid))} · no actual, residual or status exists yet · no expected '
