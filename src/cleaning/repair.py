@@ -430,8 +430,10 @@ def daily_midpoint(t: pd.Series, g: pd.Series) -> pd.Series:
     last = pd.Series(cross(dn, dn + 1), index=dv[dn]).groupby(level=0).max()
     mid = ((first + last) / 2.0 + m).dropna()
     mid = mid[(n.reindex(mid.index) >= 3) & full.reindex(mid.index).fillna(False)]
-    # dated by the CLOCK's calendar day of its solar noon (the equation of time reads the date)
-    mid.index = (mid.index + pd.to_timedelta(mid.to_numpy() % 24.0 + 0.0, unit="h")).normalize()
+    # dated by the CLOCK's calendar day of its solar noon (the equation of time reads the date). ``mid`` counts hours
+    # from the start of the shifted day, so it can pass 24 when solar midnight sits just before the clock's midnight:
+    # adding it whole (not mod 24) keeps the date on the noon's own day
+    mid.index = (mid.index + pd.to_timedelta(mid.to_numpy(), unit="h")).normalize()
     return mid
 
 
@@ -443,12 +445,137 @@ def solar_noon_detrended(c: pd.Series) -> pd.Series:
     return c + np.asarray(eot, float) / 60.0
 
 
-def _steps(c: pd.Series, w: int) -> pd.Series:
-    vals = c.to_numpy()
-    out = {}
-    for b in range(w, len(vals) - w + 1):
-        out[c.index[b]] = float(np.median(vals[b:b + w]) - np.median(vals[b - w:b]))
-    return pd.Series(out, dtype=float)
+def _ahead_days(c: pd.Series, tol: float) -> tuple[pd.Series, float]:
+    """Each complete day's detrended solar noon read on the file's own one-hour lattice: a day sits on a level when it is
+    within ``tol`` hours of it. The two most-held adjacent levels are the clock and the clock an hour ahead (the upper
+    one). Days on neither are not classified (cloud, a mid-day transition). Returns (state: 1 ahead, 0 on the clock,
+    NaN not classified; base level).
+
+    Per day, not windowed medians: a window wider than a run blurs its edges and hides its return step."""
+    frac = float(np.angle(np.exp(2j * np.pi * c.to_numpy()).mean()) / (2 * np.pi))   # circular mean, hours mod 1
+    lvl = np.round(c.to_numpy() - frac)
+    on = np.abs(c.to_numpy() - frac - lvl) <= tol
+    counts = pd.Series(lvl[on]).value_counts()
+    if counts.empty:
+        return pd.Series(np.nan, index=c.index), frac
+    top = float(counts.index[0])
+    lo = top - 1 if counts.get(top - 1, 0) > counts.get(top + 1, 0) else top
+    state = pd.Series(np.where(on & (lvl == lo + 1), 1.0, np.where(on & (lvl == lo), 0.0, np.nan)), index=c.index)
+    return state, frac + lo
+
+
+def _clock_jumps(t: pd.Series, frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray, bool]:
+    """Positions, in the order the rows came, of the first row after the clock jumped an hour AHEAD (the step from the
+    row before is an hour longer than a whole number of sampling intervals), of the first row back on time (an hour
+    shorter), and of the first row after any gap of an hour or more (a clock can step back while the logger is off,
+    and the step then hides in the gap). A row repeating the whole row before (a double write) is skipped; one at the
+    same time that differs in any column (night zeros alike, another column not) is the overlap of a clock stepping
+    back. The last value: the rows came in time order, apart from those back steps."""
+    tv = pd.to_datetime(t).to_numpy()
+    none = np.array([], int)
+    if len(tv) < 3:
+        return none, none, none, True
+    d = np.diff(tv).astype("timedelta64[s]").astype(float)
+    same = (d == 0) & frame.reset_index(drop=True).pipe(lambda f: f.eq(f.shift()) | (f.isna() & f.shift().isna())
+                                                         ).all(axis=1).to_numpy()[1:]
+    pos = d[~same & (d > 0)]
+    if not len(pos):
+        return none, none, none, True
+    step, hour = float(pd.Series(pos).mode().iloc[0]), 3600.0
+    eps = min(60.0, step / 4)
+
+    def whole(x):
+        k = np.round(x / step)
+        return (k >= 1) & (np.abs(x - k * step) <= eps)
+    up = np.flatnonzero(~same & (d >= step + hour - eps) & whole(d - hour)) + 1
+    back_step = ~same & (d < step - eps) & whole(d + hour)
+    back = np.flatnonzero(back_step) + 1
+    gap = np.flatnonzero(d >= step + hour - eps) + 1
+    ordered = not (~same & (d < 0) & ~back_step).any()
+    return up, back, gap, ordered
+
+
+def _noon_gap(tt: pd.Series, g: pd.Series, base: float) -> Optional[float]:
+    """Median distance (h) of these rows' days' detrended solar noon from the clock's level; None without a sunlit day."""
+    c = solar_noon_detrended(daily_midpoint(tt, g))
+    return float(np.abs((c - base + 12) % 24 - 12).median()) if len(c) else None
+
+
+def _ahead_rows(t: pd.Series, g: pd.Series, c: pd.Series, ahead: pd.Series, base: float,
+                frame: Optional[pd.DataFrame] = None) -> tuple[pd.Series, list, int]:
+    """The rows of each run of ahead days, to the row. Between the last day on the clock and the first day ahead (and
+    back) the boundary is the one row where the logger's own row order shows the clock jump an hour; with no step back
+    at all, the one data gap of an hour or more the step can have hidden in (the logger was off when its clock was
+    reset); with no such row, or more than one, the span is the ahead days themselves (narrow, never wide). Rows that
+    came out of time order are read in time order instead (see below). Each row-level edge must IMPROVE the
+    solar-noon fit of the day it touches when shifted back, or the edge falls back to whole ahead days.
+    Returns (rows, transitions [(date, ±1)], edges narrowed)."""
+    tt = pd.to_datetime(t)
+    day = tt.dt.normalize()
+    frame = g.to_frame() if frame is None else frame
+    up, back, gap, ordered = _clock_jumps(t, frame)
+    if ordered:
+        # a boundary is a row position in the logger's own order: (key of the first row past it, that row's day)
+        key = pd.Series(np.arange(len(t)), index=t.index)
+        up, back, gap = ([(i, day.iloc[i]) for i in ix] for ix in (up, back, gap))
+    else:
+        # rows out of time order: the order says nothing about the clock, so the boundaries are read off the
+        # time-sorted rows. Start: the missing hour. End: the first time held by two DIFFERENT rows (the hour the clock
+        # repeated; those rows stay unshifted, as which copy was ahead cannot be told) or, with none, a gap the step
+        # hid in
+        key = tt
+        ts = tt.sort_values(kind="stable")
+        up, _, gap, _ = _clock_jumps(ts, frame.loc[ts.index])
+        up, gap = ([(ts.iloc[i], ts.iloc[i].normalize()) for i in ix] for ix in (up, gap))
+        held = frame.assign(_t=tt.to_numpy()).drop_duplicates()["_t"].value_counts()
+        back = [(x, x.normalize()) for x in sorted(held.index[held > 1])]
+    sun = pd.to_numeric(g, errors="coerce").fillna(0) >= CFG.NIGHT_IRRADIANCE_W
+    state = ahead.dropna()                     # classified days only: an unclassified day belongs to neither side
+    cls = state.index.to_series()
+    runs = (state != state.shift()).cumsum()
+    rows = pd.Series(False, index=t.index)
+    breaks, narrowed = [], 0
+    for _, r in state[state == 1].groupby(runs[state == 1]):
+        a0, a1 = r.index[0], r.index[-1]
+        prev, nxt = cls[cls < a0], cls[cls > a1]
+        p, n = (prev.iloc[-1] if len(prev) else None), (nxt.iloc[0] if len(nxt) else None)
+        whole_days = (day >= a0) & (day <= a1)
+        if p is None:
+            start = pd.Series(True, index=t.index)
+        else:
+            k = [x for x, d in up if p < d <= a0]
+            start = key >= k[0] if len(k) == 1 else day >= a0
+        if n is None:
+            end = pd.Series(True, index=t.index)
+        else:
+            k = [x for x, d in back if a1 <= d <= n]
+            # time-sorted rows: the clock's repeated hour holds one time per sample, all within that hour
+            one = len(k) == 1 or (not ordered and len(k) > 1 and k[-1] - k[0] < pd.Timedelta(hours=1))
+            hidden = [x for x, d in gap if a1 <= d <= n] if not k else []
+            end = key < k[0] if one else key < hidden[0] if len(hidden) == 1 else day <= a1
+        span = start & end
+        # the solar-geometry check on each side: rows the row-level edge added beyond the whole ahead days must
+        # bring their day's solar noon closer to the clock's level when shifted back
+        extra = span & ~whole_days
+        if extra.any():
+            tn = tt.where(~span, tt - pd.Timedelta(hours=1))
+            touched = tn[extra & sun].dt.normalize().unique()
+            for d in touched:
+                on_day = (tn.dt.normalize() == d) | (day == d)
+                b, a = _noon_gap(tt[on_day], g[on_day], base), _noon_gap(tn[on_day], g[on_day], base)
+                if b is not None and a is not None and not a < b:
+                    span, narrowed = whole_days, narrowed + 1
+                    break
+        rows |= span
+        if not span.any():
+            continue
+        # transitions dated by the rows: the day the first shifted row belongs to, the day of the first row after
+        if p is not None:
+            breaks.append(((tt[span].min() - pd.Timedelta(hours=1)).normalize(), 1))
+        if n is not None:
+            later = tt[~span & (tt > tt[span].max() - pd.Timedelta(hours=1))]
+            breaks.append((later.min().normalize() if len(later) else a1 + pd.Timedelta(days=1), -1))
+    return rows, breaks, narrowed
 
 
 def daylight_saving(df: pd.DataFrame, t: pd.Series, g: pd.Series, led: Ledger, tcol: str
@@ -472,35 +599,33 @@ def daylight_saving(df: pd.DataFrame, t: pd.Series, g: pd.Series, led: Ledger, t
                        "not passed"))
         return t, none
     sig = robust_sigma(np.diff(c.to_numpy())) / np.sqrt(2)
-    se = 1.2533 * sig * np.sqrt(2.0 / w)                 # standard error of a difference of two w-day medians
-    se = float(np.hypot(se, CFG.CLOCK_SYSTEMATIC_H))     # plus the clock tests' systematic floor (CONFIG)
-    z = _z_two_sided()
-    steps = _steps(c, w)
-    breaks = []
-    cand = steps[(steps.abs() > z * se) & ((steps.abs() - 1.0).abs() <= z * se)]
-    while len(cand):
-        b = cand.abs().idxmax()
-        breaks.append((b, 1 if steps[b] > 0 else -1))
-        lo, hi = b - pd.Timedelta(days=w), b + pd.Timedelta(days=w)
-        cand = cand[(cand.index < lo) | (cand.index > hi)]
-    if not breaks:
-        led.none(DST, tcol, f"solar noon on the clock has no one-hour step between complete days {w + 1} and "
-                            f"{len(c) - w} of {len(c)} (day-to-day spread {60 * sig:.1f} min); a step in the first or "
-                            f"last {w} complete days cannot be tested (it needs {w} days on each side)")
+    tol = _z_two_sided() * float(np.hypot(sig, CFG.CLOCK_SYSTEMATIC_H))   # one day's noon: its own spread + floor
+    state, base = _ahead_days(c, tol)
+    ahead, on_clock = state == 1, state == 0
+    tt = pd.to_datetime(t)
+    if not ahead.any() or not on_clock.any():
+        n_all = int(tt.dt.normalize().nunique())
+        led.none(DST, tcol, f"solar noon on the clock (equation of time removed) of all {len(c)} complete days sits on "
+                            f"one level (day-to-day spread {60 * sig:.1f} min): no day is one hour ahead of the others. "
+                            f"Days that are not complete (often the first or last day of the file, and days with gaps) "
+                            f"cannot be tested: {n_all - len(c)} of {n_all} days")
         return t, none
-    breaks.sort()
-    state = 1 if breaks[0][1] < 0 else 0
-    ahead = pd.Series(False, index=c.index)
-    cur = c.index[0]
-    for b, sgn in breaks + [(c.index[-1] + pd.Timedelta(days=1), 0)]:
-        ahead[(ahead.index >= cur) & (ahead.index < b)] = bool(state)
-        state = 1 if sgn > 0 else 0 if sgn < 0 else state
-        cur = b
-    first, last = ahead.index[ahead].min(), ahead.index[ahead].max()
-    day = pd.to_datetime(t).dt.normalize()
-    rows = (day >= first) & (day <= last) if ahead.any() else none
-    sc = deviation_score(c[~ahead], c[ahead], {"shift −1 h": c[ahead] - 1.0}, center=True)
+    rows, breaks, narrowed = _ahead_rows(t, g, c, state, base, df)
+    # the shift must not land a row on a time another, unshifted row already holds: such a row was never ahead
+    tn = tt.where(~rows, tt - pd.Timedelta(hours=1))
+    collide = rows & tn.isin(set(tt[~rows]))
+    rows = rows & ~collide
+    first, last = tn[rows].min().normalize(), tn[rows].max().normalize()
+    sc = deviation_score(c[on_clock], c[ahead], {"shift −1 h": c[ahead] - 1.0}, center=True)
     dates = ", ".join(f"{b.date()} ({'+' if s > 0 else '−'}1 h)" for b, s in breaks)
+    if narrowed or collide.any():
+        notes = []
+        if narrowed:
+            notes.append(f"{narrowed} boundary moved to whole ahead days: the row-level shift did not improve the "
+                         "solar-noon fit")
+        if collide.any():
+            notes.append(f"{int(collide.sum())} rows not shifted: shifted back they would land on another row's time")
+        dates += " (" + "; ".join(notes) + ")"
     if sc is None:
         led.add(Repair(_slug(DST), DST, tcol, "not testable", detail=f"step at {dates}, but too few unaffected "
                        "complete days to test a shift against"))
@@ -509,7 +634,7 @@ def daylight_saving(df: pd.DataFrame, t: pd.Series, g: pd.Series, led: Ledger, t
         return t, none
     rid = f"daylight_saving:{tcol}"
     out = led.outcome(rid, sc.passes("shift −1 h"))
-    n_days = int(rows.groupby(day).any().sum())
+    n_days = int(tn[rows].dt.normalize().nunique())
     after = sc.after["shift −1 h"]
     led.add(Repair(rid, DST, tcol, out, int(rows.sum()), "shift the span recorded one hour ahead back by 1 h",
                    "solar noon on the clock (equation of time removed) of the span's days against the unaffected "

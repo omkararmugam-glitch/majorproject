@@ -324,7 +324,9 @@ def _train_and_register(state: IngestState, site_id: str, name, horizons, identi
     identity = identity or {"site_id": site_id, "name": name or site_id,
                             "provenance": {"source": "read", "method": "given by the caller"}}
     meta["field_provenance"] = field_provenance(state, identity)
+    meta["altitude_m"] = (meta["field_provenance"].get("altitude_m") or {}).get("value")
     meta["dataset_identity"] = (identity or {}).get("dataset_identity") or old_meta.get("dataset_identity")
+    meta["dataset_sha256"] = (identity or {}).get("dataset_sha256") or old_meta.get("dataset_sha256")
     meta["model_version"] = version
     for k in CARRIED:                                     # an update keeps the record's history and state
         if k in old_meta and k != "dataset_identity":

@@ -264,6 +264,24 @@ TILT_ALIASES = ("tilt", "surfacetilt", "arraytilt")
 AZ_ALIASES = ("azimuth", "surfaceazimuth", "arrayazimuth")
 
 
+# site altitude, metres: bare names are read as metres (the SI unit every PV and weather source uses); a column naming
+# feet is not on this list, so it is never misread
+ALT_ALIASES = ("alt", "altitude", "altitudem", "altitudemasl", "elevation", "elevationm", "elevationmasl",
+               "sitealtitude", "sitealtitudem", "siteelevation", "siteelevationm", "heightasl", "heightmasl")
+ALT_PLAUSIBLE_M = (-500.0, 9000.0)     # Dead Sea shore to above any inhabited place: outside it is not a site altitude
+
+
+def stated_altitude(raw: pd.DataFrame) -> Optional[tuple[float, str]]:
+    """(metres, column) when a recognised altitude column holds one plausible value across the file (a varying
+    'elevation' column is a sun angle, not the site's); else None."""
+    for c in raw.columns:
+        if normalize_name(c) in ALT_ALIASES:
+            v = pd.to_numeric(raw[c], errors="coerce").dropna()
+            if len(v) and v.nunique() == 1 and ALT_PLAUSIBLE_M[0] <= float(v.iloc[0]) <= ALT_PLAUSIBLE_M[1]:
+                return float(v.iloc[0]), str(c)
+    return None
+
+
 def _const(raw: pd.DataFrame, aliases) -> Optional[float]:
     for c in raw.columns:
         if normalize_name(c) in aliases:

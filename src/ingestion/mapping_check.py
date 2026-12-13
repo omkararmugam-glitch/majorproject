@@ -406,8 +406,16 @@ def apply(df: pd.DataFrame, m: ColumnMapping, v: dict) -> list[str]:
         if canon in m.ambiguities or current != col:
             m.resolve(canon, col)
             apply_choice_units(m, df, canon)
+        top = d["scores"][0]["score"] if d["scores"] else None
+        weak = top is None or top < CFG.MAPPING_CONFIDENT_SCORE
+        # say what happened: "verified" only when the physics score reaches the confidence bar
+        why = (f"verified by physics: {d['why']}" if not weak else
+               f"WARNING: not verified by physics (score {0.0 if top is None else top:.2f}, below "
+               f"{CFG.MAPPING_CONFIDENT_SCORE}): chosen "
+               + ("by its column name" if d["source"] == "named" else "as the best-scoring candidate")
+               + f" although the physics tests did not confirm it; check this column. {d['why']}")
         m.choices[canon] = {"chosen": col, "candidates": [s["column"] for s in d["scores"]],
-                            "why": f"verified by physics: {d['why']}", "scores": d["scores"], "tie": d["tie"],
+                            "why": why, "warning": weak, "scores": d["scores"], "tie": d["tie"],
                             "tied": d["tied"], "source": d["source"]}
         if d["tie"]:
             ties.append(canon)

@@ -42,7 +42,7 @@ from src.schema import IRRADIANCE, MODULE_TEMP, POWER, TIMESTAMP, ColumnMapping
 
 REFUSALS = ("No parseable timestamp column", "No power or energy column", "No daylight rows", "Too few rows to train",
             "Mixed units in one column")
-SUPPRESSIBLE = ("ratio_high", "ratio_low", "temp_inversion_midday", "stuck_sensor")
+SUPPRESSIBLE = ("ratio_high", "ratio_low", "temp_inversion_midday", "stuck_sensor", Q.STUCK_IRRADIANCE)
 
 
 class IngestState(TypedDict, total=False):
@@ -369,7 +369,7 @@ def execute_node(state: IngestState) -> dict:
     checks = Q.irradiance_checks(values, kinds, can[TIMESTAMP], zen, clearsky_poa=state.get("clearsky_poa"),
                                  enhancement_tolerance=tol)
     checks += Q.weather_checks(can, can[IRRADIANCE], state["minutes"])
-    checks += Q.power_checks(can, cap, kinds[IRRADIANCE], state["minutes"])
+    checks += Q.power_checks(can, cap, kinds[IRRADIANCE], state["minutes"], zen)
     # quarantining checks the cleaner does not already run itself (it runs the physics bounds of temps, wind, power)
     own = {"bound_violation:ambient_temp", "bound_violation:module_temp", "bound_violation:wind_speed",
            "bound_violation:power"}
@@ -526,6 +526,7 @@ def report_node(state: IngestState) -> dict:
         "imputed_rows": len(state["intake"].imputed_times) if state.get("intake") else 0,
         "columns_dropped": state["intake"].columns_dropped if state.get("intake") else [],
         "co_null_groups": state["intake"].co_null if state.get("intake") else [],
+        "trailing_weather_rows": state["intake"].trailing_weather_rows if state.get("intake") else 0,
         "rows": {"in": int(len(state["raw"])), "trainable": int(rep.rows_trainable) if rep else 0,
                  "flagged": dict(rep.flagged_counts) if rep else {}},
         "plan": state.get("plan", {}), "findings": state.get("findings", []),

@@ -36,6 +36,7 @@ R_RATIO_HIGH = "ratio_high"
 R_RATIO_LOW = "ratio_low"
 R_TEMP_INVERSION = "temp_inversion_midday"
 R_STUCK = "stuck_sensor"
+R_OUTAGE = "outage"               # set by src.qc (near-zero power at high irradiance), read by the ratio rule
 
 
 LIMIT_KEYS = ("rule_version", "rated_capacity_w", "power_bounds", "ratio_hard_max", "bounds", "sampling_minutes",
@@ -217,7 +218,9 @@ def _step_ratio(df: pd.DataFrame, report: CleaningReport, ratio_hard_max: Option
 
     outlier = ratio.notna() & ((z.abs() > CFG.RATIO_MAD_THRESHOLD) | (ratio > hard))
     high = outlier & ((resid > 0) | (ratio > hard))
-    low = outlier & ~high
+    # an outage (src.qc) is counted under its own rule, never again as a low ratio
+    outage = df[FLAG_COL].str.split("|").apply(lambda f: R_OUTAGE in f)
+    low = outlier & ~high & ~outage
     n_high = _add_flag(df, high, R_RATIO_HIGH)
     n_low = _add_flag(df, low, R_RATIO_LOW)
     report.flagged_counts[R_RATIO_HIGH] = n_high

@@ -66,6 +66,7 @@ class IntakeResult:
     clock_offset_hours: Optional[float] = None        # a naive clock's UTC offset, when the repair ladder confirmed it
     columns_dropped: list = field(default_factory=list)   # [{"column", "reason"}]: every column that left the frame
     imputed_times: list = field(default_factory=list)     # timestamps of rows with at least one gap-filled input
+    trailing_weather_rows: int = 0    # rows at the end with weather but no power: set aside, never predicted here
 
     def quarantine(self, rows: pd.DataFrame, reason: str) -> None:
         """Rows that cannot stay in the frame are never deleted: they are kept with the reason they left."""
@@ -91,6 +92,12 @@ class IntakeResult:
 
 
 # --------------------------------------------------------------------------- phase 1: before schema detection
+def trailing_weather_message(n: int) -> str:
+    """What the Data page and the report say about the trailing weather-only rows (one wording for both)."""
+    return (f"{n:,} rows with weather but no power at the end were set aside; the app does not predict them. "
+            "Use the Forecast page's Replay or Live mode.")
+
+
 def _is_sentinel_text(v) -> bool:
     return isinstance(v, str) and v.strip().lower() in STRING_SENTINELS
 
@@ -325,6 +332,13 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *,
     # ---- repair ladder, timestamps: daylight-saving steps and clock offset, tested on solar noon (before sorting and
     # de-duplication, which a one-hour shift changes)
     df[tcol] = t
+    # exact repeats of a whole row (a double write) leave BEFORE the shift: shifted on one copy and not the other they
+    # would stop colliding and a wrong-time row would survive. Rows that share a time but disagree stay: on a clock
+    # that ran an hour ahead they are the overlap the shift resolves
+    exact = df.duplicated(keep="first")
+    n_exact = int(exact.sum())
+    res.quarantine(df.loc[exact], "duplicate timestamp (the first row at that time is kept)")
+    df, t = df.loc[~exact], t.loc[~exact]
     if m.source(IRRADIANCE) in df.columns:
         g0 = _canonical_values(df, m).get(IRRADIANCE)
         if g0 is not None:
@@ -354,6 +368,7 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *,
     keep = ~t.duplicated()
     res.quarantine(df.loc[~keep], "duplicate timestamp (the first row at that time is kept)")
     df, t = df.loc[keep], t.loc[keep]
+    n_dup, agree = n_dup + n_exact, agree + n_exact
     res.add("Duplicate timestamps", n_dup, "fixed",
             f"deduped keeping the first; {agree} agreed exactly, {n_dup - agree} disagreed" if n_dup else "")
     df = df.reset_index(drop=True)
@@ -368,6 +383,9 @@ def intake_mapped(raw: pd.DataFrame, m: ColumnMapping, *,
     else:
         first, last = len(df), -1
     lead, trail = first, len(df) - 1 - last
+    weather = [s for c, s in m.columns.items() if c not in (TIMESTAMP, POWER) and s in df.columns]
+    if psrc in df.columns and weather:
+        res.trailing_weather_rows = int(df.iloc[last + 1:][weather].notna().any(axis=1).sum())
     res.quarantine(df.iloc[:first], f"leading rows before the first measured {psrc or 'value'}")
     res.quarantine(df.iloc[last + 1:], f"trailing rows after the last measured {psrc or 'value'}")
     df, t = df.iloc[first:last + 1].reset_index(drop=True), t.iloc[first:last + 1].reset_index(drop=True)

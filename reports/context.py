@@ -159,11 +159,11 @@ def header(kind: str, site_id: str, run_id: str, meta: dict, opts: dict, now: da
          "generated_at": U.stamp_text(local, off), "generated_utc": now.astimezone(timezone.utc).isoformat(
              timespec="seconds"), "commit": U.commit(),
          "dataset_file": opts.get("file_name") or meta.get("source_file") or U.NOT_RECORDED,
-         "dataset_sha256": opts.get("file_sha256") or U.NOT_RECORDED,
+         "dataset_sha256": opts.get("file_sha256") or meta.get("dataset_sha256") or U.NOT_RECORDED,
          "dataset_identity": meta.get("dataset_identity") or U.NOT_RECORDED}
     if h["dataset_sha256"] == U.NOT_RECORDED:
-        h["dataset_sha256"] = ("not recorded (the app keeps the uploaded file's hash only in the session that uploaded "
-                               "it; the dataset identity below covers the chosen table and mapping)")
+        h["dataset_sha256"] = ("not recorded (this site was registered before the site record kept the file's hash; "
+                               "the dataset identity below covers the chosen table and mapping)")
     if isinstance(meta.get("synthetic"), bool):
         h["data_label"] = "Synthetic data" if meta["synthetic"] else "Real data"
     return h
@@ -296,6 +296,12 @@ def _data(ctx: dict, meta: dict, run: str, opts: dict) -> None:
                            "conversion", "why"], mrows,
                           note="Physics score and tie as recorded by the mapping step; 'confirmed' for the whole "
                                f"mapping: {U.text(cm.get('confirmed'))}.")]
+        weak = [f"{canon} <- {col}" for canon, col in (cm.get("columns") or {}).items()
+                if (choices.get(canon) or {}).get("warning")]
+        if weak:
+            blocks.append(U.notice("Warning: not verified by physics (score below the confidence bar): "
+                                   + ", ".join(weak) + ". These columns were chosen without the physics tests "
+                                   "confirming them.", "caution"))
         if cm.get("auxiliary"):
             blocks.append(U.para("Kept as auxiliary (not mapped): " + ", ".join(map(str, cm["auxiliary"])) + "."))
         if cm.get("leakage"):
@@ -320,8 +326,12 @@ def _data(ctx: dict, meta: dict, run: str, opts: dict) -> None:
                       if days else "not recorded"])
     summ = (trace or {}).get("repair_summary") or {}
     defects = (trace or {}).get("defects") or []
+    n_tail = (trace or {}).get("trailing_weather_rows") or 0
+    if n_tail:
+        from src.cleaning.intake import trailing_weather_message
     S.append(U.section(
         "Repairs applied",
+        U.notice(trailing_weather_message(n_tail), "notice") if n_tail else None,
         U.para(f"{U.text(summ.get('applied'), '0')} repair(s) applied to {U.text(summ.get('rows_repaired'), '0')} "
                f"row(s); {U.text(summ.get('quarantined'), '0')} quarantined, {U.text(summ.get('refused'), '0')} refused, "
                f"{U.text(summ.get('reverted'), '0')} reverted.") if trace else U.notice(

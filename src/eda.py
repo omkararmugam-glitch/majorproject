@@ -79,18 +79,21 @@ def plot_monthly_efficiency(df: pd.DataFrame) -> Path:
             label="all rows with Pmax (incl. flagged)")
     ax.plot(x, m["ratio_trainable"], color=P.SERIES[0], lw=2.5, marker="o", ms=8,
             markeredgecolor=P.SURFACE, markeredgewidth=2, label="trainable rows")
-    for mo in (1, 6, 12):
-        v = m.loc[mo, "ratio_trainable"]
-        ax.annotate(f"{v:.3f}", (mo, v), xytext=(0, 12 if mo != 6 else -18), textcoords="offset points",
+    # the months THIS file has: first, last, highest and lowest (a file need not hold January or July)
+    r = m["ratio_trainable"].dropna()
+    low_mo = r.idxmin() if len(r) else None
+    for mo in sorted({r.index[0], r.index[-1], r.idxmax(), low_mo} if len(r) else ()):
+        v = r[mo]
+        ax.annotate(f"{v:.3f}", (mo, v), xytext=(0, -18 if mo == low_mo else 12), textcoords="offset points",
                     ha="center", fontsize=9.5, fontweight="semibold", color=P.INK_PRIMARY)
-    if m.loc[7, "days"] < 20:
-        ax.annotate(f"Jul: {int(m.loc[7, 'days'])} days only", (7, m.loc[7, "ratio_trainable"]),
+    for mo in r.index[m.loc[r.index, "days"] < 20]:
+        ax.annotate(f"{MONTH_ABBR[mo - 1]}: {int(m.loc[mo, 'days'])} days only", (mo, r[mo]),
                     xytext=(-8, 22), textcoords="offset points", ha="right", fontsize=8,
                     color=P.INK_SECONDARY, arrowprops={"arrowstyle": "-", "color": P.INK_MUTED, "lw": 0.8})
     lo, hi = m[["ratio_all", "ratio_trainable"]].min().min(), m[["ratio_all", "ratio_trainable"]].max().max()
     ax.set_ylim(lo - 0.006, hi + 0.004)
     ax.set_ylabel("Mean Pmax / Gt (m²)\n= effective area × efficiency")
-    ax.set_title("Measured module efficiency falls in the hot months", loc="left")
+    ax.set_title("Mean Pmax / Gt by month (trainable rows)", loc="left")
     ax.legend(loc="upper center", ncol=2)
     ax2.bar(x, m["temp_mid_mean"], color=P.SERIES[1], width=0.6)
     for xi, v in zip(x, m["temp_mid_mean"]):

@@ -3,7 +3,6 @@ windows and their verified summaries, and no LLM chooses any number on the way."
 from __future__ import annotations
 
 import ast
-import json
 from pathlib import Path
 
 import pandas as pd
@@ -75,7 +74,11 @@ def test_graph_records_the_physics_decision_in_the_mapping():
     from src.ingestion.graph import _auto_mapping
     m = _auto_mapping(_frame(HIT), "hit.xlsx")
     assert m.confirmed and m.choices["_verification"]["llm_calls"] == 0
-    assert m.choices["power"]["why"].startswith("verified by physics") and m.choices["power"]["scores"]
+    p = m.choices["power"]
+    # "verified" only at or above the confidence bar; below it the reason says so and the choice carries a warning
+    confident = p["scores"][0]["score"] >= CFG.MAPPING_CONFIDENT_SCORE
+    assert p["why"].startswith("verified by physics" if confident else "WARNING: not verified by physics")
+    assert p["warning"] is (not confident) and p["scores"]
 
 
 # --------------------------------------------------------------------------- 3/4. replay, windows

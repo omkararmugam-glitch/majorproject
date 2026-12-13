@@ -216,11 +216,19 @@ def decisions_table(m: ColumnMapping) -> None:
         sc = v["scores"]
         rows.append({"field": c, "column": v.get("chosen"), "score": sc[0]["score"] if sc else None,
                      "runner-up": f"{sc[1]['column']} ({sc[1]['score']:.2f})" if len(sc) > 1 else "none",
-                     "decided by": v.get("decided_by") or ("a person (tie)" if v.get("tie") else "physics score"),
+                     "decided by": v.get("decided_by") or ("a person (tie)" if v.get("tie") else
+                                                           "not confirmed by physics" if v.get("warning") else
+                                                           "physics score"),
                      "tests": "; ".join(f"{k}: {x:.2f}" if isinstance(x, float) else f"{k}: {x}"
                                         for k, x in (sc[0]["tests"] if sc else {}).items())})
     if rows:
         ui.data_table(pd.DataFrame(rows), formats={"score": "ratio"}, wide=["tests"])
+    weak = [f"{c} ← {v.get('chosen')}" for c, v in m.choices.items()
+            if isinstance(v, dict) and not c.startswith("_") and v.get("warning")]
+    if weak:
+        ui.notice(f"Not verified by physics: {', '.join(weak)}. The physics score is below "
+                  f"{CFG.MAPPING_CONFIDENT_SCORE}, so the column was chosen without the tests confirming it. "
+                  "Check it before relying on this site's results.", "caution", "caution")
     v = m.choices.get("_verification") or {}
     if v:
         st.markdown(f"Each score is the product of its tests (each in [0, 1]). A person is asked only when the top two "
@@ -396,6 +404,10 @@ def clean_output(ds: dict) -> None:
     from app.components.report_tables import render_cleaning_report
     s = ds["steps"]["clean"]
     defect_table(ds)
+    n_tail = ((ds.get("ingest") or {}).get("result") or {}).get("trailing_weather_rows") or 0
+    if n_tail:
+        from src.cleaning.intake import trailing_weather_message
+        ui.notice(trailing_weather_message(n_tail), "notice", "info")
     if s["status"] == "failed":
         if s.get("failures"):
             ui.data_table(pd.DataFrame(s["failures"]), wide=["problem"])
@@ -536,7 +548,8 @@ def _train(ds: dict, live: Optional[Live] = None) -> None:
     from src.ingestion.identity import dataset_identity
     did = dataset_identity(ds.get("file_sha256") or P.data_key(ds["raw_original"]),
                            (ds.get("table_choice") or {}).get("sheet"), ds["mapping_confirmed"])
-    ident = derive_identity(ds["raw_original"], ds["name"], dataset_id=did)
+    ident = {**derive_identity(ds["raw_original"], ds["name"], dataset_id=did),
+             "dataset_sha256": ds.get("file_sha256")}      # the uploaded file's own hash; None if never computed
     sid, update = ident["site_id"], bool(ident.get("existing"))
     live = live or Live(st.empty())
     est = estimate_seconds(len(ds["clean"]))

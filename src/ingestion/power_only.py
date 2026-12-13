@@ -158,13 +158,18 @@ def register(state: dict, site_id: str, name: Optional[str] = None, identity: Op
         if coords:
             for k in ("latitude", "longitude"):
                 prov[k] = {"value": coords[k], "source": "read", "method": "stated in the file"}
+        from src.ingestion.identity import stated_altitude_field
+        alt = stated_altitude_field(state.get("raw"))
+        if alt:
+            prov["altitude_m"] = alt
         meta = {"name": name or site_id, "source_file": state.get("name"), "registration": "pending", "tier": "T0",
                 "latitude": (coords or {}).get("latitude"), "longitude": (coords or {}).get("longitude"),
                 "tilt": None, "azimuth": None, "utc_offset_hours": None, "longitude_is_clock_longitude": False,
                 "rated_capacity_w": None, "capacity_proposal_w": prop.get("value"),
                 "temp_coefficient": None, "measured_record": True, "model_version": slot["version"],
                 "degradations": ["T0: no irradiance column: no performance model, no PVWatts, no physics cleaning"],
-                "dataset_identity": ident.get("dataset_identity"), "field_provenance": prov,
+                "dataset_identity": ident.get("dataset_identity"), "dataset_sha256": ident.get("dataset_sha256"),
+                "altitude_m": (alt or {}).get("value"), "field_provenance": prov,
                 "physics_chain_validated_on_own_holdout": False,
                 "cannot_train": "T0: no irradiance column; the performance model maps irradiance to power"}
         register_site(site_id, meta)

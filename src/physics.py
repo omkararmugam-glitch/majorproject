@@ -71,6 +71,16 @@ T_STC_C = 25.0
 # (an outage or a disconnected string), not an "underperforming" reading. These bound what a ROW can be.
 PR_MAX = 1.3
 PR_MIN = 0.05
+# Outage: power under PR_MIN of what the array makes at that irradiance, with the irradiance high enough that the
+# expected output is unmistakable (at 200 W/m² an array delivers about a fifth of nameplate; under 5 % of that it is
+# not producing). Reported under its own rule, not as a low power/irradiance ratio, so outages are counted apart.
+OUTAGE_MIN_IRRADIANCE_W = 200.0
+# Night power: with the sun more than 6° below the horizon (the end of civil twilight) no PV array receives light it
+# can convert, so measured AC power above a small tolerance is a meter or timestamp fault, not generation. The
+# tolerance (1 % of the reference power: nameplate, or without one the file's own 99th-percentile power) leaves the
+# small readings an idle inverter really shows: standby draw is NEGATIVE, and a meter's zero offset is far below it.
+NIGHT_SUN_ELEVATION_DEG = -6.0
+NIGHT_POWER_TOLERANCE_FRACTION = 0.01
 # A healthy array's MEDIAN PR sits well inside (0.5, 1.1) by construction (Dierauf et al., NREL/TP-5200-57991, 2013,
 # report typical 0.7-0.9). A median outside it says the capacity used to compute PR is wrong, not that the rows are.
 PR_MEDIAN_PLAUSIBLE = (0.5, 1.1)

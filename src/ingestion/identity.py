@@ -126,6 +126,16 @@ def _rung_source(ladder: str, level: int) -> str:
     return "inferred"
 
 
+def stated_altitude_field(raw) -> Optional[dict]:
+    """The site altitude a recognised column states, as a field_provenance entry (source "read"); None without one."""
+    from src.ingestion.ladders import stated_altitude
+    found = stated_altitude(raw) if raw is not None else None
+    if not found:
+        return None
+    return {"value": found[0], "source": "read",
+            "method": f"column '{found[1]}' holds one value across the file (read as metres)"}
+
+
 def field_provenance(state: dict, identity: dict, model_rung: Optional[str] = None) -> dict:
     """Every registered field: its value, read / fitted / inferred / absent, the method and the confidence."""
     lad = state["ladders"]
@@ -159,6 +169,9 @@ def field_provenance(state: dict, identity: dict, model_rung: Optional[str] = No
         from_rung(f, "location", loc.get(f), lad["location"].ci if f == "latitude" else None)
     if loc.get("longitude_is_clock_longitude") and out["longitude"]["value"] is not None:
         out["longitude"]["note"] = "a clock longitude under the file's own time stamps, not a surveyed one"
+    alt = stated_altitude_field(state.get("raw"))
+    if alt:
+        out["altitude_m"] = alt
     from_rung("irradiance_kind", "irradiance type", lad["irradiance type"].value)
     dl = lad["daylight window"]
     from_rung("daylight_window", "daylight window", dl.extra or dl.value)

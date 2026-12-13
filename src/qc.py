@@ -40,6 +40,8 @@ from src import physics as PH
 RAN, NOT_APPLICABLE, COULD_NOT_RUN, SUPPRESSED = "ran", "not applicable", "could not run", "suppressed"
 QUARANTINE, SUSPECT, CLAMP, REPORT = "quarantine", "suspect", "clamp", "report"
 LIB, OURS = "pvanalytics", "ours"
+# quality_flag vocabulary for the checks defined here (src.cleaning.record keeps outage rows out of ratio_low)
+STUCK_IRRADIANCE, NIGHT_POWER, OUTAGE = "stuck_sensor:irradiance", "night_power", "outage"
 
 
 @dataclass
@@ -226,14 +228,23 @@ def weather_checks(df: pd.DataFrame, irradiance: Optional[pd.Series], dominant_m
         st = gaps.stale_values_diff(s.dropna())
         mask = pd.Series(False, index=df.index)
         mask.loc[st.index] = st.to_numpy()
-        out.append(_ran(f"{c}: stale values", LIB, "pvanalytics stale_values_diff (window 6)", mask, s.notna(),
-                        SUSPECT, None, "a channel repeating exactly; the multi-channel stuck-sensor rule quarantines"))
+        if c == "irradiance":
+            # irradiance is the input every forecast leans on: a sunlit value frozen for a window is not the sky, so
+            # the rows the check detects are the rows that leave training (detection and exclusion are one mask)
+            out.append(_ran(f"{c}: stale values", LIB, "pvanalytics stale_values_diff (window 6)", mask, s.notna(),
+                            QUARANTINE, STUCK_IRRADIANCE, "sunlit irradiance repeating exactly: quarantined"))
+        else:
+            out.append(_ran(f"{c}: stale values", LIB, "pvanalytics stale_values_diff (window 6)", mask, s.notna(),
+                            SUSPECT, None, "reported, kept in training: one secondary channel repeating while "
+                                           "irradiance and power still vary leaves the row's main input and target "
+                                           "intact; the stuck-sensor rule quarantines when two or more channels "
+                                           "repeat together"))
     return out
 
 
 # --------------------------------------------------------------------------- power
 def power_checks(df: pd.DataFrame, capacity_w: Optional[float], irradiance_kind: str,
-                 dominant_minutes: Optional[float]) -> list[Check]:
+                 dominant_minutes: Optional[float], zen: Optional[np.ndarray] = None) -> list[Check]:
     from pvanalytics.features import clipping
     from pvanalytics.quality import data_shifts
     out: list[Check] = []
@@ -241,6 +252,7 @@ def power_checks(df: pd.DataFrame, capacity_w: Optional[float], irradiance_kind:
     g = pd.to_numeric(df["irradiance"], errors="coerce") if "irradiance" in df else None
     out.append(_ran("power below 0", OURS, "maximum power point power is non-negative", p < 0, p.notna(), QUARANTINE,
                     "bound_violation:power"))
+    out += night_and_outage_checks(p, g, capacity_w, zen)
     if capacity_w is None:
         out.append(_skip("performance ratio within physical range", COULD_NOT_RUN,
                          "capacity could not be established on any rung of the capacity ladder", OURS,
@@ -288,6 +300,52 @@ def power_checks(df: pd.DataFrame, capacity_w: Optional[float], irradiance_kind:
     else:
         out.append(_skip("data shift in daily output", COULD_NOT_RUN, f"{len(daily)} days; needs at least 60", LIB,
                          "pvanalytics detect_data_shifts", REPORT))
+    return out
+
+
+def night_and_outage_checks(p: pd.Series, g: Optional[pd.Series], capacity_w: Optional[float],
+                            zen: Optional[np.ndarray]) -> list[Check]:
+    """Two physics rules on power, each its own quality_flag so the report counts them apart.
+
+    night power  power > NIGHT_POWER_TOLERANCE_FRACTION x reference while the sun is below NIGHT_SUN_ELEVATION_DEG
+    outage       power under PR_MIN of the array's output at that irradiance, at >= OUTAGE_MIN_IRRADIANCE_W
+
+    The reference power is the nameplate; without one, the file's own 99th-percentile power (stated in the record)."""
+    out: list[Check] = []
+    pos = p[p > 0]
+    if capacity_w:
+        ref, ref_from = float(capacity_w), f"nameplate {capacity_w:,.0f} W"
+    elif len(pos):
+        ref, ref_from = float(pos.quantile(0.99)), "the file's own 99th-percentile power (no nameplate)"
+    else:
+        ref, ref_from = None, ""
+    night_name = f"power with the sun below {PH.NIGHT_SUN_ELEVATION_DEG:g}°"
+    if zen is None:
+        out.append(_skip(night_name, COULD_NOT_RUN, "needs solar elevation; the site location could not be established",
+                         OURS, "src.physics.NIGHT_SUN_ELEVATION_DEG", QUARANTINE, NIGHT_POWER))
+    elif ref is None:
+        out.append(_skip(night_name, COULD_NOT_RUN, "no positive power to set the tolerance from", OURS,
+                         "src.physics.NIGHT_POWER_TOLERANCE_FRACTION", QUARANTINE, NIGHT_POWER))
+    else:
+        tol = PH.NIGHT_POWER_TOLERANCE_FRACTION * ref
+        dark = pd.Series(90.0 - np.asarray(zen, float) < PH.NIGHT_SUN_ELEVATION_DEG, index=p.index)
+        out.append(_ran(night_name, OURS, f"src.physics: elevation < {PH.NIGHT_SUN_ELEVATION_DEG:g}° (end of civil "
+                        f"twilight), power > {PH.NIGHT_POWER_TOLERANCE_FRACTION:.0%} of {ref_from} = {tol:,.1f} W",
+                        p > tol, dark & p.notna(), QUARANTINE, NIGHT_POWER,
+                        "no light to convert: a meter or timestamp fault. Small night readings (standby draw is "
+                        "negative, a zero offset sits far below the tolerance) are not flagged"))
+    out_name = f"outage: near-zero power at >= {PH.OUTAGE_MIN_IRRADIANCE_W:g} W/m²"
+    if g is None or ref is None:
+        out.append(_skip(out_name, COULD_NOT_RUN, "needs irradiance and a reference power", OURS,
+                         "src.physics.PR_MIN", QUARANTINE, OUTAGE))
+    else:
+        high = g >= PH.OUTAGE_MIN_IRRADIANCE_W
+        expected = ref * g / PH.G_STC_W_M2
+        out.append(_ran(out_name, OURS, f"src.physics: power < PR_MIN {PH.PR_MIN:g} x {ref_from} x G / "
+                        f"{PH.G_STC_W_M2:g} W/m², at G >= {PH.OUTAGE_MIN_IRRADIANCE_W:g} W/m²",
+                        p < PH.PR_MIN * expected, high & p.notna(), QUARANTINE, OUTAGE,
+                        "the array is not producing while the sun is high (outage, trip, disconnected string): "
+                        "counted apart from ratio_low"))
     return out
 
 

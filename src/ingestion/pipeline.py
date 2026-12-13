@@ -259,8 +259,9 @@ def _register_and_check(rec: dict, up: Upload, data: bytes, site_hint: str, coor
     from src.ingestion.identity import dataset_identity, derive_identity
     st = up.state
     m = st["mapping"]
-    did = dataset_identity(hashlib.sha256(data).hexdigest(), up.choice.chosen.sheet, m)
-    ident = derive_identity(up.choice.frame, site_hint, dataset_id=did)
+    sha = hashlib.sha256(data).hexdigest()
+    did = dataset_identity(sha, up.choice.chosen.sheet, m)
+    ident = {**derive_identity(up.choice.frame, site_hint, dataset_id=did), "dataset_sha256": sha}
     sid = ident["site_id"]
     out = register(up, sid, ident["name"], identity=ident, update=bool(ident.get("existing")))
     rec.update(site_id=sid, model_rung=out.get("model_rung"), model_version=out.get("model_version"))
