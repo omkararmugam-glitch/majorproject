@@ -489,7 +489,7 @@ def derived_domain_from_report(report: Any) -> dict:
     """The derived validity domain recorded by :func:`clean` (``{}`` if absent)."""
     notes = report.notes if hasattr(report, "notes") else report.get("notes", [])
     return next((n["derived_domain"] for n in notes
-                 if n.get("rule") == "validity_domain" and "derived_domain" in n), {})
+                 if isinstance(n, dict) and n.get("rule") == "validity_domain" and "derived_domain" in n), {})
 
 
 def save_clean(df: pd.DataFrame, report: CleaningReport, mapping: ColumnMapping | None = None) -> None:

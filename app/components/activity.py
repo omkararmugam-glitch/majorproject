@@ -116,6 +116,21 @@ FORECAST_FIELDS = tuple(c for c in COLUMNS["forecasts"] if c not in ("id", "actu
                                                                      "actual_attached_at"))
 SCHEMA = "\n".join(f"CREATE TABLE IF NOT EXISTS {t} ({', '.join(f'{c} {d}' for c, d in cols.items())});"
                    for t, cols in COLUMNS.items()) + """
+CREATE TABLE IF NOT EXISTS issued_values (
+    site TEXT NOT NULL, product TEXT NOT NULL, issued TEXT NOT NULL, target TEXT NOT NULL, until_utc TEXT NOT NULL,
+    unit TEXT NOT NULL, value REAL, status TEXT NOT NULL, version TEXT NOT NULL, source TEXT NOT NULL,
+    CHECK (issued < target AND target <= until_utc),
+    PRIMARY KEY (site, target, product, issued, version, unit)
+);
+CREATE TABLE IF NOT EXISTS verified_readings (
+    site TEXT NOT NULL, target TEXT NOT NULL, until_utc TEXT NOT NULL, unit TEXT NOT NULL,
+    actual REAL NOT NULL CHECK(actual >= 0), source TEXT NOT NULL, attached TEXT NOT NULL,
+    PRIMARY KEY (site, target, until_utc, unit)
+);
+CREATE TRIGGER IF NOT EXISTS issued_no_update BEFORE UPDATE ON issued_values
+    BEGIN SELECT RAISE(ABORT, 'issued forecasts are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS issued_no_delete BEFORE DELETE ON issued_values
+    BEGIN SELECT RAISE(ABORT, 'issued forecasts are immutable'); END;
 CREATE INDEX IF NOT EXISTS predictions_site ON predictions (site_id, id);
 CREATE INDEX IF NOT EXISTS ingestions_ts ON ingestions (ts);
 CREATE UNIQUE INDEX IF NOT EXISTS quarantine_once ON quarantine (source_table, timestamp_utc, site_id, reason, rule_version);
@@ -190,13 +205,10 @@ def _migrate(con: sqlite3.Connection) -> None:
 
 
 def _move_aside(path: Path) -> None:
-    """Recreate empty: the unreadable file is renamed (or, failing that, deleted) so a fresh one can be made."""
+    """Preserve the original file for recovery. Stop if it cannot be renamed."""
     for p in (path, Path(f"{path}-journal")):
         if p.exists():
-            try:
-                p.replace(p.with_name(f"{p.name}.corrupt-{datetime.now():%Y%m%d-%H%M%S}"))
-            except OSError:
-                p.unlink(missing_ok=True)
+            p.rename(p.with_name(f"{p.name}.corrupt-{datetime.now():%Y%m%d-%H%M%S-%f}"))
 
 
 @contextmanager
@@ -205,6 +217,9 @@ def connection():
     try:
         con = _open(path)
     except sqlite3.DatabaseError as exc:
+        # A concurrent writer, read-only folder or full disk must never trigger recovery.
+        if (getattr(exc, "sqlite_errorcode", 0) & 255) not in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB):
+            raise
         log.warning("activity store %s unreadable (%s): recreating it empty", path, exc)
         _move_aside(path)
         con = _open(path)
@@ -794,10 +809,14 @@ def attach_forecast_actuals(mode: str, site_id: str, actuals: dict, source: str)
 
 
 @_quiet(pd.DataFrame)
-def forecasts(site_id: str, mode: str, horizon_min: Optional[int] = None) -> pd.DataFrame:
+def forecasts(site_id: str, mode: str, horizon_min: Optional[int] = None, *, latest=False) -> pd.DataFrame:
     q, p = "SELECT * FROM forecasts WHERE site_id = ? AND mode = ?", [site_id, mode]
     if horizon_min is not None:
         q, p = q + " AND horizon_min = ?", p + [int(horizon_min)]
+    if latest:
+        # The existing version index starts with mode, site_id and issue_time_utc.
+        q += " AND issue_time_utc = (" + q.replace("SELECT *", "SELECT MAX(issue_time_utc)") + ")"
+        p = p + p
     with connection() as con:
         df = pd.read_sql_query(q + " ORDER BY target_time_utc, issue_time_utc", con, params=p)
     for c in ("issue_time_utc", "target_time_utc"):

@@ -52,13 +52,13 @@ def _criteria(r: pd.Series, alpha: float) -> list[dict]:
     else:
         out.append({"name": "residual outside its own interval", "met": False, "value": None,
                     "detail": "no valid interval at this granularity (A7)"})
-    n, k = int(r["rows"]), int(r["below"])
+    n, k = int(r.get("scored", r["rows"])), int(r["below"])
     if r.get("has_row_interval", True) and n:
         p = _binom_p(k, n, alpha / 2, "greater")
         out.append({"name": "shortfall against the model's interval", "met": bool(p is not None and p < level),
                     "value": round(k / n, 4), "p": p,
                     "detail": f"{k} of {n} rows below the model's interval (nominal {100 * alpha / 2:g} %)"})
-    nh, kh = int(r["holdout"]), int(r["holdout_inside"])
+    nh, kh = int(r.get("ho_scored", r["holdout"])), int(r["holdout_inside"])
     if r.get("has_row_interval", True) and nh:
         p = _binom_p(kh, nh, 1 - alpha, "two-sided")
         out.append({"name": "coverage outside nominal (hold-out rows)", "met": bool(p is not None and p < level),
@@ -74,14 +74,15 @@ def _span(g: str, start: pd.Timestamp) -> tuple[pd.Timestamp, pd.Timestamp]:
     return start, start + (pd.Timedelta(days=1) if g == "day" else pd.Timedelta(days=7))
 
 
-def windows(site_id: str, rep: Optional[pd.DataFrame] = None, alpha: float = CFG.CONFORMAL_ALPHA) -> list[dict]:
+def windows(site_id: str, rep: Optional[pd.DataFrame] = None, alpha: float = CFG.CONFORMAL_ALPHA,
+            *, aggregates: Optional[dict] = None) -> list[dict]:
     """Every candidate day and week with its criteria, ranked (most in need of explaining first)."""
     from src import expectation as E
     rep = E.replay(site_id) if rep is None else rep
     has_row_iv = bool(rep["low_w"].notna().any())
     cands = []
     for g in ("day", "week"):
-        a = E.aggregate(site_id, g, alpha, rep)
+        a = aggregates[g] if aggregates is not None else E.aggregate(site_id, g, alpha, rep)
         for _, r in a["rows"].iterrows():
             r = r.copy()
             r["has_row_interval"] = has_row_iv
@@ -117,9 +118,12 @@ def _overlaps(a: dict, b: dict) -> bool:
 
 
 def top(site_id: str, k: int = None, rep: Optional[pd.DataFrame] = None) -> list[dict]:
-    k = k or CFG.FINDINGS_TOP
+    return _select(windows(site_id, rep), k or CFG.FINDINGS_TOP)
+
+
+def _select(candidates: list[dict], k: int) -> list[dict]:
     chosen: list[dict] = []
-    for c in windows(site_id, rep):
+    for c in candidates:
         if any(_overlaps(c, x) for x in chosen):
             continue
         chosen.append(c)
@@ -142,18 +146,19 @@ def regions(site_id: str, k: int = None) -> dict:
             "never_measured": sum(d["kind"] == "reachable but never measured" for d in m["data_needs"])}
 
 
-def findings(site_id: str, force: bool = False) -> dict:
+def findings(site_id: str, force: bool = False, *, rep=None, aggregates=None) -> dict:
     """The replay summary, the top windows and the regions (cached per model version)."""
     from src import expectation as E
     from src.registry import site_dir
     version = E.model_version(site_id)
-    p = site_dir(site_id) / E.REPLAY_DIR / f"notable_{str(version).replace('+', '_')}.json"
+    p = site_dir(site_id) / E.REPLAY_DIR / f"notable_paired_{str(version).replace('+', '_')}.json"
     if p.exists() and not force:
         return json.loads(p.read_text(encoding="utf-8"))
-    rep = E.replay(site_id)
-    all_w = windows(site_id, rep)
+    rep = E.replay(site_id) if rep is None else rep
+    rep = E.paired(rep)
+    all_w = windows(site_id, rep, aggregates=aggregates)
     out = {"site_id": site_id, "model_version": version, "replay": E.summary(site_id, rep),
-           "candidates": len(all_w), "windows": top(site_id, rep=rep), "regions": regions(site_id),
+           "candidates": len(all_w), "windows": _select(all_w, CFG.FINDINGS_TOP), "regions": regions(site_id),
            "rule": {"test_level": CFG.FINDINGS_TEST_LEVEL, "alpha": CFG.CONFORMAL_ALPHA, "top": CFG.FINDINGS_TOP},
            "llm_calls": 0}
     p.parent.mkdir(parents=True, exist_ok=True)

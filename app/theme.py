@@ -264,3 +264,9 @@ def inject_css() -> None:
 if __name__ == "__main__":
     for p in write_theme_files():
         print("wrote", p.relative_to(ROOT))
+
+
+SOLAR_CHART = {
+    "fill": "#7ac798", "fade": "#f3faf2", "band": "#63bc8a", "line": "#007341",
+    "dot": "#006337", "label": "#005c34", "axis": "#45564c", "grid": "#e4e9e2",
+}

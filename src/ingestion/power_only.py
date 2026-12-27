@@ -125,6 +125,11 @@ def clean(can: pd.DataFrame, day: pd.Series, minutes: Optional[float]) -> tuple[
     rep = CleaningReport(rows_in=len(can), rows_out=len(df), rows_trainable=int(df[TRAINABLE].sum()),
                          null_target_rows=n_null, flagged_counts=counts,
                          notes=["T0 (power only): physics-based cleaning refused, no irradiance column"])
+    from src.validate import detect_gaps
+    if len(df):
+        cadence = float(minutes or 0)
+        rep.gaps = detect_gaps(df, cadence_minutes=cadence)
+        rep.notes.append({"rule": "gaps", "threshold_minutes": max(CFG.INTRADAY_GAP_MINUTES, cadence)})
     return df, rep, checks
 
 

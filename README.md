@@ -1,5 +1,17 @@
 # Solar PV Prediction — Part A
 
+## GridMind AI | research extensions, 17 December 2026
+
+Use the [architecture map](docs/ARCHITECTURE_CURRENT.md), [audit](docs/REPOSITORY_AUDIT.md),
+[progress tracker](docs/PROGRESS_TRACKER.md) and [evidence rubric](docs/ENGINEERING_MATURITY_SCORECARD.md)
+for the current development state. The historical phase reports below retain their original scope.
+
+The [operations guide](docs/RESEARCH_OPERATIONS.md) covers the optional local worker, append-only snapshots
+and HTTP policy. Authentication is off by default. The [experiment commands](research/REPRODUCIBILITY.md),
+[dataset inventory](research/DATASET_INVENTORY.md), [model card](research/MODEL_CARD.md) and
+[results](research/RESULTS.md) document offline studies. No research model is automatically promoted.
+
+
 Data integrity layer and solar PV prediction layer for *Agentic AI-Based Renewable
 Energy Prediction and Evidence-Grounded Decision Support System*.
 

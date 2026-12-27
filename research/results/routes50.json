@@ -1,0 +1,126 @@
+{
+  "scope": "Offline decisions only. No tool execution, LLM calls or claim verification.",
+  "total": 50,
+  "correct": {
+    "route_ok": 49,
+    "tool_ok": 32,
+    "args_ok": 32
+  },
+  "failed": [
+    {
+      "item": "A01",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A02",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A05",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A08",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A13",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A14",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A16",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A18",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A21",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A22",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A25",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A26",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A27",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A28",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A31",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A38",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A40",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A41",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    },
+    {
+      "item": "A50",
+      "route_ok": false,
+      "tool_ok": true,
+      "args_ok": true
+    }
+  ],
+  "input_sha256": "f16715bd5a325425cf00f30a1f679d0f328ae4ede39046acb00406d616bbc674"
+}

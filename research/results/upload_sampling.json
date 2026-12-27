@@ -1,0 +1,169 @@
+{
+  "case": "test_upload_registers_the_site_it_describes_with_no_form",
+  "scope": "Windows temporary app snapshot. Includes explicit optional historical analysis after registration. Sampling every ~80 ms, top 30 chains at last checkpoint. Counts are observations, not durations.",
+  "passed": true,
+  "pytest_seconds": 287.65,
+  "samples": [
+    [
+      "models._fit models.grid_search_cv models.compare_models models.train_and_compare site_training.train_site_models train._train_and_register",
+      1518
+    ],
+    [
+      "models.fit models._fit models.grid_search_cv models.compare_models models.train_and_compare site_training.train_site_models",
+      703
+    ],
+    [
+      "embed.embed_passages premise.build answer.answer findings.summarize findings.run upload_chain._findings",
+      370
+    ],
+    [
+      "embed.embedder embed.embed_query retrieve.dense retrieve.hybrid rerank.search findings.summarize",
+      331
+    ],
+    [
+      "rerank.rerank rerank.search findings.summarize findings.run upload_chain._findings upload_chain.result",
+      150
+    ],
+    [
+      "models._fit models.compare_models models.train_and_compare site_training.train_site_models train._train_and_register train.train_and_register",
+      56
+    ],
+    [
+      "physics.<module> repair.<module> intake.intake_raw upload_chain.new_bundle data.source data.render",
+      43
+    ],
+    [
+      "models.predict models._importance models.train_and_compare site_training.train_site_models train._train_and_register train.train_and_register",
+      39
+    ],
+    [
+      "models.predict models.grid_search_cv models.compare_models models.train_and_compare site_training.train_site_models train._train_and_register",
+      37
+    ],
+    [
+      "models.fit models._fit models.compare_models models.train_and_compare site_training.train_site_models train._train_and_register",
+      24
+    ],
+    [
+      "graph.build graph.run upload_chain._detect upload_chain._advance upload_chain.render data.render",
+      19
+    ],
+    [
+      "evaluate.<module> models.<module> upload_chain.n_models upload_chain.__init__ upload_chain._train upload_chain._advance",
+      14
+    ],
+    [
+      "models.<module> upload_chain.n_models upload_chain.__init__ upload_chain._train upload_chain._advance upload_chain.render",
+      12
+    ],
+    [
+      "embed.embed_query retrieve.dense retrieve.hybrid rerank.search findings.summarize findings.run",
+      10
+    ],
+    [
+      "models.grid_search_cv models.compare_models models.train_and_compare site_training.train_site_models train._train_and_register train.train_and_register",
+      9
+    ],
+    [
+      "solar.poa_from_components ladders.scan ladders.envelope_fit ladders.location graph.plan_node graph.run",
+      8
+    ],
+    [
+      "ladders.huber_irls ladders._stc_fit ladders.<lambda> ladders._day_bootstrap ladders.capacity_and_gamma graph.plan_node",
+      6
+    ],
+    [
+      "qc.weather_checks graph.execute_node graph.run graph.run upload_chain._detect upload_chain._advance",
+      3
+    ],
+    [
+      "models._optional models.model_registry upload_chain.n_models upload_chain.__init__ upload_chain._train upload_chain._advance",
+      3
+    ],
+    [
+      "activity._open activity.connection activity.events window_evidence.events_in_window expectation_evidence.evidence findings.summarize",
+      3
+    ],
+    [
+      "retrieve.bm25_tokens retrieve.__init__ retrieve.default_retriever rerank.search findings.summarize findings.run",
+      3
+    ],
+    [
+      "rerank.cross_encoder rerank.rerank rerank.search findings.summarize findings.run upload_chain._findings",
+      3
+    ],
+    [
+      "solar.solar_position ladders.scan ladders.envelope_fit ladders.location graph.plan_node graph.run",
+      2
+    ],
+    [
+      "models.predict models.compare_models models.train_and_compare site_training.train_site_models train._train_and_register train.train_and_register",
+      2
+    ],
+    [
+      "evaluate.evaluate models.compare_models models.train_and_compare site_training.train_site_models train._train_and_register train.train_and_register",
+      2
+    ],
+    [
+      "expectation.replay expectation_evidence._rows expectation_evidence._residual expectation_evidence.items expectation_evidence.evidence findings.summarize",
+      2
+    ],
+    [
+      "retrieve.__init__ retrieve.default_retriever rerank.search findings.summarize findings.run upload_chain._findings",
+      2
+    ],
+    [
+      "demo_guard.check embed.embedder embed.embed_query retrieve.dense retrieve.hybrid rerank.search",
+      2
+    ],
+    [
+      "upload_chain.<module> test_app.offline",
+      1
+    ],
+    [
+      "intake.intake_raw upload_chain.new_bundle data.source data.render data.<module> main.<module>",
+      1
+    ]
+  ],
+  "microbenchmark": {
+    "scope": "Synthetic 1200 rows, 6 features, first 950 train. Single run under concurrent CPU load. Each entry is [worker count, seconds, maximum prediction difference from default].",
+    "models": {
+      "random_forest": [
+        [
+          -1,
+          0.3873166000121273,
+          0.0
+        ],
+        [
+          1,
+          1.1655083000077866,
+          0.0
+        ]
+      ],
+      "xgboost": [
+        [
+          4,
+          1.914058800030034,
+          0.0
+        ],
+        [
+          1,
+          0.6734397999825887,
+          8.996196746826172
+        ]
+      ],
+      "lightgbm": [
+        [
+          4,
+          0.3231814000173472,
+          0.0
+        ],
+        [
+          1,
+          0.3417582000256516,
+          0.0
+        ]
+      ]
+    }
+  }
+}

@@ -48,8 +48,8 @@ class PeriodArgs(SiteArgs):
 
 class ForecastArgs(PeriodArgs):
     resolution: Literal["native", "hour", "day"] = Field("native", description="native steps, hourly or daily")
-    mode: Literal["replay", "live"] = Field(
-        "replay", description="replay (stored, measured weather) or live (archived live forecasts)"
+    mode: Literal["replay", "live", "auto"] = Field(
+        "auto", description="auto: archived live forecast if available, otherwise clearly labelled historical replay; use live for explicit future requests"
     )
 
 

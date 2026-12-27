@@ -12,6 +12,7 @@ import importlib
 import json
 import platform
 import time
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -37,6 +38,9 @@ from src.schema import AMBIENT_TEMP, IRRADIANCE, MODULE_TEMP, WIND_SPEED
 from src.utils.logging_setup import get_logger
 
 log = get_logger(__name__)
+
+# Limit histogram workers for interactive uploads without changing batch training or other sessions.
+BOOSTING_JOBS = ContextVar("boosting_jobs", default=-1)
 
 TREE_MODELS = ("random_forest", "gradient_boosting", "xgboost", "lightgbm")
 SIMPLE_MODELS = ("mean", "linear", "ridge", "lasso")
@@ -102,6 +106,7 @@ class DeterministicRandomForest(RandomForestRegressor):
     ``random_state``. Here every tree still predicts in parallel, but the outputs are collected IN
     TREE ORDER and averaged in that fixed order. Same model, same values to ~1e-13; now identical
     across runs (project rule: the whole system is deterministic given the same inputs).
+    Small prediction batches use a serial tree pass to avoid thread-pool overhead.
     """
 
     def predict(self, X):
@@ -109,8 +114,13 @@ class DeterministicRandomForest(RandomForestRegressor):
         from sklearn.utils.validation import check_is_fitted
         check_is_fitted(self)
         X = self._validate_X_predict(X)
-        preds = Parallel(n_jobs=self.n_jobs, prefer="threads")(
-            delayed(tree.predict)(X, check_input=False) for tree in self.estimators_)   # returned in order
+        if len(X) <= 32:
+            # Single-row forecast calls are cheaper without a thread-pool dispatch.
+            # Preserve tree order and the same averaging operation for identical values.
+            preds = [tree.predict(X, check_input=False) for tree in self.estimators_]
+        else:
+            preds = Parallel(n_jobs=self.n_jobs, prefer="threads")(
+                delayed(tree.predict)(X, check_input=False) for tree in self.estimators_)   # returned in order
         out = np.zeros(preds[0].shape, dtype=np.float64)
         for pr in preds:                                                                  # fixed summation order
             out += pr
@@ -300,17 +310,18 @@ def model_registry(task: str = "conditional", horizon_minutes: int = 0
                                                                 subsample=0.8, random_state=seed),
                               {"max_depth": [3, 5]}),
     }
+    jobs = BOOSTING_JOBS.get()
     xgb = _optional("xgboost")
     if xgb is not None:
         reg["xgboost"] = (lambda: xgb.XGBRegressor(n_estimators=500, learning_rate=0.05, subsample=0.8,
                                                    colsample_bytree=0.8, tree_method="hist",
-                                                   n_jobs=-1, random_state=seed),
+                                                   n_jobs=jobs, random_state=seed),
                           {"max_depth": [4, 6]})
     lgb = _optional("lightgbm")
     if lgb is not None:
         reg["lightgbm"] = (lambda: lgb.LGBMRegressor(n_estimators=500, learning_rate=0.05, subsample=0.8,
                                                      subsample_freq=1, colsample_bytree=0.8,
-                                                     random_state=seed, n_jobs=-1, verbose=-1),
+                                                     random_state=seed, n_jobs=jobs, verbose=-1),
                            {"num_leaves": [15, 31]})
     reg["mlp"] = (lambda: ChronoEarlyStoppingMLP(random_state=seed),
                   {"hidden_layer_sizes": [(64, 32), (128, 64)], "alpha": [1e-4, 1e-3]})

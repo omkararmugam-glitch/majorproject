@@ -1,0 +1,11 @@
+{
+  "scope": "Temporary research bundles only, no live registry changes",
+  "corruption_refused": true,
+  "recovered_version": "udaipur_17dec",
+  "matching_hashes": {
+    "candidate.joblib": "252a0ecd5c43f8f4f75b18f935e1e2e987bbf01b6d53b75e835af95d7c076abe",
+    "paired.csv": "f9ef1e6d40c6f66ce32b8a40e9e670aaa31ff9bc3106059fc3208ebe345b9d63"
+  },
+  "seconds": 0.00774890003958717,
+  "within_600s": true
+}

@@ -35,14 +35,29 @@ def opts_key(opts: Optional[dict]) -> str:
         import pandas as pd
         live["profile"] = hashlib.sha1(pd.DataFrame(live["profile"]).to_json(date_format="iso").encode()).hexdigest()
         o["live"] = live
+    if o.get("forecast") is not None:                  # tomorrow's rows: hashed whole, never by their repr
+        import pandas as pd
+        o["forecast_meta"] = getattr(o["forecast"], "attrs", {})
+        o["forecast"] = hashlib.sha1(pd.DataFrame(o["forecast"]).to_json(date_format="iso").encode()).hexdigest()
     return hashlib.sha1(json.dumps(clean_json(o), sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
-def _stamp(site_id: str) -> int:
-    """The site record's modification time: a re-registration or state change invalidates the cache."""
+def revision(site_id: str, kind: str = "") -> tuple:
+    """Include verification writes even when SQLite has yet to checkpoint the WAL."""
     from reports._util import site_dir
-    p = site_dir(site_id) / "site.json"
-    return p.stat().st_mtime_ns if p.exists() else 0
+    paths = [site_dir(site_id) / "site.json"]
+    if kind == "sites":
+        from app.components.activity import db_path
+        db = db_path()
+        paths.extend([db, db.with_name(db.name + "-wal")])
+    stamps = []
+    for path in paths:
+        try:
+            stat = path.stat()
+            stamps.append((str(path), stat.st_ino, stat.st_mtime_ns, stat.st_size))
+        except FileNotFoundError:
+            stamps.append((str(path), None))
+    return tuple(stamps)
 
 
 def _cached(key: tuple, make):
@@ -64,13 +79,13 @@ def build(kind: str, site_id: str, run_id: Optional[str] = None, opts: Optional[
 
     def make():
         return attach(build_context(kind, site_id, run_id, opts))
-    return _cached(("ctx", kind, site_id, run_id, opts_key(opts), _stamp(site_id)), make)
+    return _cached(("ctx", kind, site_id, run_id, opts_key(opts), revision(site_id, kind)), make)
 
 
 def report_bytes(kind: str, site_id: str, run_id: Optional[str], opts: Optional[dict], fmt: str) -> bytes:
     from reports import render
     fn = {"pdf": render.to_pdf, "html": render.to_html, "json": render.to_json}[fmt]
-    return _cached(("bytes", kind, site_id, run_id, opts_key(opts), fmt, _stamp(site_id)),
+    return _cached(("bytes", kind, site_id, run_id, opts_key(opts), fmt, revision(site_id, kind)),
                    lambda: fn(build(kind, site_id, run_id, opts)))
 
 
@@ -79,7 +94,7 @@ def csv_bytes(which: str, site_id: str, run_id: Optional[str] = None, opts: Opti
     fn = {"cleaned": lambda: exports.cleaned_csv(site_id, run_id),
           "quarantine": lambda: exports.quarantine_csv(site_id, run_id),
           "predictions": lambda: exports.predictions_csv(site_id, run_id, opts)}[which]
-    return _cached(("csv", which, site_id, run_id, opts_key(opts), _stamp(site_id)), fn)
+    return _cached(("csv", which, site_id, run_id, opts_key(opts), revision(site_id)), fn)
 
 
 def filename(site_id: str, kind: str, ext: str, when: Optional[datetime] = None,

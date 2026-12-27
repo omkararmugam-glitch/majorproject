@@ -75,6 +75,7 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import datetime
 from functools import lru_cache
+from threading import RLock
 from pathlib import Path
 from typing import Any, Optional
 
@@ -87,6 +88,12 @@ from src.contracts import (HARD_OOD_REASONS, FeatureVector, OODReason, Predictio
 from src.evaluate import gt_regime_label
 from src.features import conditional_features, forecast_features
 from src.models import load_model
+from src.model_selection import (
+    ACTIVE_TIMED_CONDITIONAL as ACTIVE_TIMED_CONDITIONAL,
+    forecast_model as forecast_model,
+    promotion_decision as promotion_decision,
+    timed_conditional_model as timed_conditional_model,
+)
 from src.schema import AMBIENT_TEMP, ENV_COLUMNS, IRRADIANCE, MODULE_TEMP, WIND_SPEED
 from src.utils.logging_setup import get_logger
 
@@ -111,65 +118,53 @@ def energy_exclusion_note(meta: Optional[dict]) -> str:
 
 
 # --------------------------------------------------------------------------- caching
-@lru_cache(maxsize=None)
-def _model(name: str, site_id: str) -> tuple[Any, dict]:
-    """Load ``site_id``'s persisted model + sidecar once per process (keyed on the site: never another site's)."""
+# lru_cache alone allows multiple simultaneous misses to deserialize the same artifact.
+_MODEL_LOCK = RLock()
+
+
+class ModelRevisionChanged(RuntimeError):
+    """An artifact changed during deserialization. The result cannot be served."""
+
+
+def _artifact_revision(name: str, site_id: str) -> tuple:
+    from src.models import model_paths
+
+    revision = []
+    for path in model_paths(name, site_id):
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            # Let load_model raise its normal missing-artifact error on cache miss.
+            revision.append((path, None))
+        else:
+            revision.append((path, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
+    return tuple(revision)
+
+
+@lru_cache(maxsize=32)
+def _cached_model(name: str, site_id: str, revision: tuple) -> tuple[Any, dict]:
+    """Cache only a stable model and sidecar pair from this site."""
     from src.registry import _sid
     log.info("Loading model %s (site %s)", name, _sid(site_id))
-    return load_model(name, site_id)
+    pair = load_model(name, site_id)
+    if revision != _artifact_revision(name, site_id):
+        raise ModelRevisionChanged("Model changed during load. Retry after training finishes.")
+    return pair
 
 
-def promotion_decision(incumbent: str, challengers: list[str], site_id: str = None) -> dict:
-    """Promotion gate between persisted model variants (identical CV folds; test set NOT used).
-
-    A challenger replaces the incumbent only if it has a lower mean CV MAE AND a lower MAE
-    on a strict majority of the paired CV folds. Among passing challengers the lowest mean
-    CV MAE wins. Returns the decision with the evidence.
-    """
-    from src.models import model_paths
-    from src.utils.io import load_json
-
-    def meta(n):
-        p = model_paths(n, site_id)[1]
-        return load_json(p) if p.exists() else None
-    inc = meta(incumbent)
-    if inc is None:
-        raise FileNotFoundError(f"incumbent {incumbent} is not trained")
-    evidence, passing = {}, []
-    for c in challengers:
-        m = meta(c)
-        if m is None:
-            continue
-        wins = sum(a < b for a, b in zip(m["cv_fold_mae"], inc["cv_fold_mae"]))
-        ok = m["cv_mae_mean"] < inc["cv_mae_mean"] and wins > len(inc["cv_fold_mae"]) / 2
-        evidence[c] = {"cv_mae": m["cv_mae_mean"], "folds_won": wins, "n_folds": len(inc["cv_fold_mae"]),
-                       "promoted_eligible": ok}
-        if ok:
-            passing.append((m["cv_mae_mean"], c))
-    chosen = min(passing)[1] if passing else incumbent
-    return {"chosen": chosen, "incumbent": incumbent, "incumbent_cv_mae": inc["cv_mae_mean"],
-            "challengers": evidence,
-            "rule": "lower mean CV MAE AND wins a strict majority of paired CV folds"}
+def _model(name: str, site_id: str) -> tuple[Any, dict]:
+    # A retrain in a separate process cannot call cache_clear in this process.
+    with _MODEL_LOCK:
+        return _cached_model(name, site_id, _artifact_revision(name, site_id))
 
 
-def _cv_best(names: list[str], site_id: str) -> str:
-    """Incumbent = ``names[0]``; challengers are promoted only through ``promotion_decision`` (per site)."""
-    return promotion_decision(names[0], list(names[1:]), site_id)["chosen"]
+def _clear_models() -> None:
+    with _MODEL_LOCK:
+        _cached_model.cache_clear()
 
 
-ACTIVE_TIMED_CONDITIONAL = "conditional_env_time"   # non-solar; see module docstring
-
-
-@lru_cache(maxsize=1)
-def timed_conditional_model() -> str:
-    """The time-aware conditional model used when a timestamp is supplied (non-solar, by decision)."""
-    return ACTIVE_TIMED_CONDITIONAL
-
-
-@lru_cache(maxsize=None)
-def forecast_model(horizon: int, site_id: str = None) -> str:
-    """``site_id``'s short-horizon forecaster for ``horizon`` (its lags model unless its solar variant was promoted)."""
-    return _cv_best([f"forecast_h{horizon}", f"forecast_h{horizon}_solar"], site_id)
+_model.cache_clear = _clear_models
+_model.cache_info = _cached_model.cache_info
 
 
 def _clean_frame(site_id: str) -> pd.DataFrame:

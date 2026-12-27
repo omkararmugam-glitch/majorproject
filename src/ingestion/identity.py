@@ -23,7 +23,8 @@ import pandas as pd
 # identifier-like column names, best first: the plant, then the array, then the module or device
 ID_WORDS = (("site", "plant", "station", "location", "system"), ("array", "string", "inverter"),
             ("module", "panel", "device", "serial", "id", "name"))
-EDITABLE = ("name", "latitude", "longitude", "tilt", "azimuth", "rated_capacity_w", "temp_coefficient")
+EDITABLE = ("name", "latitude", "longitude", "tilt", "azimuth", "rated_capacity_w", "temp_coefficient", "timezone",
+            "utc_offset_hours")
 
 
 def slug(text: str) -> str:

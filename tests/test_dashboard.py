@@ -30,7 +30,11 @@ def _page(monkeypatch=None, fresh=False) -> AppTest:
     at.session_state["site_id"] = SITE
     at.run()
     at.switch_page("app_pages/sites.py").run()
+    assert "Analysis" in [tab.label for tab in at.tabs]
+    at.session_state[f"site_section_{SITE}"] = "Analysis"
+    at.run()
     assert not at.exception, [e.value for e in at.exception]
+    assert not at.session_state["_ui_failures"]
     return at
 
 
@@ -94,30 +98,22 @@ def test_start_analysis_is_the_only_control_before_a_first_run(monkeypatch):
     assert _main_buttons(at) == ["Start analysis"]
     assert not at.main.segmented_control and not at.main.selectbox and not at.main.date_input
     assert not at.main.slider and not at.main.radio
-    assert [e.label for e in at.main.expander] == ["how this was derived"]        # the story's own disclosure only
+    assert not at.main.expander  # Model details live on Summary.
 
 
-def test_pressing_start_runs_the_whole_replay_and_the_dashboard_fills_in_progressively(monkeypatch):
+def _analysis_run(at):
+    # AppTest does not send the browser's active tab on subsequent widget events.
+    at.session_state[f"site_section_{SITE}"] = "Analysis"
+    at.run()
+    assert not at.exception and not at.session_state["_ui_failures"]
+
+
+def test_pressing_start_publishes_the_complete_replay_in_one_run(monkeypatch):
     at = _page(monkeypatch, fresh=True)
-    next(b for b in at.main.button if b.label == "Start analysis").click().run()
-    seen_counts, first_finding_at, steps = [], None, 0
-    while True:
-        s = at.session_state[f"analysis@{SITE}"]
-        tiles = _tiles(at)
-        seen_counts.append(int(tiles["Expectations computed"].replace(",", "")))
-        findings = sum("expectation" in m.value and "**" in m.value for m in at.markdown)
-        if findings and first_finding_at is None:
-            first_finding_at = s["cursor"]
-        if s["status"] == "done":
-            break
-        assert any("Analysing —" in m.value for m in at.markdown)               # the one live line while running
-        steps += 1
-        assert steps < 100
-        at.run()                                                              # the next tick, no further input
-    assert not at.exception
-    assert seen_counts == sorted(seen_counts) and len(set(seen_counts)) > 10    # it filled in, step by step
-    assert seen_counts[-1] == 17955
-    assert first_finding_at is not None and first_finding_at < 341             # a finding appeared before the end
+    at.button(key=f"start@{SITE}").click()
+    _analysis_run(at)
+    assert at.session_state[f"analysis@{SITE}"]["status"] == "done"
+    assert _tiles(at)["Expectations computed"] == "17,955"
     t = _tiles(at)
     assert t["Mean absolute error"] == "5.62 W"                               # the model's own recorded test MAE
     assert t["Interval coverage"] == "89.8 %"
@@ -137,7 +133,9 @@ def test_granularity_lives_on_the_chart_defaults_to_day_and_gates_nothing():
     g = next(c for c in at.main.segmented_control if c.key == f"gran@{SITE}")
     assert g.value == "day" and list(g.options) == ["hour", "day", "week"]
     before = dict(at.session_state[f"analysis@{SITE}"])
-    g.set_value("week").run()
+    g.set_value("week")
+    _analysis_run(at)
+    assert at.session_state[f"gran@{SITE}"] == "week"
     assert not at.exception
     after = at.session_state[f"analysis@{SITE}"]
     assert after["status"] == before["status"] == "done"                        # looking changed nothing that runs
@@ -145,15 +143,21 @@ def test_granularity_lives_on_the_chart_defaults_to_day_and_gates_nothing():
 
 def test_findings_carry_their_verified_summary_and_claim_ledger():
     at = _page()
+    at.segmented_control(key=f"analysis_view_{SITE}").set_value("Findings")
+    _analysis_run(at)
     heads = [m.value for m in at.markdown if "expectation" in m.value and m.value.startswith("**")]
     assert len(heads) == 3
+    assert len({e.proto.id for e in at.expander if e.label.endswith("claims")}) == 3
     assert any("The evidence does not identify why." in m.value for m in at.markdown)
     assert sum(e.label == "evidence · claims" for e in at.expander) == 3
 
 
 def test_a_day_card_scrolls_the_chart_to_its_day():
     at = _page()
-    next(b for b in at.main.button if b.label == "Show on chart").click().run()
+    at.segmented_control(key=f"analysis_view_{SITE}").set_value("Daily results")
+    _analysis_run(at)
+    next(b for b in at.main.button if b.label == "Show on chart").click()
+    _analysis_run(at)
     assert not at.exception and at.session_state[f"focus@{SITE}"] is not None
     assert "Whole record" in _main_buttons(at)
 

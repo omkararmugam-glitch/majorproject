@@ -1,0 +1,7 @@
+# My Sites historical backtest design
+
+Use the unchanged src.site_outlook.profile offline branch. No weather forecasts or observed future weather are supplied. Use local midnight on the 1st, 11th and 21st of every month in 2022 for three PVDAQ plants and 2017 for two OPSD households. Select residential 4 and 6 for their most complete 2017 records. These are five real generation series from two public collections. Some dates were used for earlier experiments. This is a retrospective diagnostic.
+
+Use 365 preceding days, exclude the last hour before the target, and update with earlier observations at each origin. Use fixed source clock offsets, approximate German regional geometry, available panel geometry on fixed US systems, and hourly averages on an interval-start index. Compare with the mean of the seven most recent complete calendar days of clock slots ending before the embargo day (lags 2 through 8 days, minimum four observations per slot). Both methods are scored on the same complete windows. Keep actual night generation and zeros. Do not fill missing actuals. Report performance on complete 1, 7, 28 and 30 day energy totals and on the hours of the accepted first days.
+
+WAPE is total absolute error divided by total measured energy across windows. Signed bias uses forecast minus measured energy. Count one-day predictions within 5% of a positive actual as an illustrative tolerance check. Longer windows overlap and do not constitute independent trials. Do not tune after seeing outcomes or promote a model from this comparison.

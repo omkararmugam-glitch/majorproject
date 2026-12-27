@@ -72,7 +72,8 @@ def analyse(up: Upload, name: str, disabled_repairs=(), confirmed_mapping=None) 
     if up.refusal:
         return up
     frame = up.choice.frame
-    st = run(frame, name, disabled_repairs=disabled_repairs, confirmed_mapping=confirmed_mapping)
+    st = run(frame, name, disabled_repairs=disabled_repairs, confirmed_mapping=confirmed_mapping,
+             site_sheet=up.choice.site_sheet)
     up.state = st
     res = st.get("result") or {}
     if res.get("status") in ("refused", "error"):
@@ -151,6 +152,41 @@ def apply_answers(site_id: str, answers: dict, who: str = "user (answered on Dat
     return after
 
 
+def confirm_location(site_id: str, latitude: float, longitude: float, *, tilt: Optional[float] = None,
+                     azimuth: Optional[float] = None, azimuth_convention: str = "pvlib (180 = south)",
+                     timezone: Optional[str] = None, who: str = "a person on Sites") -> dict:
+    """A person confirms an EXISTING site's location (not a site created from a place: a site is still what its
+    dataset describes). Recorded as edited, with who and when; azimuth stored in pvlib's convention. Then the site's
+    tier is decided again: confirmed coordinates and a forecast source that answers make it T3."""
+    from src.ingestion.site_sheet import azimuth_to_pvlib, parse_pairs
+    if not (-90 <= float(latitude) <= 90 and -180 <= float(longitude) <= 180):
+        raise ValueError("latitude must be within -90 to 90 and longitude within -180 to 180")
+    answers: dict = {"latitude": float(latitude), "longitude": float(longitude)}
+    if tilt is not None:
+        if not 0 <= float(tilt) <= 90:
+            raise ValueError("tilt must be within 0 to 90 degrees")
+        answers["tilt"] = float(tilt)
+    if azimuth is not None:
+        answers["azimuth"] = azimuth_to_pvlib(float(azimuth), azimuth_convention)[0]
+    if timezone:
+        tz = parse_pairs([("timezone", timezone), ("latitude", latitude)], "form")
+        if not tz or "timezone" not in tz["fields"]:
+            raise ValueError(f"'{timezone}' is not an IANA time-zone name (for example Asia/Kolkata)")
+        answers.update(timezone=tz["fields"]["timezone"]["value"],
+                       utc_offset_hours=tz["fields"]["utc_offset_hours"]["value"])
+    after = apply_answers(site_id, answers, who=who)
+    tier, probe = reclassify(site_id)
+    return {"edited": after, "tier": tier.tier, "probe": probe}
+
+
+def reclassify(site_id: str):
+    """The site's tier decided again from its stored mapping and facts (after its location was confirmed)."""
+    from src.registry import has_model, site_dir
+    from src.schema import ColumnMapping
+    m = ColumnMapping.load(site_dir(site_id) / "column_mapping.json")
+    return classify_site(site_id, {"mapping": m}, trained=has_model("conditional_env", site_id))
+
+
 # --------------------------------------------------------------------------- T3: a forecast source for the site
 def forecast_probe(meta: dict) -> Optional[dict]:
     """Ask the forecast source for tomorrow at the site's confirmed coordinates. None when the site has no real
@@ -170,7 +206,8 @@ def forecast_probe(meta: dict) -> Optional[dict]:
         if n is not None:                      # held back by the coordinate-sharing setting: nothing was sent
             return {"ok": False, "detail": f"forecast source not asked: {exc}", "needs_consent": n}
         return {"ok": False, "detail": f"forecast source did not answer: {exc}"}
-    n = int(f["ghi_w_m2"].notna().sum()) if "ghi_w_m2" in f else int(f.notna().any(axis=1).sum())
+    radiation = next((c for c in ("ghi", "ghi_w_m2", "gti") if c in f and f[c].notna().any()), None)
+    n = int(f[radiation].notna().sum()) if radiation else 0
     return {"ok": n > 0, "detail": f"forecast source answered for {d.isoformat()} at the site's coordinates "
                                    f"({n} hourly values)"}
 
@@ -268,6 +305,10 @@ def _register_and_check(rec: dict, up: Upload, data: bytes, site_hint: str, coor
     ev = finish_registration(sid)
     rec["validation"] = ev
     rec["state"] = ev["state"]
+    if up.choice.site_sheet:                   # the workbook's site sheet: coordinates, timezone, tilt... read
+        from src.ingestion.site_sheet import apply_site_sheet
+        rec["site_sheet"] = {"sheet": up.choice.site_sheet["sheet"],
+                             "read": sorted(apply_site_sheet(sid, up.choice.site_sheet))}
     if coords_for_t3 and all(coords_for_t3.get(k) is not None for k in ("latitude", "longitude")) \
             and not (up.metadata.get("coordinates") and up.metadata.get("coordinates").source == "read"):
         apply_answers(sid, {"latitude": coords_for_t3["latitude"], "longitude": coords_for_t3["longitude"]},

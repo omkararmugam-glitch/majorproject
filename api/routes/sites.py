@@ -11,21 +11,22 @@ router = APIRouter(prefix="/sites", tags=["sites"])
 
 
 def _site(sid: str) -> dict:
-    from src.predict import forecast_model
-    from src.registry import has_model, load_json, site_dir, site_metadata
-    from src.config import CFG
+    from src.registry import load_json, site_dir, site_metadata
     try:
         m = site_metadata(sid)
     except KeyError:
         raise HTTPException(404, detail={"error": "not_found", "detail": f"site {sid!r} is not registered"})
 
+    from functools import lru_cache
+
+    @lru_cache(maxsize=16)
     def sidecar(name):
         p = site_dir(sid) / f"{name}.json"
         return load_json(p) if p.exists() else None
 
     models = {}
     for name in deps.model_names(sid):
-        meta = sidecar(name) if has_model(name, sid) else None
+        meta = sidecar(name)  # model_names already filters missing model files
         if meta:
             models[name] = {"model_version": meta.get("model_version"), "horizon_minutes": meta.get("horizon_minutes"),
                             "validation_mae_by_regime_w": meta.get("validation_mae_by_regime"),

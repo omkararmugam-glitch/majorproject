@@ -21,6 +21,9 @@ log = logging.getLogger("gridmind_rag.service")
 _TRACE_ID = re.compile(r"^[0-9a-f]{16}$")
 
 
+ANSWER_REVISION = "direct-answers-2026-12-19-v16"
+
+
 class RagService:
     def __init__(self, settings: Settings | None = None, include_poisoned: bool = False,
                  client: LLMClient | None = None):
@@ -48,7 +51,14 @@ class RagService:
                 self._extra, self.reference_status = {}, "off"
                 if self.settings.include_reference_corpus:
                     from gridmind_rag.index import index_exists
-                    if index_exists(self.settings, "reference"):
+                    if self.settings.reference_source == "solar_library":
+                        from gridmind_rag.solar_library import SolarIndex, revision
+                        self.reference_status = "solar library unavailable"
+                        if revision():
+                            ix = SolarIndex(self.settings)
+                            self._extra["reference"] = ix
+                            self.reference_status = f"{ix.manifest['n_documents']:,} solar documents"
+                    elif index_exists(self.settings, "reference"):
                         self._extra["reference"] = load_index(self.settings, collection="reference",
                                                               build_if_missing=False)
                         self.reference_status = "loaded"
@@ -80,11 +90,21 @@ class RagService:
         return q, asset_context
 
     def ask(self, question: str, asset_context: str | None = None, arm: str = "full", include_trace: bool = False,
-            save_trace: bool = True, audit: bool = False, request_id: str | None = None) -> dict:
+            save_trace: bool = True, audit: bool = False, request_id: str | None = None,
+            active_site_id: str | None = None, history=(), on_verified_data=None) -> dict:
         """``audit=True`` writes the question, answer, citations, confidence and trace id to the audit log
         (the API and the Copilot page do; evaluation runs do not)."""
         q, ctx = self.validate(question, asset_context, arm)
-        result, trace = run_graph(q, self.settings, self.index, self.client, ctx, arm, indexes=self.extra_indexes)
+        from gridmind_rag.data_agent import contextual_question
+        q = contextual_question(q, active_site_id, history)
+        from gridmind_rag.data_agent import classify, sites_brief
+        # Site-only questions use read-only data tools. Defer the large research
+        # library until a question actually requests document evidence.
+        route = classify(q, sites_brief())
+        extras = {} if route.get("route") == "data" else self.extra_indexes
+        result, trace = run_graph(q, self.settings, self.index, self.client, ctx, arm, indexes=extras,
+                                  on_verified_data=on_verified_data)
+        result["answer_revision"] = ANSWER_REVISION
         if request_id:
             result["request_id"] = trace["request_id"] = request_id
         if save_trace:

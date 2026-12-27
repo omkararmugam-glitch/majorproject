@@ -86,9 +86,11 @@ def sigma_table(res: dict) -> pd.DataFrame:
 
 
 @st.cache_data(show_spinner="Reading the forecast and the climatology…", ttl=3600)
-def _month(site_id: str, n_days: int, hour: str) -> dict:
+def _month(site_id: str, n_days: int, hour: str, version: str) -> dict:
     from src.month_ahead import month
-    return month(site_id, n_days)
+    result = month(site_id, n_days)
+    result["issued_version"] = version
+    return result
 
 
 def render(site_id: str) -> None:
@@ -96,7 +98,8 @@ def render(site_id: str) -> None:
     from src.weather import WeatherUnavailable
     n = st.slider("Days ahead", 7, HORIZON_MAX_DAYS, 30, key=f"fc_month_days@{site_id}")
     try:
-        res = _month(site_id, int(n), pd.Timestamp.now(tz="UTC").floor("h").isoformat())
+        from src.ingestion.train import current_version
+        res = _month(site_id, int(n), pd.Timestamp.now(tz="UTC").floor("h").isoformat(), str(current_version(site_id)))
     except MonthRefused as exc:
         ui.notice(exc.reason, "refused", "refused", "Month view unavailable")
         return
@@ -107,6 +110,13 @@ def render(site_id: str) -> None:
         ui.error_state("Weather unavailable", f"{type(exc).__name__}: {exc}",
                        "try again later. Nothing was forecast or logged; the site is unchanged.", glyph="offline")
         return
+    from app.components import verification
+    from src.registry import site_metadata
+    from src.tomorrow import ForecastRefused, site_zone
+    try:
+        verification.persist(verification.save_month, site_id, res, site_zone(site_metadata(site_id))[0])
+    except ForecastRefused:
+        st.warning("Month estimates could not be archived without a confirmed time zone.")
     st.html(f'<div class="card card-caution"><h4>{ui.icon("info")}MONTH · forecast weather while the source '
             f"serves it, climatology after</h4><p class=\"meta\">Issued {ui.e(res['issued_utc'])} UTC · site day "
             f"{ui.e(res['today_local'])} · climatology {res['years'][0]}–{res['years'][1]} "

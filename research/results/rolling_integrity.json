@@ -1,0 +1,40 @@
+{
+  "passed": 21,
+  "failed": 0,
+  "skipped": 0,
+  "scope": "Pinned local Windows environment. Generated site and simulated weather, no live issue or external provider call.",
+  "seconds": 26.211,
+  "tests": [
+    "test_concurrent_first_issue_and_bounds",
+    "test_lease_recovery",
+    "test_worker_restart_and_retry",
+    "test_backup_restore_and_site_isolation",
+    "test_lease_takeover_fences_old_writer_and_late_failure",
+    "test_expired_without_successor_cannot_issue",
+    "test_write_failure_rolls_back_job_snapshot_and_predictions",
+    "test_duplicate_snapshot_cannot_append_changed_weather_mix",
+    "test_worker_uses_verified_history_without_lookahead",
+    "test_metadata_checksum_covers_version_and_issuance_without_rewriting_old_rows",
+    "test_provider_payload_preserved_and_units_checked",
+    "test_sites_has_independent_rolling_windows",
+    "test_rolling_profile",
+    "test_live_mode_never_replays_measured_history",
+    "test_custom_live_target_never_returns_a_replay",
+    "test_site_weather_overlay_and_rollover",
+    "test_outlook_archive_comparison_and_feedback",
+    "test_outlook_climate_and_pdf",
+    "test_weather_screen_with_seasons_and_outage",
+    "test_replay_requires_every_pair_exactly_once",
+    "test_snapshot_includes_source_and_evidence_only"
+  ],
+  "cold_restart": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "case": "tests/test_worker_restart.py",
+    "seconds": 13.328,
+    "target_values_checked": 720,
+    "child_processes": 3,
+    "external_weather": false
+  }
+}

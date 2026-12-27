@@ -38,6 +38,7 @@ class Settings:
     provider: str = "openai"                  # label only; any OpenAI-compatible endpoint works via base_url
     base_url: str = "https://api.openai.com/v1"
     model: str = "gpt-4o-mini"
+    synthesis_model: str = ""                 # optional stronger model for source-grounded explanations
     judge_model: str = ""                     # empty: same as model (state judge bias in the limitations)
     api_key_env: str = "OPENAI_API_KEY"       # NAME of the env var that holds the key (Groq: GROQ_API_KEY)
     temperature: float = 0.0
@@ -108,6 +109,11 @@ class Settings:
 
     # ------------------------------------------------------------------------------------------------------
     def api_key(self) -> str:
+        import re
+        if self.provider in ("ollama", "local") and re.fullmatch(
+                r"http://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:/[^?#]*)?",
+                self.base_url, re.I):
+            return "local-no-key-required"
         return (os.environ.get(self.api_key_env) or "").strip()
 
     def audit_url(self) -> str:

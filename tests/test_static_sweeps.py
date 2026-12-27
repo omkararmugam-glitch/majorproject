@@ -107,7 +107,7 @@ def signature_mismatches() -> tuple[int, list[str]]:
     for path in _app_files():
         mod = _module_name(path)
         v = _Calls(mod)
-        v.visit(ast.parse(path.read_text(encoding="utf-8"), filename=str(path)))
+        v.visit(ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path)))
         for target, call in v.calls:
             if target.split(":")[0] == mod:
                 continue
@@ -152,7 +152,7 @@ def used_tokens() -> dict[str, set[str]]:
     used: dict[str, set[str]] = {}
     non_token_vars = {f"space-{k}" for k in T.SPACE} | {"radius", "font-ui", "font-mono"}
     for path in _app_files():
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8-sig")
         keys = set(_CALL.findall(text))
         # local aliases of token: ``t = theme.token`` / ``from app.theme import token as tk``
         aliases = set(re.findall(r"^\s*(\w+)\s*=\s*(?:theme\.|T\.)?token\s*$", text, re.M))

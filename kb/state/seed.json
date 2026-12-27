@@ -1,0 +1,8 @@
+{
+ "stats": {
+  "requests_ok": 0,
+  "requests_failed": 0,
+  "candidates": 10,
+  "skipped": 2
+ }
+}

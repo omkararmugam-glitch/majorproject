@@ -1,0 +1,2 @@
+{"id": null, "title": "FERC publications", "source_url": "https://www.ferc.gov/", "collector": "nist", "stage": "collect", "reason": "not collected: no machine-readable publication list found"}
+{"id": null, "title": "NERC publications", "source_url": "https://www.nerc.com/", "collector": "nist", "stage": "collect", "reason": "not collected: no machine-readable publication list found"}

@@ -246,6 +246,50 @@ def test_graph_document_questions_unchanged(svc):
 
 
 @needs_sites
+def test_site_only_question_defers_research_library(svc, monkeypatch):
+    def unavailable(self):
+        raise AssertionError("Site-only questions must not load the research index")
+    monkeypatch.setattr(type(svc), "extra_indexes", property(unavailable))
+    previews = []
+    result = svc.ask(f"What is the validation MAE for {BLIND}?", save_trace=False, audit=False,
+                     on_verified_data=previews.append)
+    assert result["status"] == "answered" and result["data"]["verification"]["ok"]
+    assert previews and "MAE" in previews[0]
+
+
+@pytest.mark.skipif("03_colorado_forecast_pvdaq_4_ec4601d1" not in D.known_sites(), reason="Colorado absent")
+def test_latest_colorado_question_answers_available_record(svc):
+    r = svc.ask("What generation does the latest Colorado forecast predict, and what period does it cover?",
+                save_trace=False, audit=False)
+    assert r["status"] == "answered"
+    assert r["data"]["verification"]["ok"]
+    assert "kWh" in r["answer"] and "Prediction period:" in r["answer"]
+    expected = D.get_forecast("03_colorado_forecast_pvdaq_4_ec4601d1", mode="auto")
+    assert str(expected["totals"]["predicted_energy_kwh"]) in r["answer"]
+    assert expected["period"]["start"] in r["answer"]
+
+
+@pytest.mark.skipif("03_colorado_forecast_pvdaq_4_ec4601d1" not in D.known_sites(), reason="Colorado absent")
+def test_local_data_graph_adds_checked_llm_explanation(svc):
+    from gridmind_rag.llm import LLMResponse
+    from gridmind_rag.service import RagService
+    calls = []
+    class Client:
+        def chat(self, messages, **kwargs):
+            calls.append(kwargs["purpose"])
+            return LLMResponse(text="Historical replay uses measured weather as model input [S1].",
+                               purpose=kwargs["purpose"])
+    settings = svc.settings.with_(mock=False, provider="ollama", nli=False)
+    service = RagService(settings, client=Client())
+    r = service.ask("Explain the Colorado historical replay generation", save_trace=False, audit=False)
+    assert r["status"] == "answered" and "Explanation" in r["answer"]
+    assert "local_data_explanation" in calls
+    assert r["data"]["explanation"]["method"] == "local_llm"
+    assert r["data"]["explanation"]["verification"]["n_supported"] == 1
+    assert r["data"]["verification"]["ok"]
+
+
+@needs_sites
 def test_copilot_page_has_data_badge_and_traces_tab(svc, monkeypatch):
     from streamlit.testing.v1 import AppTest
     s = svc.settings
@@ -254,7 +298,7 @@ def test_copilot_page_has_data_badge_and_traces_tab(svc, monkeypatch):
                  "GRIDMIND_AUDIT_DB_URL": s.audit_url(), "GRIDMIND_CACHE_DIR": str(s.cache_dir)}.items():
         monkeypatch.setenv(k, v)
     at = AppTest.from_file(str(PROJECT_ROOT / "app" / "app_pages" / "copilot.py"), default_timeout=120).run()
-    assert not at.exception and [t.label for t in at.tabs] == ["Ask", "Traces"]
+    assert not at.exception and [t.label for t in at.tabs] == ["Ask", "Traces", "Solar Library"]
     at.chat_input[0].set_value(f"What is the validation MAE for {BLIND}?").run()
     assert not at.exception
     text = " ".join(m.value for m in at.markdown)
@@ -281,3 +325,80 @@ def test_mixed_route_skips_the_rewrite_loop(svc):
     r = svc.ask(f"What is the validation MAE of {BLIND}, and what do the procedures say about unicorn maintenance?",
                 include_trace=True, save_trace=False, audit=False)
     assert r["route"] == "mixed" and "rewrite" not in [n["node"] for n in r["trace"]["nodes"]]
+
+def test_short_site_name_routes_comparison_without_guessing():
+    sites = [
+        {"site_id": "co_1", "site_name": "03_Colorado_Forecast_PVDAQ_4"},
+        {"site_id": "nv_1", "site_name": "Upload_Nevada_First_Half"},
+        {"site_id": "nv_2", "site_name": "Nevada_Full"},
+        {"site_id": "other", "site_name": "solar_site_upload_with_location"},
+    ]
+    q = "How does the Colorado model compare with PVWatts and previous-day prediction?"
+    result = data_agent.classify(q, sites)
+    assert result["route"] == "data" and result["sites"] == ["co_1"]
+    calls = data_agent.plan_rules(q, result["sites"])
+    assert calls == [{"name": "get_validation_metrics", "arguments": {"site_id": "co_1"}}]
+    result = data_agent.classify(q.replace("Colorado", "Nevada"), sites)
+    assert not result["sites"]
+    assert set(result["ambiguous"]["nevada"]) == {"nv_1", "nv_2"}
+    assert data_agent.classify("What causes cloudy skies in Colorado?", sites)["route"] is None
+
+def test_validation_response_leads_with_direct_comparison():
+    result = dict(ok=True, tool="get_validation_metrics", basis="historical holdout",
+        context={"site_name": "Colorado"}, comparators=[
+            dict(comparator="own model", mae_w=7.456, n_rows=324),
+            dict(comparator="pvwatts", mae_w=11.089, n_rows=324),
+            dict(comparator="persistence day", mae_w=123.323, n_rows=324)])
+    answer = data_agent.template_answer([result], "Compare the Colorado model with PVWatts")
+    assert answer.startswith("The GridMind model has lower average error")
+    assert "| PVWatts | 11.089 | 324 |" in answer
+    assert data_agent.verify_numbers(answer, [result], [])["ok"]
+
+@pytest.mark.skipif("03_colorado_forecast_pvdaq_4_ec4601d1" not in D.known_sites(),
+                    reason="Colorado demo site is not registered")
+def test_local_model_cannot_replace_validation_comparison(svc, monkeypatch):
+    from gridmind_rag.service import RagService
+    def unexpected_chat(*args, **kwargs):
+        raise AssertionError("A supported local site comparison must not ask the LLM to invent a plan or answer")
+    monkeypatch.setattr(svc.client, "chat", unexpected_chat)
+    local = RagService(svc.settings.with_(provider="ollama"), client=svc.client)
+    for question in [
+        "How does the Colorado model compare with PVWatts and previous-day prediction?",
+        '"How does the Colorado model compare with PVWatts and previous-day prediction?"',
+    ]:
+        result = local.ask(question, save_trace=False, audit=False)
+        assert result["status"] == "answered" and result["route"] == "data"
+        assert result["data"]["tools"] == ["get_validation_metrics"]
+        assert result["answer"].startswith("The GridMind model has lower average error")
+        assert "11.089" in result["answer"] and "123.323" in result["answer"]
+        assert "valid JSON" not in result["answer"] and "fabricated" not in result["answer"]
+
+@pytest.mark.skipif("03_colorado_forecast_pvdaq_4_ec4601d1" not in D.known_sites(),
+                    reason="Colorado demo site not registered")
+@pytest.mark.parametrize("unsupported", [False, True])
+def test_local_mixed_answer_combines_verified_metrics_and_documents(svc, unsupported):
+    import re
+    from gridmind_rag.service import RagService
+    from gridmind_rag.llm import LLMResponse
+    from gridmind_rag.deterministic import generate
+    class LocalClient:
+        def chat(self, messages, **kwargs):
+            assert kwargs["purpose"].startswith("local_mixed_explanation")
+            documents=re.findall(r'<document id="([^"]+)"[^>]*>\n(.*?)\n</document>',
+                                 next(m["content"] for m in messages if '<document id="' in m["content"]), re.S)
+            chunks=[dict(chunk_id=cid,text=text) for cid,text in documents]
+            assert chunks
+            text=("The temperature penalty is 99% [fabricated#1]." if unsupported
+                  else generate("How long is a switching programme valid after it was checked?",chunks)["answer"])
+            return LLMResponse(text=text,purpose=kwargs["purpose"],model="local-test")
+    local=RagService(svc.settings.with_(mock=False,provider="ollama",nli=False,
+                                      include_reference_corpus=False),client=LocalClient())
+    result=local.ask("Compare the Colorado model with PVWatts and previous-day prediction, "
+                     "and how long is a switching programme valid after it was checked according to procedures?",
+                     save_trace=False,audit=False,include_trace=True)
+    assert result["status"]=="answered" and result["route"]=="mixed"
+    assert all(x in result["answer"] for x in ["7.456","11.089","123.323"])
+    assert result["citations"] and all(c["exists"] for c in result["citations"])
+    assert 1 <= result["usage"]["llm_calls"] <= 2
+    assert result["trace"]["verification"]["n_supported"]>0
+    assert "fabricated#1" not in result["answer"] and "99%" not in result["answer"]

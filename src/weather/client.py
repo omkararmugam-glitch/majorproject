@@ -34,6 +34,7 @@ import hashlib
 import json
 import math
 import os
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -66,6 +67,10 @@ COUNTER_FILE = PROJECT_ROOT / "data" / "interim" / "weather_requests.json"
 DAILY_CEILING = int(os.environ.get("SOLAR_WEATHER_DAILY_CEILING", "500"))
 # Open-Meteo resolves its forecast sub-hourly natively only over these regions; elsewhere 15-min is interpolated
 NATIVE_SUBHOURLY_REGIONS = (("Central Europe", 43.0, 56.0, -5.0, 25.0), ("North America", 24.0, 50.0, -125.0, -66.0))
+
+
+class WeatherAccessDenied(WeatherUnavailable):
+    """The process has no permission to open the weather connection."""
 
 
 class WeatherQuotaExceeded(WeatherUnavailable):
@@ -148,24 +153,78 @@ def _count_request() -> None:
     COUNTER_FILE.write_text(json.dumps(c, indent=1), encoding="utf-8")
 
 
+def check_connection() -> float:
+    """Probe the forecast endpoint without reading or sending any site's location."""
+    started = time.perf_counter()
+    try:
+        get_json(ENDPOINTS["forecast"], {"forecast_days": 1, "hourly": "temperature_2m"})
+    except WeatherUnavailable as exc:
+        # A location-free forecast request should be rejected by the provider.
+        cause = exc.__cause__
+        if not (isinstance(cause, urllib.error.HTTPError) and cause.code == 400
+                and "latitude" in str(exc).lower() and "longitude" in str(exc).lower()):
+            raise
+    else:
+        raise WeatherUnavailable("Unexpected response from the weather connection check.")
+    return time.perf_counter() - started
+
+
+def _validate_weather(payload, params):
+    """Reject broken time series before caching them or reusing a cached response."""
+    for block in ("hourly", "minutely_15"):
+        if block not in params:
+            continue
+        data = payload.get(block) if isinstance(payload, dict) else None
+        times = data.get("time") if isinstance(data, dict) else None
+        if not isinstance(times, list) or not times or not all(isinstance(t, str) for t in times):
+            raise WeatherUnavailable(f"Missing {block} weather timestamps.")
+        requested = params[block].split(",")
+        if not any(isinstance(data.get(name), list) and
+                   any(isinstance(v, (int, float)) and math.isfinite(v) for v in data[name])
+                   for name in requested):
+            raise WeatherUnavailable(f"No usable {block} weather values returned.")
+        index = pd.to_datetime(times, utc=True, errors="coerce")
+        if index.hasnans or not index.is_unique or not index.is_monotonic_increasing:
+            raise WeatherUnavailable(f"Invalid or repeated {block} weather timestamps.")
+        for name, values in data.items():
+            if not isinstance(values, list) or len(values) != len(times):
+                raise WeatherUnavailable(f"Incomplete {block} weather series for {name}.")
+        for field in ("latitude", "longitude", "elevation"):
+            if field in payload and not isinstance(payload[field], (int, float)):
+                raise WeatherUnavailable(f"Invalid weather grid {field}.")
+    return payload
+
+
 def get_json(url: str, params: dict, cache_path: Optional[Path] = None) -> dict:
     """GET with the on-disk cache and the daily ceiling. A cache hit costs no request."""
     if cache_path is not None and cache_path.exists():
-        return json.loads(cache_path.read_text(encoding="utf-8"))
+        try:
+            return _validate_weather(json.loads(cache_path.read_text(encoding="utf-8")), params)
+        except (ValueError, FileNotFoundError, WeatherUnavailable):
+            pass  # Interrupted cache write. Recheck privacy and quota before fetching again.
     from src.privacy import check                            # coordinates leave the machine only as the setting allows
     check(url, params)
     _count_request()                                         # refuses before sending if the ceiling is reached
     q = urllib.parse.urlencode(params, safe=",")
     try:
-        with urllib.request.urlopen(f"{url}?{q}", timeout=CFG.WEATHER_TIMEOUT_S) as resp:
+        timeout = CFG.WEATHER_TIMEOUT_S
+        if url == ENDPOINTS["forecast"]:
+            timeout = min(timeout, 8.0)
+        with urllib.request.urlopen(f"{url}?{q}", timeout=timeout) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", "replace")[:300]
         raise WeatherUnavailable(f"{url} HTTP {exc.code}: {body}") from exc
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        cause = getattr(exc, "reason", exc)
+        if isinstance(cause, PermissionError) or getattr(cause, "winerror", None) == 10013:
+            raise WeatherAccessDenied("Windows or the app environment blocked the connection to Open-Meteo.") from exc
+        if isinstance(cause, TimeoutError):
+            raise WeatherUnavailable(f"Weather service timed out after {timeout:g} seconds. Please retry.") from exc
         raise WeatherUnavailable(f"{url} request failed: {exc}") from exc
     if isinstance(payload, dict) and payload.get("error"):
         raise WeatherUnavailable(f"{url} API error: {payload.get('reason')}")
+    _validate_weather(payload, params)
     if cache_path is not None:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         cache_path.write_text(json.dumps(payload), encoding="utf-8")
@@ -204,7 +263,7 @@ def _frame(payload: dict, block: str, variables: tuple, averaging: str, source: 
 def fetch(source: str, lat: float, lon: float, start: date, end: date, *, averaging: str,
           tilt: Optional[float] = None, azimuth_pvlib: Optional[float] = None, variables: tuple = RADIATION + METEO,
           elevation: Optional[float] = None, issue_hour: Optional[datetime] = None, resolution: str = "hourly",
-          model: Optional[str] = None) -> pd.DataFrame:
+          model: Optional[str] = None, capture: bool = False) -> pd.DataFrame:
     """Weather from an Open-Meteo source as the canonical frame (UTC).
 
     ``averaging`` has NO default (see the module docstring). ``tilt`` / ``azimuth_pvlib`` are needed for GTI and are
@@ -242,7 +301,24 @@ def fetch(source: str, lat: float, lon: float, start: date, end: date, *, averag
                      None if issue_hour is None else pd.Timestamp(issue_hour).strftime("%Y-%m-%dT%H"),
                      resolution, averaging, params["start_date"], params["end_date"])
     payload = get_json(ENDPOINTS[source], params, key.path())
-    return _frame(payload, block, variables, averaging, source, resolution, kind, float(lat), float(lon), elevation)
+    frame = _frame(payload, block, variables, averaging, source, resolution, kind, float(lat), float(lon), elevation)
+    if capture:
+        # A cache bucket describes the request. Never label it as a provider model run.
+        units = payload.get(block + "_units", {})
+        if not isinstance(units, dict):
+            raise WeatherUnavailable("Invalid weather units")
+        for variable, name in zip(variables, names):
+            unit = units.get(name)
+            expected = {"temperature_2m": "\u00b0C", "wind_speed_10m": "m/s", "cloud_cover": "%"}.get(variable)
+            if variable in RADIATION:
+                expected = "W/m\u00b2"
+            if expected and unit is not None and unit != expected:
+                raise WeatherUnavailable(f"Unexpected unit for {variable}")
+        frame.attrs["weather_snapshot"] = dict(provider="Open-Meteo", source=source,
+            model=model or "provider default", requested_hour_utc=key.issue_hour,
+            provider_issued_utc=None, read_utc=datetime.now(timezone.utc).isoformat(),
+            response=json.dumps(payload, sort_keys=True, separators=(",", ":")))
+    return frame
 
 
 def measured(site_id: str, start=None, end=None) -> pd.DataFrame:

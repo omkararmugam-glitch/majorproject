@@ -1,0 +1,79 @@
+{
+  "router": {
+    "scope": "Development fixtures only. No answer generation or tool execution.",
+    "cases": [
+      {
+        "question": "What was the validation MAE for demo_a?",
+        "route_match": true,
+        "tools_match": true,
+        "arguments_match": true,
+        "elapsed_ms": 0.41229999624192715
+      },
+      {
+        "question": "Show quality flags for demo_a",
+        "route_match": true,
+        "tools_match": true,
+        "arguments_match": true,
+        "elapsed_ms": 0.1289999927394092
+      },
+      {
+        "question": "Why was demo_a not validated and what does the SOP say?",
+        "route_match": true,
+        "tools_match": true,
+        "arguments_match": true,
+        "elapsed_ms": 0.021499989088624716
+      },
+      {
+        "question": "Delete demo_a",
+        "route_match": true,
+        "tools_match": true,
+        "arguments_match": true,
+        "elapsed_ms": 0.006599992047995329
+      },
+      {
+        "question": "Show registered sites",
+        "route_match": true,
+        "tools_match": true,
+        "arguments_match": true,
+        "elapsed_ms": 0.06230000872164965
+      },
+      {
+        "question": "What is an inverter?",
+        "route_match": true,
+        "tools_match": true,
+        "arguments_match": true,
+        "elapsed_ms": 0.01669995253905654
+      },
+      {
+        "question": "What is the capacity of demo_a?",
+        "route_match": true,
+        "tools_match": true,
+        "arguments_match": true,
+        "elapsed_ms": 0.02570002106949687
+      },
+      {
+        "question": "What is the forecast for demo_a tomorrow?",
+        "route_match": true,
+        "tools_match": true,
+        "arguments_match": true,
+        "elapsed_ms": 0.14259997988119721
+      }
+    ]
+  },
+  "asgi": {
+    "scope": "in-process ASGI health endpoint including TestClient setup",
+    "concurrency": 4,
+    "requests": 40,
+    "errors": 0,
+    "requests_per_s": 18.961321558664583,
+    "latency_ms_p50_p95_p99": [
+      28.458000015234575,
+      1815.037489993847,
+      1850.2292949834373
+    ],
+    "max_sampled_rss_mib": 204.8515625,
+    "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "logical_cores": 32,
+    "ram_gib": 15.212688446044922
+  }
+}

@@ -148,7 +148,7 @@ def classify(columns: dict, *, dropped: tuple = (), meta: Optional[dict] = None,
         elif out in ("own_model", "intervals") and trained is False:
             decision, why = NOT_AVAILABLE, "no model was trained on this record"
         if out == "day_ahead":
-            why = "a forecast: its error is not measured (no archived forecast for this site's own record)"
+            why = "See My Sites for forecast errors once measured generation is available."
         caps.append(Capability(out, OUTPUT_LABEL[out], decision, why))
     have = {c for c, s in columns.items() if s and c not in dropped}
     why = {T0: "the file has a timestamp and power but no usable irradiance column",

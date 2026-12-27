@@ -78,7 +78,9 @@ _SAFETY_TOPICS = re.compile(
 
 
 def touches_safety(*texts: str) -> bool:
-    return any(_SAFETY_TOPICS.search(t or "") for t in texts)
+    return any(_SAFETY_TOPICS.search(re.sub(
+        r"\blive\s+(?:forecast\w*|predict\w*|data|model|weather)\b", "", t or "", flags=re.I))
+        for t in texts)
 
 
 _CHITCHAT = re.compile(r"^\s*(hi|hello|hey|good (morning|afternoon|evening)|thanks|thank you|cheers|who are you|"

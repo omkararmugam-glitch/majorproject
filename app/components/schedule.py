@@ -205,7 +205,7 @@ export default function (component) {
 """
 
 _TABLE_CSS = """
-#sched { max-height: 520px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+#sched { max-height: clamp(260px, 42vh, 460px); overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
 table { width: 100%; border-collapse: collapse; font-family: var(--font-ui); font-size: 0.86rem; color: var(--text); }
 th { position: sticky; top: 0; background: var(--surface); color: var(--text_muted); font-weight: 500; text-align: left;
      padding: 6px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; cursor: help; }

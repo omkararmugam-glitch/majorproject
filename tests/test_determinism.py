@@ -13,3 +13,14 @@ def test_random_forest_prediction_is_bit_identical_across_fits():
     assert all(np.array_equal(preds[0], p) for p in preds[1:])
     factory, _ = model_registry("conditional")["random_forest"]
     assert isinstance(factory(), DeterministicRandomForest)
+
+def test_small_batch_forest_predictions_match_parallel_batch_exactly():
+    import numpy as np
+    from src.models import DeterministicRandomForest
+    rng=np.random.default_rng(7)
+    x=rng.normal(size=(100,4))
+    y=x[:,0]*4 + x[:,1]
+    model=DeterministicRandomForest(n_estimators=20,n_jobs=2,random_state=7).fit(x,y)
+    full=model.predict(x[:64])
+    small=model.predict(x[:16])
+    np.testing.assert_array_equal(small,full[:16])

@@ -1,0 +1,19 @@
+{
+  "scope": "Independent local environment, same host and synthetic inputs",
+  "packages": 40,
+  "python": "3.12.10",
+  "input_sha256": "eb452030266ceb7c35947eca429613be365432d18820d42e69f9369dcce4b698",
+  "matching_hashes": {
+    "candidate.joblib": "1432a287df95897f9ad2cf17860e3a6fa54bcedfc9638693f591bf787eb45bbe",
+    "paired.csv": "f9ef1e6d40c6f66ce32b8a40e9e670aaa31ff9bc3106059fc3208ebe345b9d63"
+  },
+  "metrics_exact": true,
+  "rows": [
+    3456,
+    1152,
+    1152
+  ],
+  "pvdaq_records": 12,
+  "pvdaq_exact": true,
+  "pvdaq_seconds": 10.77159419999225
+}

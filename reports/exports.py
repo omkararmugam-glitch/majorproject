@@ -71,6 +71,20 @@ def predictions_csv(site_id: str, run_id: Optional[str] = None, opts: Optional[d
     tier = (meta.get("tier_record") or {}).get("tier") or meta.get("tier") or "not classified"
     pct = int(round(100 * (1 - CFG.CONFORMAL_ALPHA)))
     mode = (opts.get("mode") or "Replay").capitalize()
+    if mode == "Month":
+        raise NothingToReport("the Month view is shown on the page only (no export yet)")
+    if mode == "Forecast":
+        f = opts.get("forecast")
+        if f is None or len(pd.DataFrame(f)) == 0:
+            raise NothingToReport("no forecast has been drawn on the Forecast page in this session")
+        a = getattr(f, "attrs", {}) or {}
+        out = pd.DataFrame(f)[["timestamp", "predicted_power_w", "interval_low", "interval_high", "status",
+                               "weather_tier", "weather_source"]].assign(mode="forecast")
+        head = _head(site_id, run, "forecast rows (not in the uploaded file)", meta,
+                     {"tier": f"capability tier {tier}", "forecast day": str(a.get("day")),
+                      "times": str(a.get("timezone")), "interval": str(a.get("interval_note")),
+                      "actual": "none: it has not happened", "expected error": "none: tier-3 error not measured"})
+        return (head + out.to_csv(index=False)).encode("utf-8")
     if mode == "Live":
         prof = (opts.get("live") or {}).get("profile")
         if prof is None or len(pd.DataFrame(prof)) == 0:

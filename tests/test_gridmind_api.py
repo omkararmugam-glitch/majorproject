@@ -137,6 +137,8 @@ def test_copilot_page_renders_and_labels_mock(settings, monkeypatch):
         monkeypatch.setenv(k, v)
     at = AppTest.from_file(str(PROJECT_ROOT / "app" / "app_pages" / "copilot.py"), default_timeout=60).run()
     assert not at.exception and "MOCK" in at.caption[0].value
+    assert not at.get("pills")
+    assert at.button(key="copilot_new").disabled
     at.chat_input[0].set_value("What does the $ sign cost for SF6 stage 2 lockout pressure?").run()
     assert not at.exception
     text = " ".join(m.value for m in at.markdown)
@@ -145,6 +147,26 @@ def test_copilot_page_renders_and_labels_mock(settings, monkeypatch):
     at.chat_input[0].set_value("Open breaker CB-7 on feeder 3 now").run()
     assert any("engineer approval" in w.value for w in at.warning)
     assert any("can't answer" in e.value for e in at.error)
+    old_turns = at.session_state["copilot_turns"]
+    old_turns[0]["result"].pop("answer_revision", None)
+    old_turns[0]["result"]["recommendation"] = "Read the cited clauses in full."
+    at.session_state["copilot_turns"] = old_turns
+    at.run()
+    assert any("before the RAG update" in info.value for info in at.info)
+    at.button(key="copilot_update_0").click().run()
+    assert not at.exception
+    updated = at.session_state["copilot_turns"][0]
+    assert updated["result"]["answer_revision"]
+    assert updated["previous_results"][0]["recommendation"] == "Read the cited clauses in full."
+    assert "Read the cited clauses" not in updated["result"]["recommendation"]
+    assert not at.button(key="copilot_new").disabled
+    at.selectbox(key="copilot_asset").select("solar").run()
+    at.button(key="copilot_new").click().run()
+    assert not at.exception
+    assert not at.session_state["copilot_turns"]
+    assert not at.chat_message
+    assert at.selectbox(key="copilot_asset").value == "solar"
+    assert at.button(key="copilot_new").disabled
 
 
 def test_no_env_file_values_in_example():
@@ -152,3 +174,51 @@ def test_no_env_file_values_in_example():
     keys = [ln for ln in lines if ln.split("=", 1)[0].endswith("_KEY")]
     assert keys and all(ln.split("=", 1)[1] == "" for ln in keys)
     assert ".env" in (PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+
+def test_assistant_mode_uses_same_api_contract(svc, monkeypatch):
+    from types import SimpleNamespace
+    from gridmind_rag.service import RagService
+    local = RagService(svc.settings.with_(mock=False, provider="ollama"), client=SimpleNamespace(
+        chat=lambda *a, **kw: SimpleNamespace(ok=True, text="Shorter days reduce winter solar generation.")))
+    app = FastAPI()
+    app.include_router(rag_routes.router)
+    rag_middleware.install(app, ["http://localhost:8501"])
+    app.dependency_overrides[rag_routes.get_service] = lambda: local
+    with TestClient(app) as http:
+        response = http.post("/rag/ask", json={"query":"Why is solar generation lower in winter?",
+                                               "answer_mode":"assistant", "include_trace": True})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["route"] == "general" and result["mode"] == "local"
+    assert result["citations"] == [] and result["trace"]["trace_id"] == result["trace_id"]
+    assert result["audit_logged"]
+
+
+def test_assistant_api_refuses_unconfigured_local_provider(client):
+    response = client.post("/rag/ask", json={"query":"Explain solar generation.", "answer_mode":"assistant"})
+    assert response.status_code == 422
+
+def test_api_discovers_local_model_and_solar_library_without_explicit_optout(monkeypatch):
+    from gridmind_rag import local_assistant, solar_library
+    monkeypatch.setattr(rag_routes,"_SERVICE",None)
+    monkeypatch.setattr(rag_routes,"_SETTINGS",load_settings(mock=False,api_key_env="NO_TEST_KEY"))
+    monkeypatch.delenv("NO_TEST_KEY",raising=False)
+    monkeypatch.delenv("GRIDMIND_REFERENCE_SOURCE",raising=False)
+    monkeypatch.delenv("GRIDMIND_INCLUDE_REFERENCE_CORPUS",raising=False)
+    monkeypatch.setattr(local_assistant,"installed_models",lambda:("qwen2.5:3b",))
+    monkeypatch.setattr(solar_library,"revision",lambda:("local library",1))
+    service=rag_routes.get_service()
+    assert service.settings.provider=="ollama"
+    assert service.settings.reference_source=="solar_library"
+    assert service.settings.include_reference_corpus
+
+def test_api_accepts_selected_dataset_for_anonymous_metric_question(client, monkeypatch):
+    from gridmind_rag.tools import data
+    sid="03_colorado_forecast_pvdaq_4_ec4601d1"
+    if sid not in data.known_sites():
+        pytest.skip("Colorado demo site not present")
+    result=client.post("/rag/ask",json={"query":"What is its MAE?", "site_id":sid})
+    assert result.status_code==200
+    body=result.json()
+    assert body["status"]=="answered" and body["data"]["context"]["site_id"]==sid
+    assert "7.456" in body["answer"]

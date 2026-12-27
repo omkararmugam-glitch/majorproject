@@ -1,0 +1,18 @@
+{
+ "pages_done": [
+  "Draft_reg.html",
+  "Disc_Paper.html",
+  "Study_Rep.html",
+  "annual_report.html"
+ ],
+ "stats": {
+  "requests_ok": 0,
+  "requests_failed": 0,
+  "candidates": 265,
+  "skipped": 286
+ },
+ "logged": [
+  "CEA regulations",
+  "MNRE documents"
+ ]
+}

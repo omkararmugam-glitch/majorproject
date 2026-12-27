@@ -1,0 +1,20 @@
+{
+  "passed": 68,
+  "failed": 0,
+  "skipped": 0,
+  "scope": "Windows pinned local environment. Focused API, cache, restart, forecast and physics checks.",
+  "seconds": 14.919,
+  "modules": [
+    "tests.test_api_access",
+    "tests.test_api_contract",
+    "tests.test_api_jobs",
+    "tests.test_model_concurrency",
+    "tests.test_model_selection",
+    "tests.test_physics",
+    "tests.test_physics_standards",
+    "tests.test_predict",
+    "tests.test_rolling_worker",
+    "tests.test_verify_pvdaq",
+    "tests.test_worker_restart"
+  ]
+}

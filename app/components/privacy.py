@@ -63,6 +63,12 @@ def handle(exc: BaseException, key: str) -> bool:
     """For a ``WeatherUnavailable`` caught on a page: True (and the notice drawn) when it was held back by the
     coordinate-sharing setting; False for a genuine weather failure (the caller shows its own error)."""
     from src.privacy import needs_consent
+    from src.weather.client import WeatherAccessDenied
+    if isinstance(exc, WeatherAccessDenied):
+        ui.error_state("Weather connection blocked", str(exc),
+                       "Run Streamlit with outbound HTTPS access to api.open-meteo.com. "
+                       "Your upload and model are unchanged.", glyph="offline")
+        return True
     n = needs_consent(exc)
     if n is None:
         return False

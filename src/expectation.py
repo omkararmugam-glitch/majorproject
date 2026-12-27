@@ -113,19 +113,34 @@ def summary(site_id: str, rep: Optional[pd.DataFrame] = None) -> dict:
             "first": str(rep["local"].min()) if len(rep) else None, "last": str(rep["local"].max()) if len(rep) else None}
 
 
+def paired(rep: pd.DataFrame) -> pd.DataFrame:
+    """Compare the same observations on both sides of every energy total."""
+    if rep.empty:
+        return rep
+    mask = np.isfinite(rep[["expected_w", "actual_w", "step_h"]]).all(axis=1) & (rep["step_h"] > 0)
+    return rep if mask.all() else rep.loc[mask]
+
+
+def valid_intervals(r: pd.DataFrame) -> pd.Series:
+    return np.isfinite(r["low_w"]) & np.isfinite(r["high_w"]) & (r["low_w"] <= r["high_w"])
+
+
 def hourly(rep: pd.DataFrame) -> pd.DataFrame:
     """One row per hour: energy (Wh = sum of P x step) expected and measured over the same rows, plus the counts the
     interval criteria need (``predicted_w`` / ``actual_w`` here hold the hour's Wh)."""
-    r = rep.copy()
+    r = paired(rep).copy()
     r["hour"] = r["local"].dt.floor("h")
     r["exp_wh"], r["act_wh"] = r["expected_w"] * r["step_h"], r["actual_w"] * r["step_h"]
-    r["below"] = r["actual_w"] < r["low_w"]
-    r["inside"] = (r["actual_w"] >= r["low_w"]) & (r["actual_w"] <= r["high_w"])
+    valid = valid_intervals(r)
+    r["scored"] = valid
+    r["ho_scored"] = valid & r["holdout"]
+    r["below"] = valid & (r["actual_w"] < r["low_w"])
+    r["inside"] = valid & (r["actual_w"] >= r["low_w"]) & (r["actual_w"] <= r["high_w"])
     r["ho_inside"] = r["inside"] & r["holdout"]
     g = r.groupby(["model_version", "hour"]).agg(
         predicted_w=("exp_wh", "sum"), actual_w=("act_wh", "sum"), rows=("expected_w", "size"),
         below=("below", "sum"), inside=("inside", "sum"), holdout=("holdout", "sum"),
-        holdout_inside=("ho_inside", "sum")).reset_index().rename(columns={"hour": "local"})
+        scored=("scored", "sum"), ho_scored=("ho_scored", "sum"), holdout_inside=("ho_inside", "sum")).reset_index().rename(columns={"hour": "local"})
     g["paired"] = True
     return g
 
@@ -150,17 +165,19 @@ def _periods(h: pd.DataFrame, granularity: str, alpha: float) -> tuple[pd.DataFr
     g = h.assign(period=period_key(h["local"], granularity)).groupby("period").agg(
         predicted_wh=("predicted_w", "sum"), actual_wh=("actual_w", "sum"), hours=("predicted_w", "size"),
         rows=("rows", "sum"), below=("below", "sum"), inside=("inside", "sum"), holdout=("holdout", "sum"),
-        holdout_inside=("holdout_inside", "sum")).reset_index()
+        scored=("scored", "sum"), ho_scored=("ho_scored", "sum"), holdout_inside=("holdout_inside", "sum")).reset_index()
     g["residual_wh"] = g["predicted_wh"] - g["actual_wh"]
     r = g["residual_wh"].abs().to_numpy()
     n_cal = len(g) - 1                                        # leave-one-period-out
     ok = 0 <= quantile_index(n_cal, alpha) <= n_cal
     low, high = np.full(len(g), np.nan), np.full(len(g), np.nan)
     if ok:
-        for i in range(len(g)):
-            others = np.sort(np.delete(r, i))
-            q = others[quantile_index(len(others), alpha) - 1]
-            low[i], high[i] = g["predicted_wh"].iloc[i] - q, g["predicted_wh"].iloc[i] + q
+        # Removing a score shifts the requested rank by at most one, including ties.
+        k = quantile_index(n_cal, alpha) - 1
+        ordered = np.sort(r)
+        q = np.where(r <= ordered[k], ordered[k + 1], ordered[k])
+        predicted = g["predicted_wh"].to_numpy()
+        low, high = predicted - q, predicted + q
     g["interval_low_wh"], g["interval_high_wh"] = low, high
     g["pct_vs_expected"] = 100 * (g["actual_wh"] / g["predicted_wh"] - 1)
     a7 = None if ok else {"code": "A7_NO_VALID_INTERVAL", "n_calibration": n_cal,

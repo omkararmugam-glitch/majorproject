@@ -30,7 +30,7 @@ FORECAST_HORIZONS = (10, 30, 60)
 
 def model_names(site_id: str) -> tuple:
     """The models ``site_id`` actually uses (a promoted variant replaces its incumbent, e.g. forecast_h10_solar)."""
-    from src.predict import forecast_model, timed_conditional_model
+    from src.model_selection import forecast_model, timed_conditional_model
     from src.registry import has_model
     names = list(CONDITIONAL_MODELS + (timed_conditional_model(),))
     for h in FORECAST_HORIZONS:
@@ -52,7 +52,8 @@ def scrub(text: str) -> str:
     text = str(text)
     if k and len(k) >= 8:
         text = text.replace(k, "[redacted]")
-    return re.sub(r"(key=)[A-Za-z0-9_\-.]{12,}", r"\1[redacted]", text)
+    text = re.sub(r"(?i)(\bbearer[ \t]+)[^\s,;\"']+", r"\1[redacted]", text)
+    return re.sub(r"(?i)((?:key|access_token|token)=)[^\s&;,\"']+", r"\1[redacted]", text)
 
 
 class ScrubKey(logging.Filter):
@@ -86,11 +87,27 @@ def _timed(fn):
     return round(time.perf_counter() - t, 2)
 
 
+def warm_input_checks():
+    """Load physical validity checks once before concurrent requests reach prediction."""
+    from src.physics import irradiance_bounds
+    from src.cleaning.stage import point_record
+
+    irradiance_bounds()
+    if not callable(point_record):
+        raise RuntimeError("Missing input quality checks")
+
+
 def load_all(verifier: bool = True) -> dict:
     """Load the trained models, the retrieval index and (optionally) the reranker / NLI models once."""
     from src.predict import _model
     from src.rag.retrieve import default_retriever
     from src.registry import list_sites
+    try:
+        STATE["input_checks"] = _timed(warm_input_checks)
+        STATE["errors"].pop("input_checks", None)
+    except Exception as exc:
+        STATE["input_checks"] = None
+        STATE["errors"]["input_checks"] = scrub(f"{type(exc).__name__}: {exc}")
     for sid in list_sites():                       # every registered site's OWN models, keyed name@site
         for name in model_names(sid):
             try:

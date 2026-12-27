@@ -33,7 +33,21 @@ def get_service():
     global _SERVICE
     if _SERVICE is None:
         from gridmind_rag.service import RagService
-        _SERVICE = RagService(_SETTINGS)
+        settings = _SETTINGS
+        if not settings.mock and not settings.api_key():
+            from gridmind_rag.local_assistant import installed_models, local_settings
+            models = installed_models()
+            if models:
+                selected = "qwen2.5:3b" if "qwen2.5:3b" in models else models[0]
+                settings = local_settings(selected).with_(
+                    include_reference_corpus=settings.include_reference_corpus,
+                    reference_source=settings.reference_source)
+        from gridmind_rag import solar_library
+        if (solar_library.revision() and "GRIDMIND_REFERENCE_SOURCE" not in os.environ
+                and ("GRIDMIND_INCLUDE_REFERENCE_CORPUS" not in os.environ
+                     or settings.include_reference_corpus)):
+            settings = settings.with_(include_reference_corpus=True, reference_source="solar_library")
+        _SERVICE = RagService(settings)
     return _SERVICE
 
 
@@ -51,6 +65,9 @@ Service = Annotated[Any, Depends(get_service)]
 
 class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    site_id: str | None = Field(None, max_length=160, pattern=r"^[A-Za-z0-9_-]+$")
+    answer_mode: Literal["documents", "assistant"] = Field(
+        "documents", description="Documents requires evidence. Assistant permits local model knowledge.")
     query: str = Field(min_length=1, max_length=_SETTINGS.max_query_chars,
                        description="The question, in plain language")
     asset_context: Asset | None = Field(None, description="Restrict retrieval to one asset family")
@@ -70,7 +87,7 @@ class AskResponse(BaseModel):
     trace_id: str
     status: Literal["answered", "abstained", "chitchat"]
     route: str | None
-    mode: Literal["live", "mock"]
+    mode: Literal["live", "mock", "local"]
     answer: str
     reasoning: str
     citations: list[Citation]
@@ -93,8 +110,15 @@ class ReindexRequest(BaseModel):
 def ask(body: AskRequest, request: Request, svc: Service) -> dict:
     rid = request_id(request)
     try:
-        r = svc.ask(body.query, asset_context=body.asset_context, arm=body.arm, include_trace=body.include_trace,
-                    audit=True, request_id=rid)
+        if body.answer_mode == "assistant":
+            if svc.settings.provider not in ("local", "ollama") or svc.settings.mock:
+                raise ValueError("Assistant mode requires a configured local LLM provider.")
+            from gridmind_rag.local_assistant import answer
+            r = answer(svc, body.query, asset_context=body.asset_context,
+                       include_trace=body.include_trace, audit=True, request_id=rid, active_site_id=body.site_id)
+        else:
+            r = svc.ask(body.query, asset_context=body.asset_context, arm=body.arm,
+                        include_trace=body.include_trace, audit=True, request_id=rid, active_site_id=body.site_id)
     except ValueError as exc:
         raise _err(request, 422, "invalid_request", str(exc)) from None
     except Exception as exc:  # noqa: BLE001  never a stack trace to the client

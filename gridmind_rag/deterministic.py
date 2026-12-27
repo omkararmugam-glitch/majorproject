@@ -61,7 +61,7 @@ def decompose(question: str, n: int) -> list[str]:
 
 
 def _clauses(text: str) -> list[str]:
-    lines = [ln.strip() for ln in text.split("\n")[1:] if ln.strip()]       # drop the chunk header line
+    lines = [ln.strip() for ln in text.split("\n")[1:] if ln.strip() and not _bibliographic(ln)]       # drop the chunk header line
     numbered = [re.sub(r"^\d+\.\d+\s+", "", ln) for ln in lines if re.match(r"^\d+\.\d+\s", ln)]
     if numbered:
         return numbered
@@ -69,11 +69,22 @@ def _clauses(text: str) -> list[str]:
     return [s for s in sentences(" ".join(lines)) if len(content_tokens(s)) >= 4]
 
 
+def _bibliographic(text: str) -> bool:
+    """Identify reference-list entries that cannot substantiate a technical explanation."""
+    return bool(
+        re.match(r"^\s*(?:\[?\d{1,3}\]?\.?\s+)?(?:19|20)\d{2}\.", text)
+        or re.search(r"https?://(?:dx\.)?doi\.org/|\bdoi\s*:", text, re.I)
+        or (re.search(r"\b(?:19|20)\d{2}\.", text)
+            and re.search(r"\b(?:proceedings|conference|journal|pp\.|et al\.)", text, re.I))
+    )
+
+
 def generate(question: str, chunks: list[dict], max_sentences: int = 3) -> dict:
     """Extractive answer: per chunk, the clause with the highest overlap with the question, cited."""
     picked = []
     for c in chunks:
-        cl = _clauses(c["text"])
+        cl = [part for clause in _clauses(c["text"]) for part in sentences(clause)
+              if not _bibliographic(part)]
         if not cl:
             continue
         best = max(cl, key=lambda s: (overlap(question, s), -len(s)))
@@ -93,8 +104,7 @@ def generate(question: str, chunks: list[dict], max_sentences: int = 3) -> dict:
     return {"answer": " ".join(sents),
             "reasoning": f"Extractive: the clauses of {docs} with the most words in common with the question.",
             "citations": cites,
-            "recommendation": f"Read the cited clauses of {docs} in full and confirm the action with the responsible "
-                              "engineer before acting.",
+            "recommendation": "",
             "requires_human_approval": safety.touches_safety(question, " ".join(sents)),
             "limitations": "Extractive deterministic answer (no language model): it quotes clauses and does not "
                            "combine or interpret them."}

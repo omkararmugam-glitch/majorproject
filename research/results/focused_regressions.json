@@ -1,0 +1,48 @@
+{
+  "gm_release17": {
+    "tests": "129",
+    "skipped": "0",
+    "errors": "0",
+    "failures": "0",
+    "time": "175.283",
+    "files": [
+      "tests.test_activity",
+      "tests.test_api_access",
+      "tests.test_api_contract",
+      "tests.test_backend_status",
+      "tests.test_dashboard",
+      "tests.test_forecast_physics_working",
+      "tests.test_governance",
+      "tests.test_model_selection",
+      "tests.test_predict",
+      "tests.test_prediction_v2",
+      "tests.test_registry",
+      "tests.test_requirements_generated",
+      "tests.test_research_ml",
+      "tests.test_research_retrieval",
+      "tests.test_rolling_worker",
+      "tests.test_site_isolation",
+      "tests.test_sites_prediction",
+      "tests.test_solar_advisory",
+      "tests.test_static_sweeps",
+      "tests.test_version_boundary_chart",
+      "tests.test_weather_snapshot"
+    ]
+  },
+  "gm_pair18": {
+    "tests": "60",
+    "skipped": "0",
+    "errors": "0",
+    "failures": "0",
+    "time": "61.012",
+    "files": [
+      "tests.test_overview",
+      "tests.test_reports",
+      "tests.test_rolling_comparison",
+      "tests.test_rolling_worker",
+      "tests.test_sites_prediction",
+      "tests.test_static_sweeps",
+      "tests.test_verification"
+    ]
+  }
+}

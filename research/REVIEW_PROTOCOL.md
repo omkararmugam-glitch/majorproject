@@ -1,0 +1,5 @@
+# Human retrieval review
+
+The title-prefix probes are diagnostics. None qualifies as blind evaluation. Before running the next study, split by source document family and revision. Keep held-out sources out of prompt development. Two reviewers independently author questions and identify all supporting page/section IDs without seeing retrieved rankings. An adjudicator resolves disagreements. Store the corpus revision and reviewer decision separately from candidate output.
+
+Cover factual, multi-document, comparative, numeric, contradiction, unanswerable, safety, site-specific and untrusted-instruction questions. Mark each automatically suggested item as such until human adjudication. Require human approval for safety guidance. Use synthetic site IDs and sanitized quotations. For unanswerable examples score abstention separately. For positives report hit, precision, recall, MRR, NDCG, citation precision/recall, support per claim, latency and budget. Do not optimize against the sealed set. The template contains no fabricated labels.

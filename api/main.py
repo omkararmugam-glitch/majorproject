@@ -2,7 +2,7 @@
 
 Run from the project root (binds 127.0.0.1 by default):  uvicorn api.main:app --reload
 
-UNAUTHENTICATED AND INTENDED FOR LOCALHOST. Do not bind it to 0.0.0.0 or expose it on a network.
+LOCALHOST ONLY. Authentication is optional and off by default. Do not bind it to 0.0.0.0 or expose it on a network.
 """
 from __future__ import annotations
 
@@ -27,12 +27,13 @@ from app.components import demo_guard  # noqa: E402
 from api import deps  # noqa: E402
 from api import ops  # noqa: E402
 from api import rag_middleware  # noqa: E402
-from api.routes import ask, predict, rag, sites, system  # noqa: E402
+from api.routes import ask, jobs, predict, rag, sites, system  # noqa: E402
 from api.settings import get_settings  # noqa: E402
 
 demo_guard.install()           # this process cannot write to artifacts/evaluation/ (the evaluated run)
 log = logging.getLogger("api")
-NOTICE = "Unauthenticated and intended for localhost only."
+NOTICE = ("Local bearer policy configured." if "GRIDMIND_ACCESS_POLICY" in os.environ else
+          "Unauthenticated and intended for localhost only.")
 SETTINGS = get_settings()
 API_V1 = "/api/v1"
 
@@ -86,6 +87,7 @@ def metrics() -> str:
 for r in (predict.router, ask.router, sites.router, system.router, rag.router, ops_router):
     app.include_router(r, prefix=API_V1)                         # the versioned contract (documented)
     app.include_router(r, deprecated=True)                       # unversioned: kept for existing clients
+app.include_router(jobs.router, prefix=API_V1)
 app.state.settings = SETTINGS
 app.state.limiter = rag_middleware.RateLimiter(SETTINGS.rate_limit_per_minute or 1)
 
@@ -102,8 +104,13 @@ async def limit_and_measure(request: Request, call_next):
             app.state.limiter.check(request)
         except StarletteHTTPException as exc:
             return JSONResponse(status_code=429, headers=exc.headers, content={**exc.detail, "request_id": rid})
+    from api.access import ENV_KEY, deny
     t = time.perf_counter()
-    response = await call_next(request)
+    response = deny(request, rid)
+    if response is None:
+        response = await call_next(request)
+    if ENV_KEY in os.environ:
+        response.headers["Cache-Control"] = "private, no-store"
     dt = time.perf_counter() - t
     route = getattr(request.scope.get("route"), "path", "unmatched")
     ops.METRICS.add(request.method, route, response.status_code, dt)

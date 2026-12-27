@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-18",
+  "release_ready": false,
+  "model_promoted": false,
+  "weighted_lower_bound": 63.0,
+  "baseline": "pytest_baseline.json",
+  "privacy_passed": 7,
+  "unresolved_baseline_cases": 2,
+  "next_test": "tests/test_api.py::test_app_is_not_in_debug_and_src_pipeline_files_are_byte_identical_to_the_run_commit",
+  "next_task": "Validate site-boundary handling for AI questions and local tools. Profile per-estimator training separately from optional analysis. Obtain human approvals and prospective observations.",
+  "scores": {
+    "ML": 60,
+    "Forecasting": 60,
+    "RAG": 60,
+    "Agents": 60,
+    "Solar intelligence": 60,
+    "Backend": 80,
+    "MLOps": 80,
+    "Research": 60,
+    "Frontend": 60,
+    "Testing and docs": 40
+  },
+  "latest_focused_runs": "release_suite.json",
+  "performance": [
+    "local_before.json",
+    "local_after.json",
+    "local_extended.json",
+    "navigation.json",
+    "envelope_scan.json",
+    "upload_sampling.json",
+    "loopback_burst_cold_18dec.json",
+    "loopback_burst_18dec.json"
+  ],
+  "previous_focused_passed": 242,
+  "previous_weighted_lower_bound": 59,
+  "previous_focused_runs": "focused_regressions.json",
+  "latest_experiments": [
+    "pvdaq_aligned.json",
+    "isolated_replay.json",
+    "service_mix.json",
+    "routes50_final.json",
+    "pvdaq_2023.json",
+    "colorado_signed_check.json",
+    "recovery_drill.json",
+    "pvdaq_snapshot.json",
+    "rolling_integrity.json",
+    "pvdaq_snapshot_18dec.json",
+    "backend_validation_18dec.json"
+  ]
+}

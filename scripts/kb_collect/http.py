@@ -2,7 +2,8 @@
 
 * robots.txt is read once per host with this client's User-Agent. 4xx: no rules (allowed); 5xx or unreachable:
   everything on that host is treated as disallowed (RFC 9309).
-* Each host gets at most one request per ``max(crawl-delay, DEFAULT_DELAY)`` seconds (threads share the clock).
+* Each host gets at most one request START per ``max(crawl-delay, DEFAULT_DELAY)`` seconds (threads share the clock),
+  and at most ``PER_HOST`` transfers in flight at once.
 * 401/403/451, a login/challenge page instead of the expected file, or a robots disallow: the URL is SKIPPED and the
   reason returned. 429/503: one wait for ``Retry-After`` (at most 120 s), then skipped. Nothing is retried with other
   headers, other user agents or mirrors.
@@ -29,7 +30,9 @@ log = logging.getLogger("gridmind_rag.kb.http")
 DEFAULT_DELAY = 2.0
 MAX_BYTES = 150 * 1024 * 1024
 ACCEPT = {"json": "application/json", "pdf": "application/pdf,*/*;q=0.8", "html": "text/html,*/*;q=0.8"}
-HOST_DELAY = {"api.openalex.org": 1.0, "www.osti.gov": 2.0}  # lower bounds; robots crawl-delay wins when larger
+# lower bounds; robots crawl-delay wins when larger. OSTI robots.txt sets none for generic agents (1 s for Yandex).
+HOST_DELAY = {"api.openalex.org": 1.0, "www.osti.gov": 1.0}
+PER_HOST = 6  # concurrent transfers per host; starts stay paced by the delay above
 
 
 @dataclass
@@ -57,11 +60,13 @@ class Client:
         self.robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
         self.last: dict[str, float] = {}
         self.locks: dict[str, threading.Lock] = {}
+        self.slots: dict[str, threading.Semaphore] = {}
         self.guard = threading.Lock()
 
     # ------------------------------------------------------------------ robots and pacing
     def _lock(self, host: str) -> threading.Lock:
         with self.guard:
+            self.slots.setdefault(host, threading.Semaphore(PER_HOST))
             return self.locks.setdefault(host, threading.Lock())
 
     def _robots(self, scheme: str, host: str) -> urllib.robotparser.RobotFileParser | None:
@@ -121,21 +126,25 @@ class Client:
             return self._store(meta_p, Fetched(False, url, reason="bad_scheme"))
         if not self.allowed(url):
             rp = self.robots.get(u.netloc)
-            if rp is None:                             # unreachable is transient: not cached, retried next run
+            if rp is None:  # unreachable is transient: not cached, retried next run
                 return Fetched(False, url, reason="robots_unreachable")
             return self._store(meta_p, Fetched(False, url, reason="robots_disallowed"))
         host = u.netloc
-        with self._lock(host):
-            wait = self.last.get(host, 0) + self.delay(host) - time.monotonic()
-            if wait > 0:
-                time.sleep(wait)
+        lock = self._lock(host)
+        with self.slots[host]:
+            with lock:  # pace request starts
+                wait = self.last.get(host, 0) + self.delay(host) - time.monotonic()
+                if wait > 0:
+                    time.sleep(wait)
+                self.last[host] = time.monotonic()
             res = self._fetch(url, body_p, expect)
             if res.status in (429, 503) and not res.ok:
                 time.sleep(min(120.0, float(res.reason.split(":")[-1] or 30)))
+                with lock:
+                    self.last[host] = time.monotonic()
                 res = self._fetch(url, body_p, expect)
                 if not res.ok:
                     res.reason = "rate_limited"
-            self.last[host] = time.monotonic()
         if res.reason.startswith("transient") or res.reason == "rate_limited" or (res.status or 0) >= 500:
             return res  # timeouts, resets, rate limits and server errors: a rerun tries again
         return self._store(meta_p, res)

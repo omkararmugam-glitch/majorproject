@@ -278,15 +278,23 @@ def get_forecast(
         return {**err, "tool": "get_forecast"}
     if resolution not in RESOLUTIONS:
         return {**_err("invalid_resolution", f"resolution must be one of {list(RESOLUTIONS)}"), "tool": "get_forecast"}
-    if mode not in ("replay", "live"):
-        return {**_err("invalid_mode", "mode must be 'replay' or 'live'"), "tool": "get_forecast"}
+    if mode not in ("replay", "live", "auto"):
+        return {**_err("invalid_mode", "mode must be 'replay', 'live' or 'auto'"), "tool": "get_forecast"}
     from src.config import CFG
 
     pct = int(round(100 * (1 - CFG.CONFORMAL_ALPHA)))
     c = context(sid)
     off = _meta(sid).get("utc_offset_hours")
-    if mode == "live":
-        return _live_forecast(sid, c, off, start, end, resolution, pct)
+    selection_note = None
+    if mode in ("live", "auto"):
+        live = _live_forecast(sid, c, off, start, end, resolution, pct)
+        missing = (live.get("forecast") or {}).get("measured") is False
+        if mode == "live" or not missing:
+            return live
+        selection_note = (
+            "No live forecast is archived for this site. The available prediction below is a historical "
+            "replay using measured weather, not a future-weather forecast."
+        )
     rep, err = _replay(sid)
     if err:
         return {**err, "tool": "get_forecast", "context": c}
@@ -300,6 +308,7 @@ def get_forecast(
         "tool": "get_forecast",
         "context": c,
         "mode": "replay",
+        "accuracy_scope": TIER3_NOT_MEASURED["reason"],
         "resolution": resolution,
         "period": {"start": _iso(pd.Series([s]), off)[0], "end": _iso(pd.Series([e]), off)[0], "end_exclusive": True},
         "interval_level_pct": pct,
@@ -312,6 +321,9 @@ def get_forecast(
             "Steps outside the model's validity domain have no prediction; they are not filled.",
         ],
     }
+    if selection_note:
+        base["selection_note"] = selection_note
+        base["caveats"].append(selection_note)
     if w.empty:
         return {
             **base,
@@ -373,6 +385,9 @@ def get_forecast(
 def _live_forecast(sid: str, c: dict, off: float | None, start, end, resolution: str, pct: int) -> dict:
     from reports.context import _history
 
+    saved = _issued_day_forecast(sid, c, off, start, end, resolution, pct)
+    if saved is not None:
+        return saved
     fc, _, _ = _history(sid, limit=20000)
     src_ = "activity store, table forecasts (archived when the Forecast page draws a live forecast)"
     if fc is None or fc.empty:
@@ -437,6 +452,72 @@ def _live_forecast(sid: str, c: dict, off: float | None, start, end, resolution:
         "caveats": _base_caveats(c)
         + ["Live: forecast weather (tier 3); its error is not measured until actuals are attached."],
     }
+
+
+def _issued_day_forecast(sid, ctx, off, start, end, resolution, pct):
+    """The current Forecast page persists here; legacy forecasts is a separate table."""
+    import sqlite3
+    from app.components.activity import db_path
+    path = db_path()
+    if not path.exists():
+        return None
+    with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as con:
+        if not con.execute("SELECT 1 FROM sqlite_master WHERE name='issued_values'").fetchone():
+            return None
+        frame = pd.read_sql_query(
+            "SELECT issued,target,value,status,version,source FROM issued_values "
+            "WHERE site=? AND product='Day ahead' AND unit='W' ORDER BY issued DESC,target", con, params=(sid,))
+    if frame.empty:
+        return None
+    frame["local"] = (pd.to_datetime(frame.target, utc=True) + pd.Timedelta(hours=off or 0)).dt.tz_localize(None)
+    # Explicit periods select the most recent issue containing that period; no
+    # dates means the latest whole issue. Never sum overlapping forecast runs.
+    if start is not None or end is not None:
+        per, err = _period(frame.local, start, end, MAX_DAYS[resolution])
+        if err:
+            return {**err, "tool": "get_forecast", "context": ctx}
+        s, e = per
+        frame = frame.loc[(frame.local >= s) & (frame.local < e)]
+        if frame.empty:
+            return _err("no_data_in_period", "no archived day-ahead forecast covers this period",
+                        tool="get_forecast", context=ctx)
+    frame = frame.loc[frame.issued.eq(frame.issued.max())].sort_values("local").copy()
+    version = max(frame.version.unique(), key=lambda v: tuple(int(n) for n in re.findall(r"\d+", str(v))))
+    frame = frame.loc[frame.version.eq(version)].copy()
+    frame["value"] = pd.to_numeric(frame.value, errors="coerce")
+    cadence = frame.local.diff().dropna().median()
+    # Day-ahead uploads use quarter-hour samples; infer regular steps when present.
+    step_h = cadence.total_seconds() / 3600 if pd.notna(cadence) else .25
+    if start is None and end is None:
+        s, e = frame.local.min(), frame.local.max() + pd.Timedelta(hours=step_h)
+    frame["kwh"] = frame.value * step_h / 1000
+    rows = [{"timestamp": t, "predicted_kw": _r(v / 1000, 4), "status": status,
+             "issued_utc": issue, "model_version": version}
+            for t, v, status, issue, version in zip(_iso(frame.local, off), frame.value,
+                                                   frame.status, frame.issued, frame.version, strict=True)]
+    if resolution in ("hour", "day"):
+        frame["bucket"] = frame.local.dt.floor("h" if resolution == "hour" else "D")
+        grouped = frame.groupby("bucket").agg(kwh=("kwh", lambda x: x.sum(min_count=1)), kw=("value", "mean"))
+        rows = [{("timestamp" if resolution == "hour" else "date"): ts,
+                 "predicted_kwh": _r(r.kwh), "mean_predicted_kw": _r(r.kw / 1000, 4)}
+                for ts, r in zip(_iso(pd.Series(grouped.index), off), grouped.itertuples(), strict=True)]
+    return {"ok": True, "tool": "get_forecast", "context": ctx, "mode": "live", "resolution": resolution,
+            "accuracy_scope": TIER3_NOT_MEASURED["reason"],
+            "period": {"start": _iso(pd.Series([s]), off)[0], "end": _iso(pd.Series([e]), off)[0], "end_exclusive": True},
+            "issued_utc": frame.issued.iloc[0], "model_version": sorted(frame.version.unique().tolist()),
+            "interval_level_pct": pct, "interval_available": False,
+            "source": "activity.db issued_values: immutable Day ahead issue saved by the Forecast page",
+            "totals": {"n_steps": len(frame), "n_predicted": int(frame.value.notna().sum()),
+                       "predicted_energy_kwh": _r(frame.kwh.sum(min_count=1)),
+                       "night_steps": int(frame.status.eq("night").sum()),
+                       "night_zero_steps": int((frame.status.eq("night") & frame.value.eq(0)).sum()),
+                       "daylight_zero_steps": int((frame.status.ne("night") & frame.value.eq(0)).sum()),
+                       "missing_steps": int(frame.value.isna().sum())},
+            "rows": rows[:MAX_ROWS], "rows_returned": min(len(rows), MAX_ROWS), "rows_total": len(rows),
+            "caveats": _base_caveats(ctx) + [
+                "Saved day-ahead forecast using forecast weather, not measured-weather replay; future accuracy is unmeasured.",
+                "This issue retains power but not interval bounds; no bounds are reconstructed.",
+                "Archived issue and model version are stated; a newly generated forecast may differ."]}
 
 
 # --------------------------------------------------------------------------- 4. get_quality_summary

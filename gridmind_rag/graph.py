@@ -29,6 +29,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -134,6 +135,7 @@ class RagState(TypedDict, total=False):
     plan_info: dict
     data_attempts: int
     data_verification: dict | None
+    data_explanation: dict | None
 
 
 @dataclass
@@ -148,6 +150,7 @@ class Run:
     nodes: list = field(default_factory=list)
     t0: float = field(default_factory=time.perf_counter)
     indexes: dict = field(default_factory=dict)          # collection -> KnowledgeIndex (procedures always present)
+    on_verified_data: Any = None
 
     def __post_init__(self):
         self.indexes = {"procedures": self.index, **(self.indexes or {})}
@@ -162,6 +165,8 @@ class Run:
 
     def json_call(self, messages, purpose: str, mock_fn, keys: list[str] | None = None) -> tuple[Any, dict]:
         """One budgeted JSON call with a strict parse and ONE repair retry (also budgeted)."""
+        if self.settings.provider in ("local", "ollama"):
+            return mock_fn(), {"method": "deterministic", "why": "local routing and grading"}
         res = self.budget.call(self.client, messages, purpose=purpose, json_mode=True,
                                mock=lambda: json.dumps(mock_fn()))
         if res is None:
@@ -170,7 +175,10 @@ class Run:
         if res.ok and isinstance(res.data, dict):
             return res.data, info
         if res.error and res.error.startswith("malformed_json") and res.text:
-            rep = self.budget.call(self.client, prompts.repair(res.text, keys or []), purpose=f"{purpose}_repair",
+            rep = self.budget.call(self.client,
+                                   messages + [{"role": "assistant", "content": res.text}]
+                                   + [prompts.repair(res.text, keys or [])[-1]],
+                                   purpose=f"{purpose}_repair",
                                    json_mode=True, mock=lambda: json.dumps(mock_fn()))
             if rep is not None and rep.ok and isinstance(rep.data, dict):
                 return rep.data, {**info, "repaired": True}
@@ -242,7 +250,10 @@ def build_graph(run: Run):
             if col == "reference" and prefs:
                 pref = Preferences(region=prefs.get("region"), latest=bool(prefs.get("latest")),
                                    tier=bool(prefs.get("tier", True)))
-            hits, inf = retrieve(run.indexes[col], query, base, k=s.top_k, prefs=pref)
+            if col == "reference" and s.reference_source == "solar_library":
+                hits, inf = run.indexes[col].retrieve(query, base, s.top_k)
+            else:
+                hits, inf = retrieve(run.indexes[col], query, base, k=s.top_k, prefs=pref)
             if inf.get("edition_used"):
                 info["edition_used"] = inf["edition_used"]
             per[col] = hits
@@ -335,7 +346,8 @@ def build_graph(run: Run):
     @traced("grade")
     def grade(state):
         hits = state.get("hits") or []
-        g, info = grade_hits([state["question"]], hits)
+        grading_question = (state.get("query") or state["question"]) if state.get("route") == "mixed" else state["question"]
+        g, info = grade_hits([grading_question], hits)
         prev = state.get("kept") or []
         kept = prev + [h for h in hits if g.get(h["chunk_id"]) == "relevant" and
                        h["chunk_id"] not in {k["chunk_id"] for k in prev}]
@@ -437,8 +449,17 @@ def build_graph(run: Run):
         unc = (state.get("coverage") or {}).get("uncovered")
         if unc:
             notes.append("No evidence was found for: " + "; ".join(unc) + ". Say so in limitations.")
-        data, info = run.json_call(prompts.generate(q, chunks, " ".join(notes)), "generate",
-                                   lambda: deterministic.generate(q, chunks), GEN_KEYS)
+        if s.provider in ("local", "ollama") and not s.mock:
+            from gridmind_rag.grounded import synthesize
+            text, report = synthesize(run, q, chunks, "local_grounded_generate")
+            data = dict(answer=text, citations=citations_in(text), reasoning="Synthesized from verified evidence.",
+                        recommendation="", limitations="", requires_human_approval=safety.touches_safety(q,text))
+            info = {"method": "local_llm", "generation_attempts": report["generation_attempts"]}
+            if report.get("fallback"):
+                data["limitations"] = report["fallback"]
+        else:
+            data, info = run.json_call(prompts.generate(q, chunks, " ".join(notes)), "generate",
+                                       lambda: deterministic.generate(q, chunks), GEN_KEYS)
         if data is None and info.get("llm_error"):
             return {"draft": None, "abstain": {"code": "llm_unavailable", "detail": info.get("why")}}, info
         if data is None:                                          # cap reached: extractive fallback, labelled
@@ -566,6 +587,10 @@ def build_graph(run: Run):
                 "registered sites: " + ", ".join(known)
             return {"abstain": {"code": "site_required", "detail": detail}, "tool_plan": []}, {"refused": detail}
         rules_plan = data_agent.plan_rules(q, dr.get("sites") or [])
+        if s.provider in ("local", "ollama"):
+            info = {"method": "deterministic", "why": "verified site tool plan", "notes": []}
+            return {"tool_plan": rules_plan, "plan_info": info}, {**info, "plan": rules_plan}
+
         from gridmind_rag.tools import data as tool_data
         from gridmind_rag.tools import openai_tools
         res = run.budget.call(run.client, data_agent.planner_messages(q, tool_data.list_sites()["sites"],
@@ -584,6 +609,9 @@ def build_graph(run: Run):
             if not calls:
                 calls, info = rules_plan, {**info, "method": "deterministic", "why": "model chose no tool"}
         calls, notes = data_agent.pin_sites(calls, dr.get("sites") or [])
+        for call in calls:
+            if call.get("name") == "get_forecast":
+                call.setdefault("arguments", {})["mode"] = data_agent.forecast_mode(q)
         if not calls:
             calls, notes = rules_plan, notes + ["no call left after pinning: the rule plan was used"]
         info["notes"] = notes
@@ -601,6 +629,10 @@ def build_graph(run: Run):
             results.append(r)
             audit.append(a)
         upd = {"tool_results": results, "tool_audit": audit}
+        if run.on_verified_data is not None and any(r.get("ok") for r in results):
+            run.on_verified_data(data_agent.template_answer(results, state["question"]))
+        if state.get("route") == "mixed":
+            upd["query"] = data_agent.document_question(state["question"])
         prefs = dict(state.get("ref_prefs") or {})
         if not prefs.get("region"):                       # an Indian site prefers Indian documents in a mixed answer
             for r in results:
@@ -629,12 +661,43 @@ def build_graph(run: Run):
         prev = state.get("data_verification") or {}
         note = ("A previous draft contained these numbers that are in no tool result: " +
                 ", ".join(prev.get("unsupported") or []) + ". Remove them; copy numbers exactly.") if attempt else ""
-        template = data_agent.template_answer(results)
+        template = data_agent.template_answer(results, q)
         mock_fn = lambda: {"answer": template, "tools_used": [r.get("tool") for r in results],  # noqa: E731
                            "citations": [], "limitations": ""}
-        data, info = run.json_call(data_agent.generate_messages(q, results, chunks, note),
-                                   "data_regenerate" if attempt else "data_generate", mock_fn,
-                                   ["answer", "tools_used", "citations", "limitations"])
+        document_report = None
+        explanation_info = None
+        if s.provider in ("local", "ollama") and state.get("route") == "mixed":
+            data, info = mock_fn(), {"method": "verified_mixed", "why": "site facts plus supported document synthesis"}
+            if chunks:
+                docq = data_agent.document_question(q)
+                if s.mock:
+                    prose = deterministic.generate(docq, chunks)["answer"]
+                    document_report = verify_answer(prose, {c["chunk_id"]: c for c in chunks}, s)
+                    supported = supported_answer(document_report)
+                else:
+                    from gridmind_rag.grounded import synthesize
+                    supported, document_report = synthesize(run, docq, chunks, "local_mixed_explanation")
+                if supported.strip():
+                    data["answer"] += "\n\nResearch explanation\n\n" + supported
+                    data["citations"] = citations_in(supported)
+                else:
+                    data["limitations"] = "The retrieved sources did not yield a supported research explanation."
+            else:
+                data["limitations"] = "No relevant document evidence was available for the research part."
+        elif s.provider in ("local", "ollama") and state.get("route") == "data":
+            data, info = mock_fn(), {"method": "deterministic", "why": "answer from verified site tools"}
+            if not s.mock:
+                from gridmind_rag.data_explanation import explain
+                explanation, explanation_info = explain(run, q, results)
+                if explanation:
+                    data["answer"] += "\n\nExplanation\n\n" + explanation
+                    info = {"method": "verified_data_with_explanation", "why": "site facts and checked local explanation"}
+                else:
+                    data["limitations"] = "A supported LLM explanation was unavailable; verified site results are shown."
+        else:
+            data, info = run.json_call(data_agent.generate_messages(q, results, chunks, note),
+                                       "data_regenerate" if attempt else "data_generate", mock_fn,
+                                       ["answer", "tools_used", "citations", "limitations"])
         limitation = ""
         if data is None or not str(data.get("answer", "")).strip():
             data = mock_fn()
@@ -642,6 +705,12 @@ def build_graph(run: Run):
                           "answer was assembled by a template from the tool results.")
             info = {**info, "method": "deterministic"}
         body = str(data.get("answer") or "").strip()
+        if re.search(r"fabricated answer|valid JSON (?:response|object)|requested keys|structure of the previous reply",
+                     body, re.I):
+            body = template
+            data = {**data, "answer": body, "citations": []}
+            info = {**info, "method": "deterministic", "why": "rejected model repair commentary"}
+
         missing = [m for m in data_agent.not_measured(results)
                    if m["reason"].lower()[:40] not in body.lower()]
         if missing and "not measured" not in body.lower():
@@ -652,11 +721,16 @@ def build_graph(run: Run):
         unc = (state.get("coverage") or {}).get("n_covered", 1) == 0 and state.get("route") == "mixed"
         lim = " ".join(x for x in (str(data.get("limitations") or "").strip(), limitation,
                                    "No document evidence was found for the explanatory part." if unc else "") if x)
-        draft = {"answer": data_agent.context_line(results) + "\n\n" + body, "reasoning": "", "citations": cites,
+        draft = {"answer": body + "\n\n" + data_agent.context_line(results), "reasoning": "", "citations": cites,
                  "recommendation": "", "limitations": lim, "method": info.get("method"),
                  "requires_human_approval": safety.touches_safety(q, body)}
-        return {"draft": draft, "data_attempts": attempt + 1}, {"method": info.get("method"), "attempt": attempt + 1,
-                                                                 "cached": info.get("cached")}
+        update = {"draft": draft, "data_attempts": attempt + 1}
+        if explanation_info is not None:
+            update["data_explanation"] = explanation_info
+        if document_report is not None:
+            update["verification"] = document_report
+        return update, {"method": info.get("method"), "attempt": attempt + 1, "cached": info.get("cached"),
+                        "document_claims_supported": (document_report or {}).get("n_supported")}
 
     @traced("data_verify")
     def data_verify(state):
@@ -759,9 +833,10 @@ def _citation_records(lookup, draft: dict, verification: dict | None) -> list[di
 
 def run_graph(question: str, settings: Settings, index: KnowledgeIndex, client: LLMClient,
               asset_context: str | None = None, arm: str = "full",
-              indexes: dict | None = None) -> tuple[dict, dict]:
+              indexes: dict | None = None, on_verified_data=None) -> tuple[dict, dict]:
     """Run one question. Returns (result, trace). ``indexes``: extra collections (e.g. {"reference": index})."""
-    run = Run(settings, index, client, ARMS[arm], arm, CallBudget(settings.max_llm_calls), indexes=indexes or {})
+    run = Run(settings, index, client, ARMS[arm], arm, CallBudget(settings.max_llm_calls),
+              indexes=indexes or {}, on_verified_data=on_verified_data)
     graph = build_graph(run)
     state = graph.invoke({"question": question, "asset_context": asset_context}, {"recursion_limit": 30})
     latency_ms = round((time.perf_counter() - run.t0) * 1000, 1)
@@ -789,6 +864,7 @@ def run_graph(question: str, settings: Settings, index: KnowledgeIndex, client: 
                       "not_measured": data_agent.not_measured(results),
                       "verification": state.get("data_verification"), "plan": state.get("plan_info") or {},
                       "results": results}
+        data_block["explanation"] = state.get("data_explanation")
         if conf is None:
             conf = {"score": None, "bucket": "n/a", "components": {}, "calibrated": False,
                     "note": "data answer: every number is checked against the tool results instead"}

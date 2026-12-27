@@ -1,0 +1,29 @@
+{
+  "scope": "Local CPU, synthetic site-year, offline router fixtures, ASGI in process",
+  "cold_outlook": {
+    "samples": 1,
+    "p95_ms": 214.70160002354532,
+    "max_ms": 214.70160002354532
+  },
+  "cached_outlook": {
+    "samples": 30,
+    "p95_ms": 0.5985350231640036,
+    "max_ms": 0.8907000301405787
+  },
+  "solar_year": {
+    "samples": 5,
+    "p95_ms": 212.9215000080876,
+    "max_ms": 212.9865000024438
+  },
+  "router": {
+    "samples": 160,
+    "p95_ms": 0.05618501745630053,
+    "max_ms": 0.7520000217482448
+  },
+  "site_metadata_10_clients": {
+    "samples": 100,
+    "p95_ms": 114.64561997272538,
+    "max_ms": 133.50529997842386
+  },
+  "peak_bytes": 185917440
+}

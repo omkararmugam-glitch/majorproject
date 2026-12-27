@@ -1,0 +1,94 @@
+{
+  "task": "conditional",
+  "origin": "synthetic",
+  "candidate": "hist_gradient_boosting",
+  "input_sha256": "eb452030266ceb7c35947eca429613be365432d18820d42e69f9369dcce4b698",
+  "feature_version": "env-physical-v1",
+  "seed": 42,
+  "val_start": "2026-09-11 00:00:00",
+  "test_start": "2026-10-29 00:00:00",
+  "rows": [
+    3456,
+    1152,
+    1152
+  ],
+  "test_eligible": 1152,
+  "excluded_rows": 0,
+  "capacity_w": 10000.0,
+  "gamma": -0.0035,
+  "night_zero": true,
+  "validation_ml_weight": 0.8,
+  "validation_permutation_mae_w": {
+    "irradiance": 2325.1712455889588,
+    "module_temp": 3.588599109525925,
+    "ambient_temp": 1.8539972465407146,
+    "wind_speed": 3.3713821065175424,
+    "temp_delta": 41.20599347281438,
+    "gt_x_temp": 33.27691812776357
+  },
+  "metrics": {
+    "physics": {
+      "mae_w": 67.97206703093751,
+      "rmse_w": 120.06705275446932,
+      "bias_w": 67.15007389319446,
+      "nmae_pct": 0.6797206703093751,
+      "skill": 0.0,
+      "delta_mae_ci95_w": [
+        0.0,
+        0.0
+      ],
+      "daylight_mae_w": 154.14138035362208
+    },
+    "ml": {
+      "mae_w": 31.076030433655223,
+      "rmse_w": 60.59290906014729,
+      "bias_w": -23.41042489598578,
+      "nmae_pct": 0.3107603043365522,
+      "skill": 0.542811749133494,
+      "delta_mae_ci95_w": [
+        -40.567654372384915,
+        -33.11616460535645
+      ],
+      "daylight_mae_w": 70.47162807002128
+    },
+    "residual": {
+      "mae_w": 14.980874275057605,
+      "rmse_w": 28.23491534523696,
+      "bias_w": 4.32399845503095,
+      "nmae_pct": 0.14980874275057607,
+      "skill": 0.7796024907078513,
+      "delta_mae_ci95_w": [
+        -58.44803833861502,
+        -47.4013300424481
+      ],
+      "daylight_mae_w": 33.97237630879206
+    },
+    "ensemble": {
+      "mae_w": 20.60445556364384,
+      "rmse_w": 39.008669687302344,
+      "bias_w": -5.298325138149735,
+      "nmae_pct": 0.20604455563643836,
+      "skill": 0.6968687806085738,
+      "delta_mae_ci95_w": [
+        -52.245563542998376,
+        -42.48218304635617
+      ],
+      "daylight_mae_w": 46.72506458527106
+    }
+  },
+  "raw_violations": {
+    "ml": 0,
+    "residual": 524
+  },
+  "timing": {
+    "ml": {
+      "fit_s": 0.11245200003031641,
+      "batch_predict_s": 0.03476120001869276
+    },
+    "residual": {
+      "fit_s": 0.08558080001967028,
+      "batch_predict_s": 0.04599679994862527
+    }
+  },
+  "promotion": "blocked: exploratory comparison only"
+}

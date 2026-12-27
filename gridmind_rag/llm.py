@@ -243,7 +243,8 @@ class LLMClient:
                 res = LLMResponse(text=text, model=body.get("model", model), purpose=purpose, key=key,
                                   tokens_in=int(usage.get("prompt_tokens") or estimate_tokens(prompt_text)),
                                   tokens_out=int(usage.get("completion_tokens") or estimate_tokens(text)),
-                                  latency_s=time.perf_counter() - t0, api_attempts=attempts)
+                                  latency_s=time.perf_counter() - t0, api_attempts=attempts,
+                                  meta={"finish_reason": body["choices"][0].get("finish_reason")})
                 if tools is not None:
                     res.data = {"tool_calls": parse_tool_calls(message.get("tool_calls"))}
                 else:
@@ -307,10 +308,12 @@ class CallBudget:
 
     def call(self, client: LLMClient, messages: list[dict], *, purpose: str, json_mode: bool = False,
              mock: Callable[[], str] | None = None, model: str | None = None,
-             tools: list | None = None) -> LLMResponse | None:
+             tools: list | None = None, max_tokens: int | None = None) -> LLMResponse | None:
         if self.remaining <= 0:
             return None
         kw = {"tools": tools} if tools is not None else {}      # older/fake clients without tool support still work
+        if max_tokens is not None:
+            kw["max_tokens"] = max_tokens
         res = client.chat(messages, purpose=purpose, json_mode=json_mode, mock=mock, model=model, **kw)
         self.calls.append(res.summary())
         return res
@@ -322,3 +325,69 @@ class CallBudget:
                 "tokens_in": sum(c["tokens_in"] for c in self.calls),
                 "tokens_out": sum(c["tokens_out"] for c in self.calls),
                 "errors": [c["error"] for c in self.calls if c["error"]]}
+
+
+def installed_models():
+    """Discover models on the local Ollama server."""
+    import httpx
+    try:
+        response = httpx.get("http://127.0.0.1:11434/api/tags", timeout=1.5)
+        response.raise_for_status()
+        return tuple(m["name"] for m in response.json().get("models", []))
+    except (httpx.HTTPError, ValueError, KeyError):
+        return ()
+
+def stream_local(model, messages, on_text, *, max_tokens=384):
+    import httpx
+    from types import SimpleNamespace
+    from gridmind_rag.config import load_settings
+    key = sha256_text(json.dumps({"revision": "complete-stream-1", "model": model,
+                                 "messages": messages, "max_tokens": max_tokens}, sort_keys=True))
+    path = load_settings().cache_dir / "local_stream" / key[:2] / f"{key}.json"
+    saved = read_json(path)
+    if isinstance(saved, dict) and isinstance(saved.get("text"), str) and saved["text"].strip():
+        if saved.get("sha256") == sha256_text(saved["text"]) and saved.get("finish_reason") == "stop":
+            on_text(saved["text"])
+            return SimpleNamespace(ok=True, text=saved["text"], cached=True,
+                                   meta={"finish_reason": "stop", "continued": saved.get("continued", False)})
+    text = ""
+    try:
+        current = messages
+        for attempt in range(2):
+            done, reason = False, None
+            with httpx.stream("POST", "http://127.0.0.1:11434/api/chat",
+                              json={"model": model, "messages": current, "stream": True,
+                                    "options": {"num_thread": 4, "num_ctx": 4096,
+                                                "num_predict": max_tokens if attempt == 0 else 192,
+                                                "temperature": 0}},
+                              timeout=httpx.Timeout(300, connect=5)) as response:
+                response.raise_for_status()
+                for line in response.iter_lines():
+                    if not line:
+                        continue
+                    item = json.loads(line)
+                    if item.get("error"):
+                        raise ValueError(item["error"])
+                    text += item.get("message", {}).get("content", "")
+                    on_text(text)
+                    if item.get("done"):
+                        done, reason = True, item.get("done_reason", "stop")
+            if not done:
+                raise ValueError("The local model connection closed before the answer finished. Please retry.")
+            if reason != "length" or attempt:
+                break
+            current = messages + [{"role": "assistant", "content": text},
+                {"role": "user", "content": "Continue exactly where the answer stopped. Finish the remaining parts "
+                 "briefly, without repeating the answer or adding an introduction. End with a complete sentence."}]
+        if reason == "stop" and text.strip():
+            try:
+                atomic_write_json(path, {"text": text, "sha256": sha256_text(text),
+                                         "finish_reason": reason, "continued": bool(attempt)})
+            except OSError:
+                pass
+        return SimpleNamespace(ok=True, text=text, cached=False,
+                               meta={"finish_reason": reason, "continued": bool(attempt)})
+    except (httpx.HTTPError, ValueError) as exc:
+        return SimpleNamespace(ok=False, text=text, error=str(exc))
+
+

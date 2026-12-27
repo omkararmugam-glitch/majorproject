@@ -1,0 +1,31 @@
+{
+  "scope": "Streamlit AppTest, hit_2010 selected, local only, excludes browser paint and first lap",
+  "pages": {
+    "data": {
+      "samples": 5,
+      "p95_ms": 69.40012000268325,
+      "max_ms": 69.73210000433028
+    },
+    "sites": {
+      "samples": 5,
+      "p95_ms": 96.64612000342458,
+      "max_ms": 97.7710000006482
+    },
+    "forecast": {
+      "samples": 5,
+      "p95_ms": 70.68208002019674,
+      "max_ms": 71.56120002036914
+    },
+    "overview": {
+      "samples": 5,
+      "p95_ms": 157.33985997503623,
+      "max_ms": 158.61589997075498
+    }
+  },
+  "all": {
+    "samples": 20,
+    "p95_ms": 152.55470999109093,
+    "max_ms": 158.61589997075498
+  },
+  "peak_bytes": 318320640
+}

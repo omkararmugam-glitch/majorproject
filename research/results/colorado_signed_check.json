@@ -1,0 +1,162 @@
+[
+  {
+    "month": "2024-01",
+    "common": 8751,
+    "meter_present": 8774,
+    "inverters_present": 8904,
+    "active_inverter_samples": 2539,
+    "active_with_negative_meter": 0,
+    "signed_correlation": 0.9275140717973273,
+    "active_with_meter_below_47_kw": 0
+  },
+  {
+    "month": "2024-02",
+    "common": 8022,
+    "meter_present": 8022,
+    "inverters_present": 8352,
+    "active_inverter_samples": 2495,
+    "active_with_negative_meter": 21,
+    "signed_correlation": 0.977615468731916,
+    "active_with_meter_below_47_kw": 7
+  },
+  {
+    "month": "2024-03",
+    "common": 0,
+    "meter_present": 0,
+    "inverters_present": 8915,
+    "active_inverter_samples": 0,
+    "active_with_negative_meter": 0,
+    "signed_correlation": null,
+    "active_with_meter_below_47_kw": 0
+  },
+  {
+    "month": "2024-04",
+    "common": 6415,
+    "meter_present": 6434,
+    "inverters_present": 8128,
+    "active_inverter_samples": 2608,
+    "active_with_negative_meter": 0,
+    "signed_correlation": 0.9982441960852365,
+    "active_with_meter_below_47_kw": 0
+  },
+  {
+    "month": "2024-05",
+    "common": 8297,
+    "meter_present": 8319,
+    "inverters_present": 8555,
+    "active_inverter_samples": 4003,
+    "active_with_negative_meter": 0,
+    "signed_correlation": 0.9975892412457192,
+    "active_with_meter_below_47_kw": 0
+  },
+  {
+    "month": "2024-06",
+    "common": 7935,
+    "meter_present": 7942,
+    "inverters_present": 7935,
+    "active_inverter_samples": 3949,
+    "active_with_negative_meter": 2,
+    "signed_correlation": 0.884334111403377,
+    "active_with_meter_below_47_kw": 0
+  },
+  {
+    "month": "2024-07",
+    "common": 8471,
+    "meter_present": 8478,
+    "inverters_present": 8791,
+    "active_inverter_samples": 4201,
+    "active_with_negative_meter": 0,
+    "signed_correlation": 0.8386599268331951,
+    "active_with_meter_below_47_kw": 723
+  },
+  {
+    "month": "2024-08",
+    "common": 8919,
+    "meter_present": 8925,
+    "inverters_present": 8922,
+    "active_inverter_samples": 3825,
+    "active_with_negative_meter": 0,
+    "signed_correlation": 0.5136734171674121,
+    "active_with_meter_below_47_kw": 2407
+  },
+  {
+    "month": "2024-09",
+    "common": 6693,
+    "meter_present": 6746,
+    "inverters_present": 7119,
+    "active_inverter_samples": 2881,
+    "active_with_negative_meter": 0,
+    "signed_correlation": 0.4785819602935181,
+    "active_with_meter_below_47_kw": 1719
+  },
+  {
+    "month": "2024-10",
+    "common": 8601,
+    "meter_present": 8613,
+    "inverters_present": 8609,
+    "active_inverter_samples": 3157,
+    "active_with_negative_meter": 1313,
+    "signed_correlation": -0.5024402637156473,
+    "active_with_meter_below_47_kw": 1845
+  },
+  {
+    "month": "2024-11",
+    "common": 8629,
+    "meter_present": 8633,
+    "inverters_present": 8630,
+    "active_inverter_samples": 2524,
+    "active_with_negative_meter": 2521,
+    "signed_correlation": -0.9844956868032836,
+    "active_with_meter_below_47_kw": 3
+  },
+  {
+    "month": "2024-12",
+    "common": 8928,
+    "meter_present": 8928,
+    "inverters_present": 8928,
+    "active_inverter_samples": 2517,
+    "active_with_negative_meter": 2516,
+    "signed_correlation": -0.9881049723800654,
+    "active_with_meter_below_47_kw": 2
+  },
+  {
+    "month": "2025-01",
+    "common": 8928,
+    "meter_present": 8928,
+    "inverters_present": 8928,
+    "active_inverter_samples": 2513,
+    "active_with_negative_meter": 619,
+    "signed_correlation": 0.5022448297639119,
+    "active_with_meter_below_47_kw": 44
+  },
+  {
+    "month": "2025-02",
+    "common": 7928,
+    "meter_present": 7954,
+    "inverters_present": 7929,
+    "active_inverter_samples": 2517,
+    "active_with_negative_meter": 3,
+    "signed_correlation": 0.8450849335625099,
+    "active_with_meter_below_47_kw": 344
+  },
+  {
+    "month": "2025-03",
+    "common": 8624,
+    "meter_present": 8651,
+    "inverters_present": 8624,
+    "active_inverter_samples": 3387,
+    "active_with_negative_meter": 0,
+    "signed_correlation": 0.9690103431561372,
+    "active_with_meter_below_47_kw": 4
+  },
+  {
+    "month": "2025-04",
+    "common": 8522,
+    "meter_present": 8525,
+    "inverters_present": 8522,
+    "active_inverter_samples": 3690,
+    "active_with_negative_meter": 0,
+    "signed_correlation": 0.9900351540650216,
+    "active_with_meter_below_47_kw": 0
+  }
+]

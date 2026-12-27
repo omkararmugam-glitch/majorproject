@@ -28,7 +28,7 @@ def request_id(request: Request) -> str:
 
 def install(app: FastAPI, cors_origins: tuple | list) -> None:
     app.add_middleware(CORSMiddleware, allow_origins=list(cors_origins), allow_methods=["GET", "POST"],
-                       allow_headers=["Content-Type", "X-Request-ID", "X-Admin-Token"],
+                       allow_headers=["Content-Type", "X-Request-ID", "X-Admin-Token", "Authorization"],
                        expose_headers=["X-Request-ID", "Retry-After"])
 
     @app.middleware("http")

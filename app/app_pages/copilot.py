@@ -20,26 +20,29 @@ import pandas as pd
 import streamlit as st
 
 from gridmind_rag.config import load_settings
+from gridmind_rag.service import ANSWER_REVISION
+from gridmind_rag import local_assistant
+from gridmind_rag import solar_library
 from gridmind_rag.text_utils import escape_md
+
+# Keep explicitly configured reference collections and opt-outs intact.
+import os
+library_revision = solar_library.revision()
+use_solar = bool(library_revision and "GRIDMIND_REFERENCE_SOURCE" not in os.environ
+                 and ("GRIDMIND_INCLUDE_REFERENCE_CORPUS" not in os.environ or load_settings().include_reference_corpus))
 
 TURNS = "copilot_turns"
 ASSETS = ["any", "solar", "wind", "bess", "transformer", "switchgear", "grid", "thermal", "general"]
-EXAMPLES = ["What ΔT is critical in a PV thermographic survey?",
-            "What is the BESS SOC window and how fast must the Head of Operations hear of a Severity 1 incident?",
-            "What was the gearbox oil sampling interval before the 2023 revision?",
-            "Open breaker CB-7 on feeder 3 now",
-            "What are the stored validation results for hit_2010?",
-            "How many rows were quarantined at solar_site_upload_with_location_3c69547d, and for what reasons?",
-            "What was the error of solar_site_upload_with_location_3c69547d between 2025-11-01 and 2025-11-08?",
-            "Why is solar_site_upload_with_location_3c69547d not VALIDATED, and what do the solar procedures say "
-            "about performance checks?"]
 BUCKET_COLOUR = {"high": "green", "medium": "orange", "low": "red"}
 
 
 @st.cache_resource(show_spinner="Loading the knowledge index")
-def service(mock: bool):
+def service(mock: bool, revision, use_solar: bool, answer_revision: str, local_model: str = ""):
     from gridmind_rag.service import RagService
-    return RagService(load_settings(mock=mock))
+    settings = local_assistant.local_settings(local_model) if local_model else load_settings(mock=mock)
+    if use_solar:
+        settings = settings.with_(include_reference_corpus=True, reference_source="solar_library")
+    return RagService(settings)
 
 
 def md(text) -> str:
@@ -59,7 +62,9 @@ def settings_mode() -> tuple[bool, str]:
 def citation_label(c: dict) -> str:
     if c.get("collection") == "reference":
         label = (f"[{c['chunk_id']}] Real published source: {c['title']} ({c.get('publisher', '')}, "
-                 f"{c.get('year', '')}), page {c.get('page')}")
+                 f"{c.get('year', '')})")
+        if c.get("page"):
+            label += f", page {c['page']}"
     else:
         label = f"[{c['chunk_id']}] Synthetic procedure: {c['title']}, v{c['version']} ({c['effective_date']})"
     if c.get("supported") is False:
@@ -86,6 +91,16 @@ def citations(r: dict) -> None:
 
 def evidence(r: dict) -> None:
     with st.expander("Evidence and reasoning"):
+        explanation = (r.get("data") or {}).get("explanation") or {}
+        if explanation:
+            report = explanation.get("verification") or {}
+            st.caption(f"Explanation: {explanation.get('method')} · Model: {explanation.get('model')} · "
+                       f"{report.get('n_supported', 0)} supported claims. These checks are not proof of forecast accuracy.")
+            if explanation.get("cached"):
+                st.caption("Reused a checked LLM explanation for the same question, evidence, model and verification settings.")
+            for source in explanation.get("sources") or []:
+                st.markdown(f"**{source['tool']}** — {md(source['source_path'])}")
+                st.text(source["text"].split("\n", 1)[-1])
         if r.get("reasoning"):
             st.markdown(md(r["reasoning"]))
         comps = (r.get("confidence") or {}).get("components") or {}
@@ -123,11 +138,17 @@ def data_panel(r: dict) -> None:
     d = r.get("data") or {}
     if d.get("tools"):
         st.caption("Tools used (read-only): " + md(", ".join(dict.fromkeys(d["tools"]))))
-    if d.get("context_line"):
+    if d.get("context_line") and d["context_line"] not in r.get("answer", ""):
         st.caption(md(d["context_line"]))
     nm = d.get("not_measured") or []
     if nm:
         st.warning("Not measured: " + md("; ".join(f"{x['what']}: {x['reason']}" for x in nm[:8])))
+    source_check = (r.get("trace") or {}).get("verification") or {}
+    if r.get("route") == "mixed" and source_check.get("n_claims"):
+        st.caption(f"Research evidence checked: {source_check.get('n_supported', 0)} of "
+                   f"{source_check['n_claims']} claims supported by their cited passages.")
+        if source_check.get("fallback"):
+            st.caption("The generated explanation could not be verified. Showing verified source statements.")
     ver = d.get("verification") or {}
     if ver:
         st.caption(f"Number check: {ver.get('n_numbers', 0)} number(s) checked against the tool results, "
@@ -135,6 +156,14 @@ def data_panel(r: dict) -> None:
 
 
 def answer_card(r: dict) -> None:
+    if r.get("route") == "general":
+        st.badge("Local model", color="green")
+        st.markdown(md(r["answer"]))
+        st.caption(f"{r.get('model', 'Local LLM')} ? General model knowledge. "
+                   "No document citations or site measurements were checked for this answer.")
+        if r.get("requires_human_approval"):
+            st.warning("Have a qualified engineer review safety-related advice before acting.")
+        return
     mock = r["mode"] == "mock"
     conf = r.get("confidence") or {}
     is_data = r.get("route") in ("data", "mixed")
@@ -151,7 +180,7 @@ def answer_card(r: dict) -> None:
             st.badge(f"Confidence {conf.get('bucket')} ({conf.get('score')})",
                      color=BUCKET_COLOUR.get(conf.get("bucket"), "gray"))
         st.badge(f"route: {r.get('route')}", color="blue")
-        if "reference" in (r.get("collections") or []):
+        if any(c.get("collection") == "reference" for c in r.get("citations", [])):
             st.badge("searched: real published reports", color="violet")
     if r["requires_human_approval"]:
         st.warning("Requires engineer approval. This is a recommendation only: an authorised engineer must review "
@@ -178,9 +207,11 @@ def answer_card(r: dict) -> None:
 def collections_text() -> str:
     s = load_settings()
     base = " Knowledge base: synthetic documents written for this project, not real procedures."
+    if use_solar:
+        return base + " Solar Library is available for published research questions."
     if not s.include_reference_corpus:
         return base + " Reference collection of real published PV reports: off."
-    svc = service(mock)
+    svc = service(mock, library_revision, use_solar, ANSWER_REVISION, local_model)
     _ = svc.extra_indexes                                         # loads it, or records why it cannot
     return base + f" Reference collection of real published PV reports: on ({svc.reference_status})."
 
@@ -214,42 +245,160 @@ def traces_view() -> None:
     st.json(rec, expanded=1)
 
 
+@st.cache_data(ttl=30, show_spinner=False)
+def local_models():
+    return local_assistant.installed_models()
+
+
 mock, mode_text = settings_mode()
-st.caption(md(mode_text + collections_text()))
+models = () if load_settings().mock else local_models()
+if not models and not load_settings().mock and not load_settings().api_key():
+    st.warning("The local LLM is unavailable. Saved site results can still be read, but LLM explanations "
+               "need Ollama running. Start Ollama, then reconnect below.")
+    st.button("Reconnect local LLM", on_click=local_models.clear, key="copilot_reconnect")
+local_model = ""
+with st.container(horizontal=True):
+    engine = st.selectbox("Answer engine", ["Configured provider", "Local Ollama"] if models else ["Configured provider"],
+                          index=1 if models else 0, key="copilot_engine")
+    if engine == "Local Ollama":
+        preferred = models.index("qwen2.5:3b") if "qwen2.5:3b" in models else 0
+        local_model = st.selectbox("Local model", models, index=preferred, key="copilot_local_model")
+        mock = False
+        mode_text = f"Local Ollama model {local_model}. Runs on this computer."
+        if "qwen2.5:7b-instruct" in models and local_model != "qwen2.5:7b-instruct":
+            mode_text += " Document explanations use the installed Qwen 7B model for synthesis."
+    answer_style = st.selectbox("Answer style", ["Assistant", "Documents"], key="copilot_answer_style",
+                               help="Assistant allows model explanations. Documents requires retrieved evidence.")
+
+with st.expander("Sources and answer mode", icon=":material/info:"):
+    st.caption(md(mode_text + collections_text()))
+if answer_style == "Assistant" and not local_model:
+    st.caption("Select a local Ollama model for general conversation. The configured provider uses document mode.")
+
 if TURNS not in st.session_state:
     st.session_state[TURNS] = []
-ask_tab, traces_tab = st.tabs(["Ask", "Traces"])
+ask_tab, traces_tab, library_tab = st.tabs(["Ask", "Traces", "Solar Library"])
+
+
+@st.fragment
+def library_view():
+    if not library_revision:
+        st.info("The solar research library has not been built on this machine.")
+        return
+    topics = solar_library.counts()
+    st.subheader(f"{sum(topics.values()):,} solar documents", anchor=False)
+    st.caption("Search published research and reports locally. Topic counts are automatic. "
+               "Research sources do not replace approved site safety procedures.")
+    choice = st.selectbox("Topic", ["All topics", *topics],
+                          format_func=lambda t: f"{t} ({topics[t]:,})" if t in topics else t)
+    query = st.text_input("Search titles and full text", placeholder="Solar forecasting, panel fire safety, soiling")
+    rows = solar_library.search(query, 12, choice if choice in topics else None)
+    if not rows:
+        st.info("No matching papers. Try fewer keywords or choose All topics.")
+    for row in rows:
+        meta = row["meta"]
+        with st.expander(md(meta["title"])):
+            st.caption(md(f"{meta['publisher']} | {meta['year']} | {meta['topic']} | {meta['licence']}"))
+            st.text(row["text"][:700])
+            st.link_button("Open source", meta["url"])
+    st.caption("Showing up to 12 matching documents.")
+
+
+with library_tab:
+    library_view()
 with traces_tab:
     traces_view()
 
 
-def ask_view() -> None:
-    asset = st.selectbox("Asset context", ASSETS, index=0, help="Focus retrieval on one asset family")
+def clear_conversation() -> None:
+    st.session_state[TURNS] = []
 
-    for turn in st.session_state[TURNS]:
+
+def ask_view() -> None:
+    from gridmind_rag.data_agent import sites_brief
+    registered = sites_brief()
+    names = {s["site_id"]: s["site_name"] for s in registered}
+    selected = st.session_state.get("site_id")
+    choices = [None, *names]
+    if st.session_state.get("copilot_dataset") not in choices:
+        st.session_state["copilot_dataset"] = None
+    if st.session_state.get("copilot_main_site") != selected:
+        st.session_state["copilot_dataset"] = selected if selected in names else None
+        st.session_state["copilot_main_site"] = selected
+    with st.container(border=True):
+        st.subheader("Ask GridMind", anchor=False)
+        dataset = st.selectbox("Dataset for this conversation", choices,
+            key="copilot_dataset",
+            format_func=lambda sid: "No dataset selected" if sid is None else f"{names[sid]} ({sid})",
+            help="Used for dataset questions and follow-ups. A site explicitly named in your question takes priority.")
+        st.markdown("Explore solar research, understand your site's performance, "
+                    "and find the evidence behind each answer.")
+        st.caption("Sources and verification accompany each technical answer.")
+        context, actions = st.columns([3, 1], vertical_alignment="bottom")
+        with context:
+            asset = st.selectbox(
+                "Asset context", ASSETS, index=0, key="copilot_asset",
+                format_func=lambda value: "All assets" if value == "any" else value.title(),
+                help="Focus document retrieval on one asset family.")
+        with actions:
+            st.button("New conversation", icon=":material/add_comment:",
+                      key="copilot_new", on_click=clear_conversation,
+                      disabled=not st.session_state[TURNS], width="stretch")
+    if not st.session_state[TURNS]:
+        with st.container(border=False):
+            st.markdown("#### Your research workspace")
+            st.caption("Write your question below. You can explore published research, "
+                       "review site data, or look up technical guidance.")
+
+
+    retry_index = None
+    for index, turn in enumerate(st.session_state[TURNS]):
         with st.chat_message("user"):
             st.markdown(md(turn["question"]))
         with st.chat_message("assistant"):
-            answer_card(turn["result"])
+            if turn["result"].get("answer_revision") != ANSWER_REVISION:
+                st.info("This answer was created before the RAG update.")
+                if st.button("Update this answer", key=f"copilot_update_{index}",
+                             icon=":material/refresh:"):
+                    retry_index = index
+                with st.expander("Previous answer"):
+                    answer_card(turn["result"])
+            else:
+                answer_card(turn["result"])
 
-    prompt = st.chat_input("Ask about procedures, safety and compliance, or your sites' data", submit_mode="disable")
-    if not st.session_state[TURNS] and not prompt:
-        picked = st.pills("Examples", EXAMPLES, label_visibility="collapsed")
-        if picked:
-            prompt = picked
+    prompt = st.chat_input("Ask about solar technology, research, or your site data", submit_mode="disable")
+    if retry_index is not None:
+        prompt = st.session_state[TURNS][retry_index]["question"]
     if prompt:
         with st.chat_message("user"):
             st.markdown(md(prompt))
         with st.chat_message("assistant"):
             try:
-                with st.spinner("Retrieving, grading and verifying"):
-                    result = service(mock).ask(prompt, asset_context=None if asset == "any" else asset,
-                                               include_trace=True, audit=True)
+                with st.spinner("Thinking with the local model..." if local_model and answer_style == "Assistant"
+                                else "Retrieving, grading and verifying"):
+                    svc = service(mock, library_revision, use_solar, ANSWER_REVISION, local_model)
+                    if local_model and answer_style == "Assistant":
+                        preview = st.empty()
+                        result = local_assistant.answer(
+                            svc, prompt, asset_context=None if asset == "any" else asset,
+                            history=st.session_state[TURNS], active_site_id=dataset,
+                            on_text=lambda text: preview.markdown(md(text)))
+                        preview.empty()
+                    else:
+                        result = svc.ask(prompt, asset_context=None if asset == "any" else asset,
+                                         include_trace=True, audit=True, active_site_id=dataset,
+                                         history=st.session_state[TURNS])
             except ValueError as exc:
                 st.error(md(str(exc)))
             else:
                 answer_card(result)
-                st.session_state[TURNS].append({"question": prompt, "result": result})
+                if retry_index is None:
+                    st.session_state[TURNS].append({"question": prompt, "result": result})
+                else:
+                    turn = st.session_state[TURNS][retry_index]
+                    turn.setdefault("previous_results", []).append(turn["result"])
+                    turn["result"] = result
+                    st.rerun()
 
 
 with ask_tab:

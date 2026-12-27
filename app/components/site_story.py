@@ -96,8 +96,15 @@ def story(site_id: str) -> Story:
         inputs = [INPUT_WORDS[f] for f in env.get("features", []) if f in INPUT_WORDS]
         has_interval = bool((env.get("conformal") or {}).get("half_width_by_regime"))
         beats = mae is not None and phys is not None and mae < phys
-        validated = state == VALIDATED or beats
-        if mae is not None and beats:
+        validated = state == VALIDATED
+        if not validated:
+            reasons = (meta.get("validation") or {}).get("failed") or []
+            paras.append("Validation pending. " + (" ".join(reasons) if reasons else
+                         "The held-out comparison has not established this model's performance."))
+        if beats and not validated:
+            paras.append(f"The model averaged {mae:.2f} W absolute error on held-out measurements compared "
+                         f"with {phys:.2f} W for the physics chain. This comparison alone cannot validate the site.")
+        elif mae is not None and beats:
             paras.append(f"This site has a validated model: it predicts power from {_join(inputs)} to within "
                          f"{mae:.2f} W on average on {n_test:,} held-out measurements, against {phys:.2f} W for the "
                          "physics chain alone.")
@@ -153,7 +160,7 @@ def story(site_id: str) -> Story:
     # what the analysis will do
     paras.append("Analysis replays the measured record forward: at every measured step it computes the output the "
                  "model expected from the conditions at that moment and compares it with what was actually produced, "
-                 "then explains the windows where output departed from what the model expected."
+                 "then highlights unusual windows. Select a window to verify its explanation."
                  + ("" if has_interval else " Without a calibrated interval, no shortfall can be called significant."))
     return Story(f"{site_id} — {name}", paras, src, analysable=True, validated=validated, has_interval=has_interval)
 
@@ -164,7 +171,7 @@ def render(site_id: str) -> Story:
 
     from app.components import ui
     s = story(site_id)
-    st.markdown(f"### {s.title}")
+    st.caption(s.title)
     for p in s.paragraphs:
         st.markdown(f'<p class="story">{ui.e(p)}</p>', unsafe_allow_html=True)
     from app.components import quality                  # the quality record of the model these numbers come from

@@ -18,7 +18,7 @@ from app.components import fmt, ui
 DECISION_TONE = {"available": "ok", "refused": "refused", "not available": "caution"}
 
 
-def _records(ds: dict):
+def _records(ds: dict, *, include_metadata=True):
     """(tier record, metadata record) for the bundle's ingestion state; (None, None) when there is no table yet."""
     from src.ingestion import metadata as MD
     from src.ingestion.tiers import classify
@@ -44,7 +44,7 @@ def _records(ds: dict):
                                                 "capabilities", "t3_check")})
     else:
         tier = classify(m.columns, dropped=tuple(getattr(state.get("intake"), "dropped_features", []) or []))
-    return tier, MD.infer(state, ds.get("table_choice"))
+    return tier, MD.infer(state, ds.get("table_choice")) if include_metadata else None
 
 
 def tier_badge(tier: str, label: str) -> str:
@@ -63,7 +63,7 @@ def why_panel(ds: dict) -> None:
                         "unusable; a file with a timestamp and power but no irradiance is NOT refused: it is accepted "
                         "at tier T0 (baselines only).")
             return
-        tier, _ = _records(ds)
+        tier, _ = _records(ds, include_metadata=False)
         if tier is None:
             st.markdown("Not decided yet: the file has not been read and mapped.")
             return
@@ -108,10 +108,9 @@ def metadata_panel(ds: dict) -> None:
                     + " ".join(f"{k + 1}. {q}" for k, q in enumerate(qs)).replace("$", "\\$"))
 
 
-def answers_form(ds: dict) -> None:
+def answers_form(sid: str) -> None:
     """Answer the questions for a REGISTERED site: coordinates and capacity, through the one edit path (recorded as
     edited). Coordinates are asked once and never defaulted to any site."""
-    sid = ((ds.get("steps") or {}).get("register") or {}).get("site_id")
     if not sid:
         return
     from src.registry import site_metadata
@@ -182,23 +181,36 @@ def quality_score(ds: dict) -> Optional[dict]:
     return {"score": rep.rows_trainable / n_day, "trainable": int(rep.rows_trainable), "daylight": n_day}
 
 
-def upload_panel(ds: dict) -> None:
-    """Beside the fold: the tier line, the quality score, and the why panel. Inside the fold (``inside_fold``): the
+def upload_panel(ds: dict, *, summary_only=False) -> None:
+    """Show the tier and quality, with optional explanations. Inside the fold (``inside_fold``): the
     mapping confidence, metadata and downloads."""
-    tier, _ = _records(ds)
+    tier, _ = _records(ds, include_metadata=False)
     q = quality_score(ds)
+    result = (ds.get("ingest") or {}).get("result") or {}
+    signs = result.get("power_signs") or {}
+    if signs.get("negative", 0):
+        st.warning(f"{fmt.count(signs['negative'])} of {fmt.count(signs['observed'])} power readings "
+                   "were negative before cleaning. Check the meter sign convention and whether the column "
+                   "measures net export or generation. Nighttime consumption can also cause negative readings. "
+                   "These values alone cannot confirm an outage.")
     if tier is not None:
         tiles = [ui.metric_tile("Tier", tier.tier, tier.label)]
         if q:
             tiles.append(ui.metric_tile("Quality", f"{q['score']:.0%}", f"{fmt.count(q['trainable'])} of "
                                         f"{fmt.count(q['daylight'])} daylight rows usable for training"))
         refused = [c for c in tier.capabilities if (c["decision"] if isinstance(c, dict) else c.decision) == "refused"]
-        tiles.append(ui.metric_tile("Refused outputs", fmt.count(len(refused)), "see why below",
+        tiles.append(ui.metric_tile("Refused outputs", fmt.count(len(refused)), "See details" if refused else "All available",
                                     tone="refused" if refused else "ok"))
         ui.tiles(tiles)
+    if summary_only:
+        return
     why_panel(ds)
+    setup_panel(ds)
+
+
+def setup_panel(ds):
     _t3_consent(ds)
-    answers_form(ds)
+    answers_form(((ds.get("steps") or {}).get("register") or {}).get("site_id"))
     from app.components.privacy import settings_box
     settings_box()
 
@@ -259,6 +271,15 @@ def site_badge(site_id: str) -> None:
         tiles.append(ui.metric_tile("Held-out evidence", f"{fmt.count(ev.get('n_days'))} days",
                                     f"{fmt.count(ev.get('n_rows'))} paired rows"))
     ui.tiles(tiles)
+    if ev.get("n_rows") is not None and ev.get("n_days") is not None and state != "VALIDATED":
+        from src.config import CFG
+        rows = max(0, CFG.VALIDATION_MIN_HELDOUT_ROWS - ev["n_rows"])
+        days = max(0, CFG.VALIDATION_MIN_HELDOUT_DAYS - ev["n_days"])
+        if rows or days:
+            missing = ([f"{rows} more paired held-out rows"] if rows else []) + (
+                [f"{days} more held-out days"] if days else [])
+            st.caption("Validation needs " + " and ".join(missing) + ". Upload a longer record with matching "
+                       "power and weather. Baseline comparisons must also pass.")
     if horizons:
         st.caption("Forecasts this tier permits: " + "; ".join(horizons) + ".")
     if ev.get("comparators"):

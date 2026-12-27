@@ -15,6 +15,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  research-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version-file: .python-version, cache: pip, cache-dependency-path: research/replay-requirements.txt}
+      - run: "python -m pip install --only-binary=:all: -r research/replay-requirements.txt"
+      - run: python -m pip check
+      - run: python -B scripts/ci/research_smoke.py
+        timeout-minutes: 5
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -67,12 +79,19 @@ jobs:
       - run: pip install -r requirements.lock
       - name: full suite
         env: {GRIDMIND_MOCK: "true", HF_HOME: /tmp/hf}
-        run: python -m pytest -q -p no:cacheprovider --junitxml=report.xml || true
+        run: |
+          result=0
+          python -m pytest -q -p no:cacheprovider --junitxml=report.xml || result=$?
+          # Only test failures (exit 1) may be checked against the documented baseline.
+          if [ "$result" -gt 1 ]; then exit "$result"; fi
       - name: verdict (known failures allowed, anything else fails)
-        run: python scripts/ci/check_junit.py report.xml
+        run: python scripts/ci/check_junit.py report.xml --summary
+      - name: Require a clean suite on manual release checks
+        if: github.event_name == 'workflow_dispatch'
+        run: python scripts/ci/check_junit.py report.xml --strict
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: junit, path: report.xml}
+        with: {name: test-counts, path: report.counts.json, retention-days: 7}
 
   container:
     needs: bundle

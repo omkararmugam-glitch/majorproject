@@ -1,5 +1,4 @@
-"""One button, then it runs: ``Start analysis`` replays the site's measured record forward and the dashboard fills in
-as it advances. Choosing an hour, a day or a week is a way to LOOK at what is running, never a step that starts it.
+"""The site analysis view separates performance, daily results and findings.
 
 What runs, unchanged (src):
   src.expectation.replay      the site's own model over every row of its own record (one vectorised pass, cached per
@@ -8,14 +7,10 @@ What runs, unchanged (src):
   src.notable.findings        the windows worth explaining, ranked by the model's own calibration (no LLM)
   findings.summarize          per window: the deterministic claim ledger and the verified written summary (cached)
 
-What this module adds is only the advance: a cursor moves through the record a few days per tick. Every tile is
-recomputed over the rows the cursor has passed; a window's finding is released, and its summary computed, when the
-cursor passes the window's last day. Nothing waits for the end. No number here is typed: each is computed from the
-replay, its aggregates or the findings.
+Verified summaries run on request. The full result is drawn once the replay is ready.
 """
 from __future__ import annotations
 
-import math
 import time
 from typing import Optional
 
@@ -26,9 +21,6 @@ import streamlit as st
 from app import theme
 from app.components import fmt, ui
 
-TICK = "0.5s"                 # a fragment rerun while the analysis runs
-TICKS_PER_RECORD = 40         # the cursor crosses the record in about this many ticks (days per tick derived from it)
-STRIP_DAYS = 30               # day cards in the strip (newest first)
 GRANULARITIES = ("hour", "day", "week")
 OVERLAYS = ("irradiance", "module temperature", "residual")
 FOCUS_SPAN = {"hour": pd.Timedelta(days=1), "day": pd.Timedelta(days=15), "week": pd.Timedelta(weeks=8)}
@@ -59,12 +51,12 @@ def opened_on_results(sid: str) -> None:
         f = F.cached(sid)
     except Exception:  # noqa: BLE001  (no cache: the site starts idle)
         f = None
-    if f is not None and all(x is not None for x in f["summaries"]):
-        s.update(status="done", cursor=None, sums=dict(enumerate(f["summaries"])), elapsed=None, earlier=True)
+    if f is not None:
+        s.update(status="done", version=str(f["model_version"]), sums=dict(enumerate(f["summaries"])), elapsed=None, earlier=True)
 
 
 def start(sid: str) -> None:
-    st.session_state[_skey(sid)] = {"status": "running", "cursor": 0, "sums": {}, "t0": time.monotonic(),
+    st.session_state[_skey(sid)] = {"status": "running", "sums": {}, "t0": time.monotonic(),
                                     "elapsed": 0.0, "errors": []}
     st.session_state.pop(f"focus@{sid}", None)
 
@@ -76,7 +68,15 @@ def prepare(sid: str, version: str) -> dict:
     from src import expectation as E
     from src import notable as N
     from src.registry import site_geometry_or_none, site_metadata
-    rep = E.replay(sid).sort_values("local").reset_index(drop=True)
+    record = E.replay(sid)
+    raw = E.paired(record)
+    if raw.empty:
+        return {"days": pd.DataFrame()}
+    # A missing endpoint makes coverage unavailable. Never fill it with zero.
+    missing = {"low_w", "high_w"} - set(raw.columns)
+    if missing:
+        raw = raw.assign(**{column: np.nan for column in missing})
+    rep = raw.sort_values("local").reset_index(drop=True)
     rep["day"] = rep["local"].dt.normalize()
     rep["inside"] = (rep["actual_w"] >= rep["low_w"]) & (rep["actual_w"] <= rep["high_w"])
     for c in ("expected_w", "actual_w", "low_w", "high_w"):
@@ -90,10 +90,10 @@ def prepare(sid: str, version: str) -> dict:
                       utc_offset_hours=geo.get("utc_offset_hours"), altitude=geo.get("altitude"))
         rep["clearsky_poa"] = cs["clearsky_poa"].to_numpy()
         rep["ceiling_wh"] = cap * rep["clearsky_poa"] / 1000.0 * rep["step_h"]
-    agg = {g: E.aggregate(sid, g, rep=E.replay(sid)) for g in ("day", "week")}
+    agg = {g: E.aggregate(sid, g, rep=raw) for g in ("day", "week")}
     days = _days(rep, agg["day"]["rows"])
-    f = N.findings(sid)
-    return {"rep": rep, "days": days, "week": agg["week"]["rows"], "a7": {g: a.get("by_version") for g, a in agg.items()},
+    f = N.findings(sid, rep=raw, aggregates=agg)
+    return {"rep": rep, "excluded": len(record) - len(raw), "days": days, "week": agg["week"]["rows"], "a7": {g: a.get("by_version") for g, a in agg.items()},
             "findings": f, "ceiling": bool(geo and cap), "version": version}
 
 
@@ -124,28 +124,9 @@ def _llm_safe_summarize(sid: str, w: dict) -> dict:
 
 
 # --------------------------------------------------------------------------- the advance
-def _last_day(w: dict) -> pd.Timestamp:
-    return pd.Timestamp(w["end"]) - pd.Timedelta(days=1)
-
-
-def _tick(sid: str, s: dict, p: dict) -> None:
-    """One step: move the cursor, then summarise at most one newly released window (each summary is real work)."""
-    n = len(p["days"])
-    step = max(1, math.ceil(n / TICKS_PER_RECORD))
-    if s["cursor"] < n:
-        s["cursor"] = min(n, s["cursor"] + step)
-    cur = p["days"]["day"].iloc[s["cursor"] - 1]
-    for i, w in enumerate(p["findings"]["windows"]):
-        if i not in s["sums"] and _last_day(w) <= cur:
-            try:
-                s["sums"][i] = _llm_safe_summarize(sid, w)
-            except Exception as exc:  # noqa: BLE001  (named on the finding, never hidden)
-                s["sums"][i] = {"error": f"{type(exc).__name__}: {exc}"}
-            break
-    s["elapsed"] = time.monotonic() - s["t0"]
-    released = [i for i, w in enumerate(p["findings"]["windows"]) if _last_day(w) <= cur]
-    if s["cursor"] >= n and all(i in s["sums"] for i in released):
-        s["status"] = "done"
+def _complete(s: dict, p: dict) -> None:
+    """Replay has already processed every row. Publish it in the same run."""
+    s.update(status="done", elapsed=time.monotonic() - s["t0"], version=p["version"])
 
 
 def _duration(sec: Optional[float]) -> str:
@@ -156,13 +137,6 @@ def _duration(sec: Optional[float]) -> str:
 
 
 # --------------------------------------------------------------------------- the dashboard
-def _prefix(p: dict, s: dict) -> tuple[pd.DataFrame, pd.DataFrame, pd.Timestamp]:
-    n = len(p["days"]) if s.get("cursor") is None else s["cursor"]
-    days = p["days"].iloc[:n]
-    cur = days["day"].iloc[-1]
-    return p["rep"][p["rep"]["day"] <= cur], days, cur
-
-
 def kpis(rep: pd.DataFrame, days: pd.DataFrame, has_interval: bool, validated: bool) -> None:
     ho = rep[rep["holdout"]]
     err = (rep["actual_w"] - rep["expected_w"]).abs()
@@ -175,16 +149,19 @@ def kpis(rep: pd.DataFrame, days: pd.DataFrame, has_interval: bool, validated: b
     elif validated:
         t.append(ui.metric_tile("Mean absolute error", fmt.MISSING, "no hold-out day reached yet"))
     else:
-        t.append(ui.metric_tile("Mean absolute error", "not measured", "no trained model: no measured error",
+        t.append(ui.metric_tile("Mean absolute error", "not measured", "site validation is incomplete",
                                 tone="refused"))
-    scored = ho.loc[ho["low_w"].notna()] if "low_w" in ho else ho  # a regime without a valid interval is not a miss
+    from src.expectation import valid_intervals
+    # Physics-only and legacy replays may omit one or both interval columns.
+    bounds_available = has_interval and {"low_w", "high_w"}.issubset(ho.columns)
+    scored = ho.loc[valid_intervals(ho)] if bounds_available else ho.iloc[:0]
     if has_interval and len(scored):
         cov = scored["inside"].mean()
         none = len(ho) - len(scored)
         t.append(ui.metric_tile("Interval coverage", f"{100 * cov:.1f} %", f"{fmt.count(len(scored))} hold-out rows · "
                                 "nominal 90.0 %" + (f" · {fmt.count(none)} with no valid interval" if none else "")))
     elif has_interval:
-        t.append(ui.metric_tile("Interval coverage", fmt.MISSING, "no hold-out day reached yet"))
+        t.append(ui.metric_tile("Interval coverage", fmt.MISSING, "no valid hold-out intervals"))
     else:
         t.append(ui.metric_tile("Interval coverage", "no interval", "the physics chain carries none", tone="refused"))
     valid = days["interval_low_wh"].notna()
@@ -211,8 +188,11 @@ def _series(p: dict, rep: pd.DataFrame, days: pd.DataFrame, cur: pd.Timestamp, g
         out = r.groupby("t").agg(expected_wh=("expected_wh", "sum"), actual_wh=("actual_wh", "sum"),
                                  low=("low_wh", "sum"), high=("high_wh", "sum"), ceiling_wh=("ceiling_wh", "sum"),
                                  irradiance=("irradiance", "mean"), module_temp=("module_temp", "mean")).reset_index()
-        if rep["low_w"].isna().all():
-            out[["low", "high"]] = np.nan
+        # Summed point intervals are not calibrated hourly intervals. Only display a
+        # single full-hour observation with both endpoints available.
+        from src.expectation import valid_intervals
+        single = ~r["t"].duplicated(keep=False) & r["step_h"].eq(1) & valid_intervals(r)
+        out.loc[~out["t"].isin(r.loc[single, "t"]), ["low", "high"]] = np.nan
         out["residual_wh"] = out["actual_wh"] - out["expected_wh"]
         return out
     wk = p["week"]
@@ -333,6 +313,7 @@ def chart_panel(sid: str, p: dict, rep: pd.DataFrame, days: pd.DataFrame, cur: p
 
 def _focus(sid: str, day) -> None:
     st.session_state[f"focus@{sid}"] = day
+    st.session_state[f"analysis_view_{sid}"] = "Performance"
 
 
 def _signed(x: float) -> str:
@@ -340,7 +321,11 @@ def _signed(x: float) -> str:
 
 
 def day_strip(sid: str, days: pd.DataFrame) -> None:
-    show = days.iloc[::-1].head(STRIP_DAYS)
+    pages = (len(days) + 5) // 6
+    page = st.selectbox("Days", range(pages), key=f"day_page_{sid}",
+                        format_func=lambda i: f"{days.iloc[-1-i*6].day:%d %b %Y} and earlier",
+                        width=250, label_visibility="collapsed")
+    show = days.iloc[::-1].iloc[page * 6:page * 6 + 6]
     with st.container(horizontal=True, key="daystrip", gap="small"):
         for _, d in show.iterrows():
             below = bool(d["below"])
@@ -354,13 +339,13 @@ def day_strip(sid: str, days: pd.DataFrame) -> None:
                           on_click=_focus, args=(sid, d["day"]))
 
 
-def findings_list(sid: str, p: dict, s: dict, cur: pd.Timestamp) -> None:
+def findings_list(sid: str, p: dict, s: dict) -> None:
     from app.components import findings as F
     windows = p["findings"]["windows"]
-    released = [(i, w) for i, w in enumerate(windows) if _last_day(w) <= cur]
+    released = list(enumerate(windows))
     st.markdown("#### Findings")
     if not released:
-        st.markdown('<span class="sysnote">None yet: a window is judged when the replay has passed it.</span>',
+        st.markdown('<span class="sysnote">No windows met the finding criteria.</span>',
                     unsafe_allow_html=True)
         return
     for i, w in released:
@@ -374,71 +359,81 @@ def findings_list(sid: str, p: dict, s: dict, cur: pd.Timestamp) -> None:
                 from app.components import schedule
                 schedule.link_to_rows(sid, w["start"], w["end"])
                 st.switch_page("app_pages/forecast.py")
-            if sm is None:
-                st.markdown(ui.live_line("Summarising and verifying this window"))
-                continue
+            if sm is None or sm.get("error"):
+                if st.button("Verify and explain this window", key=f"explain_{sid}_{i}"):
+                    with st.spinner("Checking evidence for this window..."):
+                        try:
+                            sm = _llm_safe_summarize(sid, w)
+                        except Exception as exc:  # noqa: BLE001
+                            sm = {"error": f"{type(exc).__name__}: {exc}"}
+                        s["sums"][i] = sm
+                if sm is None:
+                    continue
             if sm.get("error"):
                 ui.error_state("The summary could not be computed", sm["error"],
                                "the window and its numbers above are unaffected; summarise it again.")
                 continue
             _, lines = F._window_lines(w, sm)
             st.markdown("  \n".join(lines))
-            with st.expander("evidence · claims"):
-                F.window_detail(sid, w, sm)
-
-
-def live_line(p: dict, s: dict, rep: pd.DataFrame) -> str:
-    n = len(p["days"])
-    cur = n if s.get("cursor") is None else s["cursor"]
-    found = sum(1 for w in p["findings"]["windows"] if _last_day(w) <= p["days"]["day"].iloc[cur - 1])
-    return (f"Analysing — {cur:,} of {n:,} days · {len(rep):,} expectations · {found} finding"
-            f"{'s' if found != 1 else ''} · {_duration(s.get('elapsed'))} elapsed")
+            with st.expander("evidence · claims", key=f"claims_{sid}_{p['version']}_{i}", on_change="rerun") as evidence:
+                if evidence.open:
+                    F.window_detail(sid, w, sm)
 
 
 def dashboard(sid: str, has_interval: bool, validated: bool) -> None:
     from src import expectation as E
-    running = state(sid)["status"] == "running"
 
-    @st.fragment(run_every=TICK if running else None)
+    @st.fragment
     def body():
         # a fragment re-runs on its own: the page-level guard in main.py is not around it, so it carries its own
         from app.components import failure
         with failure.guard("Sites: analysis dashboard", "The analysis dashboard could not be drawn",
                            intact="Nothing was changed: the site's record, its models and the archive are as they "
                                   "were; the analysis cache is only read here."):
-            _body()
+            try:
+                _body()
+            except Exception as exc:
+                state(sid).update(status="failed", failure=f"{type(exc).__name__}: {exc}")
+                raise
 
     def _body():
         s = state(sid)
         version = str(E.model_version(sid))
         head = st.empty()
-        if s["status"] == "running" and "prepared" not in s:
-            head.markdown(ui.live_line("Analysing — computing the model's expectation for every measured step"))
-        p = prepare(sid, version)
-        s["prepared"] = True
+        if s.get("version", version) != version:
+            start(sid)
+            s = state(sid)
+        with st.spinner("Comparing measured generation with model expectations..."):
+            p = prepare(sid, version)
+        if p["days"].empty:
+            s["status"] = "empty"
+            st.warning("No eligible days for replay. Check the cleaning and training results on Data.")
+            return
         if s["status"] == "running":
-            _tick(sid, s, p)
-        rep, days, cur = _prefix(p, s)
-        if s["status"] == "running":
-            head.markdown(ui.live_line(live_line(p, s, rep)))
+            _complete(s, p)
+        rep, days = p["rep"], p["days"]
+        cur = days["day"].iloc[-1]
+        with head.container():
+            c1, c2 = st.columns([6, 1], vertical_alignment="center")
+            took = ("analysed earlier; results read from this site's own cache" if s.get("earlier")
+                    else f"took {_duration(s.get('elapsed'))}")
+            c1.markdown(f'<span class="sysnote">Analysed — <span class="num">{len(p["days"]):,}</span> days · '
+                        f'<span class="num">{len(rep):,}</span> expectations · '
+                        f'<span class="num">{len(p["findings"]["windows"])}</span> findings · {took}</span>',
+                        unsafe_allow_html=True)
+            c2.button("Re-analyse", key=f"reanalyse@{sid}", type="tertiary", on_click=start, args=(sid,))
+        if p["excluded"]:
+            st.caption(f"{p['excluded']:,} rows excluded from both totals because a comparison was unavailable.")
+        view = st.segmented_control("Analysis view", ["Performance", "Daily results", "Findings"],
+                                    default="Performance", required=True, label_visibility="collapsed",
+                                    key=f"analysis_view_{sid}")
+        if view == "Performance":
+            kpis(rep, days, has_interval, validated)
+            chart_panel(sid, p, rep, days, cur)
+        elif view == "Daily results":
+            day_strip(sid, days)
         else:
-            with head.container():
-                c1, c2 = st.columns([6, 1], vertical_alignment="center")
-                took = ("analysed earlier; results read from this site's own cache" if s.get("earlier")
-                        else f"took {_duration(s.get('elapsed'))}")
-                c1.markdown(f'<span class="sysnote">Analysed — <span class="num">{len(p["days"]):,}</span> days · '
-                            f'<span class="num">{len(rep):,}</span> expectations · '
-                            f'<span class="num">{len(p["findings"]["windows"])}</span> findings · {took}</span>',
-                            unsafe_allow_html=True)
-                if c2.button("Re-analyse", key=f"reanalyse@{sid}", type="tertiary"):
-                    start(sid)
-                    st.rerun()
-        kpis(rep, days, has_interval, validated)
-        chart_panel(sid, p, rep, days, cur)
-        day_strip(sid, days)
-        findings_list(sid, p, s, cur)
-        if s["status"] == "done" and running:
-            st.rerun()                                  # stop ticking: the whole page redraws once, finished
+            findings_list(sid, p, s)
 
     body()
 
@@ -447,11 +442,13 @@ def render(sid: str, has_interval: bool, validated: bool) -> bool:
     """The Start control (before a first run) or the dashboard. Returns True once an analysis has started or exists."""
     opened_on_results(sid)
     s = state(sid)
-    if s["status"] == "idle":
+    if s["status"] == "empty":
+        st.warning("No eligible days for replay. Check the cleaning and training results on Data.")
+    if s["status"] == "failed":
+        st.error(f"Analysis paused. {s['failure']}")
+    if s["status"] in ("idle", "empty", "failed"):
         with st.container(key="start_row", horizontal=True, horizontal_alignment="center"):
-            if st.button("Start analysis", key=f"start@{sid}", type="primary"):
-                start(sid)
-                st.rerun()
+            st.button("Start analysis", key=f"start@{sid}", type="primary", on_click=start, args=(sid,))
         return False
     dashboard(sid, has_interval, validated)
     return True

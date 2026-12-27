@@ -20,7 +20,7 @@ OPS = ("expectation_residual", "expectation_interval", "expectation_conditions")
 
 def _rows(site_id: str, start, end, version: str) -> pd.DataFrame:
     from src import expectation as E
-    rep = E.replay(site_id)
+    rep = E.paired(E.replay(site_id))
     s, e = pd.Timestamp(start), pd.Timestamp(end)
     return rep[(rep["local"] >= s) & (rep["local"] < e) & (rep["model_version"].astype(str) == str(version))]
 
@@ -37,7 +37,8 @@ def _residual(site_id, start, end, version) -> Optional[dict]:
 def _interval(site_id, start, end, version, granularity: str) -> Optional[dict]:
     from src import expectation as E
     w = _rows(site_id, start, end, version)
-    if w.empty or not w["low_w"].notna().any():
+    w = w.loc[E.valid_intervals(w)]
+    if w.empty:
         return None
     out = {"rows": int(len(w)), "below": int((w["actual_w"] < w["low_w"]).sum())}
     a = E.aggregate(site_id, granularity)
@@ -60,7 +61,7 @@ def _conditions(site_id, start, end, version) -> Optional[dict]:
     w = _rows(site_id, start, end, version)
     if w.empty:
         return None
-    rep = E.replay(site_id)
+    rep = E.paired(E.replay(site_id))
     return {"window": _means(w), "record": _means(rep[rep["model_version"].astype(str) == str(version)])}
 
 
@@ -72,7 +73,7 @@ UNITS = {"irradiance": ("irradiance", "W/m²"), "module_temp": ("module temperat
 def items(site_id: str, start, end, granularity: str) -> list[dict]:
     from src import expectation as E
     from src.site_data import labels
-    rep = E.replay(site_id)
+    rep = E.paired(E.replay(site_id))
     s, e = pd.Timestamp(start), pd.Timestamp(end)
     inwin = rep[(rep["local"] >= s) & (rep["local"] < e)]
     rec = labels(site_id)["record"]

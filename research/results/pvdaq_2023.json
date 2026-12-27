@@ -1,0 +1,711 @@
+{
+  "records": [
+    {
+      "site": "2107",
+      "target": "meter",
+      "fit_rows": 17528,
+      "original_mae_kw": 28.271732799741432,
+      "delta_original_ci95_kw": [
+        -1.2356973621952136,
+        0.4198975284791589
+      ],
+      "lead_h": 1,
+      "scheduled": 8760,
+      "matched": 7430,
+      "coverage": 0.9200538358008076,
+      "daytime_coverage": 0.8939068100358423,
+      "width_kw": 131.7060408378372,
+      "mae_kw": {
+        "persistence": 94.66208688506057,
+        "daily": 42.455752356931356,
+        "weekly": 52.98803768492598,
+        "climate": 45.51686318260448,
+        "fixed": 40.38869097294609,
+        "ml": 27.85306967761757
+      },
+      "delta_ci95_kw": [
+        -14.873108326002246,
+        -10.166698860136563
+      ],
+      "quarters": {
+        "1": {
+          "size": 2152,
+          "mean": 0.8824349442379182
+        },
+        "2": {
+          "size": 2110,
+          "mean": 0.9208530805687204
+        },
+        "3": {
+          "size": 2208,
+          "mean": 0.9560688405797102
+        },
+        "4": {
+          "size": 960,
+          "mean": 0.9197916666666667
+        }
+      },
+      "calibration_pass": true,
+      "improvement_pass": true
+    },
+    {
+      "site": "9069",
+      "target": "meter",
+      "fit_rows": 17528,
+      "original_mae_kw": 1294.997013487962,
+      "delta_original_ci95_kw": [
+        -114.92326461770978,
+        -40.078219644678185
+      ],
+      "lead_h": 1,
+      "scheduled": 8760,
+      "matched": 7983,
+      "coverage": 0.9225854941751221,
+      "daytime_coverage": 0.886143572621035,
+      "width_kw": 5137.628478103966,
+      "mae_kw": {
+        "persistence": 2786.175712973402,
+        "daily": 1731.6861967096747,
+        "weekly": 2204.8988381560816,
+        "climate": 1716.3890059158452,
+        "fixed": 1566.2971652000083,
+        "ml": 1217.8929202920372
+      },
+      "delta_ci95_kw": [
+        -421.0675591147165,
+        -279.7631638437608
+      ],
+      "quarters": {
+        "1": {
+          "size": 2160,
+          "mean": 0.887962962962963
+        },
+        "2": {
+          "size": 2184,
+          "mean": 0.9125457875457875
+        },
+        "3": {
+          "size": 2208,
+          "mean": 0.9524456521739131
+        },
+        "4": {
+          "size": 1431,
+          "mean": 0.944095038434661
+        }
+      },
+      "calibration_pass": true,
+      "improvement_pass": true
+    },
+    {
+      "site": "9068",
+      "target": "inverter sum",
+      "fit_rows": 17528,
+      "original_mae_kw": 305.53855933298075,
+      "delta_original_ci95_kw": [
+        -4.2032044114821385,
+        7.637719752780094
+      ],
+      "lead_h": 1,
+      "scheduled": 8760,
+      "matched": 5448,
+      "coverage": 0.9201541850220264,
+      "daytime_coverage": 0.903,
+      "width_kw": 1271.079323569235,
+      "mae_kw": {
+        "persistence": 518.2301303230544,
+        "daily": 390.0413760401371,
+        "weekly": 482.25174375917766,
+        "climate": 380.3352121451108,
+        "fixed": 357.2225878811321,
+        "ml": 306.9845549331265
+      },
+      "delta_ci95_kw": [
+        -70.5168000375215,
+        -31.563924166085222
+      ],
+      "quarters": {
+        "1": {
+          "size": 1537,
+          "mean": 0.8698763825634352
+        },
+        "2": {
+          "size": 1274,
+          "mean": 0.8956043956043956
+        },
+        "3": {
+          "size": 1553,
+          "mean": 0.9626529298132647
+        },
+        "4": {
+          "size": 1084,
+          "mean": 0.959409594095941
+        }
+      },
+      "calibration_pass": false,
+      "improvement_pass": true
+    },
+    {
+      "site": "2107",
+      "target": "meter",
+      "fit_rows": 17528,
+      "original_mae_kw": 40.15329583280126,
+      "delta_original_ci95_kw": [
+        -0.25569216839200926,
+        1.9637689342539624
+      ],
+      "lead_h": 24,
+      "scheduled": 8760,
+      "matched": 7406,
+      "coverage": 0.9174993248717256,
+      "daytime_coverage": 0.8985976267529665,
+      "width_kw": 179.92710949376084,
+      "mae_kw": {
+        "persistence": 69.95651093491763,
+        "daily": 48.23224412921956,
+        "weekly": 53.01500405049959,
+        "climate": 46.27023774674491,
+        "fixed": 43.864607878206414,
+        "ml": 40.93723131770625
+      },
+      "delta_ci95_kw": [
+        -5.005807510357423,
+        -0.839303927101219
+      ],
+      "quarters": {
+        "1": {
+          "size": 2152,
+          "mean": 0.875
+        },
+        "2": {
+          "size": 2086,
+          "mean": 0.9175455417066155
+        },
+        "3": {
+          "size": 2208,
+          "mean": 0.9578804347826086
+        },
+        "4": {
+          "size": 960,
+          "mean": 0.9197916666666667
+        }
+      },
+      "calibration_pass": true,
+      "improvement_pass": true
+    },
+    {
+      "site": "9069",
+      "target": "meter",
+      "fit_rows": 17528,
+      "original_mae_kw": 1711.6680633801202,
+      "delta_original_ci95_kw": [
+        -63.086542806140834,
+        1.3898634481289962
+      ],
+      "lead_h": 24,
+      "scheduled": 8760,
+      "matched": 7983,
+      "coverage": 0.9202054365526744,
+      "daytime_coverage": 0.8834724540901503,
+      "width_kw": 6814.770403180726,
+      "mae_kw": {
+        "persistence": 2393.617066474592,
+        "daily": 2099.779909390789,
+        "weekly": 2204.8988381560816,
+        "climate": 1729.3012136280668,
+        "fixed": 1783.3256856273451,
+        "ml": 1681.6323531672977
+      },
+      "delta_ci95_kw": [
+        -164.7647545528559,
+        -40.32893021106039
+      ],
+      "quarters": {
+        "1": {
+          "size": 2160,
+          "mean": 0.8819444444444444
+        },
+        "2": {
+          "size": 2184,
+          "mean": 0.9107142857142857
+        },
+        "3": {
+          "size": 2208,
+          "mean": 0.9492753623188406
+        },
+        "4": {
+          "size": 1431,
+          "mean": 0.9475890985324947
+        }
+      },
+      "calibration_pass": true,
+      "improvement_pass": true
+    },
+    {
+      "site": "9068",
+      "target": "inverter sum",
+      "fit_rows": 17528,
+      "original_mae_kw": 356.8501894300842,
+      "delta_original_ci95_kw": [
+        4.685931155419768,
+        16.40676755116555
+      ],
+      "lead_h": 24,
+      "scheduled": 8760,
+      "matched": 5182,
+      "coverage": 0.9168274797375531,
+      "daytime_coverage": 0.8942917547568711,
+      "width_kw": 1557.4201915887195,
+      "mae_kw": {
+        "persistence": 489.6286665380162,
+        "daily": 424.5186060723016,
+        "weekly": 481.9773736009263,
+        "climate": 380.46397853078605,
+        "fixed": 374.31642273679313,
+        "ml": 367.1788532842379
+      },
+      "delta_ci95_kw": [
+        -21.025211753479933,
+        7.035837372847759
+      ],
+      "quarters": {
+        "1": {
+          "size": 1478,
+          "mean": 0.8396481732070366
+        },
+        "2": {
+          "size": 1168,
+          "mean": 0.9092465753424658
+        },
+        "3": {
+          "size": 1454,
+          "mean": 0.9683631361760661
+        },
+        "4": {
+          "size": 1082,
+          "mean": 0.9611829944547134
+        }
+      },
+      "calibration_pass": false,
+      "improvement_pass": false
+    },
+    {
+      "site": "2107",
+      "target": "meter",
+      "fit_rows": 17528,
+      "original_mae_kw": 45.06032309137958,
+      "delta_original_ci95_kw": [
+        -1.8182772280849275,
+        1.2895798432601782
+      ],
+      "lead_h": 168,
+      "scheduled": 8760,
+      "matched": 7406,
+      "coverage": 0.9107480421280043,
+      "daytime_coverage": 0.8967997123336929,
+      "width_kw": 195.80794483221234,
+      "mae_kw": {
+        "persistence": 76.59575479192547,
+        "daily": 56.17326751498784,
+        "weekly": 58.81792406427222,
+        "climate": 49.15479577164304,
+        "fixed": 49.033437843355586,
+        "ml": 44.837576485335475
+      },
+      "delta_ci95_kw": [
+        -7.006729274254358,
+        -1.6253466850712193
+      ],
+      "quarters": {
+        "1": {
+          "size": 2152,
+          "mean": 0.849907063197026
+        },
+        "2": {
+          "size": 2086,
+          "mean": 0.9199424736337488
+        },
+        "3": {
+          "size": 2208,
+          "mean": 0.958786231884058
+        },
+        "4": {
+          "size": 960,
+          "mean": 0.9166666666666666
+        }
+      },
+      "calibration_pass": true,
+      "improvement_pass": true
+    },
+    {
+      "site": "9069",
+      "target": "meter",
+      "fit_rows": 17528,
+      "original_mae_kw": 1717.2037915927087,
+      "delta_original_ci95_kw": [
+        2.0351241416797365,
+        118.48495424621457
+      ],
+      "lead_h": 168,
+      "scheduled": 8760,
+      "matched": 7983,
+      "coverage": 0.9149442565451584,
+      "daytime_coverage": 0.879465776293823,
+      "width_kw": 7583.749900537695,
+      "mae_kw": {
+        "persistence": 2685.996944548833,
+        "daily": 2150.476381059752,
+        "weekly": 2149.421677314293,
+        "climate": 1734.5031508547927,
+        "fixed": 1806.6202983609517,
+        "ml": 1777.0070178819344
+      },
+      "delta_ci95_kw": [
+        -142.9950675856812,
+        83.03322219867357
+      ],
+      "quarters": {
+        "1": {
+          "size": 2160,
+          "mean": 0.8768518518518519
+        },
+        "2": {
+          "size": 2184,
+          "mean": 0.9056776556776557
+        },
+        "3": {
+          "size": 2208,
+          "mean": 0.9465579710144928
+        },
+        "4": {
+          "size": 1431,
+          "mean": 0.9378057302585604
+        }
+      },
+      "calibration_pass": true,
+      "improvement_pass": false
+    },
+    {
+      "site": "9068",
+      "target": "inverter sum",
+      "fit_rows": 17528,
+      "original_mae_kw": 383.51058572935625,
+      "delta_original_ci95_kw": [
+        6.133303511731605,
+        35.26266415932564
+      ],
+      "lead_h": 168,
+      "scheduled": 8760,
+      "matched": 4814,
+      "coverage": 0.8961362692147902,
+      "daytime_coverage": 0.8806916426512968,
+      "width_kw": 1715.1543013557923,
+      "mae_kw": {
+        "persistence": 546.573604763883,
+        "daily": 480.0964720952777,
+        "weekly": 483.6843754327655,
+        "climate": 393.55343440353136,
+        "fixed": 411.8344201200673,
+        "ml": 404.04876376422595
+      },
+      "delta_ci95_kw": [
+        -28.663892919565328,
+        13.177522785900644
+      ],
+      "quarters": {
+        "1": {
+          "size": 1394,
+          "mean": 0.7883787661406025
+        },
+        "2": {
+          "size": 1097,
+          "mean": 0.9051959890610757
+        },
+        "3": {
+          "size": 1236,
+          "mean": 0.9514563106796117
+        },
+        "4": {
+          "size": 1087,
+          "mean": 0.9622815087396505
+        }
+      },
+      "calibration_pass": false,
+      "improvement_pass": false
+    },
+    {
+      "site": "2107",
+      "target": "meter",
+      "fit_rows": 17528,
+      "original_mae_kw": 47.2616723239434,
+      "delta_original_ci95_kw": [
+        -1.3831824914421713,
+        2.196172747450487
+      ],
+      "lead_h": 720,
+      "scheduled": 8760,
+      "matched": 7406,
+      "coverage": 0.8925195787199568,
+      "daytime_coverage": 0.8755843221862639,
+      "width_kw": 205.42500305462286,
+      "mae_kw": {
+        "persistence": 81.94504995854712,
+        "daily": 67.43650359640831,
+        "weekly": 65.6300115604915,
+        "climate": 56.448511215075335,
+        "fixed": 58.935521068607045,
+        "ml": 47.58250013459455
+      },
+      "delta_ci95_kw": [
+        -14.802755034740853,
+        -7.817019457595533
+      ],
+      "quarters": {
+        "1": {
+          "size": 2158,
+          "mean": 0.8294717330861909
+        },
+        "2": {
+          "size": 2080,
+          "mean": 0.8759615384615385
+        },
+        "3": {
+          "size": 2208,
+          "mean": 0.958786231884058
+        },
+        "4": {
+          "size": 960,
+          "mean": 0.9177083333333333
+        }
+      },
+      "calibration_pass": true,
+      "improvement_pass": true
+    },
+    {
+      "site": "9069",
+      "target": "meter",
+      "fit_rows": 17528,
+      "original_mae_kw": 1788.9203675864023,
+      "delta_original_ci95_kw": [
+        27.528959520392494,
+        164.83161989069777
+      ],
+      "lead_h": 720,
+      "scheduled": 8760,
+      "matched": 7983,
+      "coverage": 0.9020418389076789,
+      "daytime_coverage": 0.8801335559265442,
+      "width_kw": 8188.683535035349,
+      "mae_kw": {
+        "persistence": 2598.630230907345,
+        "daily": 2200.7202722451875,
+        "weekly": 2249.2701000041757,
+        "climate": 1829.2108972638282,
+        "fixed": 1883.2684608065952,
+        "ml": 1885.9000862280145
+      },
+      "delta_ci95_kw": [
+        -153.29135375695392,
+        165.7455231586433
+      ],
+      "quarters": {
+        "1": {
+          "size": 2160,
+          "mean": 0.8805555555555555
+        },
+        "2": {
+          "size": 2184,
+          "mean": 0.8653846153846154
+        },
+        "3": {
+          "size": 2208,
+          "mean": 0.9624094202898551
+        },
+        "4": {
+          "size": 1431,
+          "mean": 0.8972746331236897
+        }
+      },
+      "calibration_pass": true,
+      "improvement_pass": false
+    },
+    {
+      "site": "9068",
+      "target": "inverter sum",
+      "fit_rows": 17528,
+      "original_mae_kw": 389.86993971214054,
+      "delta_original_ci95_kw": [
+        14.363798115718884,
+        71.2088760416231
+      ],
+      "lead_h": 720,
+      "scheduled": 8760,
+      "matched": 4676,
+      "coverage": 0.878956372968349,
+      "daytime_coverage": 0.8537455410225921,
+      "width_kw": 1645.0021152131328,
+      "mae_kw": {
+        "persistence": 549.0114057599088,
+        "daily": 523.4005738522953,
+        "weekly": 497.1964107499287,
+        "climate": 441.8120085720316,
+        "fixed": 457.0505546667287,
+        "ml": 431.86236863520185
+      },
+      "delta_ci95_kw": [
+        -58.34958096274882,
+        9.018403820125698
+      ],
+      "quarters": {
+        "1": {
+          "size": 1478,
+          "mean": 0.7801082543978349
+        },
+        "2": {
+          "size": 1201,
+          "mean": 0.8825978351373855
+        },
+        "3": {
+          "size": 1123,
+          "mean": 0.9634906500445236
+        },
+        "4": {
+          "size": 874,
+          "mean": 0.9324942791762014
+        }
+      },
+      "calibration_pass": false,
+      "improvement_pass": false
+    }
+  ],
+  "channel_check": [
+    {
+      "month": "2024-01",
+      "common": 8751,
+      "meter_present": 8774,
+      "inverters_present": 8904,
+      "active_inverter_samples": 2539,
+      "active_with_meter_below_47_kw": 0
+    },
+    {
+      "month": "2024-02",
+      "common": 8022,
+      "meter_present": 8022,
+      "inverters_present": 8352,
+      "active_inverter_samples": 2495,
+      "active_with_meter_below_47_kw": 7
+    },
+    {
+      "month": "2024-03",
+      "common": 0,
+      "meter_present": 0,
+      "inverters_present": 8915,
+      "active_inverter_samples": 0,
+      "active_with_meter_below_47_kw": 0
+    },
+    {
+      "month": "2024-04",
+      "common": 6415,
+      "meter_present": 6434,
+      "inverters_present": 8128,
+      "active_inverter_samples": 2608,
+      "active_with_meter_below_47_kw": 0
+    },
+    {
+      "month": "2024-05",
+      "common": 8297,
+      "meter_present": 8319,
+      "inverters_present": 8555,
+      "active_inverter_samples": 4003,
+      "active_with_meter_below_47_kw": 0
+    },
+    {
+      "month": "2024-06",
+      "common": 7935,
+      "meter_present": 7942,
+      "inverters_present": 7935,
+      "active_inverter_samples": 3949,
+      "active_with_meter_below_47_kw": 0
+    },
+    {
+      "month": "2024-07",
+      "common": 8471,
+      "meter_present": 8478,
+      "inverters_present": 8791,
+      "active_inverter_samples": 4201,
+      "active_with_meter_below_47_kw": 723
+    },
+    {
+      "month": "2024-08",
+      "common": 8919,
+      "meter_present": 8925,
+      "inverters_present": 8922,
+      "active_inverter_samples": 3825,
+      "active_with_meter_below_47_kw": 2407
+    },
+    {
+      "month": "2024-09",
+      "common": 6693,
+      "meter_present": 6746,
+      "inverters_present": 7119,
+      "active_inverter_samples": 2881,
+      "active_with_meter_below_47_kw": 1719
+    },
+    {
+      "month": "2024-10",
+      "common": 8601,
+      "meter_present": 8613,
+      "inverters_present": 8609,
+      "active_inverter_samples": 3157,
+      "active_with_meter_below_47_kw": 1845
+    },
+    {
+      "month": "2024-11",
+      "common": 8629,
+      "meter_present": 8633,
+      "inverters_present": 8630,
+      "active_inverter_samples": 2524,
+      "active_with_meter_below_47_kw": 3
+    },
+    {
+      "month": "2024-12",
+      "common": 8928,
+      "meter_present": 8928,
+      "inverters_present": 8928,
+      "active_inverter_samples": 2517,
+      "active_with_meter_below_47_kw": 2
+    },
+    {
+      "month": "2025-01",
+      "common": 8928,
+      "meter_present": 8928,
+      "inverters_present": 8928,
+      "active_inverter_samples": 2513,
+      "active_with_meter_below_47_kw": 44
+    },
+    {
+      "month": "2025-02",
+      "common": 7928,
+      "meter_present": 7954,
+      "inverters_present": 7929,
+      "active_inverter_samples": 2517,
+      "active_with_meter_below_47_kw": 344
+    },
+    {
+      "month": "2025-03",
+      "common": 8624,
+      "meter_present": 8651,
+      "inverters_present": 8624,
+      "active_inverter_samples": 3387,
+      "active_with_meter_below_47_kw": 4
+    },
+    {
+      "month": "2025-04",
+      "common": 8522,
+      "meter_present": 8525,
+      "inverters_present": 8522,
+      "active_inverter_samples": 3690,
+      "active_with_meter_below_47_kw": 0
+    }
+  ],
+  "seconds": 13.043932800006587
+}

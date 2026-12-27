@@ -34,6 +34,8 @@ def test_week_chart_draws_and_names_every_version_boundary():
         at.session_state["site_id"] = PROBE
         at.run()
         at.switch_page("app_pages/sites.py").run()
+        at.session_state[f"site_section_{PROBE}"] = "Archive"
+        at.session_state[f"site_archive_{PROBE}"] = "Replay"
         at.session_state[f"agg_{PROBE}"] = "week"           # the archive view's granularity control
         at.run()
         assert not at.exception, [e.value for e in at.exception]

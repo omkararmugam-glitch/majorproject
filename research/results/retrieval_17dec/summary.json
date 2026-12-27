@@ -1,0 +1,68 @@
+{
+  "documents": 1403,
+  "locations": 90659,
+  "metadata_sha256": "137ea561471e465afa6eefa3a26fd1760ac50f9f8525faf6a034bcf8386061ee",
+  "count": 48,
+  "auto_title_only": {
+    "hit1": 1,
+    "hit_k": 1,
+    "precision": 0.2,
+    "recall": 1.0,
+    "mrr": 1.0,
+    "ndcg": 1.0,
+    "latency_ms": 25.514375
+  },
+  "historical_rerank": {
+    "changes": {
+      "lost": 18,
+      "kept": 67,
+      "missed": 8,
+      "gained": 7
+    },
+    "categories": {
+      "factual": {
+        "lost": 7,
+        "kept": 26,
+        "missed": 5,
+        "gained": 2
+      },
+      "numerical": {
+        "kept": 14,
+        "missed": 2,
+        "lost": 7,
+        "gained": 2
+      },
+      "multi_source": {
+        "kept": 17,
+        "gained": 2,
+        "lost": 1
+      },
+      "version": {
+        "kept": 10,
+        "gained": 1,
+        "lost": 3,
+        "missed": 1
+      }
+    },
+    "lost_ids": [
+      "F01",
+      "F03",
+      "F14",
+      "F16",
+      "F24",
+      "F31",
+      "F36",
+      "N04",
+      "N09",
+      "N11",
+      "N13",
+      "N14",
+      "N18",
+      "N22",
+      "M08",
+      "V04",
+      "V08",
+      "V09"
+    ]
+  }
+}

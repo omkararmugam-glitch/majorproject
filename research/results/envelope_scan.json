@@ -1,0 +1,48 @@
+{
+  "scope": "Same-host synthetic 10 days at 15 minutes, 3 runs per version under concurrent regression load. Seconds for envelope_fit only.",
+  "before": {
+    "runs": [
+      2.653065600025002,
+      2.643982999958098,
+      2.509612800029572
+    ],
+    "warnings": 3354
+  },
+  "after": {
+    "result": {
+      "n_clear_days": 4,
+      "n_samples": 188,
+      "lon_clock": -0.414567708674042,
+      "best": {
+        "lat": 12.5,
+        "tilt": 0.0,
+        "azimuth": 180.0,
+        "scale": 0.8965540912828,
+        "linke_turbidity": 3.0,
+        "rmse": 4.416460079016428,
+        "lon_clock": -0.41
+      },
+      "region": {
+        "lat": [
+          11.25,
+          13.75
+        ],
+        "tilt": [
+          0.0,
+          0.0
+        ]
+      },
+      "ghi_rmse_ratio": 1.0,
+      "poa_evidence": false,
+      "ok": true
+    },
+    "runs": [
+      0.5675106000271626,
+      0.5112594999955036,
+      0.5101696000201628
+    ],
+    "warnings": 0
+  },
+  "identical_fit": true,
+  "median_speedup": 5.171508793443156
+}

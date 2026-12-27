@@ -263,3 +263,28 @@ def test_night_sensor_noise_does_not_count_as_sun_for_the_clock_test():
     g.iloc[:5] = 0.3                                     # one night a little noisier than the rest
     c = daily_centroid(t, g)
     assert len(c) >= 28 and abs(float(c.median()) - 12.0) < 0.2
+
+
+@pytest.mark.parametrize("power_only", [True, False])
+def test_negative_meter_evidence_reaches_upload_summary(monkeypatch, power_only):
+    from src.ingestion.graph import run
+    from app.components import any_dataset as panel
+
+    df = _day(288)
+    if power_only:
+        df = df[["timestamp", "power_w"]]
+    df.loc[42:44, "power_w"] = -1100
+    df.loc[45, "power_w"] = np.nan
+    state = run(df, "sign-test.csv")
+    assert state["result"]["power_signs"] == {"observed": 287, "negative": 3}
+    assert df.loc[42, "power_w"] == -1100
+    messages = []
+    monkeypatch.setattr(panel.st, "warning", messages.append)
+    monkeypatch.setattr(panel, "_records", lambda *a, **kw: (None, None))
+    monkeypatch.setattr(panel, "quality_score", lambda ds: None)
+    panel.upload_panel({"ingest": state}, summary_only=True)
+    assert len(messages) == 1 and "3 of 287" in messages[0]
+    assert "net export" in messages[0]
+    for result in ({}, {"power_signs": {"observed": 287, "negative": 0}}):
+        panel.upload_panel({"ingest": {"result": result}}, summary_only=True)
+    assert len(messages) == 1

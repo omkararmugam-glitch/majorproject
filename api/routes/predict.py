@@ -22,8 +22,12 @@ ERRORS = {422: {"model": ErrorOut, "description": "Malformed input, or a request
 
 def call(fn: Callable, *a, **kw):
     """Map the pipeline's documented misuse exceptions to 4xx; anything else is a genuine fault (5xx)."""
+    from src.predict import ModelRevisionChanged
     try:
         return fn(*a, **kw)
+    except ModelRevisionChanged:
+        raise HTTPException(503, headers={"Retry-After": "2"},
+                            detail={"error": "model_updating", "detail": "Retry after training finishes."}) from None
     except KeyError:                            # a missing key inside the pipeline is a fault, not a client error
         raise
     except LookupError as exc:                  # predict_historical: the timestamp is not in the dataset
@@ -44,7 +48,6 @@ def _require_site(site_id: str) -> None:
              summary="Power for given weather (what-if)")
 def conditional(body: ConditionalIn) -> PredictionOut:
     from src.predict import predict_conditional
-    from src.registry import site_metadata
     _require_site(body.site_id)
     return prediction_out(call(predict_conditional, body.gt, body.temp_mid_avg, body.tamb, body.ws,
                                timestamp=body.timestamp, site_id=body.site_id))

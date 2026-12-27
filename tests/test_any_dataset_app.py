@@ -68,7 +68,10 @@ def test_power_only_upload_is_accepted_at_t0_and_its_site_shows_tier_and_state(m
         assert site_metadata(sid)["state"] == "ACCUMULATING"
         assert set(meta["validation"]["comparators"]) == {"persistence_step", "persistence_day", "climatology_hour"}
         shown = _shown(at)
-        assert "Why this tier / why refused" in shown and "power only" in shown
+        assert "power only" in shown
+        at.session_state[f"data_tabs_{sid}"] = "Data quality"
+        at.run()
+        assert "Why this tier / why refused" in _shown(at)
         at.switch_page("app_pages/sites.py").run()
         assert not at.exception, [e.value for e in at.exception]
         assert "T0" in _shown(at)
@@ -85,11 +88,31 @@ def test_a_corrupt_file_is_refused_with_its_reason():
     assert "truncated or corrupt" in _shown(at)
 
 
-def test_evaluation_has_the_conformance_results_collapsed_and_navigation_is_unchanged():
+def test_evaluation_has_the_conformance_results_collapsed_and_workspace_navigation():
     at = AppTest.from_file(MAIN, default_timeout=240).run()
     at.switch_page("app_pages/evaluation.py").run()
     assert not at.exception, [e.value for e in at.exception]
     exp = [e for e in at.expander if e.label.startswith("Conformance")]
     assert exp
     main = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
-    assert main.count("st.Page(") == 10
+    assert main.count("st.Page(") == 13
+
+
+def test_bad_replacement_hides_previous_summary_and_disables_downloads(monkeypatch):
+    from app.components import pipeline, upload_chain
+
+    at = _data_page()
+    saved = {"steps": {"register": {"status": "ok", "site_id": "previous"}}}
+    monkeypatch.setattr(pipeline, "current", lambda: saved)
+    monkeypatch.setattr(upload_chain, "status", lambda *args: "ok")
+    rendered = []
+    monkeypatch.setattr(upload_chain, "render", lambda *args, **kwargs: rendered.append(True))
+    at.run()
+    assert rendered and not at.exception
+    rendered.clear()
+    at.file_uploader[0].set_value(("broken.xlsx", b"PK\x03\x04 broken", "application/octet-stream")).run()
+    assert not at.exception and not rendered
+    assert "truncated or corrupt" in _shown(at)
+    downloads = at.get("download_button")
+    assert downloads and all(button.proto.disabled for button in downloads)
+    assert saved["steps"]["register"]["site_id"] == "previous"

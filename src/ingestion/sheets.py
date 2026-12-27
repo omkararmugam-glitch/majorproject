@@ -161,11 +161,12 @@ class Choice:
     notes: list = field(default_factory=list)          # every reading step applied after the choice (``tidy``)
     format: str = ""
     channels: dict = field(default_factory=dict)       # src.ingestion.channels record
+    site_sheet: Optional[dict] = None                   # another sheet's key / value site facts (src.ingestion.site_sheet)
 
     def summary(self) -> dict:
         return {"sheet": self.chosen.sheet, "header_row": self.chosen.header_row, "why": self.why,
                 "tried": [s.to_dict() for s in self.tried], "notes": list(self.notes), "format": self.format,
-                "channels": self.channels}
+                "channels": self.channels, "site_sheet": self.site_sheet}
 
 
 # --------------------------------------------------------------------------- format and integrity
@@ -526,4 +527,8 @@ def choose_table(data: bytes, filename: str, sheet: Optional[str] = None) -> Cho
     if raw.empty:
         raise UnreadableFile("the chosen table has a header but no data rows")
     frame, more, channels = tidy(raw)
-    return Choice(frame, s, why, scores, notes + more, file_format(filename), channels)
+    from src.ingestion.site_sheet import read_site_sheet
+    site = read_site_sheet(data, filename, s.sheet)               # the other sheets: a key / value site sheet
+    if site:
+        more = more + [f"site facts read from sheet '{site['sheet']}': {', '.join(site['fields'])}"]
+    return Choice(frame, s, why, scores, notes + more, file_format(filename), channels, site)

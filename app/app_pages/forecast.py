@@ -1,8 +1,9 @@
-"""FORECAST: what is predicted, interval by interval, and was it right. One table (app.components.schedule).
+"""FORECAST: what is predicted, interval by interval, and was it right. Three tabs, never confused.
 
-Replay (default): the site's own model over its own measured record, so every row has an actual, a residual and a
-status (inside · outside · no prediction · no interval). Live: the same table over the forecast weather source, a
-different claim with a different header: no actual, no residual, no status, and no expected error. Month: the next
+Forecast (default): tomorrow's rows, which exist nowhere in the upload (src.tomorrow, app.components.forecast_view):
+weather fetched for a future date, no actual, no residual and no expected error. Replay (a separate tab): the site's
+own model over its own measured record, so every row has an actual, a residual and a status (inside · outside · no
+prediction · no interval); it answers "was the model right", never "what will it produce". Month: the next
 month as a ladder (forecast weather while the source serves it, climatology after), drawn so the two regimes and
 their crossover are visible (app.components.month_view); its one chart is the only chart on this page.
 
@@ -80,38 +81,31 @@ def replay(sid: str) -> None:
 
 
 def _rows(sid: str, df: pd.DataFrame, start, end, hyp: bool) -> None:
-    """The table fills as the replay reaches each row: no control is needed to populate it."""
-    sig = (str(start), str(end), len(df), hyp)
-    shown_key = f"fc_shown@{sid}"
+    """Render the selected window once inside a bounded, scrollable table."""
+    sig = (str(start), str(end), len(df), hyp, st.session_state.get(f"fc_filter@{sid}"))
     if st.session_state.get(f"fc_sig@{sid}") != sig:
         st.session_state[f"fc_sig@{sid}"] = sig
-        st.session_state[shown_key] = min(len(df), S.ROWS_PER_TICK)
         st.session_state.pop(f"fc_sel@{sid}", None)
-    filling = st.session_state[shown_key] < len(df)
 
-    @st.fragment(run_every=S.TICK if filling else None)
+    @st.fragment
     def body():
         from app.components import failure
         with failure.guard("Forecast: schedule table", "The schedule could not be drawn",
                            intact="Nothing was changed: the replay, the archive and the site's models are only read."):
-            n = st.session_state[shown_key]
-            part = df.iloc[:n]
+            part = df
             sel = st.session_state.get(f"fc_sel@{sid}")
             clicked = S.table(S.replay_columns(CFG.CONFORMAL_ALPHA, hyp), S.replay_rows(part), f"fc_table@{sid}", sel)
             if clicked is not None:
                 st.session_state[f"fc_sel@{sid}"] = sel = int(clicked)
-            st.html(f'<div class="foot num">{ui.e(S.footer(part))}'
-                    + (f" · {n:,} of {len(df):,} rows reached" if n < len(df) else "") + "</div>")
+            st.caption(S.footer(part))
             if sel is not None and sel < len(part):
                 r = part.iloc[sel]
                 S.provenance(sid, r)
                 if st.button("Open this window on Sites", key=f"fc_to_sites@{sid}", type="tertiary"):
                     st.session_state[f"focus@{sid}"] = r["local"].normalize()
+                    st.session_state[f"site_section_{sid}"] = "Analysis"
                     st.switch_page("app_pages/sites.py")
-            if n < len(df):
-                st.session_state[shown_key] = min(len(df), n + S.ROWS_PER_TICK)
-            elif filling:
-                st.rerun()                                     # finished: stop ticking
+
     body()
 
 
@@ -128,23 +122,24 @@ def render() -> None:
                        "disk for this site, so there is no prediction to schedule.",
                        "upload the site's dataset on Data: the chain trains it.")
         return
-    mode = st.segmented_control("Mode", ["Replay", "Live", "Month"], default="Replay", required=True,
-                                key=f"fc_mode@{sid}", label_visibility="collapsed")
-    if mode == "Month":
-        from app.components import month_view
-        month_view.render(sid)
-        return
-    if mode == "Live":
-        st.html(f'<div class="card card-caution"><h4>{ui.icon("info")}LIVE · forecast weather, no outcome yet</h4>'
-                f'<p class="meta">Times: {ui.e(S._tz(sid))} · no actual, residual or status exists yet · no expected '
-                "error is shown: tier-3 error has never been measured on this record</p></div>")
-        S.live(sid)
-        return
-    replay(sid)
+    # Forecast (default): rows the upload does not contain. Replay: the upload's own rows, scored. Month: the ladder.
+    # Forecast and Month fetch weather, so they run only when their tab is open; Replay reads the record only.
+    fc, rp, mo = st.tabs(["Forecast", "Replay", "Month"], key=f"fc_mode@{sid}", on_change="rerun")
+    with fc:
+        if fc.open:
+            from app.components import forecast_view
+            forecast_view.render(sid)
+    with rp:
+        if rp.open:
+            replay(sid)
+    with mo:
+        if mo.open:
+            from app.components import month_view
+            month_view.render(sid)
 
 
 from app.components import report_download  # noqa: E402
 
-_reports = report_download.top_right()          # filled once the page ran: the report reads what it showed
+_reports = report_download.top_right("Forecast")          # filled once the page ran: the report reads what it showed
 render()
 report_download.page_buttons("forecast", _reports)

@@ -35,6 +35,9 @@ class NoSite(ValueError):
 def _sid(site_id: Optional[str]) -> str:
     if not site_id:
         raise NoSite("no site_id given: there is no default site")
+    if (not isinstance(site_id, str) or site_id.endswith((".", " ")) or
+            any(c in site_id for c in ("/", chr(92), ":", chr(0)))):
+        raise KeyError("Expected one site directory name")
     return site_id
 
 

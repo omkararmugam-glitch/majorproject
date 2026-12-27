@@ -97,16 +97,23 @@ def source_horizon(site_meta: dict, refresh: bool = False, today: Optional[datet
     day = (today or datetime.now(timezone.utc)).date()
     cache = {}
     if HORIZON_FILE.exists():
-        cache = json.loads(HORIZON_FILE.read_text(encoding="utf-8"))
+        try:
+            stored = json.loads(HORIZON_FILE.read_text(encoding="utf-8"))
+            if isinstance(stored, dict):
+                cache = stored
+        except (ValueError, FileNotFoundError):
+            pass
     key = f"{site_meta['latitude']:.2f},{site_meta['longitude']:.2f}:{day.isoformat()}"
     if key in cache and not refresh:
         return cache[key]
     params = {"latitude": round(site_meta["latitude"], 4), "longitude": round(site_meta["longitude"], 4),
               "timezone": "GMT", "hourly": "shortwave_radiation_instant", "forecast_days": 16, "past_days": 92}
     path = W.CACHE_DIR / "horizon" / f"{key.replace(':', '_').replace(',', '_')}.json"
-    payload = W.get_json(W.ENDPOINTS["forecast"], params, path)
-    h = payload["hourly"]
-    t = [ti for ti, v in zip(h["time"], h["shortwave_radiation_instant"]) if v is not None]
+    payload = W.get_json(W.ENDPOINTS["forecast"], params, None if refresh else path)
+    h = payload.get("hourly") or {}
+    t = [ti for ti, v in zip(h.get("time", []), h.get("shortwave_radiation_instant", [])) if v is not None]
+    if not t:
+        raise W.WeatherUnavailable("No irradiance data available for this site's forecast range.")
     rec = {"first_date": t[0][:10], "last_date": t[-1][:10], "last_hour_utc": t[-1], "model": "best_match (default)",
            "requested": {"forecast_days": 16, "past_days": 92}, "queried_at": datetime.now(timezone.utc).isoformat(
                timespec="seconds"), "hours_served": len(t), "hours_returned": len(h["time"])}

@@ -1,0 +1,49 @@
+topic,doc,query,split,label,latency_ms,retrieved,hit1,hit_k,precision,recall,mrr,ndcg
+Cells and materials,PMC9570543,Improvement in Optoelectronic Properties of Bismuth Sulphide Thin,review,auto-title,37.28,PMC9570543,1,1,0.2,1.0,1.0,1.0
+Cells and materials,PMC9653454,Enhancement of color and photovoltaic performance of semi-transparent,dev,auto-title,47.15,PMC9653454,1,1,0.2,1.0,1.0,1.0
+Cells and materials,PMC10273229,Elucidating the Mechanism of Self-Healing in Hydrogel-Lead Halide,dev,auto-title,23.65,PMC10273229,1,1,0.2,1.0,1.0,1.0
+Cells and materials,PMC10254375,Polyethylene Protective Coating with Anti-Reflective Properties for Silicon,review,auto-title,21.23,PMC10254375,1,1,0.2,1.0,1.0,1.0
+Cells and materials,PMC10675677,Effects of Deposition Temperature and Working Pressure on,dev,auto-title,26.73,PMC10675677|PMC10975583|PMC11976315|PMC11603610|PMC10745759,1,1,0.2,1.0,1.0,1.0
+Cells and materials,PMC12856732,Tuning dopant incorporation in tin oxide thin films,dev,auto-title,21.27,PMC12856732,1,1,0.2,1.0,1.0,1.0
+Faults and reliability,PMC9402549,A study of degradation mechanisms in PVDF-based photovoltaic,review,auto-title,30.87,PMC9402549|PMC9753168|IEA-DESIGNING-NEW-MATERIALS-FOR-PHOTOVOLTAICS|IEA-T13-PERFORMANCE-2ND-LIFE-MODULES-2026,1,1,0.2,1.0,1.0,1.0
+Faults and reliability,OA-W4205366346,Voting-Based Ensemble Learning Algorithm for Fault Detection in,dev,auto-title,28.21,OA-W4205366346,1,1,0.2,1.0,1.0,1.0
+Faults and reliability,PMC12943915,MambaVSS-YOLOv11n: State Space Model-Enhanced Multi-Defect Detection in Photovoltaic,dev,auto-title,33.81,PMC12943915,1,1,0.2,1.0,1.0,1.0
+Faults and reliability,OA-W7213538935,Photovoltaic Anomaly Detection in Electroluminescence Images Using a,review,auto-title,35.94,OA-W7213538935,1,1,0.2,1.0,1.0,1.0
+Faults and reliability,OA-W4295765280,Ensemble Learning Techniques-Based Monitoring Charts for Fault Detection,dev,auto-title,17.32,OA-W4295765280,1,1,0.2,1.0,1.0,1.0
+Faults and reliability,PMC13307318,Evaluating Convolutional and Transformer Architectures for Photovoltaic Defect,dev,auto-title,25.94,PMC13307318|PMC13120200|PMC13400736|OA-W7127972477|PMC13306766,1,1,0.2,1.0,1.0,1.0
+Forecasting,PMC12443293,Explaining solar forecasts with generative AI: A two-stage,review,auto-title,42.29,PMC12443293|PMC11446449|OA-W3094105990|PMC13253872|PMC4935941,1,1,0.2,1.0,1.0,1.0
+Forecasting,PMC12052775,Comparative analysis of machine learning techniques for temperature,dev,auto-title,30.74,PMC12052775|PMC7308868|PMC11695015|PMC13589176|PMC12238308,1,1,0.2,1.0,1.0,1.0
+Forecasting,OA-W4308197794,Solar Power Forecasting Using CNN-LSTM Hybrid Model,dev,auto-title,47.71,OA-W4308197794|OA-W4400461666|PMC13458512,1,1,0.2,1.0,1.0,1.0
+Forecasting,IEA-PERFORMANCE-PREDICTION-OF-GRID-CONNECTED-PHOTOVOLTAIC-SY,Performance Prediction of Grid-connected Photovoltaic systems using remote,review,auto-title,46.72,IEA-PERFORMANCE-PREDICTION-OF-GRID-CONNECTED-PHOTOVOLTAIC-SY,1,1,0.2,1.0,1.0,1.0
+Forecasting,PMC13575010,Predictive modelling and experimental analysis of radiation-resistant MXene–silicon,dev,auto-title,20.87,PMC13575010,1,1,0.2,1.0,1.0,1.0
+Forecasting,OA-W3126145794,Short-Term Forecasting Photovoltaic Solar Power for Home Energy,dev,auto-title,35.43,OA-W3126145794,1,1,0.2,1.0,1.0,1.0
+Irradiance and weather,OSTI-2394641,Community Planning for Solar: Conducting a Solar Resource,review,auto-title,23.43,OSTI-2394641,1,1,0.2,1.0,1.0,1.0
+Irradiance and weather,NIST-NIST-TN-1913,NIST Weather Station for Photovoltaic and Building System,dev,auto-title,26.92,NIST-NIST-TN-1913,1,1,0.2,1.0,1.0,1.0
+Irradiance and weather,PMC9288520,Effects of solar irradiance noise on a complex,dev,auto-title,19.46,PMC9288520|OA-W7219668349|PMC12254092|PMC11026517|PMC12300933,1,1,0.2,1.0,1.0,1.0
+Irradiance and weather,PMC4935941,Solar irradiance dictates settlement timing and intensity of,review,auto-title,20.33,PMC4935941,1,1,0.2,1.0,1.0,1.0
+Irradiance and weather,PMC9785283,"Outdoor Inclined Plastic Column Photobioreactor: Growth, and Biochemicals",dev,auto-title,11.85,PMC9785283,1,1,0.2,1.0,1.0,1.0
+Irradiance and weather,IEA-BEST-PRACTICES-HANDBOOK-FOR-THE-COLLECTION-AND-USE-OF-SO,Best Practices Handbook for the Collection and Use,dev,auto-title,51.13,IEA-BEST-PRACTICES-HANDBOOK-FOR-THE-COLLECTION-AND-USE-OF-SO,1,1,0.2,1.0,1.0,1.0
+Maintenance and losses,PMC11821171,Aerial Imaging-Based Soiling Detection System for Solar Photovoltaic,review,auto-title,21.67,PMC11821171,1,1,0.2,1.0,1.0,1.0
+Maintenance and losses,OSTI-17116340,Photovoltaic Operating and Maintenance Cost Model With Insurance,dev,auto-title,30.74,OSTI-17116340,1,1,0.2,1.0,1.0,1.0
+Maintenance and losses,IEA-GUIDELINES-FOR-OPERATION-AND-MAINTENANCE-OF-PHOTOVOLTAIC,Guidelines for Operation and Maintenance of Photovoltaic Power,dev,auto-title,28.95,IEA-GUIDELINES-FOR-OPERATION-AND-MAINTENANCE-OF-PHOTOVOLTAIC,1,1,0.2,1.0,1.0,1.0
+Maintenance and losses,PMC13418373,An Operating-Consistency and Evidence-Refinement Framework for Sensor-Data-Driven Photovoltaic,review,auto-title,31.81,PMC13418373,1,1,0.2,1.0,1.0,1.0
+Maintenance and losses,PMC11449939,Experimental investigation of a nano coating efficiency for,dev,auto-title,9.79,PMC11449939|PMC13201559,1,1,0.2,1.0,1.0,1.0
+Maintenance and losses,IEA-URBAN-BIPV-IN-THE-NEW-RESIDENTIAL-CONSTRUCTION-INDUSTRY,Urban BIPV in the New Residential Construction Industry,dev,auto-title,24.55,IEA-URBAN-BIPV-IN-THE-NEW-RESIDENTIAL-CONSTRUCTION-INDUSTRY,1,1,0.2,1.0,1.0,1.0
+PV technology,PMC10579160,A new fractional Cattaneo model for enhancing the,review,auto-title,13.72,PMC10579160,1,1,0.2,1.0,1.0,1.0
+PV technology,PMC11976315,The scalable growth of high-performance nanostructured heterojunction photoanodes,dev,auto-title,16.1,PMC11976315,1,1,0.2,1.0,1.0,1.0
+PV technology,IEA-IMPROVING-EFFICIENCY-OF-PV-SYSTEMS-USING-STATISTICAL-PER,Improving Efficiency of PV Systems Using Statistical Performance,dev,auto-title,38.38,IEA-IMPROVING-EFFICIENCY-OF-PV-SYSTEMS-USING-STATISTICAL-PER,1,1,0.2,1.0,1.0,1.0
+PV technology,PMC9616834,Design considerations for photovoltaic energy harvesting in wearable,review,auto-title,16.11,PMC9616834,1,1,0.2,1.0,1.0,1.0
+PV technology,PMC11208900,Unveiling the influence of end-capped acceptors modification on,dev,auto-title,14.87,PMC11208900,1,1,0.2,1.0,1.0,1.0
+PV technology,PMC11333766,A new intelligently optimized model reference adaptive controller,dev,auto-title,20.45,PMC11333766,1,1,0.2,1.0,1.0,1.0
+Panel safety,PMC12349028,Spatial–Temporal Hotspot Management of Photovoltaic Modules Based on,review,auto-title,17.01,PMC12349028,1,1,0.2,1.0,1.0,1.0
+Panel safety,OSTI-1225963,Field Guide for Testing Existing Photovoltaic Systems for,dev,auto-title,20.21,OSTI-1225963,1,1,0.2,1.0,1.0,1.0
+Panel safety,PMC9566750,Firefighters’ Clothing Contamination in Fires of Electric Vehicle,dev,auto-title,12.39,PMC9566750,1,1,0.2,1.0,1.0,1.0
+Panel safety,PMC10422287,IoT System Based on Artificial Intelligence for Hot,review,auto-title,12.36,PMC10422287|OA-W7162453802,1,1,0.2,1.0,1.0,1.0
+Panel safety,IEA-FIRE-SAFETY-OF-BIPV-INTERNATIONAL-MAPPING-OF-ACCREDITED-,Fire Safety of BIPV: International Mapping of Accredited,dev,auto-title,16.97,IEA-FIRE-SAFETY-OF-BIPV-INTERNATIONAL-MAPPING-OF-ACCREDITED-,1,1,0.2,1.0,1.0,1.0
+Panel safety,PMC13301451,PHSNet: A Small-Target Infrared Hotspot Detection Network for,dev,auto-title,17.65,PMC13301451|OA-W7225271519,1,1,0.2,1.0,1.0,1.0
+Systems and grid,IEA-DESIGN-AND-OPERATIONAL-RECOMMENDATIONS-ON-GRID-CONNECTIO,Design and operational recommendations on grid connection of,review,auto-title,22.71,IEA-DESIGN-AND-OPERATIONAL-RECOMMENDATIONS-ON-GRID-CONNECTIO|IEA-RELIABILITY-STUDY-OF-GRID-CONNECTED-PV-SYSTEMS-FIELD-EXP,1,1,0.2,1.0,1.0,1.0
+Systems and grid,OSTI-2310962,Modular Wide-bandgap String Inverters for Low-cost Medium-voltage Transformerless,dev,auto-title,29.43,OSTI-2310962,1,1,0.2,1.0,1.0,1.0
+Systems and grid,PMC10023927,Technical and economic design of a novel hybrid,dev,auto-title,13.21,PMC10023927,1,1,0.2,1.0,1.0,1.0
+Systems and grid,PMC12705694,Adaptive control for microgrid frequency stability integrating battery,review,auto-title,20.19,PMC12705694,1,1,0.2,1.0,1.0,1.0
+Systems and grid,PMC12215861,"Mathematical modeling, drying kinetics, and economic analysis of",dev,auto-title,15.29,PMC12215861,1,1,0.2,1.0,1.0,1.0
+Systems and grid,OA-W2890365508,Control Strategy for Distributed Integration of Photovoltaic and,dev,auto-title,33.85,OA-W2890365508|PMC11801602|PMC11666595|OSTI-1959825|OA-W2751292550,1,1,0.2,1.0,1.0,1.0

@@ -73,3 +73,100 @@ def test_canonical_frame_is_utc_and_tier_is_the_only_tell():
 
 def test_india_forecast_subhourly_is_marked_interpolated():
     assert not W.subhourly_is_native(18.5, 73.9) and W.subhourly_is_native(48.1, 11.6)
+
+
+def test_access_denied_has_a_distinct_weather_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(W, "COUNTER_FILE", tmp_path / "counter.json")
+
+    def blocked(*args, **kwargs):
+        raise W.urllib.error.URLError(PermissionError(13, "blocked"))
+
+    monkeypatch.setattr(W.urllib.request, "urlopen", blocked)
+    with pytest.raises(W.WeatherAccessDenied, match="blocked"):
+        W.get_json("https://example.invalid", {})
+
+
+def test_connection_probe_sends_no_site_data(monkeypatch, tmp_path):
+    import io
+    monkeypatch.setattr(W, "COUNTER_FILE", tmp_path / "counter.json")
+
+    def probe(url, timeout):
+        assert url == W.ENDPOINTS["forecast"] + "?forecast_days=1&hourly=temperature_2m"
+        assert timeout <= 8
+        raise W.urllib.error.HTTPError(url, 400, "Bad request", {}, io.BytesIO(
+            b'{"error":true,"reason":"Provide latitude and longitude, or a bounding_box."}'))
+
+    monkeypatch.setattr(W.urllib.request, "urlopen", probe)
+    assert W.check_connection() >= 0
+    assert W.requests_today() == 1
+
+
+def test_probe_does_not_mask_timeout_or_quota(monkeypatch, tmp_path):
+    monkeypatch.setattr(W, "COUNTER_FILE", tmp_path / "counter.json")
+    monkeypatch.setattr(W, "DAILY_CEILING", 1)
+
+    def timeout(*args, **kwargs):
+        raise W.urllib.error.URLError(TimeoutError())
+
+    monkeypatch.setattr(W.urllib.request, "urlopen", timeout)
+    with pytest.raises(W.WeatherUnavailable, match="timed out"):
+        W.check_connection()
+    with pytest.raises(W.WeatherQuotaExceeded):
+        W.check_connection()
+
+
+def test_interrupted_cache_rechecks_consent(monkeypatch, tmp_path):
+    from src import privacy
+    path = tmp_path / "incomplete.json"
+    path.write_text("{", encoding="utf8")
+    monkeypatch.setattr(privacy, "mode", lambda: "never")
+    monkeypatch.setattr(W.urllib.request, "urlopen", lambda *a, **kw: pytest.fail("sent coordinates"))
+    with pytest.raises(privacy.CoordinatesSharingOff):
+        W.get_json(W.ENDPOINTS["forecast"], {"latitude": 0., "longitude": 0.}, path)
+
+
+@pytest.mark.parametrize("block", [None, {"time": ["invalid"], "temperature_2m": [12]},
+                                   {"time": ["2026-12-15T00:00"]},
+                                   {"time": ["2026-12-15T00:00"], "temperature_2m": [None]}, {"time": ["2026-12-15T00:00"] * 2, "temperature_2m": [1, 2]},
+                                   {"time": ["2026-12-15T00:00"], "temperature_2m": []}])
+def test_incomplete_weather_does_not_poison_cache(block, tmp_path, monkeypatch):
+    import io
+    from src import privacy
+
+    path = tmp_path / "weather.json"
+    monkeypatch.setattr(privacy, "check", lambda *args: None)
+    monkeypatch.setattr(W, "_count_request", lambda: None)
+    bad = json.dumps({"hourly": block}).encode()
+    valid = {"hourly": {"time": ["2026-12-15T00:00"], "temperature_2m": [12]}}
+    responses = iter([bad, json.dumps(valid).encode()])
+    monkeypatch.setattr(W.urllib.request, "urlopen", lambda *a, **kw: io.BytesIO(next(responses)))
+    args = (W.ENDPOINTS["forecast"], {"hourly": "temperature_2m"}, path)
+    with pytest.raises(W.WeatherUnavailable):
+        W.get_json(*args)
+    assert not path.exists()
+    path.write_bytes(bad)
+    assert W.get_json(*args) == valid
+    assert W.get_json(*args) == valid
+
+
+def test_horizon_recovers_from_corrupt_cache_and_empty_response(tmp_path, monkeypatch):
+    from src import targets
+    cache = tmp_path / "horizon.json"
+    cache.write_text("{")
+    monkeypatch.setattr(targets, "HORIZON_FILE", cache)
+    calls = []
+    values = iter([None, 100, 200])
+
+    def response(url, params, path):
+        calls.append(path)
+        return {"hourly": {"time": ["2026-12-15T12:00"], "shortwave_radiation_instant": [next(values)]}}
+
+    monkeypatch.setattr(W, "get_json", response)
+    meta = {"latitude": 10, "longitude": 20}
+    with pytest.raises(W.WeatherUnavailable):
+        targets.source_horizon(meta)
+    assert targets.source_horizon(meta)["hours_served"] == 1
+    assert targets.source_horizon(meta)["hours_served"] == 1
+    assert len(calls) == 2
+    targets.source_horizon(meta, refresh=True)
+    assert len(calls) == 3 and calls[-1] is None

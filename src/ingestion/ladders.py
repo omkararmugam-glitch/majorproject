@@ -324,13 +324,21 @@ def _clear_days(t: pd.Series, g: pd.Series, minutes: float) -> pd.DataFrame:
 
 
 def location(raw: pd.DataFrame, can: pd.DataFrame, irradiance_col: str, minutes: Optional[float],
-             stated_kind: Optional[str], utc_offset: Optional[float], ghi_col: Optional[str] = None
+             stated_kind: Optional[str], utc_offset: Optional[float], ghi_col: Optional[str] = None,
+             site_sheet: Optional[dict] = None
              ) -> tuple[Rung, Rung]:
     """Location ladder and irradiance-type ladder. Longitude is expressed as a CLOCK longitude under the file's own
     clock (UTC offset 0 when the offset is unknown): solar zenith depends on solar time only, which that fixes."""
     loc_tried, kind_tried = [], []
     lat, lon = _const(raw, LAT_ALIASES), _const(raw, LON_ALIASES)
     tilt, az = _const(raw, TILT_ALIASES), _const(raw, AZ_ALIASES)
+    facts = {k: v["value"] for k, v in (site_sheet or {}).get("fields", {}).items()}
+    source = "constant columns"
+    if {"latitude", "longitude"} <= facts.keys() and facts.get("utc_offset_hours", utc_offset) is not None:
+        lat, lon = facts["latitude"], facts["longitude"]
+        tilt, az = facts.get("tilt", tilt), facts.get("azimuth", az)
+        utc_offset = facts.get("utc_offset_hours", utc_offset)
+        source = f"workbook sheet '{site_sheet['sheet']}'"
     if stated_kind:
         kind = Rung("irradiance type", "stated by the column name", 1, stated_kind, None,
                     f"'{irradiance_col}' names a {stated_kind.upper()} quantity", len(can))
@@ -339,7 +347,7 @@ def location(raw: pd.DataFrame, can: pd.DataFrame, irradiance_col: str, minutes:
         kind_tried.append(f"rung 1 (stated): '{irradiance_col}' does not name a plane")
     if lat is not None and lon is not None:
         loc = Rung("location", "in the file", 1, {"latitude": lat, "longitude": lon, "tilt": tilt, "azimuth": az,
-                                                   "utc_offset_hours": utc_offset}, None, "constant columns", len(raw))
+                                                   "utc_offset_hours": utc_offset}, None, source, len(raw))
         if kind is None:
             kind = Rung("irradiance type", "unknown: loose Sa bound only", 3, "unknown", None, "", 0,
                         kind_tried + ["rung 2 (inferred): location stated, envelope fit not run"])
@@ -398,7 +406,7 @@ def location(raw: pd.DataFrame, can: pd.DataFrame, irradiance_col: str, minutes:
 def envelope_fit(t: pd.Series, g: pd.Series, minutes: Optional[float], force_ghi: bool = False,
                  fixed_lat: Optional[float] = None, fixed_lon: Optional[float] = None) -> dict:
     """Latitude, tilt and clock longitude from the shape of clear days (free scale absorbs calibration/turbidity)."""
-    from src.solar import clearsky, solar_position
+    from src.solar import clear_components, poa_from_components, solar_position
     if not minutes:
         return {"ok": False, "why": "no regular sampling interval"}
     cd = _clear_days(t, g, minutes)
@@ -421,15 +429,20 @@ def envelope_fit(t: pd.Series, g: pd.Series, minutes: Optional[float], force_ghi
         lon_clock = fixed_lon
     tilts = [0.0] if force_ghi else list(np.arange(CFG.ENVELOPE_TILT_GRID[0], CFG.ENVELOPE_TILT_GRID[1] + 1e-9,
                                                    CFG.ENVELOPE_TILT_GRID[2]))
+    doy = pd.DatetimeIndex(times).dayofyear
+    extra = pvlib.irradiance.get_extra_radiation(doy)
+
     def scan(lat_values, tilt_values, lon, tls):
         rows = []
         for lat in lat_values:
             sp = solar_position(times, float(lat), lon, 0.0, altitude=0.0)
             az = 180.0 if lat >= 0 else 0.0
             for tl in tls:
-                for tilt in tilt_values:
-                    cs = clearsky(times, float(lat), lon, tilt=float(tilt), azimuth=az, utc_offset_hours=0.0,
-                                  linke_turbidity=tl, altitude=0.0, sp=sp)["clearsky_poa"].to_numpy()
+                components = clear_components(sp, 0.0, tl, extra)
+                # Each row is one orientation. Keep the original scan order for ties.
+                angles = np.asarray(tilt_values, dtype=float)[:, None]
+                curves = poa_from_components(*components, sp, angles, az, doy)
+                for tilt, cs in zip(tilt_values, curves):
                     k = float(cs @ obs / max(cs @ cs, 1e-9))
                     rows.append((float(lat), float(tilt), az, tl, k, float(np.sqrt(np.mean((obs - k * cs) ** 2)))))
         return pd.DataFrame(rows, columns=["lat", "tilt", "azimuth", "tl", "scale", "rmse"])
@@ -519,7 +532,7 @@ def enhancement_tolerance(can: pd.DataFrame, loc: Rung, kind: str) -> tuple[Rung
     from src.solar import clearsky
     v = loc.value
     cs = clearsky(can[TIMESTAMP], v["latitude"], v["longitude"], tilt=v["tilt"],
-                  azimuth=v.get("azimuth") or (180.0 if v["latitude"] >= 0 else 0.0),
+                  azimuth=v["azimuth"] if v.get("azimuth") is not None else (180.0 if v["latitude"] >= 0 else 0.0),
                   utc_offset_hours=v.get("utc_offset_hours") or 0.0, linke_turbidity=CFG.LINKE_TURBIDITY,
                   altitude=0.0)["clearsky_poa"].to_numpy()
     g = can[IRRADIANCE].to_numpy(float)

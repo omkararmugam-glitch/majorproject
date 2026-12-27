@@ -1,0 +1,56 @@
+{
+  "environment": "Windows Python 3.12.10, separate venv from requirements.lock on same machine. Offline model cache. Local snapshots.",
+  "note": "Selections overlap. Strict release remains blocked. Host interruptions affect elapsed times.",
+  "release": {
+    "passed": 1382,
+    "failed": 3,
+    "skipped": 270,
+    "unexpected": 1
+  },
+  "postfix": {
+    "passed": 1390,
+    "failed": 6,
+    "skipped": 270,
+    "unexpected": 4,
+    "documented_failures": [
+      "tests/test_api.py::test_ask_returns_the_whole_glass_box_from_one_response",
+      "tests/test_api.py::test_app_is_not_in_debug_and_src_pipeline_files_are_byte_identical_to_the_run_commit"
+    ],
+    "unexpected_passing_separately": 4
+  },
+  "upload": {
+    "passed": 103,
+    "failed": 0,
+    "skipped": 0,
+    "unexpected": 0
+  },
+  "physics": {
+    "passed": 70,
+    "failed": 0,
+    "skipped": 0,
+    "unexpected": 0
+  },
+  "config": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "unexpected": 0
+  },
+  "recheck": {
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "unexpected": 0
+  },
+  "research_smoke": {
+    "passed": 29,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 8.46
+  },
+  "isolation_after_metadata_fix": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0
+  }
+}

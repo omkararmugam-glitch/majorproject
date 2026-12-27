@@ -193,3 +193,16 @@ scripts/deploy/restore.sh backups/solar-20261211T023000Z.tar.gz
 | smoke test (health, ready, websocket, 9 pages) | 11 s, all passed |
 | memory after start | api 1.16 GB, app 117 MB, proxy 16 MB |
 | runtime bundle | 243 MB compressed |
+
+## Release checks
+
+Manual CI dispatch requires zero failures, including documented historical discrepancies. Pull requests retain the documented baseline policy. An interrupted suite or a report with no passing cases fails both paths. CI uploads only aggregate test counts for seven days. Keep full JUnit reports and test logs local to the trusted runner. Treat skipped tests as unverified and review their prerequisites before release.
+
+```powershell
+python -m pytest -q -p no:cacheprovider --junitxml=report.xml
+if ($LASTEXITCODE -gt 1) { throw 'Incomplete test run' }
+python scripts/ci/check_junit.py report.xml --summary --strict
+if ($LASTEXITCODE -ne 0) { throw 'Release blocked' }
+```
+
+Use a new report name for each run. The summary writer refuses to overwrite existing count files.

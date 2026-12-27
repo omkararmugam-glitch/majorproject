@@ -38,7 +38,7 @@ REFERENCE = "reference"
 
 REFERENCE_CUES = re.compile(
     r"\b(iea|pvps|t13-\d\d|nrel|sandia|sapm|pv_?lib|irena|fraunhofer|ise|nise|mnre|published|literature|"
-    r"research|studies|study|report says|according to|industry|global(?:ly)?|worldwide|world|market|"
+    r"research|studies|study|report says|according to|industry|global(?:ly)?|worldwide|market|"
     r"typical(?:ly)?|on average|average annual|median|degradation rate|rate of degradation|%/a|%/year|per year|"
     r"lcoe|levell?[iy]s?ed cost|cost of electricity|installation cost|installed cost|capex|module price|"
     r"efficiency record|record efficiency|cell efficiency|module efficiency|market share|topcon|heterojunction|hjt|"
@@ -98,6 +98,8 @@ def available(settings, reference_ready: bool) -> list[str]:
 def route(question: str, avail: list[str], asset_context: str | None = None) -> dict:
     """{"collections": [...], "reason": str, "reference_cue": bool}."""
     ref_cue = bool(REFERENCE_CUES.search(question or ""))
+    if re.search(r"\bworld\b", question or "", re.I) and SOLAR_TECH.search(question or ""):
+        ref_cue = True
     if REFERENCE not in avail:
         return {"collections": [PROCEDURES], "reason": "reference collection off or not built",
                 "reference_cue": ref_cue}

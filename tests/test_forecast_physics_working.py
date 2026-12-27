@@ -90,9 +90,10 @@ def test_forecast_never_draws_a_chart_findings_or_summary_and_sites_has_no_sched
     sites = (ROOT / "app" / "app_pages" / "sites.py").read_text(encoding="utf-8")
     assert "schedule.table" not in sites and "forecast_schedule" not in sites
     main = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
-    order = [t for t in ("Ask", "Sites", "Forecast", "Data", "Models", "Knowledge base", "Evaluation")
-             if f'title="{t}"' in main]
-    assert order == ["Ask", "Sites", "Forecast", "Data", "Models", "Knowledge base", "Evaluation"]
+    import re
+    titles = re.findall(r'st.Page\(.*?title="([^"]+)"', main)
+    assert titles[:6] == ["Overview", "My Sites", "Data Hub", "Forecast", "AI Copilot", "Reports"]
+    assert titles[6:10] == ["Ask", "Models", "Knowledge base", "Evaluation"]
 
 
 def test_forecast_without_a_site_points_to_sites_and_never_defaults():
@@ -110,10 +111,12 @@ def test_forecast_page_renders_the_replay_header_with_alpha_once_and_the_zone():
     at.session_state["site_id"] = SITE
     at.run()
     at.switch_page("app_pages/forecast.py").run()
+    at.session_state[f"fc_mode@{SITE}"] = "Replay"
+    at.run()
     assert not at.exception and not at.session_state["_ui_failures"]
     body = "\n".join(h.proto.body for h in at.get("html"))
     assert "REPLAY" in body and "UTC+05:30" in body and body.count("α = 0.1") == 1
-    assert "realised coverage" in body
+    assert any("realised coverage" in c.value for c in at.caption)
 
 
 def test_live_mode_has_no_outcome_columns_and_no_expected_error():

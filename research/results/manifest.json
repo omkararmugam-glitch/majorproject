@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "python": "3.12.10",
+  "numpy": "2.4.6",
+  "pandas": "2.2.3",
+  "sha256": {
+    "conditional.json": "d8afb2e625ec11627579774b7dd39936bd718fb99be2890536426f503152cbda",
+    "tuning.json": "c73f929c5ff6e10d4c9f82638b54ce4c8615e173efba6f246c9f25cfb7e3bb52",
+    "opsd_hourly.csv": "a52c3f37ef19b01be54dba43fb46aba17a505d21d6556f669c5a2f8d0b98b71a",
+    "ops.json": "a7c5bbaf13756dca773c83ccd751330446e6329cc3ace600de2e47e48f2fd604",
+    "summary.json": "309f47b2960fc08cee4b69187333d2a8e61ec4e9f747624ef354e6c46e1a2314",
+    "probes.csv": "55a049b557bec648c7e3d3382854629f719358fd80e35c79afc590b1de3de875",
+    "candidate.joblib": "252a0ecd5c43f8f4f75b18f935e1e2e987bbf01b6d53b75e835af95d7c076abe",
+    "paired.csv": "f9ef1e6d40c6f66ce32b8a40e9e670aaa31ff9bc3106059fc3208ebe345b9d63",
+    "opsd_quantiles.csv": "7a18b95eeb50a324bbf4cad17a15adb9a926b2afd5105f0a9e9817b2415292cd"
+  },
+  "bundle_v2": {
+    "candidate.joblib": "1432a287df95897f9ad2cf17860e3a6fa54bcedfc9638693f591bf787eb45bbe",
+    "paired.csv": "f9ef1e6d40c6f66ce32b8a40e9e670aaa31ff9bc3106059fc3208ebe345b9d63"
+  }
+}

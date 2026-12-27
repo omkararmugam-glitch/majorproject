@@ -31,7 +31,8 @@ NO_TIER3_ERROR = ("No expected error and no interval: day-ahead error on Tier 3 
 
 
 def forecast_target(site_id: str, request, granularity: Optional[str] = None, *, now=None,
-                    alpha: float = CFG.CONFORMAL_ALPHA, fault: Optional[Callable] = None) -> dict:
+                    alpha: float = CFG.CONFORMAL_ALPHA, fault: Optional[Callable] = None,
+                    future_only: bool = False) -> dict:
     from src.registry import site_metadata
     from src.site_state import site_state
     from src.targets import TargetRefused, resolve_target
@@ -42,6 +43,13 @@ def forecast_target(site_id: str, request, granularity: Optional[str] = None, *,
     except TargetRefused as e:
         return {**out, "refused": e.to_dict(), "echo": e.detail.get("echo")}
     out.update(target=tg.to_dict(), echo=tg.echo, tier=tg.tier, granularity=tg.granularity)
+    if future_only:
+        issued = pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)
+        if issued.tzinfo is None:
+            issued = issued.tz_localize("UTC")
+        if tg.tier == "1" or pd.Timestamp(tg.start_utc) <= issued:
+            return {**out, "refused": {"kind": "not_future",
+                    "reason": "Select a future period outside the uploaded record. For past dates, use Archive."}}
     if tg.tier == "1":
         return {**out, **_from_record(site_id, tg, alpha)}
     return {**out, **_forecast_weather(site_id, meta, tg, now, fault)}

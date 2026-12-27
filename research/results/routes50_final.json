@@ -1,0 +1,24 @@
+{
+  "scope": "Offline decisions only. No tool execution, LLM calls or claim verification.",
+  "total": 50,
+  "correct": {
+    "route_ok": 50,
+    "tool_ok": 49,
+    "args_ok": 48
+  },
+  "failed": [
+    {
+      "item": "A05",
+      "route_ok": true,
+      "tool_ok": true,
+      "args_ok": false
+    },
+    {
+      "item": "A26",
+      "route_ok": true,
+      "tool_ok": false,
+      "args_ok": false
+    }
+  ],
+  "input_sha256": "f16715bd5a325425cf00f30a1f679d0f328ae4ede39046acb00406d616bbc674"
+}

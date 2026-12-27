@@ -5,7 +5,7 @@ except plain arithmetic over stored rows (sums, means, shares), each labelled wi
 Kinds:
   data      "Data quality & cleaning report"   the ingestion record: mapping, repairs, quarantine, QC, gaps, EDA
   sites     "Site status report"               identity, state and tier, claims, validation evidence, history
-  forecast  "Forecast report"                  Replay or Live, as the Forecast page shows it
+  forecast  "Prediction report: <MODE>"        Forecast, Replay or Live, as the Forecast page shows it
 
 ``opts`` carries what only the page knows (the uploaded file's SHA-256, the forecast window and mode, the live
 profile the page fetched). The builders never fetch weather, never call an LLM and never write anything.
@@ -24,7 +24,7 @@ import pandas as pd
 from reports import _util as U
 
 KINDS = ("data", "sites", "forecast")
-TITLES = {"data": "Data quality & cleaning report", "sites": "Site status report", "forecast": "Forecast report"}
+TITLES = {"data": "Data quality & cleaning report", "sites": "Site status report", "forecast": "Prediction report"}
 PROV_LABEL = {"read": "read from file", "edited": "entered by user", "inferred": "inferred from the data",
               "fitted": "inferred from the data (fitted)", "measured": "measured", "absent": "not available"}
 SETTINGS = (("latitude", "Latitude", "°"), ("longitude", "Longitude", "°"), ("altitude_m", "Altitude", "m"),
@@ -138,7 +138,7 @@ def state_and_tier(site_id: str, meta: dict) -> dict:
 
 def caveats(site_id: str, meta: dict, st_: dict, extra: Optional[list[str]] = None) -> list[str]:
     c = [f"Site state: {st_['state']}. {st_['state_reason']}",
-         f"Capability tier: {st_['tier']} ({st_['tier_label']})" + (f": {st_['tier_why']}." if st_['tier_why'] else "."),
+         f"Registered capability tier: {st_['tier']} ({st_['tier_label']})" + (f": {st_['tier_why']}." if st_['tier_why'] else "."),
          location_caveat(meta),
          "Timezone used: " + ("site local, " + U.offset_text(meta["utc_offset_hours"])
                               if meta.get("utc_offset_hours") is not None else
@@ -148,7 +148,12 @@ def caveats(site_id: str, meta: dict, st_: dict, extra: Optional[list[str]] = No
         c.insert(0, f"This site is NOT VALIDATED (state {st_['state']}): no figure in this report is a validated "
                     "expected error.")
     for d in meta.get("degradations") or []:
-        c.append(f"Degradation: {d}.")
+        if d.startswith(("location: none", "cloud-enhancement tolerance: none: tilt and location")) and (
+                meta.get("latitude") is not None and meta.get("longitude") is not None):
+            c.append(f"During original cleaning, before current site settings were available: {d}. "
+                     "Reprocess the workbook to repeat those checks with the site settings.")
+        else:
+            c.append(f"During training: {d}.")
     return c + (extra or [])
 
 
@@ -442,7 +447,7 @@ def _data(ctx: dict, meta: dict, run: str, opts: dict) -> None:
         U.table(["defect", "column", "outcome", "why"], nrows) if nrows else None,
         U.para("Repairs switched off by the user: " + ", ".join(map(str, dis)) + ".") if dis else
         (U.para("No repair was switched off by the user.") if trace else None),
-        U.table(["what the data could not support"], [[d] for d in meta.get("degradations") or []])
+        U.table(["Limitations recorded during original cleaning and training"], [[d] for d in meta.get("degradations") or []])
         if meta.get("degradations") else None,
         None if (nrows or trace) else U.notice(f"Not recorded: {why}.", "notice")))
 
@@ -581,7 +586,8 @@ def _sites(ctx: dict, meta: dict, run: str, opts: dict) -> None:
     caps = (meta.get("tier_record") or {}).get("capabilities") or []
     can = [c for c in caps if c.get("decision") == "available"]
     cannot = [c for c in caps if c.get("decision") != "available"]
-    claims = [U.table(["this site CAN claim", "note"], [[c.get("label"), c.get("reason") or "-"] for c in can])
+    claims = [U.table(["this site CAN claim", "note"], [[c.get("label"), "See forecast verification for matched results."
+              if "no archived forecast" in str(c.get("reason")) else c.get("reason") or "-"] for c in can])
               if can else None,
               U.table(["this site CANNOT claim", "decision", "why"],
                       [[c.get("label"), c.get("decision"), c.get("reason") or "-"] for c in cannot]) if cannot else None]
@@ -642,6 +648,32 @@ def _sites(ctx: dict, meta: dict, run: str, opts: dict) -> None:
 
     fc, pr, qr = _history(sid)
     hb = []
+    import sqlite3
+    from app.components import verification
+    from src.tomorrow import ForecastRefused
+    try:
+        issued = verification.history(sid)
+        if not issued.empty:
+            recent = issued[issued["product"] != "Live"].sort_values("issued", ascending=False)
+            if not recent.empty:
+                hb.append(U.table(["forecast", "issued UTC", "target UTC", "value", "unit", "actual", "version"],
+                                  [[r.product, str(r.issued)[:16], str(r.target)[:16],
+                                    round(r.value, 3) if pd.notna(r.value) else "-", r.unit,
+                                    round(r.actual, 3) if pd.notna(r.actual) else "-", r.version]
+                                   for r in recent.head(24).itertuples()], empty="-"))
+            scores, alerts = verification.evaluate(issued, meta)
+            blocks = [U.para("First issue per target and product over completed local days. Positive bias means "
+                             "overprediction. Power excludes night rows. Normalized MAE uses fitted capacity. Daily energy uses meter totals or integrated readings on a complete grid.")]
+            if scores:
+                blocks.append(U.table(list(scores[0]), [[round(v, 3) if isinstance(v, float) else v
+                                      for v in row.values()] for row in scores], empty="-"))
+            if not any(row["Matched"] for row in scores):
+                blocks.append(U.para("No completed forecast days with matched measurements yet."))
+            blocks.extend(U.notice(msg, "caution") for msg in alerts)
+            S.append(U.section("Forecast verification", *blocks))
+    except (OSError, sqlite3.Error, pd.errors.DatabaseError, ForecastRefused, ValueError):
+        hb.append(U.para("Forecast verification unavailable. Check the site time zone and archive."))
+
     if fc is not None and len(fc):
         hb.append(U.table(["mode", "issued (UTC)", "target (UTC)", "predicted W", "interval low W", "interval high W",
                            "model", "version", "state", "weather tier", "actual W"],
@@ -712,10 +744,22 @@ def _energy(df: pd.DataFrame, col: str) -> pd.Series:
     return df[col] * df["step_h"]
 
 
+def mode_title(mode: str) -> str:
+    """The report's title names the mode that produced its table: a replay is never titled a forecast."""
+    return {"Forecast": f"{TITLES['forecast']}: FORECAST (rows not in the uploaded file)",
+            "Live": f"{TITLES['forecast']}: FORECAST (live, forecast weather)",
+            }.get(mode, f"{TITLES['forecast']}: REPLAY (the uploaded record scored; not a forecast)")
+
+
 def _forecast(ctx: dict, meta: dict, run: str, opts: dict) -> None:
     from src.config import CFG
     mode = (opts.get("mode") or "Replay").capitalize()
     ctx["data"]["mode"] = mode
+    ctx["header"]["title"] = mode_title(mode)
+    if mode == "Month":
+        raise NothingToReport("the Month view has no report yet: it is shown on the page only")
+    if mode == "Forecast":
+        return _tomorrow(ctx, meta, run, opts)
     if mode == "Live":
         return _live(ctx, meta, run, opts)
     sid = ctx["site_id"]
@@ -818,6 +862,44 @@ def _forecast(ctx: dict, meta: dict, run: str, opts: dict) -> None:
                                    "no row in this window has both a prediction and an actual."), "notice")))
     S.append(U.section("Figures", U.para("The Forecast page shows no chart (one table only), so none is reproduced "
                                          "here.")))
+
+
+def _tomorrow(ctx: dict, meta: dict, run: str, opts: dict) -> None:
+    """FORECAST mode: tomorrow's rows (src.tomorrow) as the page drew them; page one says FORECAST."""
+    df = opts.get("forecast")
+    refused = opts.get("refused")
+    if refused and df is None:                 # the refusal is the forecast's outcome: report it, predict nothing
+        _cover(ctx, "FORECAST for tomorrow: refused; nothing was predicted",
+               [f"Refused ({refused.get('kind')}): {refused.get('reason')}"])
+        ctx["sections"].append(U.section("Mode and refusal", U.kv([
+            ("mode", "Forecast (not a replay)"), ("outcome", "refused: no rows were produced"),
+            ("reason", U.text(refused.get("reason")))]), U.notice("nothing was predicted", "caution")))
+        ctx["sections"].append(_settings_section(ctx))
+        return
+    if df is None or len(pd.DataFrame(df)) == 0:
+        raise NothingToReport("no forecast has been drawn on the Forecast page in this session (the Forecast tab "
+                              "fetches tomorrow's weather only when it is open)")
+    a = getattr(df, "attrs", {}) or {}
+    df = pd.DataFrame(df)
+    S = ctx["sections"]
+    _cover(ctx, f"FORECAST for {a.get('day', '?')}: rows that are not in the uploaded file; no outcome yet",
+           ["The interval assumes the forecast weather. Check My Sites for errors on previous forecast days."])
+    S.append(U.section("Mode, horizon and period", U.kv([
+        ("mode", "Forecast (not a replay)"), ("forecast day", str(a.get("day"))),
+        ("record ends", str(a.get("record_last_date"))),
+        ("times", f"{a.get('timezone')} · {a.get('step_why')}"),
+        ("input weather", "FORECAST weather (tier 3): " + U.text(df["weather_source"].iloc[0] if len(df) else None)),
+        ("hourly model interval", U.text(a.get("interval_note"))),
+        ("weather uncertainty", a.get("weather_note") or "Weather impact has not been estimated for this run."),
+        ("orientation check", "passed" if (a.get("azimuth_check") or {}).get("pass") else "not run / not passed")]),
+        U.notice("no outcome yet; tier-3 error not measured", "caution")))
+    S.append(_settings_section(ctx))
+    S.append(U.section("Forecast rows", U.table(
+        ["timestamp", "predicted W", "interval low", "interval high", "status", "weather tier", "weather source"],
+        [[r["timestamp"], r["predicted_power_w"], r["interval_low"], r["interval_high"], r["status"],
+          r["weather_tier"], r["weather_source"]] for r in df.to_dict("records")], empty="-")))
+    S.append(U.section("Actual against predicted", U.notice("No actual generation recorded for this forecast yet.", "caution")))
+    ctx["_predictions_forecast"] = df
 
 
 def _live(ctx: dict, meta: dict, run: str, opts: dict) -> None:

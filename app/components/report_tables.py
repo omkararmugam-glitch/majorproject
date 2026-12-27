@@ -106,7 +106,8 @@ def render_cleaning_report(report: CleaningReport) -> None:
         if intraday:
             mins = [int(g["duration"].split()[0]) for g in intraday]
             longest = intraday[mins.index(max(mins))]
-            st.markdown(f"**Within-day gaps:** {len(intraday)} gaps longer than {CFG.INTRADAY_GAP_MINUTES} min; "
+            threshold = _note(report, "gaps").get("threshold_minutes", CFG.INTRADAY_GAP_MINUTES)
+            st.markdown(f"**Within-day gaps:** {len(intraday)} above {threshold:g} min. "
                         f"longest {max(mins)} min ({longest['start'][:16]} → {longest['end'][11:16]}).")
         else:
             st.markdown("**Within-day gaps:** none.")

@@ -51,5 +51,7 @@ def test_the_sidebar_shows_the_unavailable_state(monkeypatch, tmp_path):
     monkeypatch.setenv("SOLAR_API_URL", f"http://127.0.0.1:{_closed_port()}")
     monkeypatch.setenv("SOLAR_ACTIVITY_DB", str(tmp_path / "activity.db"))
     at = AppTest.from_file(str(ROOT / "app" / "main.py"), default_timeout=300).run()
+    at.session_state["system_status"] = True
+    at.run()
     sidebar = "\n".join(n.proto.body for n in at.sidebar.get("html"))
     assert "Backend unavailable: the API is unreachable" in sidebar

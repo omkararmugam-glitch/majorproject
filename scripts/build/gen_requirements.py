@@ -39,8 +39,7 @@ RECORDED_OVERRIDES = {
     "sentence-transformers": ("5.7.0", "data/processed/kb_index_meta.json, artifacts/results/retrieval_eval.json, "
                                        "artifacts/results/retrieval_pool_current_index.json and "
                                        "data/benchmark/benchmark.json record sentence_transformers 5.7.0 (index "
-                                       "built 2026-11-20). 6.3.0 was installed on 2026-11-30 and is what this "
-                                       "environment has; see docs/REPRODUCIBILITY.md"),
+                                       "built 2026-11-20). See docs/REPRODUCIBILITY.md for environment history."),
 }
 COMMENTS = {
     "torch": "CPU build (+cpu wheel from the PyTorch index)",
@@ -59,7 +58,7 @@ def imported_roots() -> dict[str, set[str]]:
     for d in SCAN:
         for p in (ROOT / d).rglob("*.py"):
             try:
-                tree = ast.parse(p.read_text(encoding="utf-8"))
+                tree = ast.parse(p.read_bytes(), filename=str(p))
             except (SyntaxError, UnicodeDecodeError):
                 continue
             for n in ast.walk(tree):
@@ -147,7 +146,7 @@ def render() -> tuple[str, str]:
         name = specs.get(d, d)
         why = []
         if d in RECORDED_OVERRIDES:
-            why.append(f"RECORDED version, installed {md.version(d)}: {RECORDED_OVERRIDES[d][1]}")
+            why.append(f"RECORDED version from {RECORDED_OVERRIDES[d][1]}")
         elif d in RUNTIME_ONLY or name in RUNTIME_ONLY:
             why.append(RUNTIME_ONLY.get(name) or RUNTIME_ONLY[d])
         if d in COMMENTS:

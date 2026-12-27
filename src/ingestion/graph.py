@@ -47,6 +47,7 @@ SUPPRESSIBLE = ("ratio_high", "ratio_low", "temp_inversion_midday", "stuck_senso
 
 class IngestState(TypedDict, total=False):
     raw: Any
+    site_sheet: Optional[dict]
     name: str
     site_id: Optional[str]
     confirmed_mapping: Optional[dict]        # the user's confirmed mapping (UI step 2); None = accept the detection
@@ -56,6 +57,7 @@ class IngestState(TypedDict, total=False):
     intake: Any
     fixed: Any                               # the intake-fixed raw frame (own column names)
     canonical: Any
+    power_signs: dict
     minutes: Optional[float]
     kinds: dict
     ladders: dict                            # ladder name -> Rung
@@ -223,7 +225,14 @@ def inspect_node(state: IngestState) -> dict:
                "model, PVWatts and intervals are refused; baselines are measured")
     if not m.confirmed:
         m.confirm()
-    annotate_mapping(tentative_canonical(df, m), m)
+    mapped = tentative_canonical(df, m)
+    annotate_mapping(mapped, m)
+    # Preserve evidence before any quarantine or resampling, without changing the series.
+    if POWER in mapped:
+        power = pd.to_numeric(mapped[POWER], errors="coerce")
+        finite = power[np.isfinite(power)]
+        out["power_signs"] = {"observed": len(finite), "negative": int((finite < 0).sum())}
+    del mapped
     fixed, r2 = intake_mapped(df, m, defer_volume=True, disabled=disabled)
     out.update(intake=r2, fixed=fixed)
     if r2.refusal:
@@ -310,7 +319,7 @@ def plan_node(state: IngestState) -> dict:
     tz_off = state["intake"].clock_offset_hours           # a naive clock's UTC offset, confirmed by the repair ladder
     ghi_col = next((c for c, k in state["kinds"].items() if k == "ghi" and c != IRRADIANCE), None)
     loc, kind = L.location(raw, can, IRRADIANCE, state["minutes"], stated if stated != "unknown" else None, tz_off,
-                           ghi_col=ghi_col)
+                           ghi_col=ghi_col, site_sheet=state.get("site_sheet"))
     kinds = {**state["kinds"], IRRADIANCE: kind.value}
     day_rung, day = L.daylight(can, loc, state["minutes"])
     volume_checks(state["intake"], can[TIMESTAMP], day, day_rung.rung)
@@ -519,6 +528,7 @@ def report_node(state: IngestState) -> dict:
         "thermal_term": None if (thermal_dropped or not gam or gam.value is None) else "fitted",
         "checks": [c.record() for c in state.get("checks", [])],
         "defects": defects,
+        "power_signs": state.get("power_signs") or {},
         "repairs": repairs, "repair_summary": repair_summary(repairs),
         "disabled_repairs": list(state.get("disabled_repairs") or []),
         "quarantined_rows": int(len(state["intake"].quarantine_frame())) if state.get("intake") else 0,
@@ -566,13 +576,14 @@ _GRAPH = None
 
 
 def run(raw: pd.DataFrame, name: str, site_id: Optional[str] = None,
-        confirmed_mapping: Optional[ColumnMapping] = None, disabled_repairs=()) -> IngestState:
+        confirmed_mapping: Optional[ColumnMapping] = None, disabled_repairs=(), site_sheet=None) -> IngestState:
     """Run the graph. Returns the final state; ``state["result"]`` is the decision trace (JSON-serialisable).
     ``disabled_repairs``: repair ids to revert (src.cleaning.repair); the ladder treats each as failed."""
     global _GRAPH
     _GRAPH = _GRAPH or build()
     try:
-        return _GRAPH.invoke({"raw": raw, "name": name, "site_id": site_id, "attempt": 0, "trace": [],
+        return _GRAPH.invoke({"raw": raw, "site_sheet": site_sheet, "name": name, "site_id": site_id,
+                              "attempt": 0, "trace": [],
                               "confirmed_mapping": confirmed_mapping.to_dict() if confirmed_mapping else None,
                               "disabled_repairs": sorted(disabled_repairs or ())})
     except Exception as exc:  # noqa: BLE001  (never a raw traceback for the caller: an error or refusal RESULT)

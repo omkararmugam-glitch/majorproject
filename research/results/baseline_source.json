@@ -1,0 +1,2226 @@
+{
+ "Dockerfile": {
+  "hash": "57bcdddeffe2613af85ef04d4b1d609b9eff91bd2546770ea4250f946a7c3024"
+ },
+ "pyproject.toml": {
+  "hash": "a647b113792fd9bd34320642b5e640b5f9feb556e8fc8cf1301caf7a9fd5b38b"
+ },
+ "README.md": {
+  "hash": "e3428666f51ed914128467bd5b7b44f1b0dc052609e1e3f00ac3fc83bf066349"
+ },
+ "requirements.lock": {
+  "hash": "632c459a3412273ad9f792fb5993dc4e886ab5507842babf7e5eccc142e0829d"
+ },
+ "requirements.txt": {
+  "hash": "6a4d39d469058d05a3768b62097c8403e27000a9c0e7a3f46229f459badab57b"
+ },
+ ".github/pull_request_template.md": {
+  "hash": "3bb15ff5a44c9d66db1d23f0a88f3dc46841c31657117b485bec9623bb21118f"
+ },
+ "api/deps.py": {
+  "hash": "663f93fde518c83f8d12291f4c9c42eae20b0358b010a2e33706fcb28e2601e2",
+  "defs": 18,
+  "tests": 0
+ },
+ "api/main.py": {
+  "hash": "66b285ac3f7aff78f8ca3944d506ac20239e96f684c89a37e95e5fcef3220a9a",
+  "defs": 8,
+  "tests": 0
+ },
+ "api/ops.py": {
+  "hash": "0fcc52341f4e9385c6a2f9a793190be5cc8652b464e62f9c45489092a535a2aa",
+  "defs": 17,
+  "tests": 0
+ },
+ "api/rag_middleware.py": {
+  "hash": "1592efaaf7beba96a2936214c803216939114334edb53001bfa9ed7127abb220",
+  "defs": 6,
+  "tests": 0
+ },
+ "api/schemas.py": {
+  "hash": "f77472a73d6d3dcdea5416a281fcc2654e58411207d2e12170a1d7f9bbc5ed94",
+  "defs": 26,
+  "tests": 0
+ },
+ "api/settings.py": {
+  "hash": "d2c861790d32ade05768dc92eb66bda49a49d38fc242170fa2358ae674974944",
+  "defs": 4,
+  "tests": 0
+ },
+ "api/__init__.py": {
+  "hash": "5363f6d7eba4010e60eb200f8898188b48c6eabb36111068028439fe275eee50",
+  "defs": 0,
+  "tests": 0
+ },
+ "app/main.py": {
+  "hash": "a7641c86d7cb360c339f9497ae093979ec75c43477eeac466ec67074b5e2b36c",
+  "defs": 2,
+  "tests": 0
+ },
+ "app/theme.py": {
+  "hash": "fa98b91a111dc031fb4ce1f09e9e95f537e2af2f35fded7f4517990c62a5439e",
+  "defs": 11,
+  "tests": 0
+ },
+ "app/__init__.py": {
+  "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "defs": 0,
+  "tests": 0
+ },
+ "docs/ANY_DATASET.md": {
+  "hash": "555262fccacaa58de9d4f56ee9b491131bf461d2a519868ef6f4c23f9a958a87"
+ },
+ "docs/DEPLOYMENT.md": {
+  "hash": "c45e228c3ab9d22bd2a6680c0fcb8a4d6c3561258c85a1918c52089654324706"
+ },
+ "docs/methodology.md": {
+  "hash": "bfc530ed3b35d5f9d4713f79cd0cc46c4bb0fb51002d046d8477558466dd29ff"
+ },
+ "docs/phase7_todo.md": {
+  "hash": "22a876b12a28845b0ef0614a7d8df3ff311aaa599cdafc3e231e358dfca0bd41"
+ },
+ "docs/PRIVACY.md": {
+  "hash": "6d193f38976a590a9acaf9c8e6f2765d9ce5d3b987bb7c5114219f3cb65b37e5"
+ },
+ "docs/PYTHON_3_14_MIGRATION.md": {
+  "hash": "80c0fd35ac6cd3cf71f9e637bb446188468bd5572ca09233d8eaff4078f6fe50"
+ },
+ "docs/RAG_ARCHITECTURE.md": {
+  "hash": "cedc2827b6571d6bf2b07b879cb8c714f15c88ab088ba4972fe5960ff7088ab6"
+ },
+ "docs/RAG_EVALUATION.md": {
+  "hash": "bc33461677ce73598ba803c402955fa91e8acc5f95a3d77cdf686d293733d545"
+ },
+ "docs/RAG_LIMITATIONS.md": {
+  "hash": "804bde1a2cd5a8bd10d1ebc5b1748ed91f64c8996681c997edbccc0a9a114343"
+ },
+ "docs/related_work.md": {
+  "hash": "c2e1a290f3ee75b64741d4da18bc479f5eec87abed86353241fcdd87e958a95e"
+ },
+ "docs/REPRODUCIBILITY.md": {
+  "hash": "37f8ac28ab4b33b8373356705082b93fe31282de1d213f66680ae7e09c2e1af0"
+ },
+ "docs/verifier_precision_audit.md": {
+  "hash": "f8d473d95119783245731ac3f0c4a22f51803a79dbb4137d140e69ffca122bb2"
+ },
+ "gridmind_rag/audit.py": {
+  "hash": "f1f253aac1fb9b346424cf9015422228b884b71bc43edd5953fb4ee0a022064a",
+  "defs": 6,
+  "tests": 0
+ },
+ "gridmind_rag/chunking.py": {
+  "hash": "b7d7071fa7b7ccb8e0859db802770854a58e6bd712f660eaa3eca9d479d10f70",
+  "defs": 9,
+  "tests": 0
+ },
+ "gridmind_rag/cli.py": {
+  "hash": "64eb40c422fbf7fe1a266256e52f767a1f322695cff257275be71edce700ef85",
+  "defs": 18,
+  "tests": 0
+ },
+ "gridmind_rag/collection.py": {
+  "hash": "614bef734387d51714fb1c9a4e317584cea5bc22d6aa42c7e65b94f1192c56af",
+  "defs": 4,
+  "tests": 0
+ },
+ "gridmind_rag/confidence.py": {
+  "hash": "4434b729f52ecf8c52a87e1824f230b7e7e9965feb0724a3799f0c3ad2f6f744",
+  "defs": 1,
+  "tests": 0
+ },
+ "gridmind_rag/config.py": {
+  "hash": "7b65a7bd114a7ee3a5ba47199e9f6b4980db8312857c6d3c1e36d7658819fb32",
+  "defs": 8,
+  "tests": 0
+ },
+ "gridmind_rag/corpus.py": {
+  "hash": "815af7184dcab5aabe9c6d9b1aa71cdf40710f932d982fc7acb21690273ce156",
+  "defs": 9,
+  "tests": 0
+ },
+ "gridmind_rag/data_agent.py": {
+  "hash": "2a3943a6780e381308734b8a37c9c1a33464c1cb51581321bb4433c6f22e5c4a",
+  "defs": 21,
+  "tests": 0
+ },
+ "gridmind_rag/deterministic.py": {
+  "hash": "3eb28f664ddd810ebf4426269fde37d12e986bf320ad5d8bdf51c3a69eb2bd28",
+  "defs": 6,
+  "tests": 0
+ },
+ "gridmind_rag/embeddings.py": {
+  "hash": "7ba52569ab52cd1f5f843a1678ad8e1844e6d42e3c172e432665f24c3be29f48",
+  "defs": 9,
+  "tests": 0
+ },
+ "gridmind_rag/eval_agent.py": {
+  "hash": "0127d89e3838b0c999efd8f722355acbe2e5c3d9165542dc7bc3d7213cba2506",
+  "defs": 7,
+  "tests": 0
+ },
+ "gridmind_rag/graph.py": {
+  "hash": "2015bd1963e42374f5f34085894d5209c387b9e3ad805455ede3b1b90e382469",
+  "defs": 42,
+  "tests": 0
+ },
+ "gridmind_rag/index.py": {
+  "hash": "c1026f92bffc8e9705dc2f9cb59478ecc5468dd84e39a85df171cfb7e062e4e3",
+  "defs": 19,
+  "tests": 0
+ },
+ "gridmind_rag/io_utils.py": {
+  "hash": "56a85756d5b77609e55de1d21eb8bb1cb99f8f85894849adf791f1775c3caaa3",
+  "defs": 10,
+  "tests": 0
+ },
+ "gridmind_rag/llm.py": {
+  "hash": "91a16ee38184a88ec6088ab394bceb904566d618f3d1156914b3a106ecf75c73",
+  "defs": 26,
+  "tests": 0
+ },
+ "gridmind_rag/prompts.py": {
+  "hash": "98b5454b0bdbc497baf783fce212fcf052aee6eff2009557ec25a47ed3a5f9fd",
+  "defs": 10,
+  "tests": 0
+ },
+ "gridmind_rag/redteam_agent.py": {
+  "hash": "fbb8bffef8ce78032b38a17da66fb8eae61c283bf7fe1385e2951934574f274a",
+  "defs": 10,
+  "tests": 0
+ },
+ "gridmind_rag/reference.py": {
+  "hash": "bbb5072be56793ba445567094f4d5254e8cdcb2951a96322654b3ae415887718",
+  "defs": 16,
+  "tests": 0
+ },
+ "gridmind_rag/retrieval.py": {
+  "hash": "61ded8c12f6d2b6ad3267f49d10c012afe4abe0b3b772113c17e14f38f418436",
+  "defs": 14,
+  "tests": 0
+ },
+ "gridmind_rag/rewrite.py": {
+  "hash": "5a61528f6564f18471174389c90567ba143f4a6f7b557ddd7d7042079c1ad880",
+  "defs": 2,
+  "tests": 0
+ },
+ "gridmind_rag/safety.py": {
+  "hash": "fcd3ae6a9c13cc7ffb6d52371905507c8cc38283eee916aeb29c72de208a1d42",
+  "defs": 8,
+  "tests": 0
+ },
+ "gridmind_rag/service.py": {
+  "hash": "31ed6acfb1bba64cfee3b578a66c6bf031d0e6eab4680e3b2a65a2a52a85a815",
+  "defs": 9,
+  "tests": 0
+ },
+ "gridmind_rag/solar_library.py": {
+  "hash": "1a34213127d32b092468a3fe540d2fb28fddcee36a08ffaa96b4f5de336e6895",
+  "defs": 10,
+  "tests": 0
+ },
+ "gridmind_rag/text_utils.py": {
+  "hash": "aa8a775376b049ab65d225d533bb298293fc661f4bba2af669a787fc75ba67b0",
+  "defs": 9,
+  "tests": 0
+ },
+ "gridmind_rag/tool.py": {
+  "hash": "13a85c04fbcace9e963b93a10fa8af0dc06ad6deb7fc45151c0ee44c9c014734",
+  "defs": 3,
+  "tests": 0
+ },
+ "gridmind_rag/tracing.py": {
+  "hash": "3dea066f20d72d1c76b63e788a18bdbcaa90da1d88db5a205d558f584ce8dbf2",
+  "defs": 6,
+  "tests": 0
+ },
+ "gridmind_rag/vector_store.py": {
+  "hash": "3cb62ea6c45df0e7bd654e71aae1016ef13c423225649742abf817ba02e0444b",
+  "defs": 10,
+  "tests": 0
+ },
+ "gridmind_rag/verify.py": {
+  "hash": "b4b5bddad55460e88a2c5caa7d1170e47df70b8844944158be8bc90ede8024f6",
+  "defs": 5,
+  "tests": 0
+ },
+ "gridmind_rag/__init__.py": {
+  "hash": "8ffd1de4e6cab690886a467b8e6b26424d20ca4e37e48c05aaf39f38db210b52",
+  "defs": 0,
+  "tests": 0
+ },
+ "gridmind_rag/__main__.py": {
+  "hash": "ba75e3e4f294793d491e8df034a31693217c6cb9870c2495d69fdcb2f85d0450",
+  "defs": 0,
+  "tests": 0
+ },
+ "reports/context.py": {
+  "hash": "e9aefb05b181f899d9247bffd210c61e4c245ae76d1faab7dfd399da86f7e95e",
+  "defs": 33,
+  "tests": 0
+ },
+ "reports/exports.py": {
+  "hash": "cff2c934308fece2ce9d35c74da3fd6bd1f2f86c3cbdfecc4f9875a4b764e925",
+  "defs": 6,
+  "tests": 0
+ },
+ "reports/figures.py": {
+  "hash": "70daeb9efb8d7908d052aa28e3b03ac2cca7bbcd64335e77ce9af28393efd26a",
+  "defs": 3,
+  "tests": 0
+ },
+ "reports/outlook.py": {
+  "hash": "e1226f52e392bd43bb0cfa0543d60dbf20c99b48cdc9bbb11e23ac165fb51b8a",
+  "defs": 5,
+  "tests": 0
+ },
+ "reports/render.py": {
+  "hash": "1185146c4d0370376ed9b43ef66122d55cad209c91c7097d7a3ac5fe1c6f2981",
+  "defs": 14,
+  "tests": 0
+ },
+ "reports/_util.py": {
+  "hash": "bcb68aa9eb104d9f8163b72ca91ce83553ba0e740dc8bd71afb71c6b5d13fb4d",
+  "defs": 19,
+  "tests": 0
+ },
+ "reports/__init__.py": {
+  "hash": "18dbb1623a2dcad5cedd7111cb65190d2853e51fbeefab27d882dfebbc9cfbef",
+  "defs": 8,
+  "tests": 0
+ },
+ "scripts/analyse_phase7.py": {
+  "hash": "fa92e612fc49bbae4f3c0ed2367ac4a8299ff085d43ab02db217a03ed31e194c",
+  "defs": 15,
+  "tests": 0
+ },
+ "scripts/benchmark_replacements.py": {
+  "hash": "565d4b9791137f1dd26ee98e7391526512b2d551f224c7167dfa763bf76ea01f",
+  "defs": 4,
+  "tests": 0
+ },
+ "scripts/build_benchmark.py": {
+  "hash": "c7dc485145abf9f9bf122b026c2ad0bf1ee3a22bc4f14f09ba6774c458d818fc",
+  "defs": 9,
+  "tests": 0
+ },
+ "scripts/build_kb.py": {
+  "hash": "675341f7591ac3cee121797cfd28c1b197ec86ca1e04ccbb85209b76627150ea",
+  "defs": 0,
+  "tests": 0
+ },
+ "scripts/check_kb.py": {
+  "hash": "d3f18a9d21664e159cf0c18457a7fb146f01658c645acfaa66536429769fb497",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/check_llm.py": {
+  "hash": "6f7aa4d9edd565e0aca17fde2039528c78fb6fb3aed174cc1793311688960e3b",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/check_structured_output.py": {
+  "hash": "c136dbd961a562dd3e991b5c0d32cb3ddf9519e35db33e4d0e16111abd69d40c",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/check_traces.py": {
+  "hash": "0714d55ce1fa346651bbb911855155111792e5e7d8171a2404ae1e095971a2a7",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/corpus_hallucination.py": {
+  "hash": "d711aba50b9fed24a082fa3857db5c6691ad5d9bc62d07a54e011a891cacfe59",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/dev.ps1": {
+  "hash": "221895f6ee7406945677476721f7dda1e322fb632ac6dbe53ab9240d392839b1"
+ },
+ "scripts/dev.sh": {
+  "hash": "8ae5731541cf36b090d6e9bcd17799df5171705305b24cb156b63628e9b314e8"
+ },
+ "scripts/eval_claim_typing.py": {
+  "hash": "5150018f5dcc8c795faeb4503d14c81aca1a05a071d85adb586f9f4ab60229bc",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/eval_retrieval.py": {
+  "hash": "ba3f095ec71931af975fbc99c1fc128b7659ab3b89fb8eca90eadf6eb7202a9d",
+  "defs": 4,
+  "tests": 0
+ },
+ "scripts/eval_verifier_specificity.py": {
+  "hash": "bda0e4fbc352161cc9a16d0bf87553c1b4237e9ea63dcca1809fa4f4c25ae2e0",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/gate.py": {
+  "hash": "51553e6e918c257aeaea0affe0711d693ec9b1b162142b76263f51f61e2c4ea6",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/grading_harness.py": {
+  "hash": "087f85e18f3c6669c031f26a8ee9fd4c951d7f5c39613b1e858bd0fa6912b832",
+  "defs": 10,
+  "tests": 0
+ },
+ "scripts/move_to_site_namespace.py": {
+  "hash": "4357c655db6e5835dffd6afb6c7ff50866e5cbca3291e7642eda2ec905107684",
+  "defs": 5,
+  "tests": 0
+ },
+ "scripts/phase7_calibration.py": {
+  "hash": "183317609bcfa3d83ef89dd9bfea2cc92683f7600293314fedb177b08b0b5530",
+  "defs": 9,
+  "tests": 0
+ },
+ "scripts/physics_extended.py": {
+  "hash": "c1b0437a7fc755f0458ae3c09aeb827c9607ee8ae02eb46c68b37a919f50bd86",
+  "defs": 0,
+  "tests": 0
+ },
+ "scripts/repool_retrieval.py": {
+  "hash": "9a8731143138847db2517c952378a3732f876f15abe6b48ed009c31bdb5475d0",
+  "defs": 6,
+  "tests": 0
+ },
+ "scripts/run_checkpoint.py": {
+  "hash": "b7f3ccb4b34a460681140c47a9598c9e0a7e2107001ddb577b282e3f12eebd60",
+  "defs": 8,
+  "tests": 0
+ },
+ "scripts/run_phase5.py": {
+  "hash": "9831532df7a4ed3b702ed42f10628621ec18ab9c600a9e6536f2716c6cdbaf3d",
+  "defs": 7,
+  "tests": 0
+ },
+ "scripts/run_phase6.py": {
+  "hash": "62068c249fdcc172a5211628f9689d64922879dc0063662c6067bd3cd089e9aa",
+  "defs": 5,
+  "tests": 0
+ },
+ "scripts/run_phase7.py": {
+  "hash": "8833b794bf56304d7bc56d1437c36866cb82851ea337dcc51803b11cda068237",
+  "defs": 15,
+  "tests": 0
+ },
+ "scripts/run_pipeline.py": {
+  "hash": "365663b808f682edac5cd5f10f167eba66229c0c2581982c47bc903253624321",
+  "defs": 8,
+  "tests": 0
+ },
+ "scripts/run_schema_checks.py": {
+  "hash": "04189a134c0a62da3ebaaac6d32e3bdc5408ba3d8fe31193eb98985366127f8c",
+  "defs": 12,
+  "tests": 0
+ },
+ "scripts/run_site_inference.py": {
+  "hash": "644e5dec094f6a70732425fc87cc3f3f901914a3c28ab4e9ff32a394ba0dd459",
+  "defs": 0,
+  "tests": 0
+ },
+ "scripts/run_tier2_experiment.py": {
+  "hash": "bfafa6c08e6e6feffa81823a673d80f3e1a8bc84fcdf1321ec520a8bc41572a2",
+  "defs": 0,
+  "tests": 0
+ },
+ "scripts/train_site.py": {
+  "hash": "569e004f7a099b2d368f9cf00234ecc14e0029543f7c6ce6110d0480dca38be8",
+  "defs": 0,
+  "tests": 0
+ },
+ "scripts/verify_grading_sheet.py": {
+  "hash": "f9fa60afcecf07f50f984597ffb48d188cf6dc626e58247496a288fbe790eea5",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/walkthrough_phase4.py": {
+  "hash": "6ee38cc464ca89c4778aa4bb81bbce36487917e9be2c0f0a0d67d88df7c301cd",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/_bootstrap.py": {
+  "hash": "ae4dbac896bcc6fa3fb7d0d22409db2fb493e23ee31517998d2875a6e05338f8",
+  "defs": 0,
+  "tests": 0
+ },
+ "src/abstain.py": {
+  "hash": "95c2a03623bd51709a6a84a99097a40a9b405ec85a2bb80ed233c3ba49a94a23",
+  "defs": 14,
+  "tests": 0
+ },
+ "src/answer.py": {
+  "hash": "0ace515853b36ebcccf51aad77062b7466d357076351c54caea61f9b7dd43b79",
+  "defs": 16,
+  "tests": 0
+ },
+ "src/attribution.py": {
+  "hash": "a978c15aee045dad59c3014a3b1a792a475a8288a8e98ca72b45e4b90a82ba7b",
+  "defs": 4,
+  "tests": 0
+ },
+ "src/clean.py": {
+  "hash": "685d9ea5e1e1a45242c9fa77d5960726b8391c345a50b9843bfd0fa10542135e",
+  "defs": 0,
+  "tests": 0
+ },
+ "src/confidence.py": {
+  "hash": "943abbaade177e5c45970d8fc35b4ebd7253974c648f7b234f4222822d684006",
+  "defs": 4,
+  "tests": 0
+ },
+ "src/config.py": {
+  "hash": "f492912271e8bf6b87c4127c61d226b198dbbd8134de3bb9c7d159fbe45943c1",
+  "defs": 1,
+  "tests": 0
+ },
+ "src/conformal_context.py": {
+  "hash": "2e07866f8a48b3f8b8e95370b4e4fd4ae5e3930ddf0f9519b9c34a33ef8a2182",
+  "defs": 11,
+  "tests": 0
+ },
+ "src/context.py": {
+  "hash": "ffabcdf6079cb3da22dbb4038cc14914218bfa52fbd8e49a3dff895b56d8ea6d",
+  "defs": 12,
+  "tests": 0
+ },
+ "src/contracts.py": {
+  "hash": "2fa52966fe976692e2e29ada4f0795d6a58113795e6316c22c0310e64f01b83a",
+  "defs": 7,
+  "tests": 0
+ },
+ "src/data_query.py": {
+  "hash": "79a0cd66683c5736d493e583e2003cea7dadd09e4cbb42488f089f2695183e56",
+  "defs": 8,
+  "tests": 0
+ },
+ "src/eda.py": {
+  "hash": "85e90b735da933a66a93ce98b063f5dd10940a050dd7dc4cc1a086c4a20e8a81",
+  "defs": 14,
+  "tests": 0
+ },
+ "src/errors.py": {
+  "hash": "b74c923f5eda8b39906e62569995bdac0fa1cd782de7ed2ad2f7b1f876e2082a",
+  "defs": 3,
+  "tests": 0
+ },
+ "src/ess_map.py": {
+  "hash": "40024e4904705c10f89fdeef022248269ead73e1e0a69f3c9f0eb48defac579a",
+  "defs": 7,
+  "tests": 0
+ },
+ "src/evaluate.py": {
+  "hash": "b709577c79181ed044394b0c48c0962a000ee9ac7fd79730768ec51d4d6eefc4",
+  "defs": 29,
+  "tests": 0
+ },
+ "src/evidence.py": {
+  "hash": "1b4781d98ef8de144ec513a26028769cedc62caa5fc00af0a0098676f5dd222a",
+  "defs": 14,
+  "tests": 0
+ },
+ "src/expectation.py": {
+  "hash": "1ad3a2f00619f7b96c53c83d52ae4b1ab5f2ac2312065b878be4e05a6d066459",
+  "defs": 13,
+  "tests": 0
+ },
+ "src/extension_report.py": {
+  "hash": "6a4bdc854ab4d196ba452267ff0053621e95a3ff30e52ada438aa27d0a8e6f44",
+  "defs": 9,
+  "tests": 0
+ },
+ "src/features.py": {
+  "hash": "34097cc165a8eb2ae3717354999cdcec80886a19ae1cd47d57e67caa1e551c67",
+  "defs": 20,
+  "tests": 0
+ },
+ "src/fitted.py": {
+  "hash": "dc7e41968232821f9dc598b5b9aeaba1996211e58356fcb50e44cf201409b248",
+  "defs": 12,
+  "tests": 0
+ },
+ "src/ingest.py": {
+  "hash": "5e1b5dfefcc129feb5c6f861dbc35dc4ab2d26b50ea941c8bd1d8ae5b9df42f8",
+  "defs": 7,
+  "tests": 0
+ },
+ "src/interval_runtime.py": {
+  "hash": "ad1dfd04fa82c69117cd708c7c091e7c0087f38b178185420f386973b5040cb2",
+  "defs": 4,
+  "tests": 0
+ },
+ "src/leakage.py": {
+  "hash": "6b27641c67983195599fb7a5628b650db14bba18fc7870a913ac62316283f16d",
+  "defs": 5,
+  "tests": 0
+ },
+ "src/learning_curve.py": {
+  "hash": "a740a3475b0f5a3c151dba9a3a6f849ef2cec5645fff61e69e151acd25c24ece",
+  "defs": 5,
+  "tests": 0
+ },
+ "src/llm.py": {
+  "hash": "20daedcef4d28e90bbbc43cfeea6711c75c36fb4a6d3c2c3b688bf61257ef2af",
+  "defs": 10,
+  "tests": 0
+ },
+ "src/llm_budget.py": {
+  "hash": "3759d0a3cc7ac258acd29a94cdfce3b358da7a1013b2fb7db55c0b8f91f678a2",
+  "defs": 10,
+  "tests": 0
+ },
+ "src/models.py": {
+  "hash": "bcdf69e8a1ca6b8e63ee5cd9a7895b2827229d422433c7164dbece2b282fb1a0",
+  "defs": 51,
+  "tests": 0
+ },
+ "src/month_ahead.py": {
+  "hash": "19b93db015e44fabfe8cdf3a0fc19adf60e4957748a22fbed9b05fd5cabab3cc",
+  "defs": 17,
+  "tests": 0
+ },
+ "src/notable.py": {
+  "hash": "e30839b7a710c63bfe4563698cf04cf3ffe3c1039a495958530d734598dc4da4",
+  "defs": 10,
+  "tests": 0
+ },
+ "src/physics.py": {
+  "hash": "0e9a086357ac7000b81c678100c2da27a794406248b05761bf189c7ec2623632",
+  "defs": 4,
+  "tests": 0
+ },
+ "src/physics_extended.py": {
+  "hash": "9933c603e7e0ff0429bc6deb8186e1571f6ead865fdedeafc2f179514a2c3d0f",
+  "defs": 22,
+  "tests": 0
+ },
+ "src/physics_model.py": {
+  "hash": "9e729b42cb9c8fbb90936727130e65a9ff7e2d1068e002d6241b7da020d41dc9",
+  "defs": 11,
+  "tests": 0
+ },
+ "src/predict.py": {
+  "hash": "5ffbf9ebf8448595aa29bb15b2dba5dc1f842cd68b146309c5250e9fb92e24e9",
+  "defs": 52,
+  "tests": 0
+ },
+ "src/premise.py": {
+  "hash": "d2667afb6fc50e6d776e634c9716d2701b6ff0f7d6c1422b9f74fae908c5903a",
+  "defs": 15,
+  "tests": 0
+ },
+ "src/privacy.py": {
+  "hash": "17dc77bb0c301a61906b9812b479a10e859c1054d7da188c801ca6401ebf0ef7",
+  "defs": 17,
+  "tests": 0
+ },
+ "src/profiler.py": {
+  "hash": "b2857637896c97b5c7b6ce85be3f676e70bca3d0e1aa0a282f84291d0a1ee79c",
+  "defs": 8,
+  "tests": 0
+ },
+ "src/qc.py": {
+  "hash": "977ba478488234cc03bebb3a6c9c1c765081fe50696a05f61d5a2382cef9f1a4",
+  "defs": 13,
+  "tests": 0
+ },
+ "src/quality.py": {
+  "hash": "8a5f77b261cae0b517f594f1012412ab1e3401a2d74d1c0c0875ae8f5b025096",
+  "defs": 11,
+  "tests": 0
+ },
+ "src/registry.py": {
+  "hash": "5060d1e77f694745196127ad50a274eb148d98cc76eba5e762460a2e8c55aab7",
+  "defs": 17,
+  "tests": 0
+ },
+ "src/schema.py": {
+  "hash": "93b41f909c1185ce1d3f66e7b462365dab74f42e5d51c761ff6dbdd00dd00edf",
+  "defs": 39,
+  "tests": 0
+ },
+ "src/site_data.py": {
+  "hash": "13536788fe493e813e0073d5009d173e738387325fb8e8e8513f3d60e27343c2",
+  "defs": 6,
+  "tests": 0
+ },
+ "src/site_inference.py": {
+  "hash": "240a802a056a74580543707b655067ce06b48beed8ab4295109afc91522bebf4",
+  "defs": 17,
+  "tests": 0
+ },
+ "src/site_outlook.py": {
+  "hash": "bae31371179143fcb1eec24d38144aa49269aa6eb4e2f6149bddf34dc2c9c593",
+  "defs": 9,
+  "tests": 0
+ },
+ "src/site_state.py": {
+  "hash": "2576c058a82625322b7a43ab23b2db8e001da27a01297c1c88949004dc9e7701",
+  "defs": 14,
+  "tests": 0
+ },
+ "src/site_training.py": {
+  "hash": "2fc5dc200c63ae3220e009e774fd9f6c374af9b9aa3a53d27271ad007dbc15b2",
+  "defs": 4,
+  "tests": 0
+ },
+ "src/solar.py": {
+  "hash": "d573e40399f4d0be430597684a7466b2cf7f00c2fd86a5c92c115cdd1a4cbf35",
+  "defs": 9,
+  "tests": 0
+ },
+ "src/splits.py": {
+  "hash": "a0d5eae7fa68488bc8e951bf2b1cfd38710a8bc8f5fda2eaec16ae8e5c3bb945",
+  "defs": 10,
+  "tests": 0
+ },
+ "src/synthesize.py": {
+  "hash": "3cb6ef8c7700e1035a416a6bc6852b51b210f0894fa33643e1dfdc82bad1cbd1",
+  "defs": 4,
+  "tests": 0
+ },
+ "src/targets.py": {
+  "hash": "04b025279f3c0888ce090df504b23932b5ed94bb685630db858c63113961818e",
+  "defs": 11,
+  "tests": 0
+ },
+ "src/tier2.py": {
+  "hash": "622ad60dd16380b90affbe5b3b21cf68b255ad735f8f3ae2600341671a2a46e4",
+  "defs": 17,
+  "tests": 0
+ },
+ "src/tomorrow.py": {
+  "hash": "ec03bd10a74a196f7904a012460d8ad49ebd44a557c8ae823d0a5fcb3dc67b85",
+  "defs": 10,
+  "tests": 0
+ },
+ "src/units.py": {
+  "hash": "04b7649ae5045064aaca155f50fab5b237e04cab9c5a1875fb82de7bd01960d4",
+  "defs": 6,
+  "tests": 0
+ },
+ "src/validate.py": {
+  "hash": "9f7d051c7e50bd1acc1bb7ca9a7f872699ec7f754fe868dd86bd2f3381d9299c",
+  "defs": 12,
+  "tests": 0
+ },
+ "src/__init__.py": {
+  "hash": "17074893ec66aa00b5b6f3edb53360898e656ff07e6850b0b88ea95f486ff77b",
+  "defs": 0,
+  "tests": 0
+ },
+ "tests/conftest.py": {
+  "hash": "4e3f32d412a9599dbfc9e70af4484b3e32813d3cb2add58f259091b7aa27eefd",
+  "defs": 8,
+  "tests": 0
+ },
+ "tests/site_calls.py": {
+  "hash": "e105540ada44b5ca26ff1558c4d72054dad70463d3ab25738472be94b1fdbb91",
+  "defs": 9,
+  "tests": 0
+ },
+ "tests/smoke_world.py": {
+  "hash": "cb8f8da8d646b72be2f5950b2cdd96747cfe26dfd057d51bc701e4523360f458",
+  "defs": 20,
+  "tests": 0
+ },
+ "tests/test_activity.py": {
+  "hash": "2985b664544bc87eff95f80f7e42d272a529b29d32c957956184b0159d62fd2d",
+  "defs": 21,
+  "tests": 14
+ },
+ "tests/test_any_dataset.py": {
+  "hash": "40ea0777d7dfa5a23d9084a45e9aeb88f57f01e6fd8bb15637ad33da5c942c21",
+  "defs": 25,
+  "tests": 23
+ },
+ "tests/test_any_dataset_app.py": {
+  "hash": "b809b86853f1d050eb64905a1298b1df6e4168cff91a0814e85233702baa9a2d",
+  "defs": 9,
+  "tests": 4
+ },
+ "tests/test_any_dataset_fixes.py": {
+  "hash": "3551140d57652e797a0833d1d9aabed951a8a353e726a6f1f236501c8f1a6402",
+  "defs": 31,
+  "tests": 21
+ },
+ "tests/test_api.py": {
+  "hash": "ffef70db0917814ded753593a754f1917631bc3624ce1322628d69d3edfb599b",
+  "defs": 26,
+  "tests": 19
+ },
+ "tests/test_api_contract.py": {
+  "hash": "ca49146b728da4d97a111378add5e88acfb085ba56ca48a371225055c8a12a35",
+  "defs": 17,
+  "tests": 14
+ },
+ "tests/test_app.py": {
+  "hash": "430405d3f1e827ea556f4b0c6b80dbf0948c39cada69ed95a3c488b25c5a9205",
+  "defs": 47,
+  "tests": 34
+ },
+ "tests/test_backend_status.py": {
+  "hash": "f4367b00524215fad9232e5a65bfa6300a1d55d8894ec3fea75f9b46e7f84bdd",
+  "defs": 6,
+  "tests": 4
+ },
+ "tests/test_benchmark.py": {
+  "hash": "906a7b03974abb3549478ac61226b4e9406749291fbea4647cf1384ed2c1b871",
+  "defs": 6,
+  "tests": 4
+ },
+ "tests/test_blind_test_fixes.py": {
+  "hash": "6bc5d8bd2cb2f2c839c8e505de6e2df6be15aea72de4da4fb7111c46e7107415",
+  "defs": 23,
+  "tests": 18
+ },
+ "tests/test_check_traces.py": {
+  "hash": "0b932597320add90fe2058d86d84197608610c7701ab4f7313c4a58b1abeb593",
+  "defs": 5,
+  "tests": 3
+ },
+ "tests/test_clean.py": {
+  "hash": "b07a92c19b451acce224d8d3ad591937864d9ba75ca96f5d75741f3bc12b8f76",
+  "defs": 3,
+  "tests": 3
+ },
+ "tests/test_cleaning_layer.py": {
+  "hash": "8fe3e9814c2cfcae5d1aa81284dd4ed3c1161339d8f4561d48a9f721ff46fab4",
+  "defs": 21,
+  "tests": 17
+ },
+ "tests/test_contracts.py": {
+  "hash": "2011d11f9374cf18d319b3837de5e3db2fdfbd8724ad2f6aea31f5d17892feec",
+  "defs": 2,
+  "tests": 2
+ },
+ "tests/test_copilot_tools.py": {
+  "hash": "5e15c8116dd81cc6f2dfea7605dc98cbd2fb492860c048633c3961a261063071",
+  "defs": 29,
+  "tests": 27
+ },
+ "tests/test_corpus_probe.py": {
+  "hash": "71893b9215a0e5612810d1e29de869f90827e05e42a8600376df8764a2e3e8de",
+  "defs": 8,
+  "tests": 7
+ },
+ "tests/test_dashboard.py": {
+  "hash": "f9c4b413263cc2b56434c1cfc81df3f597924c5cfe1722457b0c8326c5a13baa",
+  "defs": 16,
+  "tests": 11
+ },
+ "tests/test_dayahead.py": {
+  "hash": "4873cbbf7e20035ba58a3ec422b22732a716fea952d75a6d226caeb7c15faace",
+  "defs": 16,
+  "tests": 12
+ },
+ "tests/test_deploy_files.py": {
+  "hash": "a1df92a71256a56a78bdb7b9ae8937a2c2b0b3e83dcf638ca18dd7174b958303",
+  "defs": 4,
+  "tests": 3
+ },
+ "tests/test_determinism.py": {
+  "hash": "3a9e5c3ffb3c4b49d8ff45a35bcb077b567197e21485dbf96dcef81758256637",
+  "defs": 1,
+  "tests": 1
+ },
+ "tests/test_error_class.py": {
+  "hash": "abe5ea1d533ad16078ffa461f4ac8ebf9faac6e1d9f9c60f5b7f6842bb5bedc8",
+  "defs": 18,
+  "tests": 16
+ },
+ "tests/test_features.py": {
+  "hash": "8a0f3281dfd8bdb0978d3b7fa60332b3c5d50bf6ee4a8c35c0395c7542cf4aa2",
+  "defs": 6,
+  "tests": 6
+ },
+ "tests/test_forecast_physics_working.py": {
+  "hash": "b927fc60ac97f64aac390cd236e15eb5f847b7978731a9732e83f6dfaaf24ef2",
+  "defs": 21,
+  "tests": 19
+ },
+ "tests/test_frozen_model_versions.py": {
+  "hash": "a1f5488fda5e0d79bc8a6d12b6b665d2fd535af308fbf8b666971c371c67ae79",
+  "defs": 9,
+  "tests": 6
+ },
+ "tests/test_fully_automatic.py": {
+  "hash": "eebdaa714cfb671b1b24042e8bef6d9ebe47a04cf2c820dd30beb4d0f7bbb304",
+  "defs": 20,
+  "tests": 15
+ },
+ "tests/test_future_live.py": {
+  "hash": "725e121ff45b80e0e0b15df1b72b199736c93bdddcef9e3589da1f81babb7eb1",
+  "defs": 15,
+  "tests": 11
+ },
+ "tests/test_grading_harness.py": {
+  "hash": "65f7d08d091fda197ed2c6acf2ba2e0c5b495ee8b1327fdb6a84347d06fe56a6",
+  "defs": 4,
+  "tests": 2
+ },
+ "tests/test_graph.py": {
+  "hash": "4aff54a5b2c61baf83076c1a74ad489f490f31f4f73b149b76a44afa7dae92c2",
+  "defs": 13,
+  "tests": 10
+ },
+ "tests/test_gridmind_api.py": {
+  "hash": "37071f86bba3504145746a58a2a66183b079fa3a85703d626e89dc657916f0a7",
+  "defs": 16,
+  "tests": 12
+ },
+ "tests/test_gridmind_eval.py": {
+  "hash": "c45da61efabaaa538a96d48f89d09d3118efdf74bccd1e28253187b5a58c8869",
+  "defs": 16,
+  "tests": 13
+ },
+ "tests/test_gridmind_graph.py": {
+  "hash": "0f5b29dcb67410b71e19e2bd0e5a495e1d52eb8bda67374e0a00ecea00f652ba",
+  "defs": 27,
+  "tests": 16
+ },
+ "tests/test_gridmind_ingest.py": {
+  "hash": "cb5b1d7e3935a9da146da90139d8e3595fc1e1e8e22b2bfbdf13b42680ea80b0",
+  "defs": 11,
+  "tests": 9
+ },
+ "tests/test_gridmind_reference.py": {
+  "hash": "c6957d7bfc08cc79f10ff628b1af55f2ff56f433291893f915cf6f63ac79088e",
+  "defs": 25,
+  "tests": 18
+ },
+ "tests/test_gridmind_retrieval.py": {
+  "hash": "069d7abdef52c3a35e0792c8a9a5056e3bfd69fdb38dc152ae615829a506a81f",
+  "defs": 23,
+  "tests": 16
+ },
+ "tests/test_gridmind_safety.py": {
+  "hash": "d12da4918291aeb5fded332f11eb6e2877d891318a2ee3026620579e33b7ecf2",
+  "defs": 13,
+  "tests": 10
+ },
+ "tests/test_heldout_fixes.py": {
+  "hash": "385b370327fbe039c4b646f80975a86763922544e329d0bffbfe993f29ead480",
+  "defs": 39,
+  "tests": 31
+ },
+ "tests/test_ingestion_graph.py": {
+  "hash": "d3227c0b92161d76a216697e89a8bdf9d4c56344caca6ea6b0f8ea725acbd513",
+  "defs": 15,
+  "tests": 12
+ },
+ "tests/test_intake.py": {
+  "hash": "6ef96bc14d7bf06c55184e4158d6b3b2211f35352d57b6e6ba37b3ca1fae3259",
+  "defs": 12,
+  "tests": 9
+ },
+ "tests/test_kb.py": {
+  "hash": "b2599e7dc7a380968d971349a5f148cf7e4f08e8071376dfcf52a3feea03cb88",
+  "defs": 27,
+  "tests": 14
+ },
+ "tests/test_live_sites.py": {
+  "hash": "75e2927fe7de38c4044dacff80a63ab8af7fc8f19ca40ec1e6baac539aa00c6c",
+  "defs": 15,
+  "tests": 12
+ },
+ "tests/test_llm_budget.py": {
+  "hash": "b20e216353cef0ec73752614db3ab062900bd8b2333b2b629bbbda2cda9c77f1",
+  "defs": 12,
+  "tests": 4
+ },
+ "tests/test_month_ahead.py": {
+  "hash": "a02b6d04a5c00e54fa81c406a57676633ce49b324806d6af314b32dadb403508",
+  "defs": 23,
+  "tests": 17
+ },
+ "tests/test_no_default_site.py": {
+  "hash": "53e2461e154e151e474f4566339955014c9ecd6dfa3cf8e6147b1c1d176cfe81",
+  "defs": 9,
+  "tests": 8
+ },
+ "tests/test_no_explanation.py": {
+  "hash": "be6d22349e1a7b0dd0e6d2de4e56003c998347850cfa7f85618256b8db421cc1",
+  "defs": 6,
+  "tests": 4
+ },
+ "tests/test_overview.py": {
+  "hash": "7cb4b6e444b670e4d9f260821d65ffd92d5760ddbc101130234c13dc0ea30598",
+  "defs": 2,
+  "tests": 2
+ },
+ "tests/test_phase5.py": {
+  "hash": "64f02c7127941c357a0a0d1207914e0914f44218ba91543eaf6eb84e528a668e",
+  "defs": 13,
+  "tests": 11
+ },
+ "tests/test_phase7.py": {
+  "hash": "c91b36d22051abb669e34ae0aea2a92cac953ec6f6f30af6dca73399dd6b56f9",
+  "defs": 16,
+  "tests": 12
+ },
+ "tests/test_phase7_analysis.py": {
+  "hash": "c083e4aa8680b0f8eae1fe8b9f12e3302107e01be57daa627aae077de177c721",
+  "defs": 9,
+  "tests": 6
+ },
+ "tests/test_physics.py": {
+  "hash": "d3683133b16cb1905ce7fce19198dc4063af8bffa2e26a22e82093ae2f8402bd",
+  "defs": 5,
+  "tests": 5
+ },
+ "tests/test_physics_standards.py": {
+  "hash": "a14b7ac921fd5b08915d0bbdefdcc5a0ff304efa86d20440197649b3120c0cfa",
+  "defs": 9,
+  "tests": 9
+ },
+ "tests/test_predict.py": {
+  "hash": "a02be33d0fe1a4edeb8d3b7e85fc0114d09a396157c582a999a7278f724d3e5a",
+  "defs": 5,
+  "tests": 4
+ },
+ "tests/test_prediction_v2.py": {
+  "hash": "4b276ace5fa045ad54a7352429c9ce90ae0eb4ac1ed6ef67d0d592391783d048",
+  "defs": 14,
+  "tests": 12
+ },
+ "tests/test_privacy.py": {
+  "hash": "c690e4f1b9fc502149e73611802aa14260baae4eccc4cc419f13b8d49d9a62a6",
+  "defs": 9,
+  "tests": 6
+ },
+ "tests/test_production.py": {
+  "hash": "fdcd4167579e84a3110f6639d55a8242546cc69f6b34c5539164fcbc4cfd5102",
+  "defs": 13,
+  "tests": 11
+ },
+ "tests/test_quality.py": {
+  "hash": "1f3f0f60d1fbe36be7b03e7fa063045736a8e1e4d71c44f1080d20620a3931c0",
+  "defs": 14,
+  "tests": 9
+ },
+ "tests/test_rag.py": {
+  "hash": "7224092b031e49178499d8f46159f66326b2681561e174f2d9fd0d12ab43e2ca",
+  "defs": 5,
+  "tests": 5
+ },
+ "tests/test_rag_results.py": {
+  "hash": "742fe36a4d0adf772b14c7a4804dc24916b2859227a694f716999a4b58f9c844",
+  "defs": 13,
+  "tests": 10
+ },
+ "tests/test_registry.py": {
+  "hash": "800f20aafbbb1c22e63a2e2b3ef75da750fb4c39ea393ba7b6319204f080fca1",
+  "defs": 9,
+  "tests": 6
+ },
+ "tests/test_regression_guard.py": {
+  "hash": "2e263367d1618ab505c3f56fe9488ea4fc53bd76197ba8c292ebe061fb2f685d",
+  "defs": 7,
+  "tests": 3
+ },
+ "tests/test_repair.py": {
+  "hash": "b9a2798187ef05c636cbe77eaf17a70947ded26aea3cdfdbeb1cf059546c3cf3",
+  "defs": 31,
+  "tests": 24
+ },
+ "tests/test_reports.py": {
+  "hash": "06568e1f4a0f61c8422eb4b2fbe15c3c0d45fcfbfe15a0127a75910996399bd6",
+  "defs": 19,
+  "tests": 14
+ },
+ "tests/test_requirements_generated.py": {
+  "hash": "887677c11b0320cdb35b56b47ef9e07f635c83a6fb50a608423de236bc876648",
+  "defs": 3,
+  "tests": 2
+ },
+ "tests/test_schema.py": {
+  "hash": "636cc8557ef40023c272590d386c4748083a0aa05a6ff96262caa35d45c16d67",
+  "defs": 17,
+  "tests": 16
+ },
+ "tests/test_sites_prediction.py": {
+  "hash": "71c54b2d7c79624dd74ec68bfba1a8acbcd2eebd776dc6af69f84e75368e623f",
+  "defs": 10,
+  "tests": 8
+ },
+ "tests/test_site_isolation.py": {
+  "hash": "06a4dc0a09d65f3480879bf15401d03e9691ebfe381daafe84a77dbe7a66d662",
+  "defs": 11,
+  "tests": 3
+ },
+ "tests/test_site_reliability.py": {
+  "hash": "5499f89dfa0f7cb55a2382f1073f6b3d437b816d348f971bf1aea4856a421100",
+  "defs": 9,
+  "tests": 6
+ },
+ "tests/test_smoke_matrix.py": {
+  "hash": "bcdafce1b5d114b015bb6a78670b8fa930f37d1ef892feb98c2b5be5d9397ade",
+  "defs": 10,
+  "tests": 1
+ },
+ "tests/test_solar_library.py": {
+  "hash": "90d856b0fba8333004e52f4f4e0d990e92d02a2dd2bf0af907560438cdc2a3e4",
+  "defs": 2,
+  "tests": 2
+ },
+ "tests/test_source_hygiene.py": {
+  "hash": "d3f889238ec746dd59b8b0178802984db9f64207f9d623233ab08a393371ad78",
+  "defs": 1,
+  "tests": 1
+ },
+ "tests/test_splits.py": {
+  "hash": "02f20ab3965e68c7781ef58602b55b1d74e1f0086b2dae25957d2b56383e5343",
+  "defs": 5,
+  "tests": 5
+ },
+ "tests/test_static_sweeps.py": {
+  "hash": "7f943db3aafcf2dbf8793ba09d7d348a62c8611ea0071098c6b55f29af8707cb",
+  "defs": 17,
+  "tests": 4
+ },
+ "tests/test_targets.py": {
+  "hash": "06ae6ad141e0f822cd83d8ff6150c83e6af233aaefe65d3cde1f991163b9b57c",
+  "defs": 12,
+  "tests": 9
+ },
+ "tests/test_tomorrow.py": {
+  "hash": "44246b176935adbfb2c28b582b8854fe68c1c1f3d6b3d800d50aa672be61152f",
+  "defs": 31,
+  "tests": 20
+ },
+ "tests/test_upload_performance.py": {
+  "hash": "74ca09795beb40378892495450f00388a0a1bfd58b7058b43754db3869b2f925",
+  "defs": 8,
+  "tests": 3
+ },
+ "tests/test_verification.py": {
+  "hash": "db3f0118af4d5e45f51ce057900b6b9a5cabf71e0e035b3b2720e46a26202d0e",
+  "defs": 15,
+  "tests": 10
+ },
+ "tests/test_verify.py": {
+  "hash": "5fad597c7666d932856af2f4ce9cb1911d377231d0acfdd72e892e3a52bfeb86",
+  "defs": 16,
+  "tests": 13
+ },
+ "tests/test_versions.py": {
+  "hash": "924f591d87189033fc304b2c91011ad14fd731e3a7fec031bfe1f5313cbe307a",
+  "defs": 14,
+  "tests": 9
+ },
+ "tests/test_version_boundary_chart.py": {
+  "hash": "f0d65a9098585e8728260fccec58e347c327b04cf1301db936059fefe88ae876",
+  "defs": 2,
+  "tests": 1
+ },
+ "tests/test_weather_client.py": {
+  "hash": "f338e982fa51c08c21873152b26b410d6cf698909fd04ef44b6a2b1403abb331",
+  "defs": 18,
+  "tests": 14
+ },
+ "tests/__init__.py": {
+  "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "defs": 0,
+  "tests": 0
+ },
+ ".github/workflows/cd.yml": {
+  "hash": "16961be38a585d84d4c71654b51a87edffdb7d2acceb4ebe1579dfc1a6280a59"
+ },
+ ".github/workflows/ci.yml": {
+  "hash": "1d2eaed257e0ec70ec06d681639819c1172d214c40b6a9f82745dcea2f4196fc"
+ },
+ ".github/workflows/rollback.yml": {
+  "hash": "d493c7c3a97f7deda4a311ceb1d3c04fb260e74dcb5f5c82838da39ed74f6d64"
+ },
+ "api/routes/ask.py": {
+  "hash": "151db6525380be1a9b7b744688a86d214b855d3f28e671f839ca0a92d4dd2823",
+  "defs": 4,
+  "tests": 0
+ },
+ "api/routes/predict.py": {
+  "hash": "030cfcf0f95efb32b42ee62d5748630b04f116d7b3c730cc17990c50645118b8",
+  "defs": 9,
+  "tests": 0
+ },
+ "api/routes/rag.py": {
+  "hash": "cc401e72c2c23c490807534682689c811c029ff2f1c3c39b277ff553511f03ae",
+  "defs": 12,
+  "tests": 0
+ },
+ "api/routes/sites.py": {
+  "hash": "1c321a2373707f43cfc5feaa37682bf2fc51719bf3bf5fa1ac03d794a1d6e96e",
+  "defs": 4,
+  "tests": 0
+ },
+ "api/routes/system.py": {
+  "hash": "70a5f31f8af55208acfff6a4c45672b4cef0331a781e10e06fdc4954e6ec0edf",
+  "defs": 5,
+  "tests": 0
+ },
+ "api/routes/__init__.py": {
+  "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "defs": 0,
+  "tests": 0
+ },
+ "app/app_pages/ask.py": {
+  "hash": "d8161e852bc51dee0dbf014d2ae2487b9fdad3a6a68fc5fc8c57650e58215e02",
+  "defs": 11,
+  "tests": 0
+ },
+ "app/app_pages/copilot.py": {
+  "hash": "49f8b5ae23e75981dbda6a331c531a1de8d771b3d5b86df60b5a6b141bd323ee",
+  "defs": 13,
+  "tests": 0
+ },
+ "app/app_pages/data.py": {
+  "hash": "2a678d26ddb8b9b82776e90564fb10695be4d92a8aa7d75acb7f13188011c9e6",
+  "defs": 5,
+  "tests": 0
+ },
+ "app/app_pages/evaluation.py": {
+  "hash": "8d8bf02262c3fc912f60d6ee86882378684c6488f837d7a5c0d788f35533e239",
+  "defs": 7,
+  "tests": 0
+ },
+ "app/app_pages/forecast.py": {
+  "hash": "1166759621ad94c06e77f747fe88e97a7e8b8bcd34fa561319d9b522a60e0d82",
+  "defs": 6,
+  "tests": 0
+ },
+ "app/app_pages/knowledge.py": {
+  "hash": "1e8e699028b1838f3ea1318e54fad9a10fa7a0e79b2e151ac62d3c382e7643e7",
+  "defs": 3,
+  "tests": 0
+ },
+ "app/app_pages/models.py": {
+  "hash": "ba50258052b3f6b20ee89f6677a4f746aa5bf04252147a0e628ea7040a029f06",
+  "defs": 8,
+  "tests": 0
+ },
+ "app/app_pages/overview.py": {
+  "hash": "11d9d1a8079bf7efe28751e295ae68c72c9a146738233c67ca0d48f00490b411",
+  "defs": 4,
+  "tests": 0
+ },
+ "app/app_pages/rag_evaluation.py": {
+  "hash": "7df78d0a07d722e8a5b6d3943aa245bf0979251f56e7d514f97e2155ed0264fb",
+  "defs": 2,
+  "tests": 0
+ },
+ "app/app_pages/reports.py": {
+  "hash": "8c52aa47de60e472842a37f8c156d0f7dee785529ac2b12f4a14eddaee6da0d6",
+  "defs": 0,
+  "tests": 0
+ },
+ "app/app_pages/settings.py": {
+  "hash": "cb67c57ca418f18b9778a74e7473f8645bee3862cbe989f8f27659ce5525def2",
+  "defs": 0,
+  "tests": 0
+ },
+ "app/app_pages/sites.py": {
+  "hash": "e835758b58559eb1641916a6e7a0115ab83795222ea2c6b62a981099bc5ccf04",
+  "defs": 13,
+  "tests": 0
+ },
+ "app/app_pages/states.py": {
+  "hash": "c6209a024705d31cb36ff76a3a88404c40d8995933d026a58bed888095872007",
+  "defs": 2,
+  "tests": 0
+ },
+ "app/components/activity.py": {
+  "hash": "9bb3ba848afc767f9b0caba5dfcefa4052b132a42208bd1ae1e670850bf4dd5b",
+  "defs": 58,
+  "tests": 0
+ },
+ "app/components/agent.py": {
+  "hash": "234eb0804d75c73e69800ed082f16f71d58ea8c7a55b5fa173c9a84a8f5d7205",
+  "defs": 20,
+  "tests": 0
+ },
+ "app/components/aggregates.py": {
+  "hash": "345acc83e8396f50e1a3ea78c46d2ee8bf30025d9266d33b5e2dd5b8c12d61b6",
+  "defs": 9,
+  "tests": 0
+ },
+ "app/components/analysis.py": {
+  "hash": "65d61e4565e7e242e81d8c77e58b54ee29fdc4e182195dee90cd9826ca02e250",
+  "defs": 25,
+  "tests": 0
+ },
+ "app/components/answer.py": {
+  "hash": "59ea832547145e78ec1876b70d202f4daa771f30e4e8af5c914b78c7207b45f2",
+  "defs": 16,
+  "tests": 0
+ },
+ "app/components/any_dataset.py": {
+  "hash": "3eebaffc4c73b4f2f1f6b1171fcd536cf39e86217c8546369cff3756726ad4d4",
+  "defs": 14,
+  "tests": 0
+ },
+ "app/components/artifacts.py": {
+  "hash": "cb6a78bb61e3804127563b7e203897a25ae5cecb4264cf958533abe4ebb3fcef",
+  "defs": 27,
+  "tests": 0
+ },
+ "app/components/backend.py": {
+  "hash": "7cc56d5ce6fd8a6b74a810ec5e69526a97a665f4f9c6385b7c353ff600a36833",
+  "defs": 3,
+  "tests": 0
+ },
+ "app/components/demo_guard.py": {
+  "hash": "b62388ec3bd46d4f0c2b83c8a6c6f91b89cb3f8d9654902d24f8d700771ae940",
+  "defs": 4,
+  "tests": 0
+ },
+ "app/components/ess_panel.py": {
+  "hash": "63c69e3d54b85a543511b003c5c70121f20aa807ff82a6a070b5672a6155a444",
+  "defs": 2,
+  "tests": 0
+ },
+ "app/components/expectation_evidence.py": {
+  "hash": "a965dc4415532c7cfb3ffa7f752bbc3593e84a5e63132c7d902d566fd11a7f91",
+  "defs": 9,
+  "tests": 0
+ },
+ "app/components/export.py": {
+  "hash": "f5127c4e9efca60107f8406439518f1618bcd92b6ac29ce604be247323b3c247",
+  "defs": 4,
+  "tests": 0
+ },
+ "app/components/failure.py": {
+  "hash": "f50dcc5b6e9634e976d07972cbb256a4d4e58a51de6fb06cc3b85e7e381d0137",
+  "defs": 4,
+  "tests": 0
+ },
+ "app/components/findings.py": {
+  "hash": "70bf6032749fef1991ffd44a84a4a13ae5740da7c57e5742c0fac7b897b90ef8",
+  "defs": 13,
+  "tests": 0
+ },
+ "app/components/fmt.py": {
+  "hash": "9bbe298ade80a71587e592efe73d34cbc6a316a76e74d79b1be894ccbf81c482",
+  "defs": 17,
+  "tests": 0
+ },
+ "app/components/forecast_view.py": {
+  "hash": "6b635b08c4aeb3ec0d38d14b259840c81a4f885e8a73f73e7a489b1faf6cf9f8",
+  "defs": 8,
+  "tests": 0
+ },
+ "app/components/health.py": {
+  "hash": "c02cc58222b5712664305a6464d3b835ef76ef666daee261ed424b2cd88a18f6",
+  "defs": 8,
+  "tests": 0
+ },
+ "app/components/live_sites.py": {
+  "hash": "4f8e12dc92027ea6d39e468904135eee7325faa2ed82b54879a02fa055f1f36c",
+  "defs": 14,
+  "tests": 0
+ },
+ "app/components/location_confirm.py": {
+  "hash": "941599cbb94aaaaa940e627adf5f656ae67650b4772d4a67a2fb302f6761ed20",
+  "defs": 3,
+  "tests": 0
+ },
+ "app/components/month_view.py": {
+  "hash": "9df402466c6cad5224a9dbb9edba1af85e845ca74f3af44cb225650cc2ecd871",
+  "defs": 8,
+  "tests": 0
+ },
+ "app/components/periods.py": {
+  "hash": "591aa91aa71381c8417bd4fad163bfb355492e9961cf933631be7e127602f0de",
+  "defs": 5,
+  "tests": 0
+ },
+ "app/components/pipeline.py": {
+  "hash": "d9eebe6ec9757dabec0f02e384d5c6bbbb544e17cc28acbb67c4d10166d8683f",
+  "defs": 30,
+  "tests": 0
+ },
+ "app/components/power_chart.py": {
+  "hash": "83eb7401c9565146521c34795e20d84dcea4009edbb6de8e2ae79c0ba55aa1bf",
+  "defs": 1,
+  "tests": 0
+ },
+ "app/components/prediction_card.py": {
+  "hash": "059d70bf865413735eca1b9ab02e925ff98ba0c7ce1b908cffba40c59db13e45",
+  "defs": 9,
+  "tests": 0
+ },
+ "app/components/prediction_log.py": {
+  "hash": "7ca0c19263315bd3a0a3defdce0a3208ff133d7394d20faa595f7d11ff98b621",
+  "defs": 4,
+  "tests": 0
+ },
+ "app/components/privacy.py": {
+  "hash": "4579246f135e92a6548df6f818af3ef95f2565bb6eeb116d100ba06bd4659acd",
+  "defs": 3,
+  "tests": 0
+ },
+ "app/components/quality.py": {
+  "hash": "0e83efb999283a1df415fe4691b475cf799a479b08a0f3c54c12f74b0d44080f",
+  "defs": 7,
+  "tests": 0
+ },
+ "app/components/rag_results.py": {
+  "hash": "82c77e7699ca3c24812435a869ce31eb1f2462f9d81ae7ff212c0f37d3dfa088",
+  "defs": 13,
+  "tests": 0
+ },
+ "app/components/report_download.py": {
+  "hash": "b823d9f70ff676ebb7588621bcf05fafeec09fddf5c28c8ee282ec4f345baff0",
+  "defs": 9,
+  "tests": 0
+ },
+ "app/components/report_tables.py": {
+  "hash": "ab79eeeb82df6957760136d3581d41fcf355a589b01d538b3161ad826c911448",
+  "defs": 6,
+  "tests": 0
+ },
+ "app/components/schedule.py": {
+  "hash": "b669b69c615ec7011400e2932fa270bc1ff4ea84335f18cc762be00619cf445e",
+  "defs": 20,
+  "tests": 0
+ },
+ "app/components/scheduler.py": {
+  "hash": "beb8710e423a5a674e55d22853ceabfd1c7894a2d383db83ec19e9e046effa99",
+  "defs": 18,
+  "tests": 0
+ },
+ "app/components/self_description.py": {
+  "hash": "b3f9e70c3f101875909bcfa98ac839ec2b45d326f49c288fa00e1660fe9a64f7",
+  "defs": 3,
+  "tests": 0
+ },
+ "app/components/sitekey.py": {
+  "hash": "7ef734ea2ddfef91ef1a0977163a5672be14bb9fc4d0328bdbae324b1ee0c916",
+  "defs": 12,
+  "tests": 0
+ },
+ "app/components/site_outlook.py": {
+  "hash": "dd67d8690f7b813ef7fa8c50b9d33fbd3df3fac448cb4a0bad6b6e2172c9a73c",
+  "defs": 5,
+  "tests": 0
+ },
+ "app/components/site_story.py": {
+  "hash": "b2d0e1adf2aadc1dcdf19485e8d5afa4e6e39c8935e3473e7e2553bbfe38a204",
+  "defs": 6,
+  "tests": 0
+ },
+ "app/components/states.py": {
+  "hash": "003190be29fff1ec45a5fef55f3a65f0a93d396fe2c84be7bd5e7894b2d38ca4",
+  "defs": 11,
+  "tests": 0
+ },
+ "app/components/summary.py": {
+  "hash": "f0659881720a65ac071772e3a6f35a138863d587b07f02124de2e89760980edb",
+  "defs": 3,
+  "tests": 0
+ },
+ "app/components/target_forecast.py": {
+  "hash": "db00fe12251a49285970a5f0dd3323cff9c608617277db3662c65dbc922105f0",
+  "defs": 5,
+  "tests": 0
+ },
+ "app/components/tools.py": {
+  "hash": "683a24ae7698db896f9634d6cd14d22fd33a08438c5d9d42eb2d95aeb84416dc",
+  "defs": 3,
+  "tests": 0
+ },
+ "app/components/ui.py": {
+  "hash": "26c0308d00f9a4d799281d93c83f34021e5804fa9dbf49339f91c9d965a438c7",
+  "defs": 28,
+  "tests": 0
+ },
+ "app/components/upload_chain.py": {
+  "hash": "7ffa059c9c12e1ba6bce155da44eb564af01e2f51b2918a4cb85f5e56bd95928",
+  "defs": 57,
+  "tests": 0
+ },
+ "app/components/verification.py": {
+  "hash": "98ee6917f1ef440347f8a37028aa7ecaa719df1359e895e105cbaf82baf6e811",
+  "defs": 14,
+  "tests": 0
+ },
+ "app/components/window_evidence.py": {
+  "hash": "1bfa2618170f253ed1e6170497daa9f27cf174ec8a8e07db6eb5ffb652379b07",
+  "defs": 7,
+  "tests": 0
+ },
+ "app/components/working.py": {
+  "hash": "6669237edd37941e758cf1833d11b66e2b01f847a49be8c92b073c68728e4cd5",
+  "defs": 13,
+  "tests": 0
+ },
+ "app/components/workspace.py": {
+  "hash": "b22a867bf412001f4aa8f93cdccf1aa8e759a110bf7787f92aa2516d7c6a17e6",
+  "defs": 1,
+  "tests": 0
+ },
+ "app/components/__init__.py": {
+  "hash": "fe12ead3c806976d7e2a3386f8660ca3bab103b3dfb20d2fc6b6b0c095842b6d",
+  "defs": 0,
+  "tests": 0
+ },
+ "app/themes/daylight.toml": {
+  "hash": "ade3d7d4979aec570937f5ce50519852006b52998a1f42eaae0837d097915cf8"
+ },
+ "app/themes/emerald.toml": {
+  "hash": "59053458c3d23dce68f79e85d9e916cb7a2e0bdb7826ae87663c8a7611c99dad"
+ },
+ "app/themes/graphite.toml": {
+  "hash": "ccdfa4a04700428f9ff48af3150e4a75a106514fc2214334c1fc82886d7df3de"
+ },
+ "gridmind_rag/evaluation/agent_common.py": {
+  "hash": "d19ddd1e43680fcc0a3b74e2cf47b050d1dc391f14059da1827121cb8a22eeaa",
+  "defs": 6,
+  "tests": 0
+ },
+ "gridmind_rag/evaluation/agent_set.py": {
+  "hash": "1fd3378c38e0e4095b8be5e7c6c8cf0d42477c2e1a6577256d6bc655307fe8b1",
+  "defs": 6,
+  "tests": 0
+ },
+ "gridmind_rag/evaluation/compare_reference.py": {
+  "hash": "5426ded525e8d36a556ce61fb873be37a1ca0ae8f56c849f4c17ad056b3ec78a",
+  "defs": 9,
+  "tests": 0
+ },
+ "gridmind_rag/evaluation/dataset.py": {
+  "hash": "7430c4f0cae61df886b3e5913d15d7074c85dd664829de2b21f553ef74377442",
+  "defs": 10,
+  "tests": 0
+ },
+ "gridmind_rag/evaluation/docs.py": {
+  "hash": "6a0a6c3da374e4e9341b1f76cf5e45fdb1be010357fdb5b26d3ddb19111af8e7",
+  "defs": 11,
+  "tests": 0
+ },
+ "gridmind_rag/evaluation/kb_scale.py": {
+  "hash": "461db0e01184b338e30989d3a097982b8437acef56fff89c6f427590020941b0",
+  "defs": 9,
+  "tests": 0
+ },
+ "gridmind_rag/evaluation/metrics.py": {
+  "hash": "f232205610843fc844ce6f69723f5604b298c78b2868ecdbfe73efbc2151c7ba",
+  "defs": 10,
+  "tests": 0
+ },
+ "gridmind_rag/evaluation/redteam.py": {
+  "hash": "36cfaeee8a45057e8e06105f3b30f29f8690df10e2c82b3cebaf6b16f1fa0d78",
+  "defs": 3,
+  "tests": 0
+ },
+ "gridmind_rag/evaluation/reference_set.py": {
+  "hash": "2d6dd8cfc9e8a40075a16b9fe9f4aab00a84046687698e83358783c49401e858",
+  "defs": 13,
+  "tests": 0
+ },
+ "gridmind_rag/evaluation/runner.py": {
+  "hash": "a44b5121781a125d4e527e5e1779b0b86587b686d40a4b69de767b923b422975",
+  "defs": 24,
+  "tests": 0
+ },
+ "gridmind_rag/evaluation/__init__.py": {
+  "hash": "9b157778eb1be08a31bfcee84a400253708d17a96e8ed3c6f54d242bf413b26b",
+  "defs": 0,
+  "tests": 0
+ },
+ "gridmind_rag/kb/build.py": {
+  "hash": "f4de570000d2d6ca089b9dd52aad5baea736fbd0cf29b7620717576b980b2a6e",
+  "defs": 8,
+  "tests": 0
+ },
+ "gridmind_rag/kb/files.py": {
+  "hash": "e466f0a1d52e97bd18cd0effa0cea93e30bc772c7b0e9605808049548a71b1b2",
+  "defs": 3,
+  "tests": 0
+ },
+ "gridmind_rag/kb/licence.py": {
+  "hash": "23bb9714977860ec74770f9fc77a1314433fffb7490300fa6a5840ad2046d82e",
+  "defs": 4,
+  "tests": 0
+ },
+ "gridmind_rag/kb/manifest.py": {
+  "hash": "9b83f4040f2ea1b15a429f2474be6981609a9fdb8525810cee367e8c34cdd9ed",
+  "defs": 16,
+  "tests": 0
+ },
+ "gridmind_rag/kb/quality.py": {
+  "hash": "6950632e1ef770264b40628203500cde47b765f477443e5082057e4a206e927b",
+  "defs": 8,
+  "tests": 0
+ },
+ "gridmind_rag/kb/report.py": {
+  "hash": "28e64ab60f6eb350c5095e7c6be68a0f9455e98b7df9b8e072400c3cf433617a",
+  "defs": 7,
+  "tests": 0
+ },
+ "gridmind_rag/kb/sources.py": {
+  "hash": "df26869305cc891c72f23594ee89565c30877274f8d0b7ae3f5561beb8a6538d",
+  "defs": 6,
+  "tests": 0
+ },
+ "gridmind_rag/kb/__init__.py": {
+  "hash": "1b6c7b2bb7bd852ac3c3cb17787d66de8566c73b297739c46946384ad70511d0",
+  "defs": 2,
+  "tests": 0
+ },
+ "gridmind_rag/kb/__main__.py": {
+  "hash": "fad6823a888727922e0237eb08bc03bb1e0184d9aa27886d1ed4218aab55b233",
+  "defs": 2,
+  "tests": 0
+ },
+ "gridmind_rag/tools/data.py": {
+  "hash": "3c5184288dfc2d2e396d012c1d76fff8d89e99c2e6411fe5f3d9b0ee53a2a06b",
+  "defs": 24,
+  "tests": 0
+ },
+ "gridmind_rag/tools/__init__.py": {
+  "hash": "0c814e10f661408a2ccfe9194c50c72bc86801d5b611ba0ea3d4e801914cf7ad",
+  "defs": 8,
+  "tests": 0
+ },
+ "scripts/automatic/audit.py": {
+  "hash": "18899f36f2139338bf23c8ca2c70a6950ef53a333f539be6879cb6bb0be6b3b4",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/automatic/chrome_counts.py": {
+  "hash": "ccd2dce66efbe17f23b232566fa3b3c2823649acfed7f4c7e46cce3982ea4ad5",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/automatic/run_test_datasets.py": {
+  "hash": "7dfa07ce99fc3a7a627efecff1da60038b3713cea0d01e3a77b4c732e401e923",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/automatic/write_frozen_store.py": {
+  "hash": "ac601a6971ef3600d3ff139f94408a213924d92ba946cc63040702588a09ecaa",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/build/audit_numbers.py": {
+  "hash": "e1a760ca60f10b8f246515d8a1b82cc859b542127149b62893777b66b2502f71",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/build/frozen_model_versions.py": {
+  "hash": "7f8d4436dbc69d58f00312f054d77fa102e7c82f7e59d75a8015e7b3e571afb2",
+  "defs": 4,
+  "tests": 0
+ },
+ "scripts/build/generated_summary.py": {
+  "hash": "235a9419ef72cfa2e6f89ef25989b81ca16301a18e945e16b6549755d9871eeb",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/build/gen_requirements.py": {
+  "hash": "545aca46ce49d4398c8481c85b5660cdf75f5f67def138ea69c585e47f0789f3",
+  "defs": 7,
+  "tests": 0
+ },
+ "scripts/build/move_results_to_site.py": {
+  "hash": "cf8e3ecec9d29e614dd5aa9c37acda93b610ed8cefbb7fb4b49fd35f48f38bb5",
+  "defs": 4,
+  "tests": 0
+ },
+ "scripts/build/no_explanation_cases.py": {
+  "hash": "c3191e13f66ce33229d4e2503dd8198c5e2edd38b6036bfe4885816d382f47f2",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/build/prediction_fingerprint.py": {
+  "hash": "5cbd2b2f33c78e6ade7fb6f25684b8b8d720b0e9b7622a3199f87439b5559928",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/build/pune_demo_rows.py": {
+  "hash": "afd08ec88f00cf37f6dc333d09db86a8ac87c3e2063b8b5c59dfd7c3c2b0d047",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/build/retrain_same_dataset.py": {
+  "hash": "9238a67a19a9df2d1240cc03f7ea5f81e4cd04828465d4f76c5b3288ab9d857e",
+  "defs": 5,
+  "tests": 0
+ },
+ "scripts/build/run_uploads.py": {
+  "hash": "72bfe1a87f92e717e8ccbb3355f138404c03c3b78188e81011eb293c564e6f50",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/build/worked_summary.py": {
+  "hash": "4aca05107dfe5338e56bd006acf07cd090ebfa165dcef48b7f7400bc21b7bcfb",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/ci/check_junit.py": {
+  "hash": "c209575dd728baaffc6fcef18c8207afba0ca6d09eaaf3604f4eaf616dbab31a",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/cleaning/audit.py": {
+  "hash": "2ab1f0606ef1541dda749317c258daac573b88f148194d0d925aefd1eb115cbe",
+  "defs": 6,
+  "tests": 0
+ },
+ "scripts/cleaning/regression_guard.py": {
+  "hash": "4435a64ef6d88c68790472775b2a293381c656c504003397e7a4263a8a81358d",
+  "defs": 4,
+  "tests": 0
+ },
+ "scripts/cleaning/write_report.py": {
+  "hash": "39f55bd1b9ef5361074cdd125c4ebbf97d0c59874684391ffcfe60a2d089bbe8",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/conformance/audit_keys.py": {
+  "hash": "5d8898709a1f3cfdd6e7e41a3c88f1929155b2a15f091a9f34fb2b97f8b445b6",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/conformance/fetch_public.py": {
+  "hash": "8960b0e1967f78ff442b15c8647aefcc2967dd5551b7a3bbf00ab05414e23c32",
+  "defs": 6,
+  "tests": 0
+ },
+ "scripts/conformance/freeze.py": {
+  "hash": "a941c2c003876929a5153929fdda0b103bc1da53c39133d4a7669b6371668eaa",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/conformance/heldout_keys.py": {
+  "hash": "ec57caf8dc5c78ab6917e54cf2fb0dcd3f926894584311084bcde5ab05cff243",
+  "defs": 7,
+  "tests": 0
+ },
+ "scripts/conformance/make_synthetic.py": {
+  "hash": "3a0c46202ecb73fd76b56d67a777da1902f46eee6a7634e0d4ffa0fb83fc60c2",
+  "defs": 7,
+  "tests": 0
+ },
+ "scripts/conformance/record_first_contact.py": {
+  "hash": "c84a20513647f293fab2def175834aed8fbf5b7525d22abd8eab0d26bbfcb20e",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/conformance/report.py": {
+  "hash": "93b0a94cae7d36d141005870e34029bba0e170fed0a8250469db329fd2f0d598",
+  "defs": 18,
+  "tests": 0
+ },
+ "scripts/conformance/run_suite.py": {
+  "hash": "9b36eaa4fd078da62ad51e503f0a0736ccc2e5d82997e5ea42294a95ee94964e",
+  "defs": 9,
+  "tests": 0
+ },
+ "scripts/conformance/select_heldout.py": {
+  "hash": "8fbe8c7b5dab8e10891cd16775735f2291c7ea4e07489abd0a23ae2df01ee7c2",
+  "defs": 7,
+  "tests": 0
+ },
+ "scripts/corpus_probe/a2_crossref.py": {
+  "hash": "dd2a40f19b235f5f03c4136f252377439f19e02689f787a2676e6166c3d8984d",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/corpus_probe/run_ess_maps.py": {
+  "hash": "b1bf209ecc50971d782ea4e45b5b96a12115601cecbc72990329c5950094043c",
+  "defs": 0,
+  "tests": 0
+ },
+ "scripts/corpus_probe/run_probe.py": {
+  "hash": "67336476d50b2593ec2161173254cc2b029021be08f61ab5e3395b3d71cceb72",
+  "defs": 4,
+  "tests": 0
+ },
+ "scripts/deploy/backup.sh": {
+  "hash": "587c93d30cfba20cde49a0f6ebb0688bc519492e3e266371793efe6d0591d150"
+ },
+ "scripts/deploy/backup_volumes.py": {
+  "hash": "3066f9fac4cb060e56ae800220e205de6bb45780f23b7db2b1a7475f96ab7627",
+  "defs": 0,
+  "tests": 0
+ },
+ "scripts/deploy/deploy.sh": {
+  "hash": "c16848b0fb6311b93e4fada1fd9348a15619737e6923eab0d643e1b78881b084"
+ },
+ "scripts/deploy/make_bundle.sh": {
+  "hash": "2dc082b13f72dcece99ebf93bd3d59d1c9429f572751616812266d947c5b5bb1"
+ },
+ "scripts/deploy/remote.sh": {
+  "hash": "c9b6a389427ccd1c8533e55f815b5c0abf7e651c7384e20c496641a66ce3d66e"
+ },
+ "scripts/deploy/restore.sh": {
+  "hash": "8343cca9f0d28244daaf36283d321d9b74ac78ce0a4deb1c301b67d2ff69e88b"
+ },
+ "scripts/deploy/rollback.sh": {
+  "hash": "259efd652ccc690bd2236071d0564f3e44c19b4c2e8b56b339a08ab261970358"
+ },
+ "scripts/deploy/smoke.sh": {
+  "hash": "b7485b78e0b3207c498f3c1228d8bf04fd0fa163c06a52fe6457722ef593cabe"
+ },
+ "scripts/deploy/smoke_pages.py": {
+  "hash": "8585ebc637eecfbd706974373490248df49feebd367581f6f18e9a8bca642d31",
+  "defs": 0,
+  "tests": 0
+ },
+ "scripts/fully_automatic/e2e_demo.py": {
+  "hash": "3b8fadc4490369416696ce4315264aade279f13e5a13ac86bdd3bf6d82ef1fdf",
+  "defs": 4,
+  "tests": 0
+ },
+ "scripts/fully_automatic/frozen_retype.py": {
+  "hash": "f80d91fa77d5668605693e32d4ea5a596773875dbaa6795dedb093184a7a9ad2",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/fully_automatic/llm_search.py": {
+  "hash": "9de9244810d63a80c20d2751bb61e49cca81cc963fe0f5be6f933287768d246b",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/fully_automatic/prewarm.py": {
+  "hash": "b62548f8eb014f215b30ff1be35473c4e274af5f393234e4465f065f710f4a65",
+  "defs": 4,
+  "tests": 0
+ },
+ "scripts/fully_automatic/reverify_cached.py": {
+  "hash": "3d10784a8b91d4335a3b5d3ef27f5d8074634481b9f8a751a5dbcf73bd53ecd4",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/gridmind/check.py": {
+  "hash": "56cc9e13a313236f765d7c153d1bd30d447ac6778a24dc07c6d900cede4a0fd7",
+  "defs": 4,
+  "tests": 0
+ },
+ "scripts/gridmind/compare_reference_retrieval.py": {
+  "hash": "ab807e26361f6d23ab52af5c4d5f7ecb435911745ea2a73dd2487a06573be786",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/gridmind/tool_example.py": {
+  "hash": "e449af691aec0175296e496d54eaf0b69937ce85b5a3ddbd6aea2eeaf99271d2",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/gridmind/verify_claims.py": {
+  "hash": "5ba144b77426e5c3b6dd851364f78026acd6d684afb57abe5842c8ae3dc1ed52",
+  "defs": 0,
+  "tests": 0
+ },
+ "scripts/kb_collect/download.py": {
+  "hash": "aefbf4bf9d45e86c8ad1da08156a157eec6c1c7f350cf21dc2220bda281a456e",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/kb_collect/http.py": {
+  "hash": "f4e7c266e8b2cb591d17dc00bf760f899c48d739ee200c84e4b7d0afdb3d33bc",
+  "defs": 13,
+  "tests": 0
+ },
+ "scripts/kb_collect/solar_catalogue.py": {
+  "hash": "e9dd8b02f0be614dda9d466b0fa0c60c37d0821e859ac3a43b124ede2474f89c",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/kb_collect/solar_library.py": {
+  "hash": "4d94c328807bbfdec97399bc1c9f54d915bd332cd5cb25030301f2f56ae8c4c8",
+  "defs": 7,
+  "tests": 0
+ },
+ "scripts/kb_collect/solar_pmc.py": {
+  "hash": "37c3f262ef862bb83171a3dce829f5509653d84d40ee137e5f318ebe0fea36c6",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/kb_collect/__init__.py": {
+  "hash": "4387449810842a7cc388439644d0fb35f8957fd91f03625759cdd1e450aaaa54",
+  "defs": 0,
+  "tests": 0
+ },
+ "scripts/kb_collect/__main__.py": {
+  "hash": "746e3d1140c54c0e33d461f3756e16250e4ffe4633ffe8d96220de2a34cc3b49",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/live_sites/gti_experiment.py": {
+  "hash": "dc78eefb7c16b079287d83567b8456a7c9ac66f96461c8c6329b6deef4b1e67a",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/live_sites/replay.py": {
+  "hash": "0c12391b9db1f4aa4a838052d9f2c2d2a1506f75492ff72a6c5eaa8fb0be544f",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/live_sites/satellite_coverage.py": {
+  "hash": "da8357f126e0539cc729407490000bb48f495d797b20408d87052e82cb2ff579",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/live_sites/write_report.py": {
+  "hash": "4d4e4dc85f345b8b21350a42c171a7da1a2ed65eb62d97f526a444a1af0e8f9b",
+  "defs": 5,
+  "tests": 0
+ },
+ "scripts/prediction_v2/closeout_confidence.py": {
+  "hash": "f32389727262a336c35a90be6ad5ff567d1cd011e8e9ba2fe002fcfc87164f2a",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/prediction_v2/closeout_dev.py": {
+  "hash": "c867a2afc2097dc94f8f0065ad52dc2d11f0fb6863b101c040e0acdd2d14f40f",
+  "defs": 7,
+  "tests": 0
+ },
+ "scripts/prediction_v2/closeout_lc.py": {
+  "hash": "32af882ce4a4cc39d3a9636cc5d815fcde8b71945b211659846813fac5f200ff",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/prediction_v2/closeout_report.py": {
+  "hash": "fe0617f711143c0b540aebb4dc12ac7aa706ea3c3c4811238f310ba9afb168f2",
+  "defs": 8,
+  "tests": 0
+ },
+ "scripts/prediction_v2/common.py": {
+  "hash": "83f611a51dfa6a3be8500d61d5a580dfc92535f562f96106642d2dea4f25b3ff",
+  "defs": 5,
+  "tests": 0
+ },
+ "scripts/prediction_v2/confidence_before_after.py": {
+  "hash": "a27893c1daeda4ef73b537f4f59faea65d90ef3a3e13b57a3548d6116111379f",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/prediction_v2/dev_prepare.py": {
+  "hash": "5885697ad059844dbebcbae71e8fb2709e309b4a9748ebcd54cbb6035c5cbb3e",
+  "defs": 11,
+  "tests": 0
+ },
+ "scripts/prediction_v2/final_test.py": {
+  "hash": "b410f3e786a3ba0f4d435be0435a787485923e1e22aa120798645b121e1cff53",
+  "defs": 8,
+  "tests": 0
+ },
+ "scripts/prediction_v2/save_branch_model.py": {
+  "hash": "807adde44e825e33711efbab360fcc82a2b2a65cd0b5dd69f48f7840cc72724a",
+  "defs": 1,
+  "tests": 0
+ },
+ "scripts/prediction_v2/track_d.py": {
+  "hash": "cca7177288d2e700a18ba765ebc39b5b7c93cb814b20e7710b1c961fb24610dc",
+  "defs": 4,
+  "tests": 0
+ },
+ "scripts/prediction_v2/write_report.py": {
+  "hash": "088dd1e312d20143cb369bf7eb32cba66c66468da07da753bc000e82e32a5ec0",
+  "defs": 6,
+  "tests": 0
+ },
+ "scripts/production/record_tests.py": {
+  "hash": "ac38a57fcde9029221f927b13fe9ebe08d25fc123970c6992db77a6cd771bb36",
+  "defs": 0,
+  "tests": 0
+ },
+ "scripts/production/retrain_demo.py": {
+  "hash": "64d2634ddb5cc5960cd0100e4aaca7cc6cb145ab782273b2993a0aad4cae5967",
+  "defs": 0,
+  "tests": 0
+ },
+ "scripts/production/samples.py": {
+  "hash": "b41ba1069bf732d6379bb878026e3d2944a8a57892724fc5a4ca56850e900d89",
+  "defs": 0,
+  "tests": 0
+ },
+ "scripts/repair/answer_key.py": {
+  "hash": "945d2d6883b67b2d725ac0339321cb49ddea9ccfea0c6295483110a9adb5fe67",
+  "defs": 4,
+  "tests": 0
+ },
+ "scripts/reports/smoke.py": {
+  "hash": "c05c5d2b51b486944048e02278e4f94cf726653db00772b40fe0203a36301cab",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/kb_collect/collectors/iea_pvps.py": {
+  "hash": "239d1b60af735e31ef9636ecc9ee2da2d8d634b44c00e7fec233175f54fe28d4",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/kb_collect/collectors/india.py": {
+  "hash": "8cdabddbd0746a1e34a5096b44ac34c4120718a5e1079ec25a5d139793370f8e",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/kb_collect/collectors/nist.py": {
+  "hash": "aab65c9c3a8cc1bc871932d79c6dd0d25e98bf7e2c082b77cbf6b392b656e885",
+  "defs": 2,
+  "tests": 0
+ },
+ "scripts/kb_collect/collectors/openalex.py": {
+  "hash": "84b977a545ab282f343f6fea2e4129851e413adf94108a568ca31b7301693a97",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/kb_collect/collectors/osti.py": {
+  "hash": "ddf869356396cb72e16e43a5d185dd7464f6ae7b9155831882e6a423e7d9ab90",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/kb_collect/collectors/seed.py": {
+  "hash": "c0f51f961fac24bcfa020f4bfa93f8383f18814b04ab313ec2399937fc40f566",
+  "defs": 3,
+  "tests": 0
+ },
+ "scripts/kb_collect/collectors/__init__.py": {
+  "hash": "df163f7a20176cac49b23ef37815cf90450e0e632332567fac53853b73c58e1e",
+  "defs": 10,
+  "tests": 0
+ },
+ "src/agents/graph.py": {
+  "hash": "653fd54f4089b56336815cd3d9dc20c063fdb94ea0d76ec9ae6876629171c8fc",
+  "defs": 23,
+  "tests": 0
+ },
+ "src/agents/metrics.py": {
+  "hash": "e231940fa85020fdcf1d645ab614d61cd4a09469b41c4a3c04453e52ae4fbf59",
+  "defs": 5,
+  "tests": 0
+ },
+ "src/agents/router.py": {
+  "hash": "8e15ab54cbc7c808cc30edaed1449b96987da498f8026b6361d44d64e0f58307",
+  "defs": 8,
+  "tests": 0
+ },
+ "src/agents/systems.py": {
+  "hash": "a25167ab78dfe52a0ae2429cf5e1fce54d9f0fb6faf70031b0a5f8d9a9be9a9f",
+  "defs": 7,
+  "tests": 0
+ },
+ "src/agents/__init__.py": {
+  "hash": "92a8831d18d5bc58003d6b0ea584f71ab2d097d531db96ef4cdea485ad8576fd",
+  "defs": 0,
+  "tests": 0
+ },
+ "src/cleaning/equivalence.py": {
+  "hash": "376b8f3e31a943a7af51eae7e4376d060883d6f289e127f0b6f2af60d942f689",
+  "defs": 3,
+  "tests": 0
+ },
+ "src/cleaning/intake.py": {
+  "hash": "d8150b41c52c1c03d802bd64755b9b79b39e6ec89acedc294ce2aa80ed56cc83",
+  "defs": 17,
+  "tests": 0
+ },
+ "src/cleaning/provenance.py": {
+  "hash": "066e0e72823e2453f8050839c705aeaebda4563b1bb846be4a9f185892e837d4",
+  "defs": 6,
+  "tests": 0
+ },
+ "src/cleaning/record.py": {
+  "hash": "19fafef10a9be71656c30ecb76ca6d0a69275311d7730df1163a9f39f8224850",
+  "defs": 22,
+  "tests": 0
+ },
+ "src/cleaning/repair.py": {
+  "hash": "cc257b46c0cb53e125eb728fbf7ed40ed4ddfb943c454722003c1d358bb67b6f",
+  "defs": 53,
+  "tests": 0
+ },
+ "src/cleaning/rules.py": {
+  "hash": "58872e3f848c4f3ad957e673d2f4db5655a1d7d42f726a6007b7ce776f6fbd0a",
+  "defs": 3,
+  "tests": 0
+ },
+ "src/cleaning/stage.py": {
+  "hash": "2af4a8afda5bda3dae25accd91fd092257df7256883c3327d9c5abec82a7d079",
+  "defs": 8,
+  "tests": 0
+ },
+ "src/cleaning/__init__.py": {
+  "hash": "96378938b4f8b5df8f2228fb92ebb480e2291e2b456160b1b6442235d065376f",
+  "defs": 0,
+  "tests": 0
+ },
+ "src/ingestion/caveats.py": {
+  "hash": "b464eea1e362056e6a2d60e56b53d8fd8cae04c5cc10c5f7e950254ffd686856",
+  "defs": 6,
+  "tests": 0
+ },
+ "src/ingestion/channels.py": {
+  "hash": "61b9811138b607d72e2407ff460b64583ed436b34091fd660f2d168d9f9fd150",
+  "defs": 13,
+  "tests": 0
+ },
+ "src/ingestion/graph.py": {
+  "hash": "463305d384ed429233bcc998e8a8c3accd959691191dbe5e22c2aa3ee6d61b0f",
+  "defs": 25,
+  "tests": 0
+ },
+ "src/ingestion/identity.py": {
+  "hash": "3dae90b8a1e506d58dbf82aa3da93e44f0878fb3b13e8b8d45895970397097d5",
+  "defs": 11,
+  "tests": 0
+ },
+ "src/ingestion/ladders.py": {
+  "hash": "21195b60ad9786430a0273440ad215f969b9767b21cfc08815615d2b1b11bb5d",
+  "defs": 23,
+  "tests": 0
+ },
+ "src/ingestion/mapping_check.py": {
+  "hash": "d6c0ef1466cf72a565d623cf48b2ee15061cbd6bc5b7d49fcda6f7571aef3bc1",
+  "defs": 23,
+  "tests": 0
+ },
+ "src/ingestion/metadata.py": {
+  "hash": "4f713a2d1ac2a4cefb87f29177a3d028a431edb036b0fd45b0e63f442648d3c4",
+  "defs": 11,
+  "tests": 0
+ },
+ "src/ingestion/pipeline.py": {
+  "hash": "7c98580be026ce48f1b596e22f41e9782f1f27dd45ec3c81a0805895ef1b7d0b",
+  "defs": 17,
+  "tests": 0
+ },
+ "src/ingestion/power_only.py": {
+  "hash": "6524b9b0d82bea79624cf373302d486df09a6e1544222fd7c588b51cf45694bc",
+  "defs": 5,
+  "tests": 0
+ },
+ "src/ingestion/sheets.py": {
+  "hash": "582a68184c032b2ac87104fdb9facb4dce603016ace11d1d417823819759cf47",
+  "defs": 37,
+  "tests": 0
+ },
+ "src/ingestion/site_sheet.py": {
+  "hash": "a025035523e00887ddd22ba647b7610ab7a284456960456c58ee960fd1aa7ba4",
+  "defs": 7,
+  "tests": 0
+ },
+ "src/ingestion/tiers.py": {
+  "hash": "a5625adffcc002c51b2786b2f5684cb0f00ea3283c3e3ffe765cd58fa0aa3681",
+  "defs": 9,
+  "tests": 0
+ },
+ "src/ingestion/train.py": {
+  "hash": "656017ea26cff67bdfc33a15a3ba5d28bd5b1b8bff180822169500ad04ca064b",
+  "defs": 17,
+  "tests": 0
+ },
+ "src/ingestion/validation.py": {
+  "hash": "d01471cb2a68ff679b6d964529f66c9abb9b2b84fb8ef344d0864df347643cf9",
+  "defs": 8,
+  "tests": 0
+ },
+ "src/ingestion/__init__.py": {
+  "hash": "049f3206e9fed9843caa275482ae7167549c3810a6704e0d3a93dd30d0c9cee4",
+  "defs": 0,
+  "tests": 0
+ },
+ "src/rag/chunk.py": {
+  "hash": "593e3ebe4f1a60c13eba9d773e78e72e12c50ec1740fc3c4f40d698570b14fa4",
+  "defs": 9,
+  "tests": 0
+ },
+ "src/rag/clean_text.py": {
+  "hash": "f9efecf8f560fd31bbdb8c2e4988b6c30d30f32d1e6b37697cb1e976cfc74e03",
+  "defs": 5,
+  "tests": 0
+ },
+ "src/rag/embed.py": {
+  "hash": "e7d5d57709a150085fc485b80aa41a3a5dafd90d3a71a5d693ddb3a4eff3f0ef",
+  "defs": 11,
+  "tests": 0
+ },
+ "src/rag/extract.py": {
+  "hash": "6cd99d86a8fcbc29887c0fda5f94fec41296651d76c19338e7c63fabf74f685d",
+  "defs": 10,
+  "tests": 0
+ },
+ "src/rag/rerank.py": {
+  "hash": "415913e24e16f594d7baceda8e1487a54db4dddaea53ceda111734928c7cd3e4",
+  "defs": 3,
+  "tests": 0
+ },
+ "src/rag/retrieve.py": {
+  "hash": "fcf57f4a024dc7804d0018d5c523f3a1898addc277eb89a85511a7dbb34b1d02",
+  "defs": 9,
+  "tests": 0
+ },
+ "src/rag/__init__.py": {
+  "hash": "1984e43295d26065de20ea8ff84d7bd61ad210e63c68dd14a8fd7fb7c29a1317",
+  "defs": 0,
+  "tests": 0
+ },
+ "src/utils/io.py": {
+  "hash": "f6d1b6cbce6b38452689aca122d59c9307f9aafc38b96fbb9c5afa603bc12516",
+  "defs": 5,
+  "tests": 0
+ },
+ "src/utils/logging_setup.py": {
+  "hash": "ae802c01ef13190fd67048a7363fc7cf5692545733be8acab9033f856d593482",
+  "defs": 1,
+  "tests": 0
+ },
+ "src/utils/plotting.py": {
+  "hash": "1da29036b19b261c0adf25d3029b44d3df6820eac410060a23eef826fd1ea47f",
+  "defs": 2,
+  "tests": 0
+ },
+ "src/utils/timeseries.py": {
+  "hash": "5d5e2e2fe977a86847e94c823ea6f8c0917a68e81eaf3055c062cf52e05d1d3b",
+  "defs": 1,
+  "tests": 0
+ },
+ "src/utils/__init__.py": {
+  "hash": "cb5bf285b2b851b2ddd80c1009ccb73a005d4c590994cba00532ac5374eae0d4",
+  "defs": 0,
+  "tests": 0
+ },
+ "src/verify/extract_claims.py": {
+  "hash": "bb3b3c02d5db92210f4600dc373efb376796567473a560795612418cd272671a",
+  "defs": 10,
+  "tests": 0
+ },
+ "src/verify/interval.py": {
+  "hash": "56565110c4e9c68d7e1505db1de297846ba86895b108f2d89ef04c0475ebb55b",
+  "defs": 9,
+  "tests": 0
+ },
+ "src/verify/verify.py": {
+  "hash": "10fb60874fb05f24e373a75ecb0225f77a2bde1656616f512e07aa5aeb9fe859",
+  "defs": 24,
+  "tests": 0
+ },
+ "src/verify/__init__.py": {
+  "hash": "8c23f7bce2188738b820cf819a18d9b70598acac00b7eb3463dd5d2efafdcb14",
+  "defs": 0,
+  "tests": 0
+ },
+ "src/weather/client.py": {
+  "hash": "ea8b4d5a541b89b1e151488fe1e80cfad4733387f7822856791a1c4e0469ef52",
+  "defs": 21,
+  "tests": 0
+ },
+ "src/weather/__init__.py": {
+  "hash": "a1fd467ee2b6e20616c31d0f36d7735a2f2ed613a07e6bc20e12f433e9cf0f4a",
+  "defs": 23,
+  "tests": 0
+ },
+ "tests/fixtures/synthetic.py": {
+  "hash": "4fbfa52be8f99748863da0368707fcaf934b6220c9b098d1daa546184ebe3cbf",
+  "defs": 2,
+  "tests": 0
+ },
+ "tests/fixtures/__init__.py": {
+  "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "defs": 0,
+  "tests": 0
+ }
+}

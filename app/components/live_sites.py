@@ -23,10 +23,10 @@ def state_badge(state: str) -> str:
 
 
 def is_live_site(site_id: str) -> bool:
-    """Live weather only where ingestion read real coordinates from the file (src.site_state)."""
-    from src.registry import replays_measured_record, site_metadata
+    """Replay support does not prevent forecasting with current weather."""
+    from src.registry import site_metadata
     from src.site_state import has_geographic_coordinates
-    return not replays_measured_record(site_id) and has_geographic_coordinates(site_metadata(site_id))
+    return has_geographic_coordinates(site_metadata(site_id))
 
 
 # --------------------------------------------------------------------------- provenance
@@ -49,10 +49,12 @@ def provenance(row: pd.Series, meta: dict, state: str) -> None:
 
 
 # --------------------------------------------------------------------------- live card (remote sites)
+@st.fragment
 def live_view(site_id: str) -> None:
-    from app.components.scheduler import SystemClock, run
+    from app.components.scheduler import SystemClock, check_live_inputs, run
     from src.registry import site_metadata
     from src.site_state import permitted, site_state
+    from src.tomorrow import ForecastRefused, site_zone
     from src.weather import WeatherUnavailable
     meta, state = site_metadata(site_id), site_state(site_id)
     st.html('<div class="ui-row">' + state_badge(state) + f'<span>{ui.e(meta.get("label") or site_id)}</span></div>')
@@ -60,32 +62,80 @@ def live_view(site_id: str) -> None:
     with st.expander("What this site may not assert"):
         for r in perm.refusals:
             st.markdown(f"- {r}")
+    try:
+        check_live_inputs(meta)
+    except ForecastRefused as exc:
+        ui.notice(exc.reason, "caution", "info", "Live forecast unavailable")
+        return
+    st.caption("Hourly targets at least 60 minutes ahead. Forecast weather uncertainty is unmeasured.")
+    consent_key = f"live_consent_{site_id}"
     if st.button("Issue forecasts now (live, Tier 3)", key=f"live_issue_{site_id}"):
+        st.session_state.pop(consent_key, None)
         try:
-            out = run(SystemClock(), site_id, "live", horizons=(30, 60))
+            with st.spinner("Checking hourly weather and forecasting the next 24 hours..."):
+                out = run(SystemClock(), site_id, "live", horizons=(60,))
+        except ForecastRefused as exc:
+            ui.notice(exc.reason, "refused", "refused", "No live forecast")
+            return
         except WeatherUnavailable as exc:
             from app.components.privacy import handle
+            from src.privacy import needs_consent
+            notice = needs_consent(exc)
+            if notice:
+                st.session_state[consent_key] = notice
             if handle(exc, f"live_{site_id}"):          # held back by the coordinate-sharing setting: the notice
                 return
             ui.error_state("Forecast weather unavailable", f"{type(exc).__name__}: {str(exc)[:200]}",
                            "try again later. Nothing was forecast or logged; the site and its archive are unchanged.",
                            glyph="offline")
             return
-        for s in out["skip_examples"]:
-            if "horizon_min" in s:
-                ui.notice(s["reason"], "refused", "refused", f"{s['horizon_min']}-min horizon refused")
-    df = activity.forecasts(site_id, "live")
-    if df.empty:
+        if not out["issued"]:
+            reasons = [s["reason"] for s in out["skip_examples"] if "horizon_min" not in s]
+            ui.notice(next(iter(reasons), "No usable hourly weather."), "refused", "refused", "No new forecasts")
+            return
+        if out["inserted"]:
+            st.success(f"Saved forecasts for {out['inserted']} hourly targets.")
+        else:
+            st.info("These forecasts are already saved.")
+        if out["skipped"]:
+            st.caption(f"{out['skipped']} targets excluded. " + " ".join(
+                dict.fromkeys(s["reason"] for s in out["skip_examples"])))
+    if pending := st.session_state.get(consent_key):
+        from app.components.privacy import consent_box
+        from src.privacy import granted
+        if (pending["latitude"], pending["longitude"]) != (round(meta["latitude"], 4), round(meta["longitude"], 4)):
+            st.session_state.pop(consent_key, None)
+        elif granted(pending["host"], pending["latitude"], pending["longitude"]):
+            st.session_state.pop(consent_key, None)
+            st.info("Weather access granted. Issue the live forecast above.")
+        else:
+            consent_box(pending, f"live_{site_id}")
+            return
+    last = activity.forecasts(site_id, "live", latest=True)
+    if last.empty:
         ui.empty_state("No live forecasts yet", "Nothing has been issued for this site.", "issue forecasts above.")
         return
-    last = df[df["issue_time_utc"] == df["issue_time_utc"].max()]
-    off = meta.get("utc_offset_hours", 0)
+    now = pd.Timestamp.now(tz="UTC")
+    upcoming = last[last["target_time_utc"] > now]
+    if upcoming.empty:
+        st.warning("The saved forecast has expired. Issue a new forecast for upcoming hours.")
+        return
+    if len(upcoming) < len(last):
+        st.caption(f"Showing {len(upcoming)} remaining hourly targets from the last forecast.")
+    last = upcoming
+    try:
+        zone, label = site_zone(meta)
+    except ForecastRefused:
+        zone, label = "UTC", "UTC"
+    power = "physics estimate, uncalibrated (W)" if last["model_name"].eq("pvwatts_live").all() else "predicted power (W)"
     ui.data_table(pd.DataFrame({
-        "target (site time)": (last["target_time_utc"].dt.tz_localize(None) + pd.Timedelta(hours=off)).dt.strftime("%Y-%m-%d %H:%M"),
+        f"target ({label})": pd.to_datetime(last["target_time_utc"], utc=True).dt.tz_convert(zone).dt.strftime(
+            "%Y-%m-%d %H:%M %z"),
         "horizon (min)": last["horizon_min"],
-        "physics estimate, uncalibrated (W)": last["predicted_w"]}),
-        formats={"horizon (min)": "count", "physics estimate, uncalibrated (W)": "power"}, max_height=360)
-    provenance(last.iloc[0], meta, state)
+        power: last["predicted_w"]}),
+        formats={"horizon (min)": "count", power: "power"}, max_height=360)
+    daylight = last[last["model_name"] != "night"]
+    provenance((daylight if not daylight.empty else last).iloc[0], meta, state)
 
 
 # --------------------------------------------------------------------------- archive (replay)
@@ -175,22 +225,25 @@ def event_spans(site_id: str, start, end) -> list:
 
 
 # --------------------------------------------------------------------------- the target control (section 8A)
-def target_control(site_id: str, key: str = "target") -> None:
+def target_control(site_id: str, key: str = "target", *, future_only: bool = False) -> None:
     """Next hour / today / tomorrow, or an explicit date and hour, bounded by the source horizon; granularity options
     filtered by the site-state x tier matrix (unsupported ones are absent, with one line saying why)."""
-    from datetime import date as _date, timedelta
+    from datetime import timedelta
 
     from app.components.target_forecast import forecast_target
     from src.registry import site_metadata
     from src.site_state import site_state
-    from src.targets import permitted_granularities, source_horizon
+    from src.targets import permitted_granularities
     from src.weather import WeatherUnavailable
     meta, state = site_metadata(site_id), site_state(site_id)
     from src.registry import replays_measured_record
-    has_record = replays_measured_record(site_id)
-    modes = ["next hour", "today", "tomorrow", "a date"] + (["a date in its measured record"] if has_record else [])
+    has_record = not future_only and replays_measured_record(site_id)
+    modes = ["next hour", "tomorrow", "a date"] if future_only else ["next hour", "today", "tomorrow", "a date"]
+    if has_record:
+        modes.append("a date in its measured record")
     c1, c2 = st.columns([3, 2])
-    mode = c1.segmented_control("Target", modes, default="tomorrow", required=True, key=f"{key}_mode_{site_id}",
+    default = "a date in its measured record" if has_record else "tomorrow"
+    mode = c1.segmented_control("Target", modes, default=default, required=True, key=f"{key}_mode_{site_id}",
                                 label_visibility="collapsed")
     tier = "1" if mode == "a date in its measured record" else "3"
     allowed = permitted_granularities(state, tier)
@@ -200,29 +253,46 @@ def target_control(site_id: str, key: str = "target") -> None:
                      in options else 0, key=f"{key}_g_{site_id}", format_func=lambda x: x.replace("_", "-"))
     request = mode
     if mode == "a date":
+        from src.tomorrow import ForecastRefused, site_zone
         try:
-            hz = source_horizon(meta)
-            lo, hi = _date.fromisoformat(hz["first_date"]), _date.fromisoformat(hz["last_date"])
-        except WeatherUnavailable:
-            lo, hi = _date.today(), _date.today() + timedelta(days=6)
+            local_today = pd.Timestamp.now(tz=site_zone(meta)[0]).date()
+        except ForecastRefused as exc:
+            st.warning(exc.reason)
+            return
+        # resolve_target checks the actual provider horizon on submission.
         d1, d2 = st.columns(2)
-        d = d1.date_input("Date (site local)", _date.today() + timedelta(days=1), min_value=lo, max_value=hi,
-                          key=f"{key}_d_{site_id}")
+        d = d1.date_input("Date (site local)", local_today + timedelta(days=1),
+                          min_value=local_today + timedelta(days=1) if future_only else None,
+                          key=f"{key}_d_{site_id}", help="Weather coverage is checked when you forecast.")
+        if d is None:
+            return
         h = d2.number_input("Hour (site local, optional)", 0, 23, value=None, key=f"{key}_h_{site_id}")
         request = {"date": d.isoformat(), **({"hour": int(h)} if h is not None else {})}
     elif mode == "a date in its measured record":
         d1, d2 = st.columns(2)
-        d = d1.date_input("Date", _date(2010, 6, 15), min_value=_date(2010, 1, 1), max_value=_date(2010, 12, 31),
+        from src.registry import measured_record_span
+        start, end = measured_record_span(site_id)
+        d = d1.date_input("Date", end.date(), min_value=start.date(), max_value=end.date(),
                           key=f"{key}_r_{site_id}")
         h = d2.number_input("Hour (optional)", 0, 23, value=None, key=f"{key}_rh_{site_id}")
         request = {"date": d.isoformat(), **({"hour": int(h)} if h is not None else {})}
     level = st.segmented_control("Interval level", ["90 %", "95 %"], default="90 %", required=True,
                                  key=f"{key}_lvl_{site_id}", label_visibility="collapsed") if g in ("day", "week", "month") \
         else "90 %"
+    result_key = f"{key}_res_{site_id}"
+    selection = (mode, request, g, level, pd.Timestamp.now(tz="UTC").floor("h") if future_only else None)
+    if st.session_state.get(result_key + "_selection") != selection:
+        st.session_state.pop(result_key, None)
+        st.session_state[result_key + "_selection"] = selection
     if st.button("Forecast this target", key=f"{key}_go_{site_id}", type="primary"):
+        st.session_state.pop(result_key, None)
         try:
-            st.session_state[f"{key}_res_{site_id}"] = forecast_target(site_id, request, g,
-                                                                       alpha=0.10 if level == "90 %" else 0.05)
+            from app.components import verification
+            issued = pd.Timestamp.now(tz="UTC")
+            result = forecast_target(site_id, request, g, now=issued, future_only=future_only,
+                                     alpha=0.10 if level == "90 %" else 0.05)
+            st.session_state[result_key] = result
+            verification.persist(verification.save_target, site_id, result, issued)
         except WeatherUnavailable as exc:
             from app.components.privacy import handle
             if handle(exc, f"{key}_{site_id}"):         # held back by the coordinate-sharing setting: the notice
@@ -231,7 +301,7 @@ def target_control(site_id: str, key: str = "target") -> None:
                            "try again later. Nothing was forecast or logged; the site and its archive are unchanged.",
                            glyph="offline")
             return
-    res = st.session_state.get(f"{key}_res_{site_id}")
+    res = st.session_state.get(result_key)
     if res:
         target_result(res)
 

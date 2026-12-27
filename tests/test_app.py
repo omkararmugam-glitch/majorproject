@@ -67,51 +67,50 @@ def _app(site=SITE, timeout=240) -> AppTest:
 
 def _open(page: str, site=SITE) -> AppTest:
     at = _app(site).run()
-    if page != "ask":
+    if page != "overview":
         at.switch_page(f"app_pages/{page}.py").run()
     assert not at.exception, (page, [e.value for e in at.exception])
     return at
 
 
 def _ask(question):
-    at = _app().run()
+    at = _open("ask")
     at.chat_input[0].set_value(question).run()
     assert not at.exception, [e.value for e in at.exception]
     return at, at.session_state["agent_turns"][-1]
 
 
 # --------------------------------------------------------------------------- structure
-def test_six_flat_pages_ask_lands_and_there_is_no_trace_page():
+def test_flat_pages_overview_lands_and_there_is_no_trace_page():
     src = (APP / "main.py").read_text(encoding="utf-8")
     assert "PAGES = [" in src and '"Workspace"' not in src and '"Assurance"' not in src
     visible = [p.stem for p in (APP / "app_pages").glob("*.py") if p.stem != "states"]
-    assert sorted(visible) == sorted(["ask", "sites", "forecast", "data", "models", "knowledge", "evaluation", "copilot", "rag_evaluation"])
+    assert sorted(visible) == sorted(["ask", "sites", "forecast", "data", "models", "knowledge", "evaluation", "copilot", "rag_evaluation", "overview", "reports", "settings"])
     assert not (APP / "pages").exists()                      # the pages/ convention is gone
     assert not any("trace" in p.stem for p in (APP / "app_pages").glob("*.py"))
-    at = _app().run()
+    assert _app(None).run().title[0].value == "Solar overview"
+    at = _open("ask")
     assert at.title[0].value == "Ask" and at.chat_input
 
 
 @pytest.mark.parametrize("page", PAGES)
-def test_every_page_renders_with_a_one_line_status_and_no_limitations_footer(page):
+def test_every_page_renders_with_lazy_status_and_no_limitations_footer(page):
     at = _open(page)
-    sidebar = _bodies(at.sidebar.get("html"))
-    assert sidebar.count('class="strip"') == 1 and "12 docs" in sidebar and "300 calls" in sidebar
-    assert 'class="flag"' not in sidebar or "No API key" in sidebar          # the fixture has no key
-    assert "Calls reset" not in sidebar and "Dataset" not in sidebar         # 300/450 is above the low mark
+    assert any(p.proto.popover.label == "System status" for p in at.sidebar.get("popover"))
+    assert 'class="strip"' not in _bodies(at.sidebar.get("html"))
     assert 'class="strip"' not in _bodies(at.main.get("html"))
     assert "Limits:" not in _html(at)
     assert not any("limitations" in str(n.proto) for n in at.get("page_link"))
 
 
-def test_no_hex_colour_in_any_page_or_component_and_no_emoji_or_material_icons():
+def test_no_hex_colour_in_any_page_or_component_and_no_emoji_and_valid_icon_syntax():
     hexes, emoji = re.compile(r"#[0-9A-Fa-f]{6}\b"), re.compile("[\U0001F300-\U0001FAFF☀-➿]")
     files = [APP / "main.py", *(APP / "app_pages").glob("*.py"), *(APP / "components").glob("*.py")]
     for f in files:
         text = f.read_text(encoding="utf-8")
         assert not hexes.search(text), f.name
         assert not emoji.search(text), f.name
-        assert ":material/" not in text, f.name
+        assert ":material/" not in re.sub(r":material/[a-z0-9_]+:", "", text), f.name
 
 
 def test_one_token_dictionary_three_themes_one_switch(tmp_path, monkeypatch):
@@ -198,7 +197,7 @@ def test_cached_only_is_off_by_default_and_its_banner_comes_before_the_question(
     from app.components import agent as A
     monkeypatch.setattr(A, "quota", lambda: {"left": 300, "limit": 450, "day": "2026-12-19", "key": True,
                                              "enough": True})
-    at = _app(timeout=120).run()
+    at = _open("ask")
     assert not at.toggle[0].value and "Cached answers only: new questions" not in _shown(at)
     at.toggle[0].set_value(True).run()
     assert "Cached answers only: new questions will not be sent" in _shown(at)
@@ -213,7 +212,7 @@ def test_blocked_states_name_their_one_cause_before_asking(monkeypatch, left, ke
     from app.components import agent as A
     monkeypatch.setattr(A, "quota", lambda: {"left": left, "limit": 450, "day": "2026-12-19", "key": key,
                                              "enough": left >= 6})
-    text = _shown(_app(timeout=120).run())
+    text = _shown(_open("ask"))
     assert expect in text and sum(m in text for m in ("Daily LLM budget reached", "No API key is configured",
                                                       "Cached answers only: new questions")) == 1
 
@@ -225,7 +224,7 @@ def test_a_technical_failure_names_its_actual_cause(monkeypatch, error, expect):
     from app.components import agent as A
     monkeypatch.setattr(A, "ask", lambda q, live, site_id=None: {"question": q, "kind": "llm_error", "out": None, "calls": [],
                                                    "error": error, "at": 1.0})
-    at = _app(timeout=120).run()
+    at = _open("ask")
     at.chat_input[0].set_value("anything").run()
     assert expect in _shown(at)
 
@@ -241,7 +240,7 @@ def test_held_out_question_is_refused_until_scored():
                                    "Query the data", "Not covered", "False premise",
                                    "Performance model outside its domain"])
 def test_every_example_is_served_from_the_cache(label):
-    at = _app().run()
+    at = _open("ask")
     next(b for b in at.button if b.label.startswith(label)).click().run()
     turn = at.session_state["agent_turns"][-1]
     assert not at.exception and turn["kind"] == "ok" and not any(c["api_attempts"] for c in turn["calls"])
@@ -432,8 +431,14 @@ def test_upload_registers_the_site_it_describes_with_no_form(monkeypatch):
         assert prov["site_state"]["value"] == "ACCUMULATING"
         assert all(v["source"] in ("read", "fitted", "inferred", "absent") for k, v in prov.items()
                    if k != "site_state")
-        assert f"{sid} registered" in _html(at)                    # one outcome line
-        # registration flows straight into the replay and the notable windows, with no further input
+        assert "Site registered" in _html(at)
+        assert F.cached(sid) is None  # Upload should not trigger a costly replay.
+        at.session_state[f"data_tabs_{sid}"] = "Analysis"
+        at.run()
+        at.button(key=f"findings_{sid}").click()
+        at.session_state[f"data_tabs_{sid}"] = "Analysis"
+        at.run()
+        assert not at.exception
         f = F.cached(sid)
         assert f is not None and f["replay"]["rows"] > 0 and f["llm_calls"] == 0
         assert "days replayed" in _shown(at)

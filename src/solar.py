@@ -62,16 +62,28 @@ def clearsky(local_times, lat: float, lon: float, *, tilt: float, azimuth: float
     tl = CFG.LINKE_TURBIDITY if linke_turbidity is None else linke_turbidity
     if sp is None:
         sp = solar_position(local_times, lat, lon, utc_offset_hours, alt)
-    zen = sp["zenith"].to_numpy()
-    am_rel = pvlib.atmosphere.get_relative_airmass(zen)
-    am_abs = pvlib.atmosphere.get_absolute_airmass(am_rel, pvlib.atmosphere.alt2pres(alt))
     doy = pd.DatetimeIndex(local_times).dayofyear
-    dni_extra = pvlib.irradiance.get_extra_radiation(doy)
-    cs = pvlib.clearsky.ineichen(zen, am_abs, tl, altitude=alt, dni_extra=np.asarray(dni_extra))
-    ghi, dni, dhi = (np.nan_to_num(np.asarray(cs[k], float)) for k in ("ghi", "dni", "dhi"))
+    ghi, dni, dhi = clear_components(sp, alt, tl, pvlib.irradiance.get_extra_radiation(doy))
     poa = poa_from_components(ghi, dni, dhi, sp, tilt, azimuth, doy)
     return pd.DataFrame({"clearsky_ghi": ghi, "clearsky_dni": dni, "clearsky_dhi": dhi, "clearsky_poa": poa},
                         index=pd.DatetimeIndex(local_times))
+
+
+def clear_components(sp, altitude, turbidity, dni_extra):
+    """Horizontal and beam components shared by all panel orientations at this location."""
+    zen = sp["zenith"].to_numpy()
+    # Ineichen divides by cos(zenith) after clipping it to zero below the horizon.
+    sun = zen <= 90
+    outputs = tuple(np.zeros(len(zen), dtype=float) for _ in range(3))
+    if sun.any():
+        am = pvlib.atmosphere.get_relative_airmass(zen[sun])
+        absolute = pvlib.atmosphere.get_absolute_airmass(am, pvlib.atmosphere.alt2pres(altitude))
+        tl = np.broadcast_to(turbidity, zen.shape)[sun]
+        cs = pvlib.clearsky.ineichen(zen[sun], absolute, tl, altitude=altitude,
+                                     dni_extra=np.asarray(dni_extra)[sun])
+        for values, key in zip(outputs, ("ghi", "dni", "dhi")):
+            values[sun] = np.nan_to_num(np.asarray(cs[key], float))
+    return outputs
 
 
 def poa_from_components(ghi, dni, dhi, sp: pd.DataFrame, tilt: float, azimuth: float, doy) -> np.ndarray:

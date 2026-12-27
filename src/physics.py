@@ -25,6 +25,7 @@ other term, divided by mu0 once.
 """
 from __future__ import annotations
 
+from functools import lru_cache
 from types import MappingProxyType
 
 from pvanalytics.quality.irradiance import QCRAD_CONSISTENCY, QCRAD_LIMITS_EXTREME, QCRAD_LIMITS_PHYSICAL
@@ -117,6 +118,7 @@ def bounds() -> dict[str, tuple[float, float]]:
     return {"module_temp": MODULE_TEMP_C, "ambient_temp": AIR_TEMP_C, "wind_speed": WIND_M_S}
 
 
+@lru_cache(maxsize=1)
 def sa_max() -> float:
     """The largest extraterrestrial normal irradiance in any year (perihelion), W/m² (pvlib, Spencer)."""
     import pandas as pd

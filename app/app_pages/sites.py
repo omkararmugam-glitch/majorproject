@@ -1,17 +1,10 @@
-"""SITES: one button, then it runs. The selected site explains itself in sentences (app.components.site_story); the
-one control is ``Start analysis``, which replays the measured record forward while the dashboard fills in
-(app.components.analysis). A site analysed before opens on its results. Everything else (the archive, check states,
-ladder rungs, repairs, fitted parameters, provenance, and the forecast tools) sits behind disclosures.
-
-There is no way to add a site here. A site is what a dataset describes: uploading a file on Data runs the ingestion
-graph, which registers the site from what it derived. Nothing is typed in, so every number stays traceable."""
+"""My Sites opens on future predictions for located plants. Replay and analysis stay separate."""
 import pandas as pd
 import streamlit as st
 
 from app.components import sitekey as K
 
-from app.components import activity, artifacts, fmt, states, tools, ui
-from app.components import live_sites as LS
+from app.components import activity, artifacts, fmt, states, ui
 from app.components import pipeline as P
 from src.config import CFG
 
@@ -63,7 +56,7 @@ def derived_record(sid: str) -> None:
             go = st.form_submit_button("Save the correction")
         if go and raw.strip():
             try:
-                val = raw.strip() if field == "name" else float(raw)
+                val = raw.strip() if field in ("name", "timezone") else float(raw)
                 edit_fields(sid, {field: val})
                 P.predict_cache_clear()
                 st.rerun()
@@ -112,7 +105,7 @@ def forecast_log(sid: str) -> None:
                        "refusals included.", "forecast a target above.")
     else:
         ui.data_table(log_rows(df), wide=["inputs", "domain"], max_height=420)
-    with st.expander("Attach measured power (CSV)"):
+    with st.expander("Attach measured power to legacy prediction log (CSV)"):
         up = st.file_uploader("Measured power", type=["csv"], key=f"actuals_{sid}",
                               help=f"Columns: a timestamp in site local time and measured power in W; an optional site "
                                    f"column keeps only rows for '{sid}'. Each forecast takes the measured value nearest "
@@ -142,6 +135,7 @@ def replay(sid: str) -> None:
     if not replays_measured_record(sid):
         return
     st.subheader("Forecast: replay over the measured record", anchor=False)
+    from app.components import tools
     tools.short_horizon({"clean": load_site_clean(sid)})      # this site's own record, its own forecasters
 
 
@@ -208,7 +202,9 @@ def physics_in_force(sid: str) -> None:
 
 def derivation(sid: str) -> None:
     from app.components import analysis, self_description
-    with st.expander("how this analysis was derived"):
+    with st.expander("how this analysis was derived", on_change="rerun") as panel:
+        if not panel.open:
+            return
         st.markdown("**The day archive** (what the dashboard is drawn from)")
         analysis.archive_table(sid)
         st.markdown("**Regions without a valid interval**")
@@ -234,23 +230,85 @@ def derivation(sid: str) -> None:
 def render() -> None:
     sid = P.selected_site()
     if K.has_selection():
-        from app.components import analysis, any_dataset, site_story
-        any_dataset.site_badge(sid)                     # tier, own state and its held-out evidence, permitted horizons
-        story = site_story.render(sid)
-        started = analysis.render(sid, story.has_interval, story.validated) if story.analysable else False
-        if started:
-            derivation(sid)
-        if started or not story.analysable:             # a site with no model to replay still has its forecasts
-            with st.expander("Forecast a target time"):
-                LS.target_control(sid)
-                st.markdown("**Forecast skill**")
-                skill(sid)
-                replay(sid)
-            with st.expander("Forecast archive"):
-                LS.live_view(sid) if LS.is_live_site(sid) else LS.archive_view(sid)
-                forecast_log(sid)
-            with st.expander("All registered sites"):
-                registry()
+        from app.components import analysis, any_dataset, location_confirm, site_story, verification
+        from src.registry import replays_measured_record, site_metadata
+        from src.site_state import has_geographic_coordinates
+        meta = site_metadata(sid)
+        key = f"site_section_{sid}"
+        located = has_geographic_coordinates(meta)
+        live, summary, check, review, location, archive = st.tabs(
+            ["Predictions", "Summary", "Verification", "Analysis", "Location", "Archive"],
+            default="Predictions" if located else "Summary", key=key, on_change="rerun")
+        if summary.open:
+            with summary:
+                any_dataset.site_badge(sid)
+                if not located:
+                    st.warning("Confirm the plant coordinates in Location to enable weather forecasts.")
+                verification.render(sid, show=False)
+                with st.container(horizontal=True, gap="small"):
+                    def open_analysis():
+                        analysis.opened_on_results(sid)
+                        st.session_state[key] = "Analysis"
+                        if analysis.state(sid)["status"] == "idle" and site_story.story(sid).analysable:
+                            analysis.start(sid)
+
+                    if located:
+                        st.button("View predictions", type="primary", icon=":material/trending_up:",
+                                  on_click=st.session_state.update, args=({key: "Predictions"},))
+                    st.button("View historical analysis" if analysis.state(sid)["status"] == "done"
+                              else "Start historical analysis", icon=":material/analytics:", on_click=open_analysis)
+                with st.expander("Model details and data sources", on_change="rerun") as details:
+                    if details.open:
+                        site_story.render(sid)
+        elif live.open:
+            with live:
+                from app.components import live_sites as LS
+                if located:
+                    from app.components import site_outlook
+                    site_outlook.render(sid)
+                    with st.expander("Issue a live forecast or choose a specific date", on_change="rerun") as extra:
+                        if extra.open:
+                            LS.live_view(sid)
+                            LS.target_control(sid, future_only=True)
+                else:
+                    st.info("Confirm this site's coordinates in Location to calculate solar elevation.")
+                    st.button("Set location", on_click=st.session_state.update, args=({key: "Location"},))
+        elif check.open:
+            with check:
+                verification.render(sid)
+        elif review.open:
+            with review:
+                story = site_story.story(sid)
+                if story.analysable:
+                    if analysis.render(sid, story.has_interval, story.validated):
+                        derivation(sid)
+                else:
+                    site_story.render(sid)
+        elif location.open:
+            with location:
+                location_confirm.render(sid)
+                with st.expander("Other site fields and corrections", on_change="rerun") as fields:
+                    if fields.open:
+                        derived_record(sid)
+        elif archive.open:
+            with archive:
+                from app.components import live_sites as LS
+                options = ["Prediction log", "Forecast skill", "Registered sites"]
+                if replays_measured_record(sid) or not located:
+                    options.insert(1, "Replay")
+                chosen = st.segmented_control("Archive", options, required=True, default=options[0],
+                                              label_visibility="collapsed", key=f"site_archive_{sid}")
+                if chosen == "Prediction log":
+                    forecast_log(sid)
+                elif chosen == "Replay":
+                    if replays_measured_record(sid):
+                        LS.target_control(sid, key="archive_target")
+                    LS.archive_view(sid)
+                    replay(sid)
+                elif chosen == "Forecast skill":
+                    skill(sid)
+                else:
+                    registry()
     else:
         st.subheader("Registered sites", anchor=False)
         registry()
@@ -262,6 +320,7 @@ def render() -> None:
 
 from app.components import report_download  # noqa: E402
 
-_reports = report_download.top_right()          # filled once the page ran: the report reads what it showed
+_reports = report_download.top_right("My Sites")
 render()
+_reports.caption("Site validation report")
 report_download.page_buttons("sites", _reports)

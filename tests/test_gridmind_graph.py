@@ -223,3 +223,22 @@ def test_module_has_no_control_or_network_path_except_the_llm_client():
                 names.add(n.name.lower())
         for word in ("actuat", "write_register", "scada_write", "send_command", "set_point", "setpoint", "operate"):
             assert not any(word in x for x in names), (f.name, word, sorted(x for x in names if word in x))
+
+def test_document_answer_uses_content_instead_of_reading_recommendation():
+    from gridmind_rag.deterministic import generate
+    chunk = dict(chunk_id="SOLAR#1", text=(
+        "Solar temperature reference\n"
+        "Higher module temperature reduces solar panel output at the same irradiance.\n"
+        "2012. P50/P90 Analysis for Solar Energy Systems."))
+    result = generate("How does module temperature affect solar panel output?", [chunk])
+    assert "reduces solar panel output" in result["answer"]
+    assert "2012" not in result["answer"]
+    assert result["recommendation"] == ""
+    assert result["citations"] == ["SOLAR#1"]
+
+
+def test_reference_list_alone_does_not_answer_technical_question():
+    from gridmind_rag.deterministic import generate
+    result = generate("What is P50/P90 analysis for solar energy?", [
+        dict(chunk_id="BIB#1", text="References\n2012. P50/P90 Analysis for Solar Energy Systems.")])
+    assert not result["citations"]

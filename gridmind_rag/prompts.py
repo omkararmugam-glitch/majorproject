@@ -57,6 +57,10 @@ Return JSON: {{"subquestions": ["...", "..."]}}"""
 
 _GENERATE = """Answer the question using ONLY the documents below.
 Rules:
+0. Answer the specific question in the first sentence, using plain language. Then explain the relevant evidence.
+   Do not replace the answer with instructions to read a report or consult general literature.
+   Reference-list entries and paper titles identify sources but cannot establish their technical conclusions.
+   If evidence supports only part of the question, answer that part and name the missing information.
 1. Every sentence in "answer" must end with one or more citations in square brackets using the exact document ids,
    for example [SOP-SOL-03-R2#2]. Do not cite anything that is not listed below.
 2. Use only facts stated in the cited document. Keep numbers and units exactly as written there.

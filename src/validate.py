@@ -65,8 +65,8 @@ def check_timestamps(df: pd.DataFrame) -> dict[str, Any]:
     }
 
 
-def detect_gaps(df: pd.DataFrame) -> list[dict[str, Any]]:
-    """Detect intra-day gaps (> ``INTRADAY_GAP_MINUTES`` within one calendar day)
+def detect_gaps(df: pd.DataFrame, *, cadence_minutes: float = 0) -> list[dict[str, Any]]:
+    """Detect intra-day gaps above both the configured threshold and sample cadence
     and day-level gaps (runs of missing calendar dates).
 
     Returns:
@@ -79,7 +79,7 @@ def detect_gaps(df: pd.DataFrame) -> list[dict[str, Any]]:
 
     same_day = t.dt.date == t.shift().dt.date
     diffs = timestamp_diffs(df)
-    mask = same_day & (diffs > CFG.INTRADAY_GAP_MINUTES)
+    mask = same_day & (diffs > max(CFG.INTRADAY_GAP_MINUTES, cadence_minutes))
     for i in np.flatnonzero(mask.to_numpy()):          # positional (works for any index labels)
         prev, cur = t.iloc[i - 1], t.iloc[i]
         gaps.append({"kind": "intraday", "start": prev.isoformat(), "end": cur.isoformat(),

@@ -35,13 +35,13 @@ _DATA = re.compile(
     r"\b(forecast\w*|predict\w*|replay|mae|rmse|n?mae|bias|quarantin\w*|repair\w*|gaps?|qc|"
     r"data quality|quality summary|validat\w*|tier|capability|actuals?|kwh|registered|which sites|"
     r"list (all |the |my |our )?sites|site status|status of|state of|baselines?|persistence|"
-    r"interval|accuracy|accurate|error metrics?)\b",
+    r"interval|accuracy|accurate|error metrics?|pvwatts|compare|compares?|previous.day)\b",
     re.IGNORECASE,
 )
-_SITE_WORD = re.compile(r"\b(sites?|plants?|my|our|this model|the model)\b", re.IGNORECASE)
+_SITE_WORD = re.compile(r"\b(sites?|plants?|datasets?|my|our|its|this model|the model)\b", re.IGNORECASE)
 # a document cue: "why" alone is answered from the tools (e.g. the state's recorded reason); procedures need documents
 _DOC = re.compile(
-    r"\b(procedures?|sops?|manuals?|guidance|according to|what should|recommend\w*|"
+    r"\b(published research|published reports?|research reports?|literature|sources?|cite|procedures?|sops?|manuals?|guidance|according to|what should|recommend\w*|"
     r"how (do|should|can|would) (we|i)|best practice|standards?|guidelines?)\b",
     re.IGNORECASE,
 )
@@ -70,6 +70,20 @@ def sites_brief() -> list[dict]:
         return []
 
 
+def short_site_names(sites: list[dict]) -> dict[str, list[str]]:
+    """Resolve meaningful name words while preserving ambiguity across uploads."""
+    generic = {"upload", "uploaded", "site", "solar", "forecast", "pvdaq", "first",
+               "half", "full", "dataset", "data", "model", "test", "synthetic",
+               "with", "without", "from", "this", "that", "quality", "demo", "actual",
+               "second", "inferred", "module", "forward", "location", "home", "days"}
+    names = {}
+    for site in sites:
+        words = set(re.findall(r"[a-z]{4,}", str(site.get("site_name") or "").lower()))
+        for word in words - generic:
+            names.setdefault(word, []).append(site["site_id"])
+    return names
+
+
 def site_mentions(question: str, sites: list[dict]) -> list[str]:
     """Registered site ids named in the question: by id, or by a name that belongs to exactly one site."""
     q = question.lower()
@@ -83,6 +97,10 @@ def site_mentions(question: str, sites: list[dict]) -> list[str]:
     for name, ids in names.items():
         if name and len(ids) == 1 and ids[0] not in found and re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", q):
             found.append(ids[0])
+    if not found and (_DATA.search(question) or _SITE_WORD.search(question)):
+        for name, ids in short_site_names(sites).items():
+            if len(ids) == 1 and re.search(rf"\b{re.escape(name)}\b", q) and ids[0] not in found:
+                found.append(ids[0])
     return found
 
 
@@ -92,6 +110,9 @@ def ambiguous_names(question: str, sites: list[dict]) -> dict[str, list[str]]:
     names: dict[str, list[str]] = {}
     for s in sites:
         names.setdefault(str(s.get("site_name") or "").lower(), []).append(s["site_id"])
+    if _DATA.search(question) or _SITE_WORD.search(question):
+        for word, ids in short_site_names(sites).items():
+            names.setdefault(word, ids)
     return {
         n: ids for n, ids in names.items() if n and len(ids) > 1 and re.search(rf"(?<![\w-]){re.escape(n)}(?![\w-])", q)
     }
@@ -128,6 +149,44 @@ def classify(question: str, sites: list[dict]) -> dict:
     }
 
 
+def contextual_question(question: str, active_site_id: str | None = None, history=()):
+    """Bind dataset questions to an explicit, selected, or last-used registered site."""
+    sites = sites_brief()
+    known = {s["site_id"] for s in sites}
+    if active_site_id and active_site_id not in known:
+        raise ValueError("The selected dataset is no longer registered. Select another dataset.")
+    named = site_mentions(question, sites)
+    if named:
+        return question
+    ambiguous = ambiguous_names(question, sites)
+    if ambiguous:
+        if active_site_id and all(active_site_id in ids for ids in ambiguous.values()):
+            return question + f"\nFor registered site {active_site_id}."
+        return question
+    q = question.lower().strip()
+    # Definition questions remain conceptual even when a dataset is selected.
+    if re.fullmatch(r"(?:what is|define|explain)\s+(?:mae|rmse|wape|r2|r-squared)\s*\??", q):
+        return question
+    if (re.search(r"night(?:time)?|zero generation", q)
+            and re.search(r"why|explain|difference", q)
+            and not re.search(r"predict|forecast|values|missing|dataset", q)
+            and not re.search(r"how many|which|list|count|\d{4}-\d{2}-\d{2}", q)):
+        return question
+    dataset_question = bool(_DATA.search(q) or re.search(
+        r"\b(dataset|rows?|records?|columns?|trainable|accumulating|capacity|coordinates?|timezone|tilt|azimuth|r2|r-squared)\b", q))
+    last_site = None
+    for turn in reversed(list(history)):
+        result = turn.get("result", {})
+        site = ((result.get("data") or {}).get("context") or {}).get("site_id")
+        if site in known:
+            last_site = site
+            break
+    followup = bool(last_site and re.match(r"^(?:why is (?:it|that)|why not|what about|and\b|explain that)", q))
+    selected = active_site_id or last_site
+    if selected and (dataset_question or followup):
+        return question + f"\nFor registered site {selected}."
+    return question
+
 def needs_site(question: str) -> bool:
     return not _LIST.search(question)
 
@@ -139,8 +198,11 @@ _DATES = re.compile(r"\b(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?))?\b")
 def plan_rules(question: str, site_ids: list[str]) -> list[dict]:
     """Deterministic tool plan (mock mode and fallback)."""
     q = question.lower()
+    # IDs can contain dates and words like location or forecast. Only parse the user's request.
+    for sid in site_ids:
+        q = re.sub(rf"(?<![\w-]){re.escape(sid.lower())}(?![\w-])", " ", q)
     site = site_ids[0] if site_ids else None
-    dates = [d for d, _ in _DATES.findall(question)]
+    dates = [d for d, _ in _DATES.findall(q)]
     period = {}
     if dates:
         period["start"] = dates[0]
@@ -155,21 +217,27 @@ def plan_rules(question: str, site_ids: list[str]) -> list[dict]:
     if site is None:
         add("list_sites")
         return calls
-    if re.search(r"quarantin|repair|gaps?\b|\bqc\b|quality|clean|flag", q):
+    if re.search(r"quarantin|repair|gaps?\b|\bqc\b|quality|clean|flag|trainable|\brows?\b|\brecords?\b", q):
         add("get_quality_summary", site_id=site)
-    if re.search(r"validat|held-out|holdout|crossover", q) and not period:
+    status_only = re.search(r"\bvalidated\b", q) and not re.search(
+        r"\b(why|how|reason|metrics?|accuracy|mae|rmse|bias|held-out|holdout|crossover)\b", q
+    )
+    baseline_comparison = re.search(r"pvwatts|previous.day|baseline|persistence", q)
+    stored_metrics = re.search(r"\b(mae|rmse|nmae|r2|r-squared|metrics)\b", q)
+    basis_question = asks_forecast_basis(q)
+    if (re.search(r"validat|held-out|holdout|crossover", q) or baseline_comparison or stored_metrics) and not period and not status_only:
         add("get_validation_metrics", site_id=site)
-    elif re.search(
+    elif not basis_question and re.search(
         r"\bmae\b|rmse|nmae|bias|error|accura|actual|compare|baseline|persistence|vs\.?\b|"
         r"(under|over)-?predict",
         q,
     ):
         add("compare_actual_vs_predicted", site_id=site, **period)
-    if re.search(r"forecast|predict|kwh|energy|interval|output", q) and "compare_actual_vs_predicted" not in [
+    if re.search(r"forecast|predict|replay|kwh|energy|interval|output", q) and not baseline_comparison and "compare_actual_vs_predicted" not in [
         c["name"] for c in calls
     ]:
         res = "day" if re.search(r"daily|per day|each day|by day", q) else "hour" if "hour" in q else "native"
-        mode = "live" if re.search(r"\blive\b|tomorrow|next day|day-ahead", q) else "replay"
+        mode = forecast_mode(q)
         add("get_forecast", site_id=site, resolution=res, mode=mode, **period)
     if (
         re.search(r"state|status|tier|validated|location|timezone|time zone|setting|capacity|refus|claim", q)
@@ -177,6 +245,24 @@ def plan_rules(question: str, site_ids: list[str]) -> list[dict]:
     ):
         add("get_site_status", site_id=site)
     return calls
+
+
+def forecast_mode(question: str) -> str:
+    """Keep explicit future requests distinct from an unspecified stored prediction."""
+    q = question.lower()
+    if asks_forecast_basis(q):
+        return "auto"
+    if re.search(r"replay|historical|training record|measured weather", q):
+        return "replay"
+    if re.search(r"\blive\b|\bfuture\b|tomorrow|today|next\s+(?:day|week|month|\d+\s+hours?)", q):
+        return "live"
+    return "auto"
+
+
+def asks_forecast_basis(question: str) -> bool:
+    return bool(re.search(r"replay|historical", question, re.I)
+                and re.search(r"live|future", question, re.I)
+                and re.search(r"\bor\b|are these|is this|which|whether", question, re.I))
 
 
 def planner_messages(question: str, sites: list[dict], named: list[str]) -> list[dict]:
@@ -257,7 +343,7 @@ def _fmt(v: Any) -> str:
     return "not measured" if v is None else str(v)
 
 
-def template_answer(results: list[dict]) -> str:
+def template_answer(results: list[dict], question: str = "") -> str:
     """Deterministic wording of the tool results (no language model). Every number is copied from a result."""
     parts = []
     for r in results:
@@ -285,21 +371,42 @@ def template_answer(results: list[dict]) -> str:
                 parts.append(f"Live forecast: not measured ({r['forecast']['reason']}).")
             else:
                 tot = r.get("totals") or {}
+                if r.get("selection_note"):
+                    parts.append(r["selection_note"])
+                period = r.get("period") or {}
+                if period:
+                    parts.append(f"Prediction period: {period['start']} to {period['end']} (end exclusive).")
                 parts.append(
                     f"Forecast ({r['mode']}, {r['resolution']}, model version "
                     f"{', '.join(r.get('model_version') or []) or 'not recorded'}): predicted energy "
                     f"{_fmt(tot.get('predicted_energy_kwh'))} kWh over {tot.get('n_steps', r.get('rows_total'))} "
-                    f"steps; {r['rows_total']} rows with the {r['interval_level_pct']} % interval where the "
-                    "app gives one."
+                    f"steps."
                 )
+                if r.get("interval_available") is False:
+                    parts.append("Interval bounds were not retained with this archived issue.")
+                else:
+                    parts.append(f"{r['rows_total']} rows with the {r['interval_level_pct']} % interval where the app gives one.")
+                if r.get("issued_utc"):
+                    parts.append(f"Saved issue: {r['issued_utc']} (get_forecast).")
+                if asks_forecast_basis(question) and r.get("accuracy_scope"):
+                    parts.append("Future forecast accuracy: " + r["accuracy_scope"] + ".")
+                if "night_steps" in tot:
+                    parts.append(f"Nighttime intervals: {tot['night_steps']}; missing predictions: {tot['missing_steps']}.")
+                if "night_zero_steps" in tot:
+                    parts.append(f"Zero predictions marked nighttime: {tot['night_zero_steps']}; "
+                                 f"zero predictions outside nighttime: {tot['daylight_zero_steps']}. "
+                                 "Nighttime zeros are valid model outputs. Missing predictions are unavailable values, not zeros.")
+                if tot.get("missing_steps", 0):
+                    parts.append("The energy shown covers available predictions only; missing intervals were not filled with zero.")
                 if r["resolution"] == "day":
                     pct = r["interval_level_pct"]
                     parts.append(
                         "Per day: "
                         + "; ".join(
                             f"{x['date']} {_fmt(x['predicted_kwh'])} kWh "
-                            f"({pct} % interval {_fmt(x.get(f'lower_{pct}_kwh'))}"
-                            f" to {_fmt(x.get(f'upper_{pct}_kwh'))} kWh)"
+                            + (f"({pct} % interval {_fmt(x.get(f'lower_{pct}_kwh'))}"
+                               f" to {_fmt(x.get(f'upper_{pct}_kwh'))} kWh)"
+                               if r.get("interval_available") is not False else "")
                             for x in r["rows"][:14]
                         )
                         + "."
@@ -371,11 +478,17 @@ def template_answer(results: list[dict]) -> str:
             if r.get("measured") is False:
                 parts.append(f"Validation: not measured ({r['reason']}).")
             else:
-                parts.append(
-                    f"Stored validation ({r['basis']}): "
-                    + "; ".join(f"{c['comparator']} MAE {c['mae_w']} W (n={c['n_rows']})" for c in r["comparators"])
-                    + "."
-                )
+                labels = {"own model": "GridMind model", "pvwatts": "PVWatts",
+                          "persistence step": "Previous reading", "persistence day": "Previous day",
+                          "climatology hour": "Historical hourly average"}
+                table = ["\n\n| Model | MAE (W) | Matched readings |",
+                         "|---|---:|---:|"]
+                for c in r["comparators"]:
+                    label = labels.get(c["comparator"], c["comparator"])
+                    table.append(f"| {label} | {c['mae_w']} | {c['n_rows']} |")
+                parts.append(f"Stored validation ({r['basis']}). "
+                             "Lower MAE means less average absolute error. "
+                             + "\n".join(table) + "\n\n")
                 if r.get("decision"):
                     parts.append(
                         "VALIDATED decision: "
@@ -385,12 +498,30 @@ def template_answer(results: list[dict]) -> str:
                             else "not passed: " + "; ".join(r["decision"]["failed_conditions"]) + "."
                         )
                     )
-    return " ".join(parts)
+    lead = ""
+    for result in results:
+        if result.get("tool") != "get_validation_metrics" or not result.get("ok"):
+            continue
+        comparators = result.get("comparators") or []
+        own = next((c for c in comparators if c["comparator"] == "own model"), None)
+        others = [c for c in comparators if c["comparator"] != "own model" and c.get("mae_w") is not None]
+        if own and own.get("mae_w") is not None:
+            site = result.get("context", {}).get("site_name") or "this site"
+            if others and own["mae_w"] < min(c["mae_w"] for c in others):
+                lead = (f"The GridMind model has lower average error than every listed baseline for {site}, "
+                        f"with MAE {own['mae_w']} W on the matched historical test readings.")
+            else:
+                lead = f"The GridMind model's historical MAE for {site} is {own['mae_w']} W."
+            break
+    return (lead + "\n\n" if lead else "") + " ".join(parts)
 
 
 # --------------------------------------------------------------------------- generation prompt
 _GEN = """Answer the question using ONLY the tool results (and, if given, the documents).
 Rules:
+0. Give the answer first. Explain what the tool values mean for the question in plain language,
+   then show the relevant numbers and their scope. Avoid leading with a registry dump or asking the user
+   to read a report. For comparisons, say which model has lower error when the tool results establish it.
 1. Copy every number EXACTLY as it appears in a tool result or document. Never compute, add, average, convert units,
    round differently or estimate. If a number you would need is not in the results, do not write one.
 2. If a result says "measured": false, write "not measured" and give its reason. Never fill such a value in.
@@ -499,3 +630,8 @@ def verify_numbers(answer: str, results: list[dict], chunks: list[dict]) -> dict
         if not _matches(tok, pool):
             bad.append(tok)
     return {"ok": not bad, "n_numbers": len(checked), "unsupported": bad}
+
+
+def document_question(question):
+    parts = re.split(r",?\s+and\s+(?=what|how|why|explain|according to)", question, flags=re.I)
+    return parts[-1] if len(parts) > 1 else question

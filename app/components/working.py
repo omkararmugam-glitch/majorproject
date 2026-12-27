@@ -159,7 +159,7 @@ def validity_domain(state_or_frame, domain: Optional[dict]) -> None:
     t = theme.token
     from src.schema import IRRADIANCE, MODULE_TEMP
     c = state_or_frame.get("clean") if isinstance(state_or_frame, dict) else state_or_frame
-    if c is None or MODULE_TEMP not in c or not domain or "irradiance" not in domain or "module_temp" not in domain:
+    if c is None or IRRADIANCE not in c or MODULE_TEMP not in c or not domain or "irradiance" not in domain or "module_temp" not in domain:
         return
     tr = c.loc[c["is_trainable"]] if "is_trainable" in c else c
     df = pd.DataFrame({"irradiance": tr[IRRADIANCE].to_numpy(float), "temp": tr[MODULE_TEMP].to_numpy(float)}).dropna()
@@ -185,8 +185,17 @@ def defect_timeline(state: dict) -> None:
     if c is None:
         return
     rows = []
+    untimed = 0
     time = pd.to_datetime(c[CFG.TIME_COL])
-    nulls = c[POWER].isna() | c[IRRADIANCE].isna()
+    nulls = c[POWER].isna()
+    if IRRADIANCE in c:
+        nulls |= c[IRRADIANCE].isna()
+    if state.get("power_only") and "quality_flag" in c:
+        flags = c["quality_flag"].fillna("")
+        for rule, label in (("bound_violation:power", "negative power"), ("stuck_sensor", "frozen power")):
+            hits = flags.str.contains(rule, regex=False)
+            for d, n in time[hits].dt.normalize().value_counts().items():
+                rows.append({"day": d, "class": label, "n": int(n)})
     rows += [{"day": d, "class": "nulls", "n": int(n)} for d, n in nulls.groupby(time.dt.normalize()).sum().items() if n]
     res = state.get("result") or {}
     for r in res.get("repairs", []):
@@ -197,7 +206,8 @@ def defect_timeline(state: dict) -> None:
                                                                                           "quarantine_frame") else None
     m = state.get("mapping")
     if q is not None and len(q) and m is not None and m.columns.get(CFG.TIME_COL) in q:
-        qt = pd.to_datetime(q[m.columns[CFG.TIME_COL]], errors="coerce").dropna()
+        qt = pd.to_datetime(q[m.columns[CFG.TIME_COL]], format="mixed", errors="coerce").dropna()
+        untimed = len(q) - len(qt)
         rows += [{"day": d, "class": "quarantined", "n": int(n)} for d, n in qt.dt.normalize().value_counts().items()]
     imp = getattr(state.get("intake"), "imputed_times", None) or []
     if imp:
@@ -208,7 +218,9 @@ def defect_timeline(state: dict) -> None:
     if df.empty:                                       # an empty strip would look the same for every clean dataset
         st.html('<p class="sysnote">Defects in time: no null, repair, quarantine or imputation on any day.</p>')
         return
-    classes = ["nulls", "repairs applied", "quarantined", "imputed"]
+    classes = ["nulls", "negative power", "frozen power", "repairs applied", "quarantined", "imputed"]
+    present = set(df["class"])
+    classes = [label for label in classes if label in present]
     base = alt.Chart(df).encode(
         x=alt.X("day:T", title=None, scale=alt.Scale(domain=[s.isoformat() for s in span]),
                 axis=alt.Axis(format="%d %b %Y", labelOverlap=True)),
@@ -216,8 +228,11 @@ def defect_timeline(state: dict) -> None:
         tooltip=[alt.Tooltip("day:T", format="%d %b %Y"), "class:N", alt.Tooltip("n:Q", title="rows")])
     marks = base.mark_tick(thickness=3, size=18, color=t("state_refused"))
     tot = df.groupby("class")["n"].sum()
-    _show(_style(marks.properties(height=150), "Defects in time · " + " · ".join(
-        f"{k} {int(tot.get(k, 0)):,} rows on {int((df['class'] == k).sum())} days" for k in classes)))
+    title = "Defects in time \u00b7 " + " \u00b7 ".join(
+        f"{k} {int(tot.get(k, 0)):,} rows on {int((df['class'] == k).sum())} days" for k in classes)
+    if untimed:
+        title = [title, f"{untimed} quarantined rows with unreadable timestamps omitted"]
+    _show(_style(marks.properties(height=150), title))
 
 
 # =========================================================================== Models (the site's replay)

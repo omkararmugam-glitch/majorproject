@@ -480,7 +480,8 @@ def retrain_site(site_id: str, why: str, feature_sets: tuple[str, ...] = ("env",
                          "like-for-like comparison and do not measure a change in performance")
         record_version(site_id, what="performance models retrained", version=new_version, why=why, before=before,
                        after=after)
-    from src.predict import _model
+    from src.predict import _model, forecast_model
     _model.cache_clear()
+    forecast_model.cache_clear()
     return {"site_id": site_id, "from": old_version, "to": new_version, "models": out, "before": before,
             "after": after}

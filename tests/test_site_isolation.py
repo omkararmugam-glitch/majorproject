@@ -78,6 +78,19 @@ def _cells(df: pd.DataFrame) -> list[str]:
     return out
 
 
+def _rendered_proto(proto) -> str:
+    # Streamlit's random download UUID can contain a site's day count by chance.
+    # Remove only this metadata field. Keep labels, charts and table cells intact.
+    return re.sub(r'(?m)^[ \t]*deferred_file_id: "[a-f0-9]{32}"[ \t]*$', "", str(proto))
+
+
+def test_random_download_id_cannot_mask_real_day_count():
+    token = 'deferred_file_id: "a9593a341f07430b940fddb0b328b3d3"'
+    assert not sentinels_in(_rendered_proto(token))
+    assert "341" in sentinels_in(_rendered_proto(token + '\nlabel: "341 days"'))
+    assert "341" in sentinels_in(_rendered_proto('deferred_file_id: "341"'))
+
+
 def page_text(at: AppTest) -> str:
     """Everything rendered on the page (main and sidebar), as text."""
     parts = []
@@ -85,7 +98,7 @@ def page_text(at: AppTest) -> str:
     def walk(node):
         proto = getattr(node, "proto", None)
         if proto is not None:
-            parts.append(str(proto))
+            parts.append(_rendered_proto(proto))
             for df in _arrow_frames(proto):
                 parts.extend(_cells(df))
         for child in getattr(node, "children", {}).values():
@@ -153,7 +166,13 @@ def test_performance_model_and_forecast_never_share_a_page():
     fc = json.loads((site_dir("hit_2010") / "forecast_h30_solar.json").read_text(encoding="utf-8")) \
         if (site_dir("hit_2010") / "forecast_h30_solar.json").exists() else None
     models = page_text(_open_as("hit_2010", "models"))
-    sites = page_text(_open_as("hit_2010", "sites"))
+    at = _open_as("hit_2010", "sites")
+    sites = page_text(at)
+    at.session_state["site_section_hit_2010"] = "Archive"
+    at.session_state["site_archive_hit_2010"] = "Forecast skill"
+    at.run()
+    assert not at.exception
+    sites += page_text(at)
     assert perf_mae in models, "precondition: the performance model's test MAE is on Models"
     assert perf_mae not in sites, f"performance-model MAE {perf_mae} on Sites"
     for marker in ("Task B", "skill vs reference", "min ahead", "Forecast skill"):

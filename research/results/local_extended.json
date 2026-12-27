@@ -1,0 +1,81 @@
+{
+  "scope": "Local CPU, synthetic site-year, offline router fixtures, installed library, ASGI in process",
+  "cold_outlook": {
+    "samples": 1,
+    "p95_ms": 200.70200000191107,
+    "max_ms": 200.70200000191107
+  },
+  "cached_outlook": {
+    "samples": 30,
+    "p95_ms": 0.8563599694753066,
+    "max_ms": 0.9436000254936516
+  },
+  "solar_year": {
+    "samples": 5,
+    "p95_ms": 259.7287599928677,
+    "max_ms": 265.1119999936782
+  },
+  "router": {
+    "samples": 160,
+    "p95_ms": 0.06694998592138285,
+    "max_ms": 0.8729000110179186
+  },
+  "site_metadata_10_clients": {
+    "samples": 100,
+    "p95_ms": 141.80142999684904,
+    "max_ms": 162.00129996286705
+  },
+  "library_titles": {
+    "samples": 48,
+    "p95_ms": 59.410294983536005,
+    "max_ms": 73.05820001056418
+  },
+  "training": {
+    "hist_gradient_boosting": {
+      "wall_s": 1.050298600050155,
+      "timing": {
+        "ml": {
+          "fit_s": 0.18411830003606156,
+          "batch_predict_s": 0.06449280004017055
+        },
+        "residual": {
+          "fit_s": 0.16812889999710023,
+          "batch_predict_s": 0.09982390003278852
+        }
+      }
+    },
+    "extra_trees": {
+      "wall_s": 0.7653033999959007,
+      "timing": {
+        "ml": {
+          "fit_s": 0.20524879998993129,
+          "batch_predict_s": 0.02835490001598373
+        },
+        "residual": {
+          "fit_s": 0.18068590003531426,
+          "batch_predict_s": 0.027486299979500473
+        }
+      }
+    },
+    "elastic_net": {
+      "wall_s": 0.20572769996942952,
+      "timing": {
+        "ml": {
+          "fit_s": 0.059124100022017956,
+          "batch_predict_s": 0.0017840000218711793
+        },
+        "residual": {
+          "fit_s": 0.013394700014032423,
+          "batch_predict_s": 0.001242099970113486
+        }
+      }
+    },
+    "restore_verify_720": {
+      "samples": 5,
+      "p95_ms": 42.44411998661235,
+      "max_ms": 43.37079997640103
+    }
+  },
+  "peak_bytes": 263409664,
+  "physical_bytes": 16334499840
+}

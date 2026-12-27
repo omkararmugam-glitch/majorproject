@@ -18,10 +18,10 @@ def health() -> dict:
     from src.registry import list_sites
     expected = [f"{n}@{sid}" for sid in list_sites() for n in deps.model_names(sid)]
     models_ok = all(n in s["models"] for n in expected)
-    ok = models_ok and s["index"] is not None
+    ok = models_ok and s["index"] is not None and "input_checks" not in s["errors"]
     return {"status": "ok" if ok else "degraded", "models_loaded": models_ok,
             "models": {n: n in s["models"] for n in expected}, "index_loaded": s["index"] is not None,
-            "verifier_models_loaded": s["verifier"] is not None, "load_seconds": {**s["models"], "index": s["index"],
+            "verifier_models_loaded": s["verifier"] is not None, "load_seconds": {**s["models"], "index": s["index"], "input_checks": s.get("input_checks"),
                                                                                  "verifier": s["verifier"]},
             "errors": s["errors"], "loaded_at": s["loaded_at"], "pipeline_version": deps.src_version(),
             "llm_key_configured": deps.budget()["key_configured"]}

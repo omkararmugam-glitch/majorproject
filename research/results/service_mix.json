@@ -1,0 +1,46 @@
+{
+  "before": {
+    "scope": "In-process ASGI with real conditional inference, no transport or deployment",
+    "clients": 10,
+    "checks": 300,
+    "allowed": 200,
+    "denial_checks": 100,
+    "status_counts": {
+      "200": 200,
+      "403": 100
+    },
+    "failures": 0,
+    "allowed_errors": 0,
+    "denial_errors": 0,
+    "allowed_ms": {
+      "p50": 71.42220000969246,
+      "p95": 366.4771399780324,
+      "p99": 3582.916181035107
+    },
+    "peak_bytes": 247697408,
+    "platform": "Windows",
+    "conditional_load_messages": 10
+  },
+  "after": {
+    "scope": "In-process ASGI with real conditional inference, no transport or deployment",
+    "clients": 10,
+    "checks": 300,
+    "allowed": 200,
+    "denial_checks": 100,
+    "status_counts": {
+      "200": 200,
+      "403": 100
+    },
+    "failures": 0,
+    "allowed_errors": 0,
+    "denial_errors": 0,
+    "allowed_ms": {
+      "p50": 69.17999999132007,
+      "p95": 331.3124849984366,
+      "p99": 3377.552349001053
+    },
+    "peak_bytes": 242270208,
+    "platform": "Windows",
+    "conditional_load_messages": 1
+  }
+}

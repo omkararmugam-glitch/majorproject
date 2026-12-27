@@ -7,6 +7,7 @@ three-tier upload gating (schema / site / full) and per-session caching.
 from __future__ import annotations
 
 import hashlib
+from functools import lru_cache
 import io
 import sys
 import tempfile
@@ -72,23 +73,43 @@ def site_label(site_id: str) -> str:
     return site_id if name in ("", site_id) else f"{site_id} — {name}"
 
 
-def site_option(site_id: str) -> str:
-    """Selector text: a site whose physics chain was validated on its own hold-out says so; no site is marked by name."""
+def _read_picker_info(site_id):
     from src.registry import site_metadata
+    meta = site_metadata(site_id)
+    return meta.get("name") or site_id, meta.get("registration") == "pending"
+
+
+@lru_cache(maxsize=256)
+def _picker_record(site_id, path, modified, size):
+    """Cache only two display fields, keyed by the site's path and on-disk revision."""
+    return _read_picker_info(site_id)
+
+
+def _picker_info(site_id):
+    from src.registry import SITE_FILE, site_dir
+    path = site_dir(site_id) / SITE_FILE
     try:
-        validated = bool(site_metadata(site_id).get("physics_chain_validated_on_own_holdout"))
-    except KeyError:
-        validated = False
-    return site_label(site_id) + ("" if validated else " · unvalidated")
+        stamp = path.stat()
+    except FileNotFoundError:
+        return _read_picker_info(site_id)
+    return _picker_record(site_id, path, stamp.st_mtime_ns, stamp.st_size)
+
+
+def site_option(site_id: str) -> str:
+    """Keep distinct registrations identifiable without treating a physics flag as site validation."""
+    name, _ = _picker_info(site_id)
+    if "synthetic" in name.lower() and name.lower().startswith("upload_"):
+        name = name[7:]
+    return name.replace("_", " ") + (f" ({site_id[-8:]})" if site_id != name else "")
 
 
 def visible_sites() -> list[str]:
     """Registered sites. A site trained from an upload stays out of every selector until its Register step ran."""
-    from src.registry import list_sites, site_metadata
+    from src.registry import list_sites
     out = []
     for sid in list_sites():
         try:
-            if site_metadata(sid).get("registration") == "pending":
+            if _picker_info(sid)[1]:
                 continue
         except KeyError:
             continue
@@ -100,16 +121,24 @@ def site_selector() -> None:
     """Sidebar selector over the registry. Every surface reads the selected site's artifacts."""
     sites = visible_sites()
     sel = st.session_state.get(SITE_KEY)
-    linked = st.query_params.get("site")                 # a link names its site (…/sites?site=hit_2010), once
-    if linked in sites and sel is None and not st.session_state.get("_site_link_used"):
+    # Existing report/deep links use the registry id in ?site=. The native
+    # selector binding below uses ?plant= because it serializes display labels.
+    linked = st.query_params.get("site")
+    if sel is None and linked in sites and not st.session_state.get("_site_link_used"):
         sel = st.session_state[SITE_KEY] = linked
         st.session_state["_site_link_used"] = True
     if sel not in sites:
         sel = st.session_state[SITE_KEY] = None
     # SITE_KEY is plain state (not widget-bound) so Register can switch it programmatically;
     # the widget mirrors it through ``index``. No site is pre-selected.
-    choice = st.selectbox("Site", sites, index=None if sel is None else sites.index(sel), format_func=site_option,
+    # A URL-bound widget survives a browser refresh/server restart. Keep the plain
+    # site_id for Register, which can select a site before this widget rerenders.
+    if sel != st.session_state.get("_site_picker_applied"):
+        st.session_state["plant"] = sel
+    choice = st.selectbox("Site", sites, index=None, format_func=site_option,
+                          key="plant", bind="query-params",
                           placeholder="Choose a site", label_visibility="collapsed")
+    st.session_state["_site_picker_applied"] = choice
     if choice != sel:
         st.session_state[SITE_KEY] = choice
         st.rerun()

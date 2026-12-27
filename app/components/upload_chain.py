@@ -1,7 +1,7 @@
-"""The upload chain on Data: Detect, Confirm, Clean, Check, Explore, Train, Register, then the findings.
+"""The upload chain in Data Hub: Detect, Confirm, Clean, Check, Explore, Train, Register, then optional findings.
 
 Confirm decides by itself (src.ingestion.mapping_check: every candidate scored by physics) and asks a person only when
-the top two candidates of a required field tie within the stated margin. After Register the chain continues into the
+the top two candidates of a required field tie within the stated margin. After Register the user can request the
 replay of the full record, the notable windows and their verified summaries (app.components.findings).
 
 Every step CALLS ``src`` (schema detection, cleaning, leakage detection, EDA, training, the registry); nothing here
@@ -52,6 +52,8 @@ def status(ds: dict, step: str) -> Optional[str]:
 
 def _set(ds: dict, step: str, ok: bool, **out) -> None:
     """Record a step's outcome and clear every step below it: their inputs just changed."""
+    for key in ("findings_ran", "findings_error", "findings_timings", "findings_llm"):
+        ds.pop(key, None)
     steps = ds.setdefault("steps", {})
     for later in STEPS[STEPS.index(step) + 1:]:
         steps.pop(later, None)
@@ -132,7 +134,8 @@ def _detect(ds: dict) -> None:
     from src.ingestion.graph import run
     from src.schema import REQUIRED, apply_choice_units
     raw = ds["raw"]
-    state = run(ds["raw_original"], ds["name"], disabled_repairs=ds.get("disabled_repairs", ()))
+    state = run(ds["raw_original"], ds["name"], site_sheet=(ds.get("table_choice") or {}).get("site_sheet"),
+                disabled_repairs=ds.get("disabled_repairs", ()))
     m = state["mapping"]
     for canon, col in ds.get("assign", {}).items():
         if col:
@@ -195,6 +198,10 @@ def _figures(ds: dict, which: tuple) -> None:
         with failure.guard(f"Data: figure ({name})", f"The {name.replace('_', ' ')} figure could not be drawn",
                            intact="Nothing was changed: the step's result and its numbers above are unaffected."):
             if name == "validity_domain":
+                if state.get("power_only"):
+                    st.caption("The validity chart needs irradiance and module temperature. "
+                               "This file contains power readings only.")
+                    continue
                 rep = ds.get("report") or state.get("report")
                 working.validity_domain(state, derived_domain_from_report(rep) if rep is not None else None)
             else:
@@ -274,7 +281,8 @@ def tie_question(ds: dict) -> None:
                                 "why": "chosen by a person: the physics scores tied"}
             m.confirm_conversions()
             m.confirm()
-            ds["ingest"] = run(ds["raw_original"], ds["name"], confirmed_mapping=m,
+            ds["ingest"] = run(ds["raw_original"], ds["name"], site_sheet=(ds.get("table_choice") or {}).get("site_sheet"),
+                               confirmed_mapping=m,
                                disabled_repairs=ds.get("disabled_repairs", ()))
             ds["mapping"] = m
             _set(ds, "confirm", True, mapping=m, auto=False)
@@ -353,7 +361,8 @@ def mapping_editor(ds: dict) -> None:
         override = status(ds, "confirm") == "ok"             # a debugging re-run, not the normal path
         m.choices["accepted"] = {"chosen": "reviewed and confirmed by the user", "candidates": []}
         m.confirm()
-        ds["ingest"] = run(ds["raw_original"], ds["name"], confirmed_mapping=m,
+        ds["ingest"] = run(ds["raw_original"], ds["name"], site_sheet=(ds.get("table_choice") or {}).get("site_sheet"),
+                           confirmed_mapping=m,
                            disabled_repairs=ds.get("disabled_repairs", ()))
         _set(ds, "confirm", True, mapping=m)
         if override:
@@ -563,8 +572,13 @@ def _train(ds: dict, live: Optional[Live] = None) -> None:
             from src.ingestion.power_only import register as register_t0
             out = register_t0(ds["ingest"], sid, name=ident["name"], identity=ident, update=update)
         else:
-            out = train_and_register(ds["ingest"], sid, name=ident["name"], identity=ident, update=update,
-                                     why="re-ingested on Data" if update else "first ingestion")
+            from src.models import BOOSTING_JOBS
+            token = BOOSTING_JOBS.set(4)
+            try:
+                out = train_and_register(ds["ingest"], sid, name=ident["name"], identity=ident, update=update,
+                                         why="re-ingested on Data" if update else "first ingestion")
+            finally:
+                BOOSTING_JOBS.reset(token)
     except Refused as exc:                                  # the data cannot be used
         _set(ds, "train", False, error=str(exc), action="see the reason above; earlier steps are intact.",
              seconds=time.monotonic() - start)
@@ -655,6 +669,10 @@ def _register(ds: dict) -> None:
     # VALIDATED only on that evidence and the CONFIG minimum-evidence rule (src.ingestion.validation)
     ev = finish_registration(sid)
     state = ev["state"]
+    sheet = (ds.get("table_choice") or {}).get("site_sheet")
+    if sheet:                                  # the workbook's site sheet: coordinates, timezone, tilt... read
+        from src.ingestion.site_sheet import apply_site_sheet
+        apply_site_sheet(sid, sheet)
     trained = None if ds["ingest"].get("power_only") else bool(ds["steps"]["train"].get("summary"))
     classify_site(sid, ds["ingest"], trained=trained)
     files = sorted(p.name for p in K.site_dir(sid).iterdir())
@@ -682,8 +700,7 @@ def register_output(ds: dict) -> None:
 
 
 # --------------------------------------------------------------------------- the chain
-# The chain runs itself: on upload every step runs in order in the same script run, no clicks, and after Register it
-# continues by itself (app.components.findings: replay, aggregates, notable windows, verified summaries). It stops for
+# Upload runs through Register. Full replay and summaries run on request. The chain stops for
 # exactly one reason: two candidates for a required field that the physics tests cannot tell apart. A failed step halts
 # the chain there and is named in the outcome line; earlier results are kept.
 #
@@ -693,7 +710,8 @@ def register_output(ds: dict) -> None:
 AUTO_STOP_BEFORE: Optional[str] = None
 RUNNERS = {"detect": _detect, "clean": _clean, "check": _check, "explore": lambda ds: _set(ds, "explore", True),
            "train": _train, "register": _register}
-ANNOUNCE = {"detect": "Reading and checking the file"}       # the only pre-Train step that takes over a second
+ANNOUNCE = {"detect": "Reading and checking the file", "clean": "Cleaning measurements",
+            "check": "Checking training inputs", "register": "Validating and registering the site"}
 
 
 def _may_advance(ds: dict, step: str) -> bool:
@@ -900,9 +918,11 @@ def _has_domain(sid: str) -> bool:
         return False
 
 
-def derivation(ds: dict) -> None:
+def derivation(ds: dict, selected=None) -> None:
     """Every step's detail and its one debugging Re-run: the content is unchanged, only collapsed."""
     for i, step in enumerate(STEPS):
+        if selected is not None and step != selected:
+            continue
         with st.container(border=True, key=f"step_{step}"):
             _head(ds, i, step)
             if step == "confirm":
@@ -960,18 +980,28 @@ def result(ds: dict) -> None:
         ui.notice("Tier T0 (power only): no performance model, so there is no replay of expected power and no window "
                   "to explain. The site's baselines on its own held-out days are on Sites.", "notice", "info")
         return
-    from app.components import findings as F
     sid = ds["steps"]["register"]["site_id"]
+    if not ds.get("findings_ran") or ds.get("findings_error"):
+        st.caption("Registration is complete. You can open Forecast or Sites now. "
+                   "Optional historical analysis replays the full record and can take several minutes.")
+        if st.button("Run historical analysis and verified summaries", key=f"findings_{sid}"):
+            slot = st.empty()
+            _findings(ds, Live(slot))
+            slot.empty()
+        if not ds.get("findings_ran"):
+            return
+    from app.components import findings as F
     if ds.get("findings_error"):
         ui.error_state("The findings could not be computed", ds["findings_error"],
-                       "the site is registered and unaffected; open it on Sites, or re-run Train to compute again.")
+                       "The site is registered. Retry the analysis above without retraining.")
         return
     f = F.cached(sid)
     if f is None:
         return
     F.landing(sid, f)
-    with st.expander("Full archive"):
-        F.full_archive(sid)
+    with st.expander("Full archive", on_change="rerun") as archive:
+        if archive.open:
+            F.full_archive(sid)
 
 
 def render(ds: dict, prelude=None) -> None:
@@ -983,14 +1013,63 @@ def render(ds: dict, prelude=None) -> None:
     for i, step in enumerate(STEPS):
         ran = _advance(ds, i, step, live)
         registered |= ran and step == "register" and status(ds, step) == "ok"
-    t0 = bool((ds.get("ingest") or {}).get("power_only"))     # T0: no model, so no replay and no windows to explain
-    if status(ds, "register") == "ok" and not ds.get("findings_ran") and not t0:
-        _findings(ds, live)
+    if registered:
+        st.rerun()  # select the new site before building the result UI
     tone, title, lines = outcome(ds)
+    from app.components import any_dataset
+    if status(ds, "register") == "ok":
+        sid = ds["steps"]["register"]["site_id"]
+        summary, settings, quality, analysis, steps = st.tabs(
+            ["Summary", "Site details", "Data quality", "Analysis", "Processing"],
+            key=f"data_tabs_{sid}", on_change="rerun")
+        if summary.open:
+            with summary:
+                ui.outcome("Site registered", lines, tone=tone)
+                with st.container(horizontal=True):
+                    st.page_link("app_pages/forecast.py", label="Open forecast", icon=":material/trending_up:")
+                    st.page_link("app_pages/sites.py", label="View site", icon=":material/location_on:")
+                if ds.get("ingest"):
+                    any_dataset.upload_panel(ds, summary_only=True)
+                    if ds["ingest"].get("power_only"):
+                        st.info("Tier T0 (power only). See My Sites for baseline comparisons.")
+                from src.registry import site_metadata
+                from src.site_state import has_geographic_coordinates
+                meta = site_metadata(sid)
+                if not has_geographic_coordinates(meta) or (meta.get("t3_probe") or {}).get("needs_consent"):
+                    st.info("Open Site details to confirm the location or weather access.")
+                st.caption("Review capacity and weather settings in Site details.")
+        elif settings.open:
+            with settings:
+                any_dataset.setup_panel(ds)
+                with st.expander("Metadata from the file", on_change="rerun") as info:
+                    if info.open:
+                        any_dataset.metadata_panel(ds)
+        elif quality.open:
+            with quality:
+                section = st.segmented_control("Quality details", ["Repairs", "Column mapping", "Downloads"],
+                                               default="Repairs", required=True, label_visibility="collapsed",
+                                               key=f"quality_part_{sid}")
+                if section == "Repairs":
+                    any_dataset.why_panel(ds)
+                    repairs_panel(ds)
+                elif section == "Column mapping":
+                    any_dataset.mapping_confidence(ds)
+                else:
+                    any_dataset.downloads(ds)
+        elif analysis.open:
+            with analysis:
+                result(ds)
+        elif steps.open:
+            with steps:
+                if prelude is not None:
+                    prelude()
+                selected = st.selectbox("Processing step", STEPS, format_func=LABEL.get, key=f"step_view_{sid}",
+                                        width=270)
+                derivation(ds, selected)
+        return
     with top.container():
         ui.outcome(title, lines, tone=tone)
     result(ds)
-    from app.components import any_dataset
     if ds.get("ingest"):
         any_dataset.upload_panel(ds)          # tier, quality, "Why this tier / why refused", the questions
     with st.expander("How this was derived"):
@@ -1000,5 +1079,3 @@ def render(ds: dict, prelude=None) -> None:
             repairs_panel(ds)
             any_dataset.inside_fold(ds)       # mapping confidence, metadata, downloads
         derivation(ds)
-    if registered:
-        st.rerun()                             # the sidebar and every page now select the new site

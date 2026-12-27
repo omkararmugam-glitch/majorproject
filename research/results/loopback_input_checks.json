@@ -1,0 +1,39 @@
+{
+  "scope": "Loopback HTTP, real conditional inference, temporary job DB, no TLS or API lifespan",
+  "recovery_http_checks": 6,
+  "conditional_model_preload_ms": 4634.869300003629,
+  "input_checks_preload_ms": 1206.3223000150174,
+  "metadata_ms": {
+    "p50": 44.991000031586736,
+    "p95": 59.61941001296509,
+    "p99": 1494.1069049900489
+  },
+  "inference_ms": {
+    "p50": 44.62420000345446,
+    "p95": 53.72585498844273,
+    "p99": 2494.4217240001326
+  },
+  "after_first_cycle_ms": {
+    "p50": 44.68699998687953,
+    "p95": 51.201405044412226,
+    "p99": 56.43616101937368
+  },
+  "clients": 10,
+  "checks": 300,
+  "allowed": 200,
+  "denial_checks": 100,
+  "status_counts": {
+    "200": 200,
+    "403": 100
+  },
+  "failures": 0,
+  "allowed_errors": 0,
+  "denial_errors": 0,
+  "allowed_ms": {
+    "p50": 44.76469999644905,
+    "p95": 59.062604990322136,
+    "p99": 2494.4217240001276
+  },
+  "peak_bytes": 273952768,
+  "platform": "Windows"
+}

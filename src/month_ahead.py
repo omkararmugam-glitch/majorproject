@@ -40,7 +40,7 @@ MODEL = "conditional_env"
 PREVIOUS_RUNS_URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
 RUNG_LABEL = {"forecast": "forecast weather", "forecast_late": "forecast weather, declining skill",
               "climatology": "climatology"}
-BUILDABLE = ("irradiance", "wind_speed", "ambient_temp", "module_temp")
+BUILDABLE = ("irradiance", "wind_speed", "ambient_temp", "module_temp", "temp_delta", "gt_x_temp")
 
 
 class MonthRefused(Exception):
@@ -70,9 +70,10 @@ class EnergyModel:
         irr = pd.to_numeric(wx[self.irradiance], errors="coerce").clip(lower=0)
         tamb, ws = pd.to_numeric(wx["temp_air"], errors="coerce"), pd.to_numeric(wx["wind_speed"], errors="coerce")
         cols = {"irradiance": irr, "wind_speed": ws, "ambient_temp": tamb}
-        if "module_temp" in self.features:
+        from src.features import PHYSICAL_FEATURES, add_physical_features
+        if any(f in self.features for f in ("module_temp", *PHYSICAL_FEATURES)):
             cols["module_temp"] = pd.Series(module_temperature(irr, tamb, ws), index=wx.index)
-        x = pd.DataFrame({f: cols[f].to_numpy(float) for f in self.features})
+        x = add_physical_features(pd.DataFrame(cols))[self.features].reset_index(drop=True)
         ok = x.notna().all(axis=1).to_numpy()
         p = np.full(len(x), np.nan)
         if ok.any():

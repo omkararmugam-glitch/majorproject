@@ -66,8 +66,18 @@ def test_the_environment_wins_over_the_file(P, monkeypatch):
 def test_a_cached_answer_sends_nothing_and_needs_no_consent(P, no_network, tmp_path):
     from src.weather.client import get_json
     c = tmp_path / "hit.json"
+    import json
+    payload = {"hourly": {"time": ["2026-12-10T10:00"], "shortwave_radiation": [325.0]}}
+    c.write_text(json.dumps(payload), encoding="utf-8")
+    assert get_json(URL, PARAMS, cache_path=c) == payload
+
+
+def test_invalid_cached_answer_requires_consent_before_refresh(P, no_network, tmp_path):
+    from src.weather.client import get_json
+    c = tmp_path / "invalid.json"
     c.write_text('{"hourly": {}}', encoding="utf-8")
-    assert get_json(URL, PARAMS, cache_path=c) == {"hourly": {}}
+    with pytest.raises(P.CoordinatesNeedConsent):
+        get_json(URL, PARAMS, cache_path=c)
 
 
 def test_the_t3_probe_returns_the_notice_instead_of_sending(P, no_network):

@@ -184,6 +184,7 @@ def _html(at) -> str:
 
 def test_ask_writes_history_and_reopens_without_running(offline, monkeypatch):
     at = AppTest.from_file(MAIN, default_timeout=240).run()
+    at.switch_page("app_pages/ask.py").run()
     at.chat_input[0].set_value(_question("T6-04")).run()
     assert not at.exception
     rows = ACT.recent_queries()
@@ -230,7 +231,6 @@ def test_knowledge_shows_the_ingestion_record(offline):
 
 def test_no_new_navigation_item_and_src_never_writes_the_store():
     main = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
-    # seven visible pages + the hidden State previews; Forecast was added explicitly (the row-level schedule);
-    # Knowledge Copilot (GridMind RAG, Part D) and RAG Evaluation were added explicitly too
-    assert main.count("st.Page(") == 10
+    assert main.count("st.Page(") == 13  # 12 pages and hidden State previews
+    assert 'title="History"' not in main
     assert not any("app.components" in p.read_text(encoding="utf-8") or "activity.db" in p.read_text(encoding="utf-8") for p in (ROOT / "src").rglob("*.py"))

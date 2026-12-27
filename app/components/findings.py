@@ -161,10 +161,12 @@ def cached(site_id: str) -> Optional[dict]:
     """The findings and summaries already on disk (no computation that is not cached, no LLM call), or None."""
     from src import expectation as E
     from src.registry import site_dir
-    p = site_dir(site_id) / E.REPLAY_DIR / f"notable_{str(E.model_version(site_id)).replace('+', '_')}.json"
+    p = site_dir(site_id) / E.REPLAY_DIR / f"notable_paired_{str(E.model_version(site_id)).replace('+', '_')}.json"
     if not p.exists():
         return None
     f = json.loads(p.read_text(encoding="utf-8"))
+    if not any((site_dir(site_id) / "summaries").glob("*.json")):
+        return {**f, "summaries": [None] * len(f["windows"])}
     sums = []
     from app.components import expectation_evidence as XE
     for w in f["windows"]:

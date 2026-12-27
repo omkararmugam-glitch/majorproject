@@ -1,0 +1,22 @@
+{
+  "seed": 42,
+  "optuna": "4.3.0",
+  "params": {
+    "max_leaf_nodes": 22,
+    "learning_rate": 0.040333543290320795,
+    "l2_regularization": 0.004207053950287938
+  },
+  "dev_mae_w": 17.935069480462953,
+  "dev_end": "2026-09-10 23:00:00",
+  "trials": 4,
+  "dev_hash": "5aa6d684860e18bedfb9af3aae299bee69e7d8d3d442ce0028c5829a37b42e95",
+  "states": [
+    "COMPLETE",
+    "COMPLETE",
+    "COMPLETE",
+    "PRUNED"
+  ],
+  "capacity_w": 10000.0,
+  "gamma": -0.0035,
+  "action": "development only; no test evaluation or promotion"
+}

@@ -1,0 +1,22 @@
+{
+  "scope": "Loopback HTTP, real conditional inference, temporary job DB, no TLS or startup preloading",
+  "recovery_http_checks": 6,
+  "clients": 10,
+  "checks": 300,
+  "allowed": 200,
+  "denial_checks": 100,
+  "status_counts": {
+    "200": 200,
+    "403": 100
+  },
+  "failures": 0,
+  "allowed_errors": 0,
+  "denial_errors": 0,
+  "allowed_ms": {
+    "p50": 53.67915003444068,
+    "p95": 3498.557935011881,
+    "p99": 6620.943477039093
+  },
+  "peak_bytes": 274599936,
+  "platform": "Windows"
+}
